@@ -11,7 +11,6 @@ DECLARE LIBRARY "qbc_api"
     FUNCTION QBC_Initialize& ALIAS "QBC::Initialize" ()
     SUB QBC_Shutdown ALIAS "QBC::Shutdown" ()
     FUNCTION QBC_IsKeyword& ALIAS "QBC::IsKeyword" (word AS STRING, BYVAL wordLen AS LONG)
-    FUNCTION QBC_GetHelpText& ALIAS "QBC::GetHelpText" (driverName AS STRING, extraOptions AS STRING, outBuffer AS STRING, BYVAL outBufferMax AS LONG)
     FUNCTION QBC_GetVersion& ALIAS "QBC::GetVersion" (outBuffer AS STRING, BYVAL outBufferMax AS _UNSIGNED LONG, majorOut AS _UNSIGNED LONG, minorOut AS _UNSIGNED LONG, revisionOut AS _UNSIGNED LONG)
     FUNCTION QBC_CheckSyntax& ALIAS "QBC::CheckSyntax" (source AS STRING, BYVAL sourceLen AS LONG, diagOut AS STRING, BYVAL diagOutMax AS LONG)
     FUNCTION QBC_Format& ALIAS "QBC::Format" (source AS STRING, BYVAL sourceLen AS LONG, outText AS STRING, BYVAL outMax AS LONG)

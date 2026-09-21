@@ -20,50 +20,6 @@ namespace QBC {
         return compiler;
     }
 
-    // Generate help text for a driver with optional extra options
-    static inline std::string GenerateHelpText(const char *driverName, const char *extraOptions) {
-        std::string help;
-        help += "Usage: ";
-        help += driverName;
-        help += " [options] <source.bas>\n";
-        help += "Options:\n";
-        help += "  -?, -h, --help  Show help text\n";
-        help += "  -v, --version   Show version information\n";
-        if (extraOptions && std::strlen(extraOptions) > 0) {
-            help += extraOptions;
-            help += "\n";
-        }
-        help += "  -x, -c          Compile-only mode (default for qbc)\n";
-        help += "  -o <output>     Specify output executable name\n";
-        help += "  -e              Enforce variable declaration (compilation-scoped)\n";
-        help += "  -w              Show warnings\n";
-        help += "  -q              Quiet mode\n";
-        help += "  -m              Monochrome output (disable colorization)\n";
-        help += "  -y              Format BASIC source instead of compiling (-o required)\n";
-        help += "  -k              Syntax-check only\n";
-        help += "  -z, -z0         Generate C++ only (no native link)\n";
-        help += "  -z1             Compile and keep generated C++\n";
-        help += "  -f:<name>=<v>   Compiler/formatter setting\n";
-        help += "  --dump-tokens   Dump lexer tokens to stdout\n";
-        help += "  --dump-ast      Dump the abstract syntax tree to stdout\n";
-        help += "  --dump-symbols  Dump the symbol table to stdout\n";
-        help += "\n";
-        help += "Compiler/formatter settings (-f:<name>=<v>):\n";
-        help += "  -f:DebugInfo=[true|false]           Embed C++ debug info (default: true)\n";
-        help += "  -f:StripDebugSymbols=[true|false]   Strip C++ symbols (default: false)\n";
-        help += "  -f:OptimizationLevel=[0|1|2|3]      Optimization level (default: none)\n";
-        help += "  -f:OptimizeCppProgram=[true|false]  Enable high-level optimization (default: false)\n";
-        help += "  -f:EnableLTO=[true|false]           Enable link-time optimization (default: false)\n";
-        help += "  -f:ExtraCppFlags=[string]           Extra C++ compiler flags\n";
-        help += "  -f:ExtraLinkerFlags=[string]        Extra linker flags\n";
-        help += "  -f:AutoIndentSize=[integer]         Formatter indent width (default: 4)\n";
-        help += "  -f:AutoLayout=[true|false]          Formatter auto single-spacing (default: true)\n";
-        help += "  -f:KeywordCapitals=[true|false]     Upper-case keywords (default: true)\n";
-        help += "  -f:KeywordLowercase=[true|false]    Lower-case keywords (default: false)\n";
-
-        return help;
-    }
-
     // Internal C++ API used by the qbc driver and the DECLARE LIBRARY bridge.
     inline int ApiInitialize(void) {
         CompilerInstance() = std::make_unique<Compiler>();
@@ -72,23 +28,6 @@ namespace QBC {
 
     inline void ApiShutdown(void) {
         CompilerInstance().reset();
-    }
-
-    inline int ApiGetHelpText(const char *driverName, const char *extraOptions, char *outBuffer, int outBufferMax) {
-        if (!driverName)
-            return -1;
-
-        std::string help = GenerateHelpText(driverName, extraOptions);
-        int needed = static_cast<int>(help.size());
-
-        // Return needed character count (excluding NUL) when caller is probing.
-        if (outBuffer == nullptr || outBufferMax == 0)
-            return needed;
-
-        int written = std::min(needed, static_cast<int>(outBufferMax) - 1);
-        std::memcpy(outBuffer, help.c_str(), static_cast<std::size_t>(written));
-        outBuffer[written] = '\0';
-        return written;
     }
 
     inline int ApiIsKeyword(const char *word, int wordLen) {
@@ -317,10 +256,6 @@ namespace QBC {
     // QB64-PE compatible overloads. STRING parameters are passed as char*.
     inline int32_t GetVersion(char *outBuffer, uint32_t outBufferMax, uint32_t *majorOut, uint32_t *minorOut, uint32_t *revisionOut) {
         return ApiGetVersion(outBuffer, outBufferMax, majorOut, minorOut, revisionOut);
-    }
-
-    inline int32_t GetHelpText(char *driverName, char *extraOptions, char *outBuffer, int32_t outBufferMax) {
-        return static_cast<int32_t>(ApiGetHelpText(driverName, extraOptions, outBuffer, outBufferMax));
     }
 
     inline int32_t IsKeyword(char *word, int32_t wordLen) {

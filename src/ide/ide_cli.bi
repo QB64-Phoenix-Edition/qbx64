@@ -1,6 +1,5 @@
 $INCLUDEONCE
 
-'$INCLUDE:'../compiler/qbc_api.bi'
 '$INCLUDE:'ide_logger.bi'
 '$INCLUDE:'ide_util.bi'
 
@@ -214,20 +213,26 @@ SUB CLI_NormalizePaths
 END SUB
 
 SUB CLI_ShowHelp
-    DIM extraOpts AS STRING
-    DIM needed AS LONG
-    DIM helpBuf AS STRING
-
-    extraOpts = "  -l:<line>       Load source in IDE and move cursor to line" + _CHR_NUL
-
-    __QBX64_EnsureCompilerApi
-    DIM drvName AS STRING: drvName = "qbx64"
-    DIM emptyBuf AS STRING: emptyBuf = ""
-    needed = QBC_GetHelpText(drvName, extraOpts, emptyBuf, 0)
-    IF needed > 0 THEN
-        DIM helpRc AS LONG
-        helpBuf = SPACE$(needed + 1)
-        helpRc = QBC_GetHelpText(drvName, extraOpts, helpBuf, LEN(helpBuf))
-        _ECHO __QBX64_CStrTrim(helpBuf)
-    END IF
+    _ECHO "Usage: qbx64 [options] [source.bas]"
+    _ECHO ""
+    _ECHO "Options:"
+    _ECHO "  -?, -h, --help  Show help text"
+    _ECHO "  -v, --version   Show version information"
+    _ECHO "  -l:<line>       Load source in IDE and move cursor to line"
+    _ECHO "  -x, -c          Compile-only mode (headless)"
+    _ECHO "  -o <output>     Specify output executable name"
+    _ECHO "  -w              Show warnings"
+    _ECHO "  -q              Quiet mode"
+    _ECHO "  -y              Format BASIC source instead of compiling (-o required)"
+    _ECHO "  -k              Syntax-check only"
+    _ECHO "  -z, -z0, -z1    Generate/keep C++ output"
+    _ECHO "  -f:<name>=<v>   Compiler/formatter setting"
+    _ECHO ""
+    _ECHO "Compiler/formatter settings (-f:<name>=<v>):"
+    _ECHO "  -f:AutoIndent=[true|false]          Enable auto-indentation"
+    _ECHO "  -f:AutoIndentSize=[integer]         Formatter indent width (default: 4)"
+    _ECHO "  -f:IndentSubs=[true|false]          Indent sub/function bodies"
+    _ECHO "  -f:AutoLayout=[true|false]          Formatter auto single-spacing"
+    _ECHO "  -f:KeywordCapitals=[true|false]     Upper-case keywords"
+    _ECHO "  -f:KeywordLowercase=[true|false]    Lower-case keywords"
 END SUB

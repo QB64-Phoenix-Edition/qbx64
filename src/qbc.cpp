@@ -14,14 +14,39 @@
 namespace {
 
     void PrintUsage() {
-        auto needed = QBC::ApiGetHelpText("qbc", nullptr, nullptr, 0);
-        if (needed <= 0) {
-            return;
-        }
-
-        std::string helpBuffer(static_cast<std::size_t>(needed) + 1, '\0');
-        QBC::ApiGetHelpText("qbc", nullptr, helpBuffer.data(), needed + 1);
-        std::printf("%s\n", helpBuffer.c_str());
+        std::printf("Usage: qbc [options] <main.bas> [modules...] [-o <output>]\n"
+                    "\n"
+                    "Options:\n"
+                    "  -?, -h, --help  Show help text\n"
+                    "  -v, --version   Show version information\n"
+                    "  -x, -c          Compile-only mode (default for qbc)\n"
+                    "  -o <output>     Specify output executable name\n"
+                    "  -e              Enforce variable declaration (compilation-scoped)\n"
+                    "  -w              Show warnings\n"
+                    "  -q              Quiet mode\n"
+                    "  -m              Monochrome output (disable colorization)\n"
+                    "  -y              Format BASIC source instead of compiling (-o required)\n"
+                    "  -k              Syntax-check only\n"
+                    "  -z, -z0         Generate C++ only (no native link)\n"
+                    "  -z1             Compile and keep generated C++\n"
+                    "  -f:<name>=<v>   Compiler/formatter setting\n"
+                    "  --dump-tokens   Dump lexer tokens to stdout\n"
+                    "  --dump-ast      Dump the abstract syntax tree to stdout\n"
+                    "  --dump-symbols  Dump the symbol table to stdout\n"
+                    "\n"
+                    "Compiler/formatter settings (-f:<name>=<v>):\n"
+                    "  -f:DebugInfo=[true|false]           Embed C++ debug info (default: true)\n"
+                    "  -f:StripDebugSymbols=[true|false]   Strip C++ symbols (default: false)\n"
+                    "  -f:OptimizationLevel=[0|1|2|3]      Optimization level (default: none)\n"
+                    "  -f:OptimizeCppProgram=[true|false]  Enable high-level optimization (default: false)\n"
+                    "  -f:EnableLTO=[true|false]           Enable link-time optimization (default: false)\n"
+                    "  -f:ExtraCppFlags=[string]           Extra C++ compiler flags\n"
+                    "  -f:ExtraLinkerFlags=[string]        Extra linker flags\n"
+                    "  -f:Format=[true|false]              Enable/disable source formatting\n"
+                    "  -f:AutoIndentSize=[integer]         Formatter indent width (default: 4)\n"
+                    "  -f:AutoLayout=[true|false]          Formatter auto single-spacing (default: true)\n"
+                    "  -f:KeywordCapitals=[true|false]     Upper-case keywords (default: true)\n"
+                    "  -f:KeywordLowercase=[true|false]    Lower-case keywords (default: false)\n");
     }
 
     std::string DefaultOutputPath(const std::string &inputPath) {
