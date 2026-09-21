@@ -470,7 +470,8 @@ namespace QBC {
                 if (!isMainModule) {
                     std::string_view kind = stmt->NodeKind();
                     if (kind != "Dim" && kind != "Const" && kind != "DefType" && kind != "OptionBase" && kind != "SubDef" && kind != "FunctionDef" &&
-                        kind != "Declare" && kind != "TypeDef" && kind != "Common" && kind != "Shared" && kind != "Data" && kind != "Meta" && kind != "Block") {
+                        kind != "Declare" && kind != "TypeDef" && kind != "EnumDef" && kind != "Define" && kind != "Common" && kind != "Shared" &&
+                        kind != "Data" && kind != "Meta" && kind != "Block") {
                         sink.Error("Executable statements are not allowed at the module level in non-main modules", stmt->location);
                     }
                 }

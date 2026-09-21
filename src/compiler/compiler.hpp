@@ -71,22 +71,27 @@ namespace QBC {
     };
 
     struct CompilerOptions {
-        bool showWarnings = false;           // Print warnings to stderr
+        bool showWarnings = false; // Print warnings to stderr
         std::string cxxStd = "gnu++20";
-        bool keepCpp = false;   // Keep generated .cpp file
-        bool optimise = false;  // Pass -O2
-        bool debugInfo = false; // Pass -g
-        bool quiet = false;     // Suppress informational messages
+        bool keepCpp = false;           // Keep generated .cpp file
+        bool optimise = false;          // Pass -O2
+        int32_t optimizationLevel = -1; // 0, 1, 2, 3 (-1 = not explicitly set)
+        bool debugInfo = false;         // Pass -g
+        bool stripDebugSymbols = false; // Pass -s
+        bool enableLto = false;         // Pass -flto
+        bool quiet = false;             // Suppress informational messages
         bool requireExplicitVariables = false;
         bool syntaxCheckOnly = false;
         bool dumpTokens = false;
         bool dumpAst = false;
         bool dumpSymbols = false;
         bool isMainModule = true;
+        int32_t mainModuleExplicit = -1; // -1 = auto-detect, 0 = secondary, 1 = main
         std::string compilerExePath;
         int32_t indentSize = 4;
         std::vector<std::string> extraCxxFlags;
         std::vector<std::string> extraLinkerFlags;
+        std::vector<std::string> libraryPaths;
         FormatPolicy formatPolicy = FormatPolicy::Default;
     };
 
@@ -198,6 +203,73 @@ namespace QBC {
 
     class Compiler {
       public:
+        static bool IsModuleLevelExecutable(const Stmt &stmt) {
+            if (const auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
+                for (const auto &s : block->body) {
+                    if (s && IsModuleLevelExecutable(*s)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            std::string_view kind = stmt.NodeKind();
+            return kind != "Dim" && kind != "Const" && kind != "DefType" && kind != "OptionBase" && kind != "SubDef" && kind != "FunctionDef" &&
+                   kind != "Declare" && kind != "TypeDef" && kind != "EnumDef" && kind != "Define" && kind != "Common" && kind != "Shared" && kind != "Data" &&
+                   kind != "Meta";
+        }
+
+        static bool HasModuleLevelExecutableStatements(const TranslationUnit &tu) {
+            for (const auto &stmt : tu.statements) {
+                if (stmt && IsModuleLevelExecutable(*stmt)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        std::filesystem::path FindRepoRoot() const {
+            std::filesystem::path startPath = std::filesystem::current_path();
+#ifdef _WIN32
+            char buffer[1024];
+            if (GetModuleFileNameA(NULL, buffer, sizeof(buffer)) > 0) {
+                startPath = std::filesystem::path(buffer).parent_path();
+            }
+#elif defined(__APPLE__)
+            char buffer[1024];
+            uint32_t size = sizeof(buffer);
+            if (_NSGetExecutablePath(buffer, &size) == 0) {
+                startPath = std::filesystem::path(buffer).parent_path();
+            }
+#elif defined(__linux__)
+            char buffer[4096];
+            ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+            if (len > 0) {
+                buffer[len] = '\0';
+                startPath = std::filesystem::path(buffer).parent_path();
+            }
+#endif
+            if (!opts.compilerExePath.empty()) {
+                std::error_code ec;
+                std::filesystem::path p = std::filesystem::absolute(opts.compilerExePath, ec);
+                if (!ec && std::filesystem::exists(p)) {
+                    startPath = p.parent_path();
+                }
+            }
+            std::filesystem::path cur = startPath;
+            for (int i = 0; i < 12; ++i) {
+                if (std::filesystem::exists(cur / "lib" / "src" / "qbx.hpp") && std::filesystem::exists(cur / "inc")) {
+                    return cur;
+                }
+                if (!cur.has_parent_path())
+                    break;
+                std::filesystem::path parent = cur.parent_path();
+                if (parent == cur)
+                    break;
+                cur = parent;
+            }
+            return std::filesystem::current_path();
+        }
+
         explicit Compiler(CompilerOptions opts = {}) : opts(std::move(opts)) {}
 
         CompileResult CompileFile(std::string_view inputPath, std::string_view outputPath) {
@@ -260,6 +332,12 @@ namespace QBC {
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
                 return res;
+            }
+
+            if (opts.mainModuleExplicit >= 0) {
+                opts.isMainModule = (opts.mainModuleExplicit != 0);
+            } else {
+                opts.isMainModule = HasModuleLevelExecutableStatements(parseRes.tu);
             }
 
             SymbolTable symbols;
@@ -347,52 +425,10 @@ namespace QBC {
             return true;
         }
 
-        int CompileGeneratedCpp(const std::vector<std::string> &cppPaths, std::string_view outputPath, const PreprocessMetadata &metadata, std::string *errText = nullptr,
-                                const std::vector<std::string> &extraLinkLibs = {}) const {
-            auto findRepoRoot = [&]() -> std::filesystem::path {
-                std::filesystem::path startPath = std::filesystem::current_path();
-#ifdef _WIN32
-                char buffer[1024];
-                if (GetModuleFileNameA(NULL, buffer, sizeof(buffer)) > 0) {
-                    startPath = std::filesystem::path(buffer).parent_path();
-                }
-#elif defined(__APPLE__)
-                char buffer[1024];
-                uint32_t size = sizeof(buffer);
-                if (_NSGetExecutablePath(buffer, &size) == 0) {
-                    startPath = std::filesystem::path(buffer).parent_path();
-                }
-#elif defined(__linux__)
-                char buffer[4096];
-                ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
-                if (len > 0) {
-                    buffer[len] = '\0';
-                    startPath = std::filesystem::path(buffer).parent_path();
-                }
-#endif
-                if (!opts.compilerExePath.empty()) {
-                    std::error_code ec;
-                    std::filesystem::path p = std::filesystem::absolute(opts.compilerExePath, ec);
-                    if (!ec && std::filesystem::exists(p)) {
-                        startPath = p.parent_path();
-                    }
-                }
-                std::filesystem::path cur = startPath;
-                for (int i = 0; i < 12; ++i) {
-                    if (std::filesystem::exists(cur / "lib" / "src" / "qbx.hpp") && std::filesystem::exists(cur / "inc")) {
-                        return cur;
-                    }
-                    if (!cur.has_parent_path())
-                        break;
-                    std::filesystem::path parent = cur.parent_path();
-                    if (parent == cur)
-                        break;
-                    cur = parent;
-                }
-                return std::filesystem::current_path();
-            };
-
-            std::filesystem::path repoRoot = findRepoRoot();
+        int CompileGeneratedCpp(const std::vector<std::string> &cppPaths, std::string_view outputPath, const PreprocessMetadata &metadata,
+                                std::string *errText = nullptr, const std::vector<std::string> &extraLinkLibs = {},
+                                const std::vector<std::string> &userObjects = {}, const std::vector<std::string> &userArchives = {}) const {
+            std::filesystem::path repoRoot = FindRepoRoot();
 
             std::filesystem::path runtimeLib = repoRoot / "lib" / "libqbx64.a";
 
@@ -492,10 +528,16 @@ namespace QBC {
             args.push_back("clang++");
             args.push_back("-std=" + opts.cxxStd);
             args.push_back("-I" + (repoRoot / "lib" / "src").string());
-            if (opts.optimise)
+            if (opts.optimizationLevel >= 0)
+                args.push_back("-O" + std::to_string(opts.optimizationLevel));
+            else if (opts.optimise)
                 args.push_back("-O2");
             if (opts.debugInfo || metadata.debugInfo)
                 args.push_back("-g");
+            if (opts.stripDebugSymbols)
+                args.push_back("-s");
+            if (opts.enableLto)
+                args.push_back("-flto");
             // Disable UBSan for generated code to avoid false positives
             args.push_back("-fno-sanitize=all");
             for (const std::string &f : opts.extraCxxFlags) {
@@ -504,11 +546,20 @@ namespace QBC {
             for (const std::string &path : cppPaths) {
                 args.push_back(path);
             }
+            for (const std::string &obj : userObjects) {
+                args.push_back(obj);
+            }
             if (!resourceObject.empty()) {
                 args.push_back(resourceObject.string());
             }
+            for (const std::string &libDir : opts.libraryPaths) {
+                args.push_back("-L" + libDir);
+            }
             for (const std::string &f : opts.extraLinkerFlags) {
                 args.push_back(f);
+            }
+            for (const std::string &archive : userArchives) {
+                args.push_back(archive);
             }
             if (!extraLinkLibs.empty()) {
 #if defined(__APPLE__)
@@ -593,6 +644,45 @@ namespace QBC {
             return rc;
         }
 
+        int CompileCppToObject(const std::string &cppPath, std::string_view outputPath, std::string *errText = nullptr) const {
+            std::filesystem::path repoRoot = FindRepoRoot();
+            std::vector<std::string> args;
+            args.push_back("clang++");
+            args.push_back("-c");
+            std::filesystem::path p(cppPath);
+            std::string ext = QBX::String::ToLower(p.extension().string());
+            if (ext == ".c") {
+                args.push_back("-x");
+                args.push_back("c");
+            } else {
+                args.push_back("-std=" + opts.cxxStd);
+            }
+            args.push_back("-I" + (repoRoot / "lib" / "src").string());
+            if (opts.optimizationLevel >= 0) {
+                args.push_back("-O" + std::to_string(opts.optimizationLevel));
+            } else if (opts.optimise) {
+                args.push_back("-O2");
+            }
+            if (opts.debugInfo) {
+                args.push_back("-g");
+            }
+            if (opts.enableLto) {
+                args.push_back("-flto");
+            }
+            args.push_back("-fno-sanitize=all");
+            for (const std::string &f : opts.extraCxxFlags) {
+                args.push_back(f);
+            }
+            args.push_back(cppPath);
+            args.push_back("-o");
+            args.push_back(std::string(outputPath));
+            int rc = QBC::Process::Run(args, errText);
+            if (rc != 0 && errText && errText->empty()) {
+                *errText = "native compile to object failed";
+            }
+            return rc;
+        }
+
         // Syntax check without code generation. Fast path for live diagnostics.
         SyntaxCheckResult CheckSyntax(std::string_view source, std::string_view filename = "<stdin>") {
             SyntaxCheckResult res;
@@ -616,6 +706,12 @@ namespace QBC {
                 res.json = parseSink.ToJson();
                 res.ok = false;
                 return res;
+            }
+
+            if (opts.mainModuleExplicit >= 0) {
+                opts.isMainModule = (opts.mainModuleExplicit != 0);
+            } else {
+                opts.isMainModule = HasModuleLevelExecutableStatements(tu);
             }
 
             SymbolTable symbols;

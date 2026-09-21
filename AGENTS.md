@@ -68,9 +68,33 @@ The compiler in `src/compiler/*.hpp` is a **header-only C++20 pipeline** so it c
 
 ### CLI Driver
 
-`src/qbc.cpp` builds `QBC::CompilerOptions` and calls `Compiler::CompileFile`, then `Compiler::CompileGeneratedCpp` to link `libqbx64.a` and system libraries into a native executable.
+`src/qbc.cpp` builds `QBC::CompilerOptions` and orchestrates compiling and linking. It supports compiling whole programs or individual modules into native object files (`.o`), and linking mixed inputs (BASIC sources, native C/C++ sources, `.o` objects, and `.a` static archives) into executables.
 
-Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`-z0`/`-z1`, `-o`, `-f:<name>=<value>`, `-h`, `-v`, and `--help`.
+- Supported switches include:
+  - `-x`: Compile to executable (default).
+  - `-c`: Compile to object file only (`.o`), skipping linking.
+  - `-o <output>`: Specify output filename.
+  - `-e`: Enforce explicit variable declaration (`OPTION _EXPLICIT`).
+  - `-w`: Show warnings.
+  - `-q`: Quiet mode.
+  - `-m`: Monochrome output.
+  - `-y`: Format BASIC source instead of compiling (`-o` required).
+  - `-k`: Syntax-check only.
+  - `-z`, `-z0`: Generate C++ only.
+  - `-z1`: Compile and keep generated C++.
+  - `-f:<name>=<value>`: Advanced compiler/formatter settings.
+  - `-h`, `-?`, `--help`: Show usage and options.
+  - `-v`, `--version`: Show version.
+- Supported `-f:` settings:
+  - `-f:MainModule=[true|false]`: Override auto-detection of main module role.
+  - `-f:LibraryPath=[dir]`: Add library search path (`-L<dir>`).
+  - `-f:OptimizationLevel=[0|1|2|3]`: Set native optimization level (`-O0`..`-O3`).
+  - `-f:OptimizeCppProgram=[true|false]`: Enable high-level optimization (`-O2`).
+  - `-f:StripDebugSymbols=[true|false]`: Strip debug symbols from executable (`-s`).
+  - `-f:EnableLTO=[true|false]`: Enable link-time optimization (`-flto`).
+  - `-f:DebugInfo=[true|false]`: Embed C++ debug information (`-g`).
+  - `-f:ExtraCppFlags=[string]`: Forward extra flags to the C++ compiler.
+  - `-f:ExtraLinkerFlags=[string]`: Forward extra flags to the linker.
 
 ### Type Mapping
 

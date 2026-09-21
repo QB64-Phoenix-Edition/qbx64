@@ -10,24 +10,26 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
     void PrintUsage() {
-        std::printf("Usage: qbc [options] <main.bas> [modules...] [-o <output>]\n"
+        std::printf("Usage: qbc [options] <main.bas> [modules/objects/libs...] [-o <output>]\n"
                     "\n"
                     "Options:\n"
                     "  -?, -h, --help  Show help text\n"
                     "  -v, --version   Show version information\n"
-                    "  -x, -c          Compile-only mode (default for qbc)\n"
-                    "  -o <output>     Specify output executable name\n"
+                    "  -x              Compile to executable (default)\n"
+                    "  -c              Compile to object file only (no link)\n"
+                    "  -o <output>     Specify output filename\n"
                     "  -e              Enforce variable declaration (compilation-scoped)\n"
                     "  -w              Show warnings\n"
                     "  -q              Quiet mode\n"
                     "  -m              Monochrome output (disable colorization)\n"
                     "  -y              Format BASIC source instead of compiling (-o required)\n"
                     "  -k              Syntax-check only\n"
-                    "  -z, -z0         Generate C++ only (no native link)\n"
+                    "  -z, -z0         Generate C++ only (no native compile/link)\n"
                     "  -z1             Compile and keep generated C++\n"
                     "  -f:<name>=<v>   Compiler/formatter setting\n"
                     "  --dump-tokens   Dump lexer tokens to stdout\n"
@@ -35,9 +37,11 @@ namespace {
                     "  --dump-symbols  Dump the symbol table to stdout\n"
                     "\n"
                     "Compiler/formatter settings (-f:<name>=<v>):\n"
-                    "  -f:DebugInfo=[true|false]           Embed C++ debug info (default: true)\n"
-                    "  -f:StripDebugSymbols=[true|false]   Strip C++ symbols (default: false)\n"
-                    "  -f:OptimizationLevel=[0|1|2|3]      Optimization level (default: none)\n"
+                    "  -f:MainModule=[true|false]          Override main module role (default: auto)\n"
+                    "  -f:LibraryPath=[dir]                Add library search directory\n"
+                    "  -f:DebugInfo=[true|false]           Embed C++ debug info (default: false)\n"
+                    "  -f:StripDebugSymbols=[true|false]   Strip debug symbols from output (default: false)\n"
+                    "  -f:OptimizationLevel=[0|1|2|3]      Native optimization level (default: none)\n"
                     "  -f:OptimizeCppProgram=[true|false]  Enable high-level optimization (default: false)\n"
                     "  -f:EnableLTO=[true|false]           Enable link-time optimization (default: false)\n"
                     "  -f:ExtraCppFlags=[string]           Extra C++ compiler flags\n"
@@ -58,6 +62,26 @@ namespace {
         return out.string();
     }
 
+    enum class InputFileType { Basic, C, Cxx, Object, Archive };
+
+    InputFileType ClassifyInputFile(const std::string &path) {
+        std::filesystem::path p(path);
+        std::string ext = QBX::String::ToLower(p.extension().string());
+        if (ext == ".c") {
+            return InputFileType::C;
+        }
+        if (ext == ".cpp" || ext == ".cc" || ext == ".cxx") {
+            return InputFileType::Cxx;
+        }
+        if (ext == ".o" || ext == ".obj") {
+            return InputFileType::Object;
+        }
+        if (ext == ".a" || ext == ".lib") {
+            return InputFileType::Archive;
+        }
+        return InputFileType::Basic;
+    }
+
 } // anonymous namespace
 
 int main(int argc, char *argv[]) {
@@ -70,6 +94,7 @@ int main(int argc, char *argv[]) {
     opts.compilerExePath = argv[0];
     std::vector<std::string> inputPaths;
     std::string outputPath;
+    bool compileToObjectOnly = false;
     bool generateCppOnly = false;
     bool formatOnly = false;
 
@@ -94,8 +119,10 @@ int main(int argc, char *argv[]) {
             return 0;
         }
 
-        if (argUpper == "-X" || argUpper == "-C") {
-            // qbc is compile-only by nature; these are no-ops for compatibility.
+        if (argUpper == "-C") {
+            compileToObjectOnly = true;
+        } else if (argUpper == "-X") {
+            compileToObjectOnly = false;
         } else if (argUpper == "-W") {
             opts.showWarnings = true;
         } else if (argUpper == "-Z" || argUpper == "-Z0") {
@@ -125,7 +152,18 @@ int main(int argc, char *argv[]) {
             std::string value = arg.substr(eqPos + 1);                            // Extract value (preserve case)
             std::string valueUpper = QBX::String::ToUpper(value);
 
-            if (setting == "DEBUGINFO") {
+            if (setting == "MAINMODULE") {
+                if (valueUpper == "TRUE" || valueUpper == "1") {
+                    opts.mainModuleExplicit = 1;
+                } else if (valueUpper == "FALSE" || valueUpper == "0") {
+                    opts.mainModuleExplicit = 0;
+                } else {
+                    std::fprintf(stderr, "error: invalid value for -f:MainModule: '%s'\n", value.c_str());
+                    return 1;
+                }
+            } else if (setting == "LIBRARYPATH") {
+                opts.libraryPaths.push_back(value);
+            } else if (setting == "DEBUGINFO") {
                 opts.debugInfo = (valueUpper == "TRUE" || valueUpper == "1");
             } else if (setting == "FORMAT") {
                 if (valueUpper == "OFF" || valueUpper == "NONE" || valueUpper == "DISABLE" || valueUpper == "DISABLED" || valueUpper == "FALSE" ||
@@ -135,14 +173,18 @@ int main(int argc, char *argv[]) {
                     opts.formatPolicy = QBC::FormatPolicy::Enabled;
                 }
             } else if (setting == "STRIPDEBUGSYMBOLS") {
-                // Phased: accepted but not yet implemented
+                opts.stripDebugSymbols = (valueUpper == "TRUE" || valueUpper == "1");
             } else if (setting == "OPTIMIZATIONLEVEL") {
-                // Phased: accepted but not yet implemented
-                // Would map 0|1|2|3 to compiler flags
+                if (value == "0" || value == "1" || value == "2" || value == "3") {
+                    opts.optimizationLevel = std::stoi(value);
+                } else {
+                    std::fprintf(stderr, "error: invalid optimization level '%s'; expected 0, 1, 2, or 3\n", value.c_str());
+                    return 1;
+                }
             } else if (setting == "OPTIMIZECPPPROGRAM") {
                 opts.optimise = (valueUpper == "TRUE" || valueUpper == "1");
             } else if (setting == "ENABLELTO") {
-                // Phased: accepted but not yet implemented
+                opts.enableLto = (valueUpper == "TRUE" || valueUpper == "1");
             } else if (setting == "EXTRACPPFLAGS") {
                 opts.extraCxxFlags.push_back(value);
             } else if (setting == "EXTRALINKERFLAGS") {
@@ -202,27 +244,177 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
+    // Partition input files by type
+    std::vector<std::string> basicInputs;
+    std::vector<std::string> cInputs;
+    std::vector<std::string> cxxInputs;
+    std::vector<std::string> objectInputs;
+    std::vector<std::string> archiveInputs;
+
+    for (const auto &path : inputPaths) {
+        switch (ClassifyInputFile(path)) {
+        case InputFileType::Basic:
+            basicInputs.push_back(path);
+            break;
+        case InputFileType::C:
+            cInputs.push_back(path);
+            break;
+        case InputFileType::Cxx:
+            cxxInputs.push_back(path);
+            break;
+        case InputFileType::Object:
+            objectInputs.push_back(path);
+            break;
+        case InputFileType::Archive:
+            archiveInputs.push_back(path);
+            break;
+        }
+    }
+
+    const std::size_t totalSourceInputs = basicInputs.size() + cInputs.size() + cxxInputs.size();
+
+    // Mode: Compile to object only (-c)
+    if (compileToObjectOnly) {
+        if (totalSourceInputs == 0) {
+            std::fprintf(stderr, "error: no source files specified for object compilation (-c)\n");
+            return 1;
+        }
+        if (totalSourceInputs > 1 && !outputPath.empty()) {
+            std::fprintf(stderr, "error: cannot specify '-o' with '-c' when compiling multiple files\n");
+            return 1;
+        }
+        if (!opts.quiet) {
+            for (const auto &obj : objectInputs) {
+                std::fprintf(stderr, "warning: '%s' unused because linking is disabled (-c)\n", obj.c_str());
+            }
+            for (const auto &lib : archiveInputs) {
+                std::fprintf(stderr, "warning: '%s' unused because linking is disabled (-c)\n", lib.c_str());
+            }
+        }
+
+        auto computeObjectTarget = [&](const std::string &srcPath) -> std::string {
+            if (!outputPath.empty()) {
+                return outputPath;
+            }
+            std::filesystem::path in(srcPath);
+            return (in.parent_path() / (in.stem().string() + ".o")).string();
+        };
+
+        int totalErrorCount = 0;
+        bool allOk = true;
+
+        for (const auto &basicPath : basicInputs) {
+            std::string targetObj = computeObjectTarget(basicPath);
+            QBC::Compiler compiler(opts);
+            QBC::CompileResult result = compiler.CompileFile(basicPath, targetObj);
+            if (!result.ok) {
+                allOk = false;
+                totalErrorCount += result.errorCount;
+            } else if (!generateCppOnly && !opts.syntaxCheckOnly) {
+                std::string compileErr;
+                int rc = compiler.CompileCppToObject(result.cppPath, targetObj, &compileErr);
+                if (rc != 0) {
+                    std::fprintf(stderr, "error: native compile to object failed (%d)%s%s\n", rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
+                    allOk = false;
+                    totalErrorCount += 1;
+                } else {
+                    if (!opts.keepCpp) {
+                        std::error_code ec;
+                        std::filesystem::remove(result.cppPath, ec);
+                    }
+                    if (!opts.quiet) {
+                        std::printf("compiled: %s\n", targetObj.c_str());
+                    }
+                }
+            } else if (!opts.quiet && generateCppOnly) {
+                std::printf("generated: %s\n", result.cppPath.c_str());
+            }
+        }
+
+        for (const auto &cPath : cInputs) {
+            if (opts.syntaxCheckOnly || generateCppOnly) {
+                continue;
+            }
+            std::string targetObj = computeObjectTarget(cPath);
+            QBC::Compiler compiler(opts);
+            std::string compileErr;
+            int rc = compiler.CompileCppToObject(cPath, targetObj, &compileErr);
+            if (rc != 0) {
+                std::fprintf(stderr, "error: native compile to object failed (%d)%s%s\n", rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
+                allOk = false;
+                totalErrorCount += 1;
+            } else if (!opts.quiet) {
+                std::printf("compiled: %s\n", targetObj.c_str());
+            }
+        }
+
+        for (const auto &cxxPath : cxxInputs) {
+            if (opts.syntaxCheckOnly || generateCppOnly) {
+                continue;
+            }
+            std::string targetObj = computeObjectTarget(cxxPath);
+            QBC::Compiler compiler(opts);
+            std::string compileErr;
+            int rc = compiler.CompileCppToObject(cxxPath, targetObj, &compileErr);
+            if (rc != 0) {
+                std::fprintf(stderr, "error: native compile to object failed (%d)%s%s\n", rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
+                allOk = false;
+                totalErrorCount += 1;
+            } else if (!opts.quiet) {
+                std::printf("compiled: %s\n", targetObj.c_str());
+            }
+        }
+
+        if (!allOk) {
+            if (!opts.quiet) {
+                std::fprintf(stderr, "compilation failed with %d error(s)\n", totalErrorCount);
+            }
+            return totalErrorCount > 0 ? totalErrorCount : 1;
+        }
+
+        return 0;
+    }
+
+    // Mode: Compile and link to executable
     if (outputPath.empty()) {
-        outputPath = DefaultOutputPath(inputPaths[0]);
+        if (!basicInputs.empty()) {
+            outputPath = DefaultOutputPath(basicInputs[0]);
+        } else if (!cxxInputs.empty()) {
+            outputPath = DefaultOutputPath(cxxInputs[0]);
+        } else if (!cInputs.empty()) {
+            outputPath = DefaultOutputPath(cInputs[0]);
+        } else if (!objectInputs.empty()) {
+            outputPath = DefaultOutputPath(objectInputs[0]);
+        } else {
+            outputPath = DefaultOutputPath("a.out");
+        }
+    }
+
+    // If there is only one BASIC source file and the main module role was not explicitly set,
+    // default it to main module so an executable is always generated.
+    if (basicInputs.size() == 1 && opts.mainModuleExplicit == -1) {
+        opts.mainModuleExplicit = 1;
     }
 
     std::vector<std::string> generatedCppPaths;
+    std::vector<std::string> allCppPaths;
+    std::vector<std::string> tempObjectFiles;
     QBC::PreprocessMetadata mainMetadata;
     std::vector<std::string> extraLinkerFlags;
     int totalErrorCount = 0;
     bool allOk = true;
 
-    for (std::size_t i = 0; i < inputPaths.size(); ++i) {
-        opts.isMainModule = (i == 0);
+    for (std::size_t i = 0; i < basicInputs.size(); ++i) {
         QBC::Compiler compiler(opts);
-        QBC::CompileResult result = compiler.CompileFile(inputPaths[i], outputPath);
+        QBC::CompileResult result = compiler.CompileFile(basicInputs[i], outputPath);
 
         if (!result.ok) {
             allOk = false;
             totalErrorCount += result.errorCount;
         } else {
             generatedCppPaths.push_back(result.cppPath);
-            if (i == 0) {
+            allCppPaths.push_back(result.cppPath);
+            if (i == 0 || result.metadata.hasExeIcon || !result.metadata.versionInfo.empty()) {
                 mainMetadata = result.metadata;
             }
             for (const auto &flag : result.extraLinkerFlags) {
@@ -231,10 +423,38 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    if (allOk && !generateCppOnly && !opts.syntaxCheckOnly) {
+    for (const auto &cxxPath : cxxInputs) {
+        allCppPaths.push_back(cxxPath);
+    }
+
+    for (const auto &cPath : cInputs) {
+        if (!allOk || generateCppOnly || opts.syntaxCheckOnly) {
+            break;
+        }
+        std::filesystem::path in(cPath);
+        std::string tempObj = (in.parent_path() / (in.stem().string() + ".tmp.o")).string();
         QBC::Compiler compiler(opts);
         std::string compileErr;
-        int compileRc = compiler.CompileGeneratedCpp(generatedCppPaths, outputPath, mainMetadata, &compileErr, extraLinkerFlags);
+        int rc = compiler.CompileCppToObject(cPath, tempObj, &compileErr);
+        if (rc != 0) {
+            std::fprintf(stderr, "error: native compile of '%s' failed (%d)%s%s\n", cPath.c_str(), rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
+            allOk = false;
+            totalErrorCount += 1;
+        } else {
+            tempObjectFiles.push_back(tempObj);
+            objectInputs.push_back(tempObj);
+        }
+    }
+
+    if (allOk && !generateCppOnly && !opts.syntaxCheckOnly) {
+        if (allCppPaths.empty() && objectInputs.empty()) {
+            std::fprintf(stderr, "error: no input code to link\n");
+            return 1;
+        }
+
+        QBC::Compiler compiler(opts);
+        std::string compileErr;
+        int compileRc = compiler.CompileGeneratedCpp(allCppPaths, outputPath, mainMetadata, &compileErr, extraLinkerFlags, objectInputs, archiveInputs);
         if (compileRc != 0) {
             std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc, compileErr.empty() ? "" : ": ", compileErr.c_str());
             allOk = false;
@@ -246,6 +466,13 @@ int main(int argc, char *argv[]) {
                     std::filesystem::remove(cppPath, ec);
                 }
             }
+        }
+    }
+
+    if (!opts.keepCpp) {
+        for (const auto &tmpObj : tempObjectFiles) {
+            std::error_code ec;
+            std::filesystem::remove(tmpObj, ec);
         }
     }
 
