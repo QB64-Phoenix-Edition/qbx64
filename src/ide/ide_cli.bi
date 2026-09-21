@@ -1,75 +1,37 @@
 $INCLUDEONCE
 
-'$INCLUDE:'ide_logger.bi'
 '$INCLUDE:'ide_util.bi'
 
-DIM SHARED CLI_SourceFile AS STRING
-DIM SHARED CLI_OutputFile AS STRING
-DIM SHARED CLI_NoIDE AS _BYTE
-DIM SHARED CLI_ConsoleMode AS _BYTE
-DIM SHARED CLI_Quiet AS _BYTE
-DIM SHARED CLI_ShowWarnings AS _BYTE
 DIM SHARED CLI_Help AS _BYTE
 DIM SHARED CLI_Version AS _BYTE
-DIM SHARED CLI_KeepCPP AS _BYTE
-DIM SHARED CLI_Optimize AS _BYTE
-DIM SHARED CLI_FormatMode AS _BYTE
-DIM SHARED CLI_SyntaxMode AS _BYTE
-DIM SHARED CLI_FormatAutoIndent AS _BYTE
-DIM SHARED CLI_FormatAutoIndentSize AS LONG
-DIM SHARED CLI_FormatIndentSubs AS _BYTE
-DIM SHARED CLI_FormatAutoLayout AS _BYTE
-DIM SHARED CLI_FormatKeywordStyle AS LONG
+DIM SHARED CLI_SourceFilesCount AS LONG
+REDIM SHARED CLI_SourceFiles(1 TO 10) AS STRING
 
-SUB __CLI_InitDefaults
-    CLI_Help = _FALSE
-    CLI_Quiet = _FALSE
-    CLI_ShowWarnings = _FALSE
-    CLI_Version = _FALSE
-    CLI_NoIDE = _FALSE
-    CLI_ConsoleMode = _FALSE
-    CLI_KeepCPP = _FALSE
-    CLI_Optimize = _FALSE
-    CLI_FormatMode = _FALSE
-    CLI_SyntaxMode = _FALSE
-    CLI_FormatAutoIndent = _FALSE
-    CLI_FormatAutoIndentSize = 4
-    CLI_FormatIndentSubs = _FALSE
-    CLI_FormatAutoLayout = _FALSE
-    CLI_FormatKeywordStyle = 0
+FUNCTION CLI_GetInitialFile$ ()
+    IF CLI_SourceFilesCount > 0 THEN
+        CLI_GetInitialFile = CLI_SourceFiles(1)
+    ELSE
+        CLI_GetInitialFile = ""
+    END IF
+END FUNCTION
+
+FUNCTION CLI_GetHelpString$ ()
+    DIM msg AS STRING
+    msg = "QBX64 IDE " + QBX64_GetVersionInfo(0) + " " + _OS$ + CHR$(10) + CHR$(10)
+    msg = msg + "Usage:" + CHR$(10)
+    msg = msg + "  qbx64 [options] [source1.bas] [source2.bas] ..." + CHR$(10) + CHR$(10)
+    msg = msg + "Options:" + CHR$(10)
+    msg = msg + "  -?, -h, --help  Show this help message" + CHR$(10)
+    msg = msg + "  -v, --version   Show version information"
+    CLI_GetHelpString = msg
+END FUNCTION
+
+SUB CLI_ShowHelp
+    _MESSAGEBOX "QBX64 IDE", CLI_GetHelpString, "info"
 END SUB
 
-SUB __CLI_ParseFormatSetting (BYVAL arg AS STRING)
-    DIM setting AS STRING: setting = MID$(arg, 4)
-    DIM eqPos AS LONG: eqPos = INSTR(setting, "=")
-    IF eqPos = 0 THEN EXIT SUB
-
-    DIM settingName AS STRING: settingName = UCASE$(LEFT$(setting, eqPos - 1))
-    DIM settingValue AS STRING: settingValue = MID$(setting, eqPos + 1)
-    DIM numericValue AS LONG: numericValue = VAL(settingValue)
-
-    SELECT CASE settingName
-        CASE "AUTOINDENT"
-            CLI_FormatAutoIndent = (numericValue <> 0)
-        CASE "AUTOINDENTSIZE"
-            IF numericValue >= 1 THEN CLI_FormatAutoIndentSize = numericValue
-        CASE "INDENTSUBS"
-            CLI_FormatIndentSubs = (numericValue <> 0)
-        CASE "AUTOLAYOUT"
-            CLI_FormatAutoLayout = (numericValue <> 0)
-        CASE "KEYWORDCAPITALS"
-            IF numericValue <> 0 THEN
-                CLI_FormatKeywordStyle = 1
-            ELSEIF CLI_FormatKeywordStyle = 1 THEN
-                CLI_FormatKeywordStyle = 0
-            END IF
-        CASE "KEYWORDLOWERCASE"
-            IF numericValue <> 0 THEN
-                CLI_FormatKeywordStyle = 2
-            ELSEIF CLI_FormatKeywordStyle = 2 THEN
-                CLI_FormatKeywordStyle = 0
-            END IF
-    END SELECT
+SUB CLI_ShowVersion
+    _MESSAGEBOX "About QBX64", "QBX64 IDE " + QBX64_GetVersionInfo(0) + " " + _OS$, "info"
 END SUB
 
 FUNCTION __CLI_GetDirectoryPath$ (BYVAL filePath AS STRING)
@@ -139,100 +101,60 @@ FUNCTION __CLI_GetProjectRoot$ ()
 END FUNCTION
 
 SUB CLI_Parse
-    __CLI_InitDefaults
+    CLI_Help = _FALSE
+    CLI_Version = _FALSE
+    CLI_SourceFilesCount = 0
+
+    DIM unknownOpt AS STRING: unknownOpt = ""
+
     DIM i AS LONG: i = 1
     WHILE i <= _COMMANDCOUNT
         DIM arg AS STRING: arg = COMMAND$(i)
         DIM argUpper AS STRING: argUpper = UCASE$(arg)
 
-        IF argUpper = "-X" THEN
-            CLI_NoIDE = _TRUE
-            CLI_ConsoleMode = _TRUE
-        ELSEIF argUpper = "-C" THEN
-            CLI_NoIDE = _TRUE
-        ELSEIF argUpper = "-Q" THEN
-            CLI_Quiet = _TRUE
+        IF argUpper = "-H" _ORELSE argUpper = "--HELP" _ORELSE argUpper = "-?" _ORELSE argUpper = "/?" THEN
+            CLI_Help = _TRUE
         ELSEIF argUpper = "-V" _ORELSE argUpper = "--VERSION" THEN
             CLI_Version = _TRUE
-        ELSEIF argUpper = "-W" THEN
-            CLI_ShowWarnings = _TRUE
-        ELSEIF argUpper = "-Z" _ORELSE argUpper = "-Z0" _ORELSE argUpper = "-Z1" THEN
-            CLI_KeepCPP = _TRUE
-        ELSEIF argUpper = "-O3" THEN
-            CLI_Optimize = _TRUE
-        ELSEIF argUpper = "-H" _ORELSE argUpper = "--HELP" _ORELSE argUpper = "/?" _ORELSE argUpper = "-?" THEN
-            CLI_Help = _TRUE
-        ELSEIF argUpper = "-Y" THEN
-            CLI_FormatMode = _TRUE
-            CLI_NoIDE = _TRUE
-        ELSEIF argUpper = "-K" THEN
-            CLI_SyntaxMode = _TRUE
-            CLI_NoIDE = _TRUE
-        ELSEIF argUpper = "-O" THEN
-            i = i + 1
-            IF i <= _COMMANDCOUNT THEN
-                CLI_OutputFile = COMMAND$(i)
-            END IF
-        ELSEIF argUpper = "-W" _ORELSE argUpper = "-M" _ORELSE argUpper = "-P" _ORELSE argUpper = "-E" THEN
-            ' -w already handled above; -m/-p/-e accepted for compatibility.
-        ELSEIF argUpper = "-F" _ORELSE argUpper = "-S" THEN
-            ' Consume the following value if present.
-            i = i + 1
-        ELSEIF LEFT$(argUpper, 3) = "-F:" THEN
-            __CLI_ParseFormatSetting argUpper
-        ELSEIF LEFT$(argUpper, 3) = "-S:" _ORELSE LEFT$(argUpper, 3) = "-L:" THEN
-            ' Accepted for compatibility with the existing test harness.
         ELSEIF LEN(arg) > 0 _ANDALSO LEFT$(arg, 1) = "-" THEN
-            ' Ignore unsupported options for now so they do not get treated as source files.
-        ELSEIF LEN(CLI_SourceFile) = 0 THEN
-            CLI_SourceFile = arg
+            IF LEN(unknownOpt) = 0 THEN unknownOpt = arg
+        ELSEIF LEN(arg) > 0 THEN
+            CLI_SourceFilesCount = CLI_SourceFilesCount + 1
+            IF CLI_SourceFilesCount > UBOUND(CLI_SourceFiles) THEN
+                REDIM _PRESERVE CLI_SourceFiles(1 TO CLI_SourceFilesCount + 10) AS STRING
+            END IF
+            CLI_SourceFiles(CLI_SourceFilesCount) = arg
         END IF
         i = i + 1
     WEND
+
+    IF CLI_Help THEN
+        CLI_ShowHelp
+        SYSTEM
+    END IF
+
+    IF CLI_Version THEN
+        CLI_ShowVersion
+        SYSTEM
+    END IF
+
+    IF LEN(unknownOpt) > 0 THEN
+        _MESSAGEBOX "QBX64 IDE", "Unknown option: " + unknownOpt + CHR$(10) + CHR$(10) + CLI_GetHelpString, "error"
+        SYSTEM 1
+    END IF
 END SUB
 
 SUB CLI_NormalizePaths
     DIM projectRoot AS STRING: projectRoot = __CLI_GetProjectRoot
+    DIM i AS LONG
 
-    IF LEN(CLI_SourceFile) > 0 _ANDALSO __CLI_IsAbsolutePath(CLI_SourceFile) = 0 THEN
-        IF _FILEEXISTS(_STARTDIR$ + CLI_SourceFile) THEN
-            CLI_SourceFile = _STARTDIR$ + CLI_SourceFile
-        ELSEIF _FILEEXISTS(projectRoot + CLI_SourceFile) THEN
-            CLI_SourceFile = projectRoot + CLI_SourceFile
+    FOR i = 1 TO CLI_SourceFilesCount
+        IF LEN(CLI_SourceFiles(i)) > 0 _ANDALSO __CLI_IsAbsolutePath(CLI_SourceFiles(i)) = 0 THEN
+            IF _FILEEXISTS(_STARTDIR$ + CLI_SourceFiles(i)) THEN
+                CLI_SourceFiles(i) = _STARTDIR$ + CLI_SourceFiles(i)
+            ELSEIF _FILEEXISTS(projectRoot + CLI_SourceFiles(i)) THEN
+                CLI_SourceFiles(i) = projectRoot + CLI_SourceFiles(i)
+            END IF
         END IF
-    END IF
-
-    IF LEN(CLI_OutputFile) > 0 _ANDALSO __CLI_IsAbsolutePath(CLI_OutputFile) = 0 THEN
-        DIM outputDir AS STRING: outputDir = __CLI_GetDirectoryPath(CLI_OutputFile)
-        IF LEN(outputDir) > 0 _ANDALSO _DIREXISTS(_STARTDIR$ + outputDir) THEN
-            CLI_OutputFile = _STARTDIR$ + CLI_OutputFile
-        ELSEIF LEN(outputDir) > 0 _ANDALSO _DIREXISTS(projectRoot + outputDir) THEN
-            CLI_OutputFile = projectRoot + CLI_OutputFile
-        END IF
-    END IF
-END SUB
-
-SUB CLI_ShowHelp
-    _ECHO "Usage: qbx64 [options] [source.bas]"
-    _ECHO ""
-    _ECHO "Options:"
-    _ECHO "  -?, -h, --help  Show help text"
-    _ECHO "  -v, --version   Show version information"
-    _ECHO "  -l:<line>       Load source in IDE and move cursor to line"
-    _ECHO "  -x, -c          Compile-only mode (headless)"
-    _ECHO "  -o <output>     Specify output executable name"
-    _ECHO "  -w              Show warnings"
-    _ECHO "  -q              Quiet mode"
-    _ECHO "  -y              Format BASIC source instead of compiling (-o required)"
-    _ECHO "  -k              Syntax-check only"
-    _ECHO "  -z, -z0, -z1    Generate/keep C++ output"
-    _ECHO "  -f:<name>=<v>   Compiler/formatter setting"
-    _ECHO ""
-    _ECHO "Compiler/formatter settings (-f:<name>=<v>):"
-    _ECHO "  -f:AutoIndent=[true|false]          Enable auto-indentation"
-    _ECHO "  -f:AutoIndentSize=[integer]         Formatter indent width (default: 4)"
-    _ECHO "  -f:IndentSubs=[true|false]          Indent sub/function bodies"
-    _ECHO "  -f:AutoLayout=[true|false]          Formatter auto single-spacing"
-    _ECHO "  -f:KeywordCapitals=[true|false]     Upper-case keywords"
-    _ECHO "  -f:KeywordLowercase=[true|false]    Lower-case keywords"
+    NEXT
 END SUB

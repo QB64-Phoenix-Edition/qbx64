@@ -52,9 +52,13 @@ Documentation dump: `doc/QB64-PE/`
    - [x] `_SCREENMOVE`: Cross-platform support (already implemented across Windows, Linux, macOS in QBX64)
    - [x] `_WINDOWHANDLE`: Cross-platform support for native window/context handles (HWND/HDC/HGLRC on Win32, Window/Display/GLXContext/GLXWindow on X11, NSWindow/NSView/NSOpenGLContext on macOS)
 
-## Known Issues & Next Steps
-
-- **IDE Architecture**: Begin working on the IDE integration (`src/qbx64.bas` / `src/ide/*.bi`).
+- **IDE Decoupling & Simplification**:
+  - `qbc` is the standalone compiler driver with multi-TU support, headless compilation, formatting (`-y`), syntax checking (`-k`), and compiler options (`-z`, `-w`, `-e`, `-f:...`).
+  - `qbx64` is purely an interactive graphics-only IDE. Removed `$CONSOLE` directives, headless/batch modes (`-x`, `-c`, `-y`, `-k`, `-o`, `-w`, `-q`, `-z`, `-f:...`), and `-l:<line>`.
+  - Removed `ide_logger.bi` and `ide_status.bi` in favor of QB64-PE native logging (`_LOGINFO`, `_LOGWARN`, `_LOGERROR`, `_LOGTRACE`).
+  - Simplified CLI syntax to `qbx64 [options] [source1.bas] [source2.bas] ...`.
+  - Help (`-?`, `-h`, `--help`), version (`-v`, `--version`), and unknown options display native GUI messageboxes (`_MESSAGEBOX`).
+  - Multiple source files are parsed and path-normalized, preparing for future multi-buffer/tab support.
 
 ## Active Blockers
 

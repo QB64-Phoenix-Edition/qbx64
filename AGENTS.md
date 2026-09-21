@@ -143,7 +143,7 @@ The IDE is written in BASIC (`src/qbx64.bas` + `src/ide/*.bi`) and consumes the 
 | `ide_state.bi` | IDE state, diagnostics pane, settings. |
 | `ide_render.bi` / `ide_input.bi` / `ide_main.bi` | Rendering, input, main loop. |
 
-The IDE can run in compile-only mode (`-x`) and formatter mode (`-y`).
+The IDE is an interactive, graphics-only editor. Batch compilation and formatting are handled by the `qbc` compiler driver.
 
 ## Build & Test Commands
 
@@ -302,10 +302,10 @@ Runtime errors use `QBX::Error::Raise(Error::Code, line, file)`. The generated C
 clang++ -std=gnu++20 -g -I lib/include -I src/compiler /tmp/<test>.bas.cpp lib/libqbx64.a -o /tmp/<test>
 ```
 
-### IDE bootstrap
+### IDE launch
 
 ```bash
-make all && ./qbx64 -x tests/compile_tests/<category>/<test>.bas -o /tmp/<test>
+make all && ./qbx64 tests/compile_tests/<category>/<test>.bas
 ```
 
 ## Miscellany
