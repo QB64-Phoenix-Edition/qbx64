@@ -1,0 +1,65 @@
+﻿<html>
+  <head>
+    <title>EXPORTS Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0072.html">Example</a><i>►</i>                                   <i>◄</i><a href="T004C.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────EXPORTS Statement──────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  EXPORTS
+                exportdefinitions
+
+     This statement defines the names and attributes of the functions
+     exported to other modules and of the functions that run with I/O
+     privilege.
+
+     NOTE: The term &quot;export&quot; refers to the process of making a function
+           available to other run-time modules. By default, functions
+           are hidden from other modules at run time.
+
+     Normally, the EXPORTS statement is meaningful only for functions
+     within dynamic-link libraries and for functions that execute with
+     I/O privilege.
+
+     The EXPORTS keyword marks the beginning of the export definitions.
+     Each definition is entered on a separate line. You need to give an
+     export definition for each dynamic-link routine you want to make
+     available to other modules.
+
+     <b>Export-Definition Syntax</b>
+
+          entryname [=internalname] [@ord[RESIDENTNAME]] [pwords] [NODATA]
+
+     &lt;entryname&gt;      The function name as it is known to other
+                      modules.
+
+     &lt;internalname&gt;   The actual name of the export function as it
+                      appears within the module itself; by default,
+                      this name is the same as &lt;entryname&gt;.
+
+     &lt;ord&gt;            The function&apos;s ordinal position within the
+                      module-definition table. If this field is used,
+                      the function&apos;s entry point can be invoked by name
+                      or by ordinal. Use of ordinal positions is faster
+                      and may save space.
+
+     RESIDENTNAME     Indicates that the function&apos;s name be kept
+                      resident in memory at all times. This keyword is
+                      applicable only if &lt;ord&gt; is used. If &lt;ord&gt; is not
+                      used, OS/2 automatically keeps the names of all
+                      exported functions resident in memory by default.
+
+     &lt;pwords&gt;         The total size of the function&apos;s parameters, as
+                      measured in words (bytes divided by two). This
+                      field is required only if the function executes
+                      with I/O privilege. When a function with I/O
+                      privilege is called, OS/2 consults &lt;pwords&gt; to
+                      determine how many words to copy from the
+                      caller&apos;s stack to the I/O-privileged function&apos;s
+                      stack.
+
+     NODATA           Provided for use by real-mode Windows.
+                                    -♦-</pre>
+  </body>
+</html>

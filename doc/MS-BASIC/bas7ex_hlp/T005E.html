@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>SHELL Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the SHELL function to execute three OS/2 commands.
+
+CLS
+ON ERROR GOTO ErrHandler
+Ext$ = CHR$(34) + &quot; EXE&quot; + CHR$(34)
+&apos;The child process does: DIR | FIND &quot; EXE&quot; | SORT
+Child$ = &quot;dir | find &quot; + Ext$ + &quot; | sort&quot;
+ProcessID = SHELL(Child$)
+PRINT &quot;Process ID is: ProcessID&quot;
+END
+
+ErrHandler:
+    SELECT CASE ERR
+        CASE 73
+            PRINT : PRINT &quot;You cannot use the SHELL function in DOS.&quot;
+        CASE ELSE
+    END SELECT
+    END
+
+</pre>
+  </body>
+</html>

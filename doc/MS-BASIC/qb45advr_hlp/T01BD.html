@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>STR$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T00AE.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T01BC.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>STR$ Function Programming Example</b>
+
+The following example uses the STR$ function to convert a number to its
+string representation and strips out the leading and trailing blanks that
+BASIC ordinarily prints with numeric output.
+
+&apos;*** STR$ function programming example ***
+CLS                            &apos; clear the screen
+PRINT &quot;Enter 0 to end.&quot;
+DO
+    INPUT &quot;Find cosine of: &quot;,Num
+    IF Num = 0 THEN EXIT DO
+    X$ = STR$(Num)
+    NumRemBlanks$ = LTRIM$(RTRIM$(X$))
+    PRINT &quot;COS(&quot; NumRemBlanks$ &quot;) = &quot; COS(Num)
+LOOP
+
+<b>Sample Output</b>
+
+Enter 0 to end.
+Find cosine of: 3.1
+COS(3.1) = -.9991351
+Find cosine of: 0
+</pre>
+  </body>
+</html>

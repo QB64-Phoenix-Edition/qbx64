@@ -1,0 +1,64 @@
+﻿<html>
+  <head>
+    <title>DEF SEG Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0153.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T008B.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+DEF SEG sets the current segment address for a subsequent PEEK function,
+Absolute routine, or BLOAD, BSAVE, or POKE statement. DEF SEG remains
+in effect until changed.
+
+<b>DEF SEG [=address]</b>
+
+Usage Notes
+    ■ The address is a numeric expression with an unsigned integer value
+      between 0 and 65,535. DEF SEG sets the current segment to this
+      value. If you use a value outside this range, BASIC generates the
+      error message, &quot;Illegal function call.&quot; The previous segment is
+      retained if an error occurs.
+    ■ To reset the current segment to the default data segment (DGROUP),
+      use DEF SEG without any argument.
+    ■ Be sure to separate DEF and SEG with a space. Otherwise, BASIC
+      interprets the statement to mean &quot;assign a value to the variable
+      DEFSEG.&quot;
+    ■ To set the current segment address to the address of data stored
+      in far memory, you can use DEF SEG with the SSEG or VARSEG
+      functions (SSEG returns the current segment address of a string;
+      VARSEG returns the current segment address of numeric data). For
+      example, this statement sets the current address for a far string
+      named a$:
+
+        DEF SEG = SSEG(a$)
+
+DEF SEG and Expanded-Memory Arrays
+    ■ Do not use DEF SEG to set the segment of an expanded-memory array.
+      If you start QBX with the /Ea switch, any of these arrays may be
+      stored in expanded memory:
+        -  Numeric arrays &lt; 16K in size
+        -  Fixed-length string arrays &lt; 16K in size
+        -  User-defined-type arrays &lt; 16K in size
+    ■ If you want to use DEF SEG to set the segment of an array, first
+      start QBX without the /Ea switch. (Without the /Ea switch, no arrays
+      are stored in expanded memory.)
+    ■ For more information on using expanded memory, see
+      <i>◄</i><a href="../bas7qck_hlp/T0024.html">Using Expanded Memory</a><i>►</i>.
+
+Programming With OS/2 Protected Mode
+    ■ When using DEF SEG in OS/2 protected mode, any DEF SEG must refer
+      only to a valid selector. The DEF SEG statement itself does not
+      generate any memory references using the selector, nor does it
+      attempt to validate the selector. If a misdirected DEF SEG
+      statement causes your program to refer to an illegal memory
+      address, the operating system may generate a protection exception,
+      or BASIC may generate the error message, &quot;Permission denied.&quot; The
+      default DEF SEG segment always constitutes a valid memory
+      reference. Use caution when altering this reference in
+      protected mode.
+
+Differences from BASICA
+    ■ In this version of BASIC, the CALL and CALLS statements do not
+      use the segment address set by DEF SEG.</pre>
+  </body>
+</html>

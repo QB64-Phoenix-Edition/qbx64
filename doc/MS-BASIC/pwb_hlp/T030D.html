@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>Os2libs Switch</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0174.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The Os2libs switch specifies whether protected-mode libraries have
+     been installed and, if installed, whether they have default or
+     explicit names.
+
+     Argument type: Text
+
+     Default value: Default  (if not present in TOOLS.INI)
+
+     The setting for this switch appears in the [PWB-pwbc] tagged
+     section in TOOLS.INI.
+
+     The Microsoft C version 6.0 SETUP program allows you to select one
+     of two formats for protected-mode library names:
+
+        ■ Default names of the form xLIBCy.LIB, where &lt;x&gt; specifies the
+          memory model (S for small, M for medium, C for compact, or L
+          for large) and &lt;y&gt; specifies the floating-point math package
+          (E for emulator, 7 for 8087, or A for alternate math). The
+          default name for a protected-mode dynamic-link library is
+          xDLLCy.LIB, where &lt;y&gt; is either E or A.
+
+        ■ Explicit names of the form xLIBCyP.LIB, where &lt;x&gt; specifies
+          the memory model, &lt;y&gt; specifies the floating-point math
+          package, and P indicates that the library is used for
+          protected-mode programs.
+
+     The Os2libs switch allows PWB to specify the appropriate library
+     name at link time. It can have one of three values:
+
+     <b>Value</b>      <b>Meaning</b>
+
+     None       Implies that no protected-mode libraries are installed.
+                If one of the following two conditions is true, PWB
+                will ask you to choose between default and explicit
+                names:
+
+                  ■ You select Initial Build options that require
+                    these libraries.
+
+                  ■ You select one of these libraries via the Libraries
+                    button on the C Options dialog box (Options menu).
+
+     Default    Specifies that protected-mode libraries have default
+                names.
+
+     Explicit   Specifies that protected-mode libraries have explicit
+                names.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+﻿<html>
+  <head>
+    <title>SWAP Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T00B2.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T01C6.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>SWAP Statement Programming Example</b>
+
+The following program sorts the elements of a string array in descending
+order using a Shell sort. It uses SWAP to exchange array elements that are
+out of order.
+
+&apos; Sort the word list using a Shell sort.
+Num% = 4
+Array$(1) = &quot;New York&quot;
+Array$(2) = &quot;Boston&quot;
+Array$(3) = &quot;Chicago&quot;
+Array$(4) = &quot;Seattle&quot;
+Span% = Num% \ 2
+DO WHILE Span% &gt; 0
+    FOR I% = Span% TO Num% - 1
+    J% = I% - Span% + 1
+        FOR J% = (I% - Span% + 1) TO 1 STEP -Span%
+            IF Array$(J%) &lt;= Array$(J% + Span%) THEN EXIT FOR
+            &apos;
+            &apos; Swap array elements that are out of order.
+            &apos;
+            SWAP Array$(J%), Array$(J% + Span%)
+         NEXT J%
+    NEXT I%
+    Span% = Span% \ 2
+LOOP
+CLS
+FOR I% = 1 TO Num%
+    PRINT Array$(I%)
+NEXT I%
+END
+
+This program could be converted into a useful SUB, which would sort a
+string array of any size, by using the SUB...END SUB statements as shown
+below:
+
+&apos; Sort the word list using a Shell sort.
+SUB ShellSort (Array$(), Num%) STATIC
+   Span% = Num% \ 2
+   DO WHILE Span% &gt; 0
+      FOR I% = Span% TO Num% - 1
+         J% = I% - Span% + 1
+         FOR J% = (I% - Span% + 1) TO 1 STEP -Span%
+            IF Array$(J%) &lt;= Array$(J% + Span%) THEN EXIT FOR
+            &apos; Swap array elements that are out of order.
+            SWAP Array$(J%), Array$(J% + Span%)
+         NEXT J%
+      NEXT I%
+      Span% = Span% \ 2
+   LOOP
+END SUB</pre>
+  </body>
+</html>

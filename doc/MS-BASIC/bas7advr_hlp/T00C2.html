@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>STOP Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T013A.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T00A8.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+STOP terminates the program.
+
+<b>STOP [n%]</b>
+    ■ The value n% can be used by DOS or OS/2 batch files or by
+      non-BASIC programs. Untrapped errors and fatal errors set the value
+      of n% to -1.
+
+Usage Notes
+    ■ You can place STOP statements anywhere in a program to terminate
+      execution.
+    ■ In a stand-alone program, STOP closes all files and returns to the
+      operating system; in the QBX environment, STOP leaves files open
+      and returns to the environment.
+    ■ If you use the /D, /E, or /X compile option on the BC command line,
+      the STOP statement prints line numbers as follows:
+
+      If your program has        STOP prints
+      ═══════════════════════    ══════════════════════════════════════════
+      Line numbers               Number of the line where execution stopped
+      No line number for STOP    Most recent line number
+      No line numbers            0
+
+    ■ In the QBX environment, STOP always returns an error level of 0 even
+      if you specify a different error level.
+    ■ In some previous versions of BASIC, STOP statements were used for
+      debugging. In the current version of BASIC, you do not have to use
+      STOP for debugging.</pre>
+  </body>
+</html>

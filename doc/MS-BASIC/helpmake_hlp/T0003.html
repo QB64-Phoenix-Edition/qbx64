@@ -1,0 +1,56 @@
+﻿<html>
+  <head>
+    <title>HELPMAKE Concepts</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────HELPMAKE Concepts──────────────────────────────────────────────────────
+
+     Each time you &quot;encode&quot; a help source file, you create a single
+     help file containing a single help database. Help files can be
+     concatenated; a single help file may contain several help
+     databases.
+     See: <i>◄</i><a href="T000B.html">Concatenating Help Databases</a><i>►</i>
+
+     You create a help database by processing help source files with
+     HELPMAKE.
+
+        ■ Your source file is divided into sections of text called
+          &quot;topics.&quot; The application using the help database displays
+          one topic at a time.
+          See: <i>◄</i><a href="T0004.html">Topics</a><i>►</i>
+
+        ■ Each topic has one or more labels associated with it. These
+          labels are called &quot;context strings.&quot; Context strings are like
+          addresses that allow you to move from one section of the help
+          database to another.
+          See: <i>◄</i><a href="T0006.html">Context Strings</a><i>►</i>
+
+        ■ You can define &quot;explicit&quot; links (&quot;hot spots&quot;) in one section
+          of text that link to another section of text. A link
+          destination can be in the same help database, another help
+          database, or an ASCII text file.
+          See: <i>◄</i><a href="T0007.html">Links</a><i>►</i>
+
+        ■ You can set up &quot;implicit&quot; links (automatic links). The
+          context string for an implicit link is a keyword. Wherever a
+          user encounters that keyword in the database, the user can
+          request help on the keyword. Help displays the section of
+          text associated with the keyword.
+          See: <i>◄</i><a href="T0007.html">Links</a><i>►</i>
+
+        ■ You can use formatting flags to set character attributes for
+          boldface, underlining, and italics. Formatting flags are also
+          used to define hot spots on the screen and to hide the text
+          used to give link destinations.
+          See: <i>◄</i><a href="T0008.html">Formatting Flags</a><i>►</i>
+
+        ■ You can use application control codes to affect the way help
+          is displayed. For example, you can use these codes to define
+          a title for the screen or to change the number of lines
+          displayed when help is requested.
+          See: <i>◄</i><a href="T0009.html">Control Codes</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

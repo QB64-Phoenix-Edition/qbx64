@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>NMAKE Command-File Syntax</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0007.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0003.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────NMAKE Command-File Syntax──────────────────────────────────────────────
+
+     To provide input to NMAKE with a response file, type
+
+          NMAKE @responsefile
+
+     In the &lt;responsefile&gt; field, enter the name of a file containing
+     the same information as is normally entered on the command line. A
+     command file is a way of extending command-line input to NMAKE.
+
+     You can split input between the command line and a response file.
+     Use the name of a response file (preceded by @) where you normally
+     type the input information on the command line.
+
+     NMAKE treats line breaks that occur between arguments as spaces.
+     Macro definitions can span multiple lines if you end each line
+     except the last with a backslash (\). Macro definitions that
+     contain spaces must be enclosed by quotation marks, just as if
+     they were entered directly on the command line.
+
+     <b>Why Use a Response-File?</b>
+
+     Use a response file for
+
+        ■ Complex and long commands you type frequently
+
+        ■ Strings of command-line arguments, such as macro definitions,
+          that exceed the limit for command-line length
+
+     NOTE: A response file is not the same as a description file.
+           See: <i>◄</i><a href="T001B.html">Description File</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

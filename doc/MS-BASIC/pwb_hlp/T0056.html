@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>Calling Conventions Selection</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T003C.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /Gr
+              /Gc
+              /Gd
+
+     The Fastcall (/Gr) option enables the _fastcall function calling
+     convention. The convention applies to functions not explicitly
+     given the _cdecl, _pascal, or _fortran attributes. When you use
+     this option, make sure you use the standard include files. Without
+     these include files, you get unresolved externals.
+
+     The _fastcall convention combines the ability to pass arguments in
+     registers (rather than on the stack) with different return
+     conventions for floating-point values. Floating-point values are
+     returned on the floating-point stack.
+
+     The varargs and stdargs macros cannot be used in functions that
+     use the _fastcall calling convention. The naming convention is
+     similar to that for _cdecl, leading @, and mixed case.
+
+     The Pascal (/Gc) option makes the FORTRAN/Pascal calling and
+     naming conventions the default. This enables your programs to call
+     and be called by functions written in FORTRAN, Pascal, and BASIC.
+     You can override this option case by case with the _cdecl or
+     _fastcall keyword.
+
+     The C (/Gd) option makes _cdecl calling and naming conventions the
+     default. Because /Ox causes all functions to default to _fastcall,
+     using /Gd is a good way to get maximum optimization without
+     register-calling conventions.
+
+     NOTE: The pascal, fortran, and cdecl keywords (like the near, far,
+           and huge keywords) are disabled by the ANSI C (/Za) option.
+           If you use /Za, these names are treated as ordinary
+           identifiers rather than keywords. The underscore versions
+           (_pascal, _fortran, _cdecl, _near, _far, and _huge) are
+           always available.
+                                    -♦-</pre>
+  </body>
+</html>

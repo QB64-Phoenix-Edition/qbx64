@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>Configuring TOOLS.INI</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0269.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     TOOLS.INI is the PWB initialization file. PWB loads function
+     assignments, switch assignments, and macro definitions from
+     TOOLS.INI at startup. If you have defined an environment variable
+     named INIT, PWB looks for TOOLS.INI in the directory assigned to
+     INIT. Otherwise, PWB looks for TOOLS.INI in the current directory.
+
+     During an editing session, you can invoke the Initialize function
+     («initialize») to reset these settings to their starting values. To
+     find the settings, PWB checks the section of TOOLS.INI that begins
+     with the tag [PWB].
+
+     You can also use TOOLS.INI for products other than PWB. Settings
+     for different products are made in different sections of
+     TOOLS.INI. Each section begins with a tag that specifies the
+     product&apos;s executable file name. For example, to initialize switch
+     settings for the CodeView debugger, place the settings in a
+     section beginning with the tag [CV CVP].
+     See: <i>◄</i><a href="../cv_hlp/T014E.html">Configuring CodeView in TOOLS.INI</a><i>►</i>
+
+     Between sessions, PWB and CodeView save settings and share
+     information in a file named CURRENT.STS. Generally, settings saved
+     from an earlier session in CURRENT.STS override those set in
+     TOOLS.INI.
+     See: <i>◄</i><a href="T0275.html">PWB State File (CURRENT.STS)</a><i>►</i>
+
+     For more information on the structure of TOOLS.INI:
+
+     <i>◄</i><a href="T0276.html">Creating Sections with Tags</a><i>►</i>
+     <i>◄</i><a href="T027A.html">Semicolon: Comment Line</a><i>►</i>
+     <i>◄</i><a href="T027B.html">Backslash: Line Continuation</a><i>►</i>
+     <i>◄</i><a href="T027C.html">Assignments and Macros in TOOLS.INI</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

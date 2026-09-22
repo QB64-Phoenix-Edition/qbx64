@@ -1,0 +1,67 @@
+﻿<html>
+  <head>
+    <title>CALL INTERRUPT Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T001D.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T01FB.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CALL INTERRUPT Statement Details</b>
+
+<b>Syntax</b>
+  CALL INTERRUPT  (interruptnum, inregs, outregs)
+  CALL INTERRUPTX (interruptnum, inregs, outregs)
+
+  <b>Argument       Description</b>
+  interruptnum   The DOS interrupt number. It is an integer between
+                 0 and 255. See your DOS documentation for informa-
+                 tion about interrupts.
+  inregs         The inregs variable contains the register values
+                 used when the interrupt is performed. It is declared
+                 as type RegType. The user-defined type RegType is
+                 described below.
+  outregs        The outregs variable contains the register values
+                 after the interrupt is performed. It is declared
+                 as type RegType. The user-defined type RegType is
+                 described below.
+
+The CALL INTERRUPT and CALL INTERRUPTX statements replace the INT86
+and INT86X routines used in earlier versions of BASIC. They provide
+a more convenient way for BASIC programs to use DOS interrupts and
+services.
+
+CALL INTERRUPT and CALL INTERRUPTX are shipped in a Quick Library
+(QB.QLB) and in a conventional library (QB.LIB) on the QuickBASIC
+Utilities 1 distribution disk. There is also a header file (QB.BI)
+on the disks with the necessary declarations for using these procedures.
+
+To use CALL INTERRUPT or CALL INTERRUPTX when running a program
+within the QuickBASIC environment, the Quick library QB.QLB must be
+loaded with QuickBASIC. For information on how to do this, see the
+<i>◄</i><a href="T0003.html">QB command line options table</a><i>►</i>.
+
+The register values before and after the interrupt are passed in
+variables declared as type RegType. The following statement defines
+the RegType user-defined type:
+
+  TYPE RegType
+     AX AS INTEGER
+     BX AS INTEGER
+     CX AS INTEGER
+     DX AS INTEGER
+     BP AS INTEGER
+     SI AS INTEGER
+
+  DI AS INTEGER
+     FLAGS AS INTEGER
+     DS AS INTEGER
+     ES AS INTEGER
+  END TYPE
+
+Each element of the type corresponds to a CPU register.
+
+INTERRUPTX uses the values in the DS and ES registers. To use the
+current values of these registers, set the record elements to -1.
+</pre>
+  </body>
+</html>

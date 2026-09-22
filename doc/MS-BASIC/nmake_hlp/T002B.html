@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>Characters That Modify Special Macros</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T002C.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0028.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Characters That Modify Special Macros──────────────────────────────────
+
+     The following six macros all resolve to a file specification (or
+     possibly several file specifications for $** and $?):
+
+     $*     $@     $**     $&lt;     $?     $$@
+
+     You can append characters to any of these macros to modify the
+     file name returned by the macro. Depending on which character you
+     use, parts of the full file specification are returned:
+
+     <b>File Part Returned</b>          <b>Appended Character</b>
+
+                             D       F       B       R
+
+     File Path               Yes     No      No      Yes
+     Base File Name          No      Yes     Yes     Yes
+     File-Name Extension     No      Yes     No      No
+
+     NOTE: Modified macros are always longer than a single character──
+           they must be enclosed by parentheses when used.
+                                    -♦-</pre>
+  </body>
+</html>

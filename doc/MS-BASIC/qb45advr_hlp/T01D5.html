@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>TIMER Statements Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T00B7.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T01D4.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>TIMER Statements Programming Example</b>
+
+The following example displays the time of day on line 1, and updates
+the display once every three seconds:
+
+&apos;*** Programming example: TIMER statement ***
+&apos;To stop the program, press any key
+&apos;
+TIMER ON
+ON TIMER(3) GOSUB Display
+DO WHILE INKEY$ = &quot;&quot; : LOOP
+END
+
+Display:
+    Oldrow = CSRLIN       &apos;Save current row.
+    Oldcol = POS(0)       &apos;Save current column.
+    LOCATE 1,1 : PRINT TIME$;
+    LOCATE Oldrow,Oldcol   &apos;Restore row &amp; column.
+RETURN
+</pre>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>Defining Inference Rules</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T02E3.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  build: inference rule [cmd]...
+
+     Inference rules specify the commands to create object files from
+     source files.
+
+     The &lt;rule&gt; is an inference rule of the form used in an NMAKE
+     description file.
+     See: <i>◄</i><a href="../nmake_hlp/T002E.html">Inference Rules</a><i>►</i>
+
+     Each &lt;cmd&gt; is the name of a command used to build object files
+     from source files. Use the &apos;build: command&apos; form of the Build
+     switch to define each &lt;cmd&gt;.
+     See: <i>◄</i><a href="T02E8.html">Defining Build Commands</a><i>►</i>
+
+     For example,
+
+          build: inference .c.obj cc_c_obj
+
+     indicates that PWB uses the command &apos;cc_c_obj&apos; to compile files
+     with a .C extension in order to generate files with a .OBJ
+     extension.
+
+     When you invoke the Arg Compile command («arg» «compile»), PWB
+     uses inference rules to determine which commands to execute. PWB
+     also places inference rules into the program list to specify the
+     compile commands used to build the elements of the program list.
+     See: <i>◄</i><a href="T00E6.html">Compile Function</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

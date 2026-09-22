@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>Linking without an Import Library</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0040.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Linking without an Import Library──────────────────────────────────────
+
+     The figure below illustrates a simple case in which you create an
+     application that uses a single dynamic-link library (.DLL) file.
+
+           ┌──────────┐ ┌─────────┐  ┌─────────┐ ┌──────────┐
+           │ .OBJ and │ │.DEF file│  │.DEF file│ │ .OBJ and │
+           │.LIB files│ │(LIBRARY)│  │(imports)│ │.LIB files│
+           │          │ │(exports)│  │         │ │          │
+           └────┬─────┘ └────┬────┘  └────┬────┘ └─────┬────┘
+                └──────┬─────┘            └─────┬──────┘
+                       ▼                        ▼
+                    (1) LINK                 (2) LINK
+                       ▼                        ▼
+                  ┌────┴────┐             ┌─────┴───────┐
+                  │.DLL file│             │ .EXE file   │
+                  │(library)│             │(application)│
+                  └─────────┘             └─────────────┘
+
+     As depicted above, linking occurs in two steps:
+
+       1. Object files (and standard libraries if any) are linked with
+          a module-definition (.DEF) file to create a .DLL file. A .DEF
+          file is used that defines all functions exported by the .DLL
+          file.
+
+       2. Object files (and standard libraries if any) are linked with
+          a .DEF file to create an application (.EXE) file. A different
+          .DEF file is used for this step; it defines all dynamic-link
+          functions imported (used) by the application.
+
+     See: <i>◄</i><a href="T004A.html">Module-Definition Files</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

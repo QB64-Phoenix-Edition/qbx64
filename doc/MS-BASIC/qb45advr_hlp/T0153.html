@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>PEN Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T004D.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T0154.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PEN Function Details</b>
+
+<b>Syntax</b>
+  PEN(n)
+
+The argument n indicates what value is to be returned. It is a numeric
+expression in the range 0-9.
+
+  Note: PEN function does not work when the mouse driver is enabled
+        because the mouse driver uses the PEN function&apos;s BIOS calls.
+        Use mouse function 14 to disable the driver&apos;s lightpen emulation.
+        Mouse function 13 turns emulation back on. See your mouse manual
+        for more information.
+
+The following list describes the values for n and the corresponding
+values returned by PEN:
+
+  <b>Argument   Value Returned</b>
+
+  0          The most recent pen use: -1 if pen was down since last
+             poll, 0 if not
+  1          The x pixel coordinate where pen was last pressed
+  2          The y pixel coordinate where pen was last pressed
+  3          The current pen-switch value: -1 if down, 0 if up
+  4          The last known valid x pixel coordinate
+  5          The last known valid y pixel coordinate
+  6          The character row position where pen was last pressed
+  7          The character column position where pen was last pressed
+  8          The last known character row where the pen was positioned
+  9          The last known character column where the pen was
+             positioned</pre>
+  </body>
+</html>

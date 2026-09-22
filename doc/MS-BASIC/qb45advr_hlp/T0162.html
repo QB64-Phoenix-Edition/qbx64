@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>PMAP Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0088.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0161.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PMAP Statement Programming Example</b>
+
+This example uses PMAP to convert coordinate values from view to screen
+coordinates and from screen coordinates to view coordinates.
+                                ----- Note -----
+This is not a complete program. Do not run this example in its current form.
+                                ----------------
+SCREEN 2
+&apos;Coordinates of upper-left corner of window defined in following
+&apos;statement are (80,100); coordinates of lower-right corner
+&apos;are 200,200.
+WINDOW SCREEN (80,100) - (200,200)
+
+&apos;If physical screen coordinates are (0,0) in the upper-left
+&apos;corner and (639,199) in the lower-right corner, then the
+&apos;following statements will return the screen coordinates
+&apos;equivalent to the view coordinates 80,100.
+X = PMAP(80,0)          &apos;X = 0
+Y = PMAP(100,1)         &apos;Y = 0
+
+&apos;The following statements will return the screen coordinates
+&apos;equivalent to the view coordinates 200,200.
+X = PMAP(200,0)         &apos;X = 639
+Y = PMAP(200,1)         &apos;Y = 199
+
+&apos;The following statements will return the view coordinates
+&apos;equivalent to the screen coordinates 639,199.
+X = PMAP(639,2)         &apos;X = 200
+Y = PMAP(199,3)         &apos;Y = 200
+</pre>
+  </body>
+</html>

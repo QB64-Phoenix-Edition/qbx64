@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>SGN Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T00A1.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T01A4.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>SGN Function Programming Example</b>
+
+The following program calculates and prints the solution for the input
+quadratic (or second-degree) equation. The program uses the sign of a
+test expression to determine how to calculate the solution.
+
+CONST NoRealSoln=-1, OneSoln=0, TwoSolns=1
+&apos; Input coefficients of quadratic equation:
+&apos; ax^2 + bx + c = 0.
+INPUT;&quot;a = &quot;,   A
+INPUT;&quot;,  b = &quot;,B
+INPUT &quot;,  c = &quot;,C
+Test = B^2 - 4*A*C
+SELECT CASE SGN(Test)
+   CASE  NoRealSoln
+      PRINT &quot;This equation has no real-number solutions.&quot;
+   CASE  OneSoln
+      PRINT &quot;This equation has one solution: &quot;;
+      PRINT -B/(2*A)
+   CASE  TwoSolns
+      PRINT &quot;This equation has two solutions: &quot;;
+      PRINT (-B + SQR(Test))/(2*A) &quot; and &quot;;
+      PRINT (-B - SQR(Test))/(2*A)
+END SELECT
+
+<b>Sample Output</b>
+
+This equation has two solutions:  .6666667      -.25
+</pre>
+  </body>
+</html>

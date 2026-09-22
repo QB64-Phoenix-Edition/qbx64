@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>Prompt Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0142.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Prompt («prompt»)
+
+          Allows a macro to prompt for a &lt;textarg&gt;. In the following
+          example, PWB prompts for a file name:
+
+               askforfile:=arg &quot;Enter file name: &quot; prompt -&gt; setfile
+
+          PWB converts the user&apos;s response into a &lt;textarg&gt;. Then PWB
+          passes it to the Setfile function as if the command &apos;Arg
+          &lt;user response&gt; Setfile&apos; had been executed.
+          See: <i>◄</i><a href="T012B.html">Setfile Function</a><i>►</i>
+               <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Arg Prompt («arg» «prompt»)
+
+          Uses the text of the current line (from the current cursor
+          position to the end of the line) as the prompt.
+
+     Arg textarg Prompt («arg» textarg «prompt»)
+
+          Uses the specified &lt;textarg&gt; as the prompt.
+
+     Arg boxarg Prompt («arg» boxarg «prompt»)
+     Arg linearg Prompt («arg» linearg «prompt»)
+     Arg streamarg Prompt («arg» streamarg «prompt»)
+
+          Uses the selected text, or the first line of the selected
+          area, as the prompt.
+
+     Meta Prompt («meta» «prompt»)
+
+          Uses the selected text, or the first line of the selected
+          area, as the prompt, and passes it to the next function.
+
+     <b>Macro Return Values for Prompt</b>
+          TRUE : User terminated entry with («newline») or «emacsnewl»
+          FALSE: User terminated entry with Cancel («cancel»)
+                                    -♦-</pre>
+  </body>
+</html>

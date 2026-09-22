@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>DATA Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T005D.html">Example</a><i>►</i>                                   <i>◄</i><a href="T004C.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────DATA Statement─────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  DATA [attribute...]
+
+     This statement defines the default attributes for data segments
+     within the application or library. One or more attributes can
+     appear following the DATA statement:
+
+     <b>Attributes</b>                      <b>Purpose</b>
+     (default listed last)
+
+     PRELOAD or LOADONCALL           <i>◄</i><a href="T005E.html">Sets when data segment is loaded</a><i>►</i>
+     READONLY or READWRITE           <i>◄</i><a href="T005F.html">Sets read/write access</a><i>►</i>
+     NONE, SINGLE, or MULTIPLE       <i>◄</i><a href="T0060.html">Sets sharing attributes</a><i>►</i>
+     IOPL or NOIOPL                  <i>◄</i><a href="T0061.html">Sets I/O privilege</a><i>►</i>
+     SHARED or NONSHARED             <i>◄</i><a href="T0062.html">Sets whether segment is shareable</a><i>►</i>
+     MOVABLE or FIXED                <i>◄</i><a href="T0063.html">Sets whether segment is movable</a><i>►</i>
+     DISCARDABLE or NONDISCARDABLE   <i>◄</i><a href="T0064.html">Sets whether segment is discardable</a><i>►</i>
+
+     <b>Attribute Rules</b>
+
+        ■ Only one attribute out of each group appears; if you specify
+          none of the attributes in a group, the last attribute listed
+          above for that group is generally the default. (The defaults
+          for NONE/SINGLE/MULTIPLE and SHARED/NONSHARED vary depending
+          on whether you are describing a dynamic-link library or
+          application.)
+
+        ■ Attributes can appear in any order.
+
+        ■ The last two attribute pairs are for Windows only.
+                                    -♦-</pre>
+  </body>
+</html>

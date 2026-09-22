@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>NMAKE Response-File Syntax: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0006.html">Response-File Syntax</a><i>►</i>                       <i>◄</i><a href="T0003.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────NMAKE Response-File Syntax: Example────────────────────────────────────
+
+     The following is a response file called UPDATE:
+
+          /S &quot;program \
+          = flash&quot; SORT.EXE SEARCH.EXE
+
+     You can use this response file by typing the following command:
+
+          NMAKE @UPDATE
+
+     This runs NMAKE using
+
+        ■ The /S option
+
+        ■ The macro definition &quot;program = flash&quot;
+
+        ■ The targets specified as SORT.EXE and SEARCH.EXE
+
+        ■ The description file MAKEFILE by default
+
+     Note that the backslash allows the macro definition to span two
+     lines.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title>Using the PWB Source Browser</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0269.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The commands on the Browse menu are referred to collectively as
+     the PWB Source Browser. These commands allow you to search a
+     database composed of selected files, get a list of references and
+     definitions, build a call tree and outline, and create a list of
+     relationships among program symbols.
+
+     Before using these commands, you must define the database the
+     Source Browser is going to search.
+
+     To define a database:
+
+       1. Select <i>◄</i><a href="T0034.html">Browse Options</a><i>►</i> from the Options menu. You must
+          select the Generate Browse Information field in the dialog
+          box to create the Source Browser database.
+
+          NOTE: The rest of the fields in this dialog box offer you
+                choices about how to build the database; they are
+                optional.
+
+       2. Build your program by using the commands on the <i>◄</i><a href="T01A3.html">Make Menu</a><i>►</i>.
+
+     NOTE: The rules for defining Source Browser information with
+           non-PWB makefiles are somewhat different.
+           See: <i>◄</i><a href="T026F.html">Using a Non-PWB Makefile</a><i>►</i>
+
+     Once you complete these steps, you can use the <i>◄</i><a href="T0000.html">Browse Menu</a><i>►</i>
+     commands. As long as the Browse option is set for your current
+     project, the Source Browser database will be updated automatically
+     each time you rebuild your program.
+
+     NOTE: The Source Browser makes use of two files: a .SBR file and a
+           .BSC file. Once the database has been built, the .SBR file
+           is truncated to a length of zero because the information in
+           the .SBR file is no longer needed.
+           See: <i>◄</i><a href="../misc_hlp/T001F.html">What Is PWBRMAKE?</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

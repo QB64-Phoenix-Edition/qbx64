@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>EXP Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0047.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00C2.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>EXP Function Programming Example</b>
+
+This example uses the EXP function to calculate the growth of a bacterial
+colony over a 15-day period. The program prompts you for an initial
+population and the rate of growth.
+
+CLS    &apos; Clear screen
+INPUT &quot;Initial bacterial population&quot;; Colony0
+INPUT &quot;Growth rate per day as a percentage of population&quot;; Rate
+R = Rate / 100 : Form$ = &quot;##  ###,###,###,###&quot;
+PRINT : PRINT &quot;Day        Population&quot;
+FOR T = 0 TO 15 STEP 5
+    PRINT USING Form$; T, Colony0 * EXP(R * T)
+NEXT
+
+<b>Sample Output</b>
+
+Initial bacterial population? 10000
+Growth rate per day as a percentage of population? 10
+
+Day        Population
+ 0           10,000
+ 5           16,487
+10           27,183
+15           44,817</pre>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>Set Overlay Interrupt (/O)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Set Overlay Interrupt (/O)─────────────────────────────────────────────
+
+     <b>Syntax:</b>  /O[VERLAYINTERRUPT]:number
+
+     By default, the interrupt number used for passing control to
+     overlays is 63 (3F hexadecimal). The /O option allows you to
+     select a different interrupt number. This option is valid only
+     when you link DOS real-mode programs.
+
+     The field &lt;number&gt; contains one of the following:
+
+        ■ A decimal number from 0 to 255
+
+        ■ An octal number from 0 to 0377
+
+        ■ A hexadecimal number from 0 to 0xFF
+
+     See: <i>◄</i><a href="T001B.html">Entering Numeric Arguments</a><i>►</i>
+
+     Numbers that conflict with DOS interrupts can be used; however,
+     their use is not advised.
+     See: <i>◄</i><a href="T0012.html">Specifying Overlays</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

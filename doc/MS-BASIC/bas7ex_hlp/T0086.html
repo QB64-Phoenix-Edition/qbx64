@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>GOTO Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example calculates the area of a circle after you supply the
+&apos;radius. It uses the GOTO statement to repeat the procedure.
+
+CLS         &apos;Clear screen.
+PRINT &quot;Input 0 to end.&quot;
+Start:
+   INPUT &quot;Radius&quot;;R
+   IF R = 0 THEN
+      END
+   ELSE
+      A = 3.14 * R ^ 2
+      PRINT &quot;Area =&quot;; A
+   END IF
+GOTO Start
+
+&apos;Sample Output
+&apos;
+&apos;Input 0 to end.
+&apos;Radius? 5
+&apos;Area = 78.5
+&apos;Radius? 0</pre>
+  </body>
+</html>

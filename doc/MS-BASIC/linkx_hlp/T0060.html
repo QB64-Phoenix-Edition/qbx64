@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>Sharing Data Attributes</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T005C.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Sharing Data Attributes────────────────────────────────────────────────
+
+     These attributes determine how the automatic data segment can be
+     shared:
+
+     NONE       No automatic data segment is created.
+
+     SINGLE     A single automatic data segment is shared by all
+                instances of the module. In this case, the module is
+                said to have &quot;solo&quot; data. This keyword is the default
+                for dynamic-link libraries.
+
+     MULTIPLE   The automatic data segment is copied for each instance
+                of the module. In this case, the module is said to have
+                &quot;instance&quot; data. This keyword is the default for
+                applications.
+
+     The automatic data segment is the physical segment represented by
+     the group name DGROUP. (This segment group makes up the physical
+     segment that contains the local stack and heap of the
+     application.)
+                                    -♦-</pre>
+  </body>
+</html>

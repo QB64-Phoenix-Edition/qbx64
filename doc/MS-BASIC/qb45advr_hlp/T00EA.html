@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>INSTR Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T005B.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T00EB.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>INSTR Function Details</b>
+
+<b>Syntax</b>
+  INSTR([start,]stringexpression1,stringexpression2)
+
+  <b>Argument            Description</b>
+  start               An optional offset that sets the position for
+                      starting the search; start must be in the range
+                      1-32,767. If start is not given, the INSTR
+                      function begins the search at the first
+                      character of stringexpression1.
+  stringexpression1   The string being searched.
+  stringexpression2   The string to look for.
+
+The arguments stringexpression1 and stringexpression2 can be string
+variables, string expressions, or string literals.
+
+The value returned by INSTR depends on the following conditions:
+
+  <b>Condition                           Value Returned</b>
+  stringexpression2 found in          The position at which the
+  stringexpression1                   match is found
+
+  start greater than length of        0
+  stringexpression1
+
+  stringexpression1 is null string    0
+
+  stringexpression2 cannot be found   0
+
+  stringexpression2 is null string    start (if given); otherwise, 1
+
+Use the LEN function to find the length of stringexpression1.</pre>
+  </body>
+</html>

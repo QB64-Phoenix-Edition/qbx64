@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>SEEK Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T007A.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0007.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+SEEK returns the current file position.
+
+<b>SEEK(filenumber&amp;)</b>
+
+Usage Notes
+    ■ SEEK returns a value between 1 and 2,147,483,647, inclusive
+      (equivalent to 2^31 -1).
+    ■ When used on random-access files, SEEK returns the number of the
+      next record read or written.
+    ■ For files opened in binary, output, append, or input mode, SEEK
+      returns the byte position in the file where the next operation is
+      to take place. The first byte in a file is 1.
+    ■ SEEK returns zero when used on an ISAM table or on BASIC devices
+      (SCRN, CONS, KYBD, COMn, LPTn, PIPE) that do not support SEEK.
+
+Programming Tips
+    ■ The following code fragment prints a message indicating whether
+      the last read or write was done in the first, second, or final
+      third of the file:
+
+        SELECT CASE (SEEK(1))
+           CASE IS &lt; .333*LOF(1)
+              PRINT &quot;In first third of file.&quot;
+           CASE .333*LOF(1) TO .667*LOF(1)
+              PRINT &quot;In second third of file.&quot;
+           CASE IS &gt;= .667*LOF(1)
+              PRINT &quot;In last third of file.&quot;
+           CASE ELSE
+        END SELECT</pre>
+  </body>
+</html>

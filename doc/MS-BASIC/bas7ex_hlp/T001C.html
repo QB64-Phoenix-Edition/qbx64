@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>INPUT Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the INPUT statement to prompt the user for a value and
+&apos;assign it to a variable. The program calculates the area of a circle.
+
+CLS
+PI = 3.141593 : R = -1
+DO WHILE R
+    PRINT &quot;Enter radius (or 0 to quit).&quot;
+    INPUT ; &quot;If radius = &quot;, R
+    IF R &gt; 0 THEN
+        A = PI * R ^ 2
+        PRINT &quot;, the area of the circle =&quot;; A
+    END IF
+    PRINT
+LOOP
+
+&apos;Sample Output
+&apos;
+&apos;Enter radius (or 0 to quit).
+&apos;If radius = 3, the area of the circle = 28.27434
+&apos;
+&apos;Enter radius (or 0 to quit).
+&apos;If radius = 4, the area of the circle = 50.26549
+&apos;
+&apos;Enter radius (or 0 to quit).
+&apos;If radius = 0</pre>
+  </body>
+</html>

@@ -1,0 +1,71 @@
+﻿<html>
+  <head>
+    <title>CVSMBF Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0030.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0091.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CVSMBF Function Programming Example</b>
+
+The following program reads records from a random-access file containing
+Microsoft Binary format real numbers stored as strings. Each record
+contains a student&apos;s name and a test score.
+
+&apos;
+&apos; Define a user type for the data records.
+&apos;
+TYPE StudentRec
+   NameField AS STRING * 20
+   Score AS STRING * 4
+END TYPE
+&apos; Define a variable of the user type.
+DIM Rec AS StudentRec
+&apos;********************************************************************
+&apos; This part of the program is an insert whose only function is to
+&apos; create a random-access file to be used by the second part of the
+&apos; program, which demonstrates the CVSMBF function
+&apos;********************************************************************
+OPEN &quot;TESTDAT1.DAT&quot; FOR RANDOM AS #1 LEN = LEN(Rec)
+CLS
+RESTORE
+READ NameField$, Score$
+I = 0
+DO WHILE UCASE$(NameField$) &lt;&gt; &quot;END&quot;
+   I = I + 1
+   Rec.NameField = NameField$
+   Rec.Score = Score$
+   PUT #1, I, Rec
+   READ NameField$, Score$
+   IF NameField$ = &quot;END&quot; THEN EXIT DO
+LOOP
+CLOSE #1
+&apos;
+  DATA &quot;John Simmons&quot;,&quot;100&quot;
+  DATA &quot;Allie Simpson&quot;,&quot;95&quot;
+  DATA &quot;Tom Tucker&quot;,&quot;72&quot;
+  DATA &quot;Walt Wagner&quot;,&quot;90&quot;
+  DATA &quot;Mel Zucker&quot;,&quot;92&quot;
+  DATA &quot;END&quot;,&quot;0&quot;
+&apos;********************************************************************
+&apos; This part of the program demonstrates the CVSMBF function
+&apos;********************************************************************
+&apos; Open the file for input.
+OPEN &quot;TESTDAT1.DAT&quot; FOR RANDOM AS #1 LEN=LEN(Rec)
+Max = LOF(1) / LEN(Rec)
+&apos; Read and print all of the records.
+FOR I = 1 TO Max
+   &apos; Read a record into the user-type variable Rec.
+   GET #1, I, Rec
+   &apos; Convert the score from a string containing a Microsoft
+   &apos; Binary format number to an IEEE-format number.
+   ScoreOut = CVSMBF(Rec.Score)
+   &apos; Display the name and score.
+   PRINT Rec.NameField, ScoreOut
+NEXT I
+CLOSE #1
+KILL &quot;TESTDAT1.DAT&quot;
+END
+</pre>
+  </body>
+</html>

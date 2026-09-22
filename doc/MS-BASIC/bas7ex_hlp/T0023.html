@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>CLS and VIEW PRINT Statements Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the VIEW PRINT statement to set up graphics and text
+&apos;viewports.  The CLS statement is used to clear the graphics viewport
+&apos;after 30 circles have been drawn and the text viewport after &quot;Hello&quot;
+&apos;has been printed 45 times.
+
+RANDOMIZE TIMER
+SCREEN 1
+&apos;Set up a graphics viewport with a border.
+VIEW (5,5)-(100,80),3,1
+&apos;Set up a text viewport.
+VIEW PRINT 12 TO 24
+&apos;Print a message on the screen outside the text viewport.
+LOCATE 25,1 : PRINT &quot;Press any key to stop.&quot;
+Count=0
+DO
+   &apos;Draw a circle with a random radius.
+   CIRCLE (50,40),INT((35-4)*RND+5),(Count MOD 4)
+   &apos;Clear the graphics viewport every 30 times.
+   IF (Count MOD 30)=0 THEN CLS 1
+   PRINT &quot;Hello. &quot;;
+   &apos;Clear the text viewport every 45 times.
+   IF (Count MOD 45)=0 THEN CLS 2
+   Count=Count+1
+LOOP UNTIL INKEY$ &lt;&gt; &quot;&quot;</pre>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>Building from Multiple Source Files</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T026C.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     To build a program from multiple source files, follow these steps:
+
+       1. Edit the files.
+          See: <i>◄</i><a href="T0273.html">Editing Source Files</a><i>►</i>
+
+       2. Select the initial build options from the Build Options
+          command on the Options menu. Begin by choosing the Debug
+          Build setting.
+          See: <i>◄</i><a href="T002E.html">Build Options</a><i>►</i>
+
+       3. Adjust the build options as necessary by using the Compiler
+          Options and Link Options commands on the Options menu. If
+          you wish, you can go back to the Build Options dialog box
+          and save the modified build options for later use.
+
+       4. Create a program list for the program, and list each source
+          module, DEF file, resource file, or special object in the
+          program. PWB creates an NMAKE description file from the
+          program list.
+          See: <i>◄</i><a href="T01A7.html">Creating/Using Program Lists</a><i>►</i>
+
+          NOTE: You don&apos;t need to specify include files or libraries
+                in the program list. Use the Environment command on
+                the Options menu to set the path for all include
+                files. Use the Link Options command to specify
+                additional libraries.
+
+       5. Compile and link a debug version of the program by using
+          the Build or Rebuild All command on the Run Menu.
+
+       6. Correct any compile/link errors.
+
+       7. Use the CodeView debugger to find and correct logic errors
+          in the program, and use the PWB Source Browser to view
+          references to variables or functions in the program.
+          See: <i>◄</i><a href="T0270.html">Debugging Programs</a><i>►</i>
+               <i>◄</i><a href="T026B.html">Using the PWB Source Browser</a><i>►</i>
+
+       8. Set the appropriate release options on the Build Options
+          and Compiler Options dialog boxes.
+
+       9. Rebuild the program.
+                                    -♦-</pre>
+  </body>
+</html>

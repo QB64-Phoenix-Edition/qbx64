@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>CHR$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the CHR$ function to display graphics characters in the
+&apos;extended character set, using these characters to draw boxes on the screen.
+
+DEFINT A-Z
+&apos;Display two double-sided boxes.
+CLS
+CALL DBox(5,22,18,40)
+CALL DBox(1,4,4,50)
+END
+
+SUB DBox (Urow%, Ucol%, Lrow%, Lcol%) STATIC
+   &apos;Parameters:
+   &apos;  Urow%, Ucol% : Row and column of upper-left corner.
+   &apos;  Lrow%, Lcol% : Row and column of lower-right corner.
+   CONST ULEFTC=201, URIGHTC=187, LLEFTC=200, LRIGHTC=188
+   &apos;Constants for extended ASCII graphic characters.
+   CONST VERTICAL=186, HORIZONTAL=205
+
+   &apos;Draw top of box.
+   LOCATE Urow%, Ucol% : PRINT CHR$(ULEFTC);
+   LOCATE ,Ucol%+1 : PRINT STRING$(Lcol%-Ucol%,CHR$(HORIZONTAL));
+   LOCATE ,Lcol% : PRINT CHR$(URIGHTC);
+   &apos;Draw body of box.
+   FOR I=Urow%+1 TO Lrow%-1
+      LOCATE I,Ucol% : PRINT CHR$(VERTICAL);
+      LOCATE  ,Lcol% : PRINT CHR$(VERTICAL);
+   NEXT I
+   &apos;Draw bottom of box.
+   LOCATE Lrow%, Ucol% : PRINT CHR$(LLEFTC);
+   LOCATE ,Ucol%+1 : PRINT STRING$(Lcol%-Ucol%,CHR$(HORIZONTAL));
+   LOCATE ,Lcol% : PRINT CHR$(LRIGHTC);
+END SUB</pre>
+  </body>
+</html>

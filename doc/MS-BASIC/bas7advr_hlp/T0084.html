@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>LOG Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00EE.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0056.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+LOG returns the natural logarithm of a numeric expression.
+
+<b>LOG(numeric-expression)</b>
+    ■ The argument numeric-expression must be greater than zero.
+
+Usage Notes
+    ■ LOG is calculated in single precision if numeric-expression is an
+      integer or single-precision value. If you use any other numeric data
+      type, LOG is calculated in double-precision.
+    ■ The natural logarithm is the logarithm to the base e. The constant
+      e is approximately equal to 2.718282.
+    ■ You can calculate base-10 logarithms by dividing the natural logarithm
+      of the number by the natural logarithm of 10. The following FUNCTION
+      procedure calculates base-10 logarithms:
+
+         FUNCTION Log10(X) STATIC
+            Log10=LOG(X)/LOG(10#)
+         END FUNCTION</pre>
+  </body>
+</html>

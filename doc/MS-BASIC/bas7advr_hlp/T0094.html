@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>EVENT Statements Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0105.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0069.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The EVENT statements enable or disable trapping of events.
+
+<b>EVENT ON</b>
+<b>EVENT OFF</b>
+
+Usage Notes
+    ■ The EVENT statements affect compiled code generation. When EVENT OFF
+      is in effect, the compiler will not generate any event-checking code.
+    ■ EVENT OFF is equivalent to compiling a program from the BC command
+      line without using /V or /W. EVENT OFF can be used to create small
+      and fast code that still supports event trapping.
+    ■ If your program contains event-handling statements and you are
+      compiling from the BC command line, use the BC /W or /V option.
+      (The /W option checks for events at every label or line number; the
+      /V option checks at every statement.) If you do not use these
+      options and your program contains event traps, BASIC generates the
+      error message, &quot;ON event without /V or /W on command line.&quot;
+    ■ EVENT OFF and EVENT ON can be used to bracket sections of code
+      where events do not need to be detected and trapped, and fast
+      performance is required. Events still could be detected and tracked
+      if a routine using EVENT ON were called from a section of EVENT OFF
+      code.
+    ■ If an event occurs while EVENT OFF is in effect, this event is still
+      remembered and then is handled as soon as an EVENT ON block is
+      entered.</pre>
+  </body>
+</html>

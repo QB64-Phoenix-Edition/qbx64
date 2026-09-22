@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Defining Include Tags</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T02E3.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  build: include extension pattern [case] [system]
+
+     The &apos;build: include&apos; switch is used to define the form of include
+     tags in source files. PWB uses the specified pattern to recognize
+     when a file is included in another file.
+     See: <i>◄</i><a href="T01B4.html">Edit Program List</a><i>►</i>  <i>◄</i><a href="T02ED.html">Set Include Dependencies</a><i>►</i>
+
+     The &lt;extension&gt; specifies the types of files that may contain
+     such include tags. The &lt;extension&gt; must be preceded by a period.
+
+     The &lt;pattern&gt; has the form of a tagged UNIX regular expression.
+     There should be one and only one tag that will be interpreted as
+     the name of the included file.
+     See: <i>◄</i><a href="T0188.html">Regular Expressions</a><i>►</i>
+
+     The pattern can be qualified with the &apos;case&apos; and &apos;system&apos; options:
+
+          <b>Option</b>      <b>Description</b>
+
+          case        The &lt;pattern&gt; is case sensitive.
+          system      The &lt;pattern&gt; specifies a system include file.
+
+     See Also: <i>◄</i><a href="T02EE.html">Include System Files</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

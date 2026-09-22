@@ -1,0 +1,68 @@
+﻿<html>
+  <head>
+    <title>GET Statement (File I/O) Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the GET statement to display the contents of a newly
+&apos;created random-access file that contains 5 names and corresponding test
+&apos;scores.
+
+&apos;Define record fields.
+TYPE TestRecord
+   NameField  AS STRING * 20
+   ScoreField AS SINGLE
+END TYPE
+
+&apos;Define a variable of the user type.
+DIM Rec AS TestRecord
+DIM I AS LONG
+
+&apos;Note: This part of the program is an insert whose function is to
+&apos;create a random-access file to be used by the second part of the
+&apos;program, which demonstrates the GET statement.
+
+OPEN &quot;TESTDAT2.DAT&quot; FOR RANDOM AS #1 LEN = LEN(Rec)
+CLS
+RESTORE
+READ NameField$, ScoreField
+I = 0
+DO WHILE NameField$ &lt;&gt; &quot;END&quot;
+    I = I + 1
+    Rec.NameField = NameField$
+    Rec.ScoreField = ScoreField
+    PUT #1, I, Rec
+    READ NameField$, ScoreField
+LOOP
+CLOSE #1
+
+DATA &quot;John Simmons&quot;, 100
+DATA &quot;Allie Simpson&quot;, 95
+DATA &quot;Tom Tucker&quot;, 72
+DATA &quot;Walt Wagner&quot;, 90
+DATA &quot;Mel Zucker&quot;, 92
+DATA &quot;END&quot;, 0
+
+&apos;End of insert.
+
+&apos;Open the test data file.
+DIM FileBuffer AS TestRecord
+DIM Max AS LONG
+OPEN &quot;TESTDAT2.DAT&quot; FOR RANDOM AS #1 LEN = LEN(FileBuffer)
+&apos;Calculate number of records in the file.
+Max = LOF(1) \ LEN(FileBuffer)
+
+&apos;Read and print contents of each record.
+FOR I = 1 TO Max
+    GET #1, I, FileBuffer
+    PRINT FileBuffer.NameField, FileBuffer.ScoreField
+NEXT I
+CLOSE #1
+
+KILL &quot;TESTDAT2.DAT&quot;
+
+END</pre>
+  </body>
+</html>

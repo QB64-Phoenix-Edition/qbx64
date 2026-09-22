@@ -1,0 +1,109 @@
+﻿<html>
+  <head>
+    <title>Pmt# and PPmt# Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the Pmt# function to determine the payment for a loan
+&apos;over a prescribed period, at a fixed annual percentage rate. It also uses
+&apos;the PPmt# function to determine what part of the payment is principal.
+&apos;The program subtracts the principal payment from the monthly payment to
+&apos;determine the interest part of the payment.
+
+&apos;Note: To run this example you must use a Quick library that includes the
+&apos;procedures contained in the financial function library file. The
+&apos;following include file must also be present.
+
+&apos;$INCLUDE: &apos;FINANC.BI&apos;
+
+CONST ENDPER = 0
+CONST BEGINPER = 1
+CONST DOLLARFORMAT$ = &quot;$#,###.##     &quot;
+CONST PERCENTFORMAT$ = &quot;##.##&quot;
+FutrVal = 0
+DEFDBL A-Z
+DIM St AS INTEGER
+
+CLS
+INPUT &quot;Enter the annual percentage rate of your loan&quot;; APR
+PRINT
+INPUT &quot;What is the principal amount of your loan&quot;; PresVal
+PRINT
+INPUT &quot;How many monthly payments is your loan set up for&quot;; Periods
+PRINT
+
+DO WHILE PaymentTypeString$ &lt;&gt; &quot;B&quot; AND PaymentTypeString$ &lt;&gt; &quot;E&quot;
+    PRINT &quot;Are your payments due at the beginning or end of the month? &quot;;
+    PaymentTypeString$ = UCASE$(INPUT$(1))
+LOOP
+
+&apos;Set up the correct payment type.
+IF PaymentTypeString$ = &quot;B&quot; THEN
+    PaymtType = BEGINPER
+    PRINT &quot;Beginning&quot;
+ELSE
+    PaymtType = ENDPER
+    PRINT &quot;End&quot;
+END IF
+PRINT
+
+&apos;Calculate and format the monthly payment.
+
+&apos;Put APR in proper form.
+IF APR &gt; 1 THEN APR = APR / 100
+
+Payment = ABS(-Pmt#(APR / 12, Periods, PresVal, FutrVal, PaymtType, St))
+
+&apos;Examine St to determine success of failure of any financial function.
+IF St THEN
+    &apos;If unsuccessful, announce a problem.
+    PRINT &quot;There was an error in calculating the monthly payment.&quot;
+ELSE
+    &apos;Display the calculate monthly payment.
+    PRINT &quot;Your monthly payment is &quot;;
+    PRINT USING DOLLARFORMAT$; Payment
+    PRINT
+    PRINT &quot;Would you like a breakdown of the principal and interest by&quot;
+    PRINT &quot;month for the entire period of the loan? &quot;;
+    DO WHILE Answer$ &lt;&gt; &quot;Y&quot; AND Answer$ &lt;&gt; &quot;N&quot;
+        Answer$ = UCASE$(INPUT$(1))
+    LOOP
+    PRINT Answer$
+    PRINT
+    IF Answer$ = &quot;Y&quot; THEN
+        CLS
+        PRINT &quot;Month&quot;, &quot;Payment&quot;, &quot;Principal&quot;, &quot;Interest&quot;
+        PRINT
+        FOR Per = 1 TO Periods
+
+            &apos;Calculate the principal part of the payment.
+PrPmt = ABS(-PPmt#(APR / 12, Per, Periods, -PresVal, FutrVal, PaymtType, St))
+
+            &apos;Properly round the result.
+            PrPmt = (INT((PrPmt + .005) * 100) / 100)
+
+            &apos;Calculate the interest part of the payment.
+            IntPmt = Payment - PrPmt
+
+            &apos;Properly round the result.
+            IntPmt = (INT((IntPmt + .005) * 100) / 100)
+
+            &apos;Examine St to determine success or failure.
+            IF St THEN
+                &apos;If unsuccessful, announce a problem.
+                PRINT &quot;There was an error in calculating the interest or&quot;
+                PRINT &quot;principal for period&quot;; Per; &quot;of your loan.&quot;
+                END
+            ELSE
+                PRINT USING &quot;###&quot;; Per;
+                PRINT TAB(15);
+                PRINT USING DOLLARFORMAT$; Payment; PrPmt; IntPmt
+            END IF
+
+        NEXT Per
+    END IF
+END IF</pre>
+  </body>
+</html>

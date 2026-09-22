@@ -1,0 +1,63 @@
+﻿<html>
+  <head>
+    <title>LPRINT USING Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the LPRINT USING statement to print a receipt
+&apos;on the printer.
+
+&apos;Note: To run this program, you must have a printer connected to LPT1.
+
+CLS             &apos;Clear screen.
+Total = 0
+LPRINT &quot;Your receipt:&quot;
+LPRINT
+DO
+    INPUT &quot;Enter quantity (0 to end): &quot;, Quantity
+    IF Quantity = 0 THEN EXIT DO
+    INPUT &quot;Item name: &quot;, Item$
+    INPUT &quot;Amount: &quot;, Amount
+    PRINT
+
+    &apos;Calculate subtotal.
+    Amount = Amount * Quantity
+    Total = Total + Amount
+
+    &apos;Print line of receipt.
+    LPRINT USING &quot;###  &quot;; Quantity;
+    LPRINT USING &quot;\                        \&quot;; Item$;
+    LPRINT USING &quot;$$######,.##&quot;; Amount
+LOOP
+
+&apos;Finish receipt.
+LPRINT
+LPRINT TAB(12); &quot;Total amount paid: &quot;;
+LPRINT USING &quot;$$#######,.##&quot;; Total
+
+
+&apos;Sample Output
+&apos;
+&apos;Enter quantity (0 to end): 1
+&apos;Item name: Used car
+&apos;Amount: 3999
+&apos;
+&apos;Enter quantity (0 to end): 10
+&apos;Item name: Gallons gas
+&apos;Amount: .98
+&apos;
+&apos;Enter quantity (0 to end): 0
+
+
+&apos;Output on line printer
+&apos;
+&apos;Your receipt:
+&apos;
+&apos;  1  Used car                     $3,999.00
+&apos; 10  Gallons gas                      $9.80
+&apos;
+&apos;            Total amount paid:    $4,008.80</pre>
+  </body>
+</html>

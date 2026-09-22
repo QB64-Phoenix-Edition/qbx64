@@ -1,0 +1,74 @@
+﻿<html>
+  <head>
+    <title>ENVIRON Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00F9.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T005C.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The ENVIRON statement modifies or adds a parameter in the DOS or OS/2
+environment-string table.
+
+<b>ENVIRON stringexpression$</b>
+    ■ <b>stringexpression$</b> has one of these forms:
+
+        <b>parameterID=text</b>
+              or
+        <b>parameterID text</b>
+
+          <b>parameterID</b>    The name of the environment parameter (such as
+                         PATH or PROMPT).  The parameterID must contain
+                         all uppercase letters.
+          <b>text</b>           The new parameter text.
+
+    ■ Everything to the left of the equal sign or space is assumed to be a
+      parameter; and everything to the right, text.
+    ■ The following example sets a PATH environment variable:
+
+        ENVIRON &quot;PATH=C:\CLIENTS;C:\RATES&quot;
+
+    ■ If parameterID did not previously exist in the environment-string
+      table, it is appended to the end of the table. If parameterID exists
+      in the table when the ENVIRON statement is executed, it is deleted
+      and the new parameterID is appended to the end of the table.
+    ■ If text is a null string (&quot;&quot;) or a semicolon (&quot;;&quot;), the existing
+      parameter is removed from the environment-string table and the
+      remaining body of the table is compressed.
+
+Important
+    ■ You cannot increase the size of the environment-string table when
+      using the ENVIRON statement. This means that before you can add a new
+      environment variable or increase the size of an existing environment
+      variable, you must first delete or decrease the size of existing
+      environment variable(s).
+    ■ BASIC generates the error message, &quot;Out of memory&quot; when no more space
+      can be allocated to the environment-string table. The amount of free
+      space in the table is usually quite small.
+    ■ The parameterID must contain all uppercase letters. For example:
+
+        This statement              Has this effect:
+        ═══════════════════════     ═════════════════════════
+        ENVIRON &quot;PATH=C:ALES&quot;       Changes the path.
+
+        ENVIRON &quot;path=C:ALES&quot;       Does not change the path (it creates
+                                    a new environment variable not
+                                    usable by the operating system).
+
+Usage Notes
+    ■ DOS or OS/2 discards the environment-string table modified by this
+      function when your program ends. The environment-string table is then
+      the same as it was before your program ran.
+    ■ You can use this statement to change the PATH parameter for a
+      &quot;child&quot; process (a program or command started by a SHELL statement)
+      or to pass parameters to a child by creating a new environment
+      variable.
+    ■ If the parameterID did not previously exist in the environment-
+      string table, it is appended to the end of the table. If a
+      parameterID exists in the table when the ENVIRON statement is
+      executed, it is deleted and the new parameterID is appended to the
+      end of the table.
+    ■ If the text is a null string (&quot;&quot;) or a semi-colon (&quot;;&quot;), the
+      existing parameter is removed from the environment-string table and
+      the remaining body of the table is compressed.</pre>
+  </body>
+</html>

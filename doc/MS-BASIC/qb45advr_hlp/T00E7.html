@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>INPUT # Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0044.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00E6.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>INPUT # Statement Programming Example</b>
+
+This example reads a series of test scores from a sequential file
+and calculates the average score.
+
+&apos; NOTE: Before you run this program, create a one-line data file
+&apos;       CLASS.DAT made up of a series of test scores -- 97 84 63 89 100.
+
+DEFINT A-Z
+CLS    &apos; Clear screen
+OPEN &quot;class.dat&quot; FOR INPUT AS #1
+
+DO WHILE NOT EOF(1)
+   Count = Count + 1
+   INPUT #1, Score
+   Total = Total + Score
+   PRINT Count; Score
+LOOP
+PRINT
+PRINT &quot;Total students:&quot;;Count;&quot; Average score:&quot;;Total / Count
+END
+
+<b>Sample Output</b>
+
+1  97
+2  84
+3  63
+4  89
+5  100
+
+Total students: 5  Average score: 86.6
+</pre>
+  </body>
+</html>

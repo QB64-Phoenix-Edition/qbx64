@@ -1,0 +1,115 @@
+﻿<html>
+  <head>
+    <title>Source Browser Functions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0000.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Users of the Programmer&apos;s WorkBench (PWB) can make use of eleven
+     PWB Source Browser functions. Eight of these functions duplicate
+     commands on the Browse menu. Three additional functions offer a
+     convenient way to go to the first definition or reference of a
+     symbol, or backtrack through the history of locations visited.
+     See: <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     NOTE: Assignments for Source Browser functions and switches must
+           appear in the [pwb-pwbrowse] tagged section of TOOLS.INI.
+
+     Pwbrowse1stdef («pwbrowse1stdef»)
+     Arg textarg   Pwbrowse1stdef («arg» textarg   «pwbrowse1stdef» )
+     Arg streamarg Pwbrowse1stdef («arg» streamarg «pwbrowse1stdef» )
+
+          Goes to the first definition of the symbol specified in
+          &lt;streamarg&gt; or &lt;textarg&gt;. If no argument is given, this
+          function takes the word at the current cursor location as
+          its argument.
+
+          This function is different from Pwbrowsegotodef (see below);
+          it does not bring up a dialog box.
+
+     Pwbrowse1stref («pwbrowse1stref»)
+     Arg textarg   Pwbrowse1stref («arg» textarg   «pwbrowse1stref»)
+     Arg streamarg Pwbrowse1stref («arg» streamarg «pwbrowse1stref»)
+
+          Goes to the first place where the symbol specified in
+          &lt;streamarg&gt; or &lt;textarg&gt; is referenced. If no argument is
+          given, this function takes the word at the cursor as its
+          argument.
+
+          This function is different from Pwbrowsegotoref (see below);
+          it does not bring up a dialog box.
+
+     Pwbrowsenext («pwbrowsenext»)
+
+          Goes to the next definition or reference.
+          See: <i>◄</i><a href="T001F.html">Next Command</a><i>►</i>
+
+     Pwbrowseprev («pwbrowseprev»)
+
+          Goes to the previous definition or reference.
+          See: <i>◄</i><a href="T0020.html">Previous Command</a><i>►</i>
+
+     Pwbrowsegotodef («pwbrowsegotodef»)
+     Pwbrowsegotoref («pwbrowsegotoref»)
+
+          Brings up the Goto Definition or Goto Reference dialog box.
+          The dialog allows you to locate a symbol by specifying its
+          name and the file or files where it is located.
+
+          The symbol at the cursor is placed in the Name field of the
+          dialog box by default.
+          See: <i>◄</i><a href="T0001.html">Goto Definition Command</a><i>►</i>
+               <i>◄</i><a href="T0004.html">Goto Reference Command</a><i>►</i>
+
+     Pwbrowsepop («pwbrowsepop»)
+
+          The Pwbrowsepop function goes back to the location last
+          visited by a browser &apos;Goto&apos; command. Up to sixteen locations
+          are remembered.
+
+     Pwbrowselistref («pwbrowselistref»)
+
+          Brings up the List References dialog box. This dialog allows
+          you to see called-by and used-by lists for any function,
+          variable, type, or macro in the Source Browser database.
+
+          When you complete the dialog box and choose &lt;OK&gt;, the
+          called-by and used-by lists you specified are displayed
+          in the &lt;browse&gt; pseudofile.
+          See: <i>◄</i><a href="T0015.html">List References Command</a><i>►</i>
+
+     Pwbrowsecalltree («pwbrowsecalltree»)
+
+          Brings up the Call Tree dialog box. This dialog box allows
+          you to see which functions call and are called by other
+          functions. You can view the tree for a single function or
+          for all the functions in a file.
+
+          The symbol at the cursor is placed in the Name field of the
+          dialog box by default.
+
+          When you complete the dialog box and choose &lt;OK&gt;, the call
+          tree information is displayed in the &lt;BROWSE&gt; pseudofile.
+          See: <i>◄</i><a href="T0019.html">Call Tree Command</a><i>►</i>
+
+     Pwbrowseoutline («pwbrowseoutline»)
+
+          Brings up the Outline dialog box. This dialog box allows you
+          to control the file names and types of symbols included in
+          the display of a program outline.
+          See: <i>◄</i><a href="T001C.html">Outline Command</a><i>►</i>
+
+     Pwbrowseviewrel («pwbrowseviewrel»)
+
+          Brings up the View Relationship dialog box. This dialog box
+          allows you to dynamically view a number of relationships
+          among the symbols and files in your program.
+
+          The symbol at the cursor is placed in the Name field of the
+          dialog box by default.
+          See: <i>◄</i><a href="T0007.html">View Relationship Command</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,101 @@
+﻿<html>
+  <head>
+    <title>Non-UNIX Complex Special Characters</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0190.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0188.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The following table lists the powerful complex character sequences
+     that can be used in non-UNIX regular expressions. The placeholders
+     &lt;X&gt;, &lt;X1&gt;, &lt;X2&gt;, and &lt;Xn&gt; represent any non-UNIX regular
+     expression.
+
+     <b>Expression</b>       <b>Meaning</b>             <b>Description</b>
+
+     X*               Minimal             Matches zero or more
+                      matching            occurrences of &lt;X&gt;, where &lt;X&gt;
+                                          is a placeholder for a
+                                          regular expression. It is
+                                          either a single character or
+                                          a group of characters
+                                          enclosed in parentheses (()),
+                                          brackets ([]), or braces
+                                          ({}). For example, the
+                                          regular expression &apos;ba*b&apos;
+                                          matches &apos;baaab&apos;, &apos;bab&apos;, and
+                                          &apos;bb&apos;.
+                                          See: <i>◄</i><a href="T0195.html">Non-UNIX Matching Method</a><i>►</i>
+
+     X+               Minimal             Matches one or more
+                      matching plus       occurrences of &lt;X&gt;. The
+                      (shorthand          regular expression &apos;ba+b&apos;
+                      for XX*)            matches &apos;baab&apos; and &apos;bab&apos;, but
+                                          not &apos;bb&apos;.
+                                          See: <i>◄</i><a href="T0195.html">Non-UNIX Matching Method</a><i>►</i>
+
+     X@               Maximal             Identical to &lt;X*&gt;, except for
+                      matching            differences in the matching
+                                          method.
+                                          See: <i>◄</i><a href="T0195.html">Non-UNIX Matching Method</a><i>►</i>
+
+     X#               Maximal             Identical to &lt;X+&gt;, except for
+                      matching plus       differences in the matching
+                                          method.
+                                          See: <i>◄</i><a href="T0195.html">Non-UNIX Matching Method</a><i>►</i>
+
+     (X1!X2!...!Xn)   Alternation         Matches &lt;X1&gt;, &lt;X2&gt;, and so
+                                          on. PWB tries to match them
+                                          in that order and switches
+                                          from &lt;Xi&gt; to &lt;Xi+1&gt; only if
+                                          the rest of the expression
+                                          fails to match. For example,
+                                          the regular expression
+                                          &apos;(ww!xx!xxyy)zz&apos; matches
+                                          &apos;xxzz&apos; on the second
+                                          alternative, and matches
+                                          &apos;xxyyzz&apos; on the third.
+
+     ~X               Not function        Matches nothing, but checks
+                                          to see whether the string
+                                          matches &lt;X&gt; at this point,
+                                          and fails if it does. For
+                                          example, &apos;^~(if!while)?*$&apos;
+                                          matches all lines that do not
+                                          begin with &apos;if&apos; or &apos;while&apos;.
+
+     X^n              Power function      Matches exactly n copies of
+                                          &lt;X&gt;. For example, &apos;w^4&apos;
+                                          matches &apos;wwww&apos;, and &apos;(a?)^3&apos;
+                                          matches &apos;a#aba5&apos;.
+
+     {...}            Tagged expression   A specified string of
+                                          characters is referred to as
+                                          &apos;$n&apos;. When you refer to a
+                                          tagged expression in a search
+                                          string, PWB looks for
+                                          patterns that are duplicated.
+                                          When you refer to a tagged
+                                          expression in a replacement
+                                          string, PWB reuses part of
+                                          the text that it is
+                                          replacing.
+
+                                          See: <i>◄</i><a href="T0191.html">Non-UNIX Tagged Expressions</a><i>►</i>
+                                               <i>◄</i><a href="T0193.html">Justifying Tagged</a>
+                                                  <a href="T0193.html">Expressions</a><i>►</i>
+
+     $n               Reference to a      The specific substring is
+                      previously tagged   indicated by &lt;n&gt;. The first
+                      substring           tagged substring is indicated
+                                          as $1, the second as $2, and
+                                          so on. $0 represents the
+                                          entire matched string.
+
+     :letter          Predefined string   See: <i>◄</i><a href="T0194.html">Predefined Expressions</a><i>►</i>
+
+     See also: <i>◄</i><a href="T018E.html">Non-UNIX Simple Special Characters</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

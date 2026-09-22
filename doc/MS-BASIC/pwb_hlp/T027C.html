@@ -1,0 +1,57 @@
+﻿<html>
+  <head>
+    <title>Assignments and Macros</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0274.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Function assignments, switch assignments, and macro definitions
+     use the same syntax in TOOLS.INI as they do with the &apos;Arg textarg
+     Assign&apos; («arg» textarg «assign») command. However, you do not need
+     to invoke the Arg or Assign function.
+
+     The TOOLS.INI file is convenient for defining complicated macros,
+     especially nested macros. You can place macro definitions in the
+     file and view them later. You can also modify a macro that doesn&apos;t
+     work correctly by loading the TOOLS.INI file, changing your macro
+     definitions, and reinitializing.
+
+     If you customized your copy of PWB when you installed it, a
+     special TOOLS.INI file was created that contains your key
+     assignments. This TOOLS.INI file may also contain useful macros
+     from the TOOLS.PRE file. Study TOOLS.PRE to see how macros are
+     entered and which macros might be useful to you.
+
+     Use the Initialize function to reload your TOOLS.INI settings.
+     When you give Initialize a textarg, it attempts to use settings
+     from the section tagged as
+
+          [PWB-textarg]
+
+     When you invoke Initialize with no argument, PWB reinitializes all
+     editor settings and rereads the [PWB] section of TOOLS.INI.
+
+     To create a macro that is executed when PWB starts up, define a
+     macro and assign it the name &apos;autostart&apos;. For example,
+
+          autostart:=arg &quot;&lt;CLIPBOARD&gt;&quot; setfile setfile
+
+     instructs PWB to transfer to the clipboard and return, thus making
+     the clipboard the previous file.
+
+     To create a macro that is executed when PWB returns from a compile
+     or shell operation, define a macro and assign it the name
+     &apos;restart&apos;. Assign values to &apos;restart&apos; in the same way you do for
+     &apos;autostart&apos;. Restart is not available in OS/2.
+
+     You can load extensions or control the autoloading of extensions
+     by using the <i>◄</i><a href="T0304.html">Load Switch</a><i>►</i>. It is possible to
+     reassign an extension&apos;s default keystrokes if you specify the
+     settings in a section tagged with the base name of the extension
+     executable file. For example, settings for the help system appear
+     in the [PWB-pwbhelp] tagged section.
+                                    -♦-</pre>
+  </body>
+</html>

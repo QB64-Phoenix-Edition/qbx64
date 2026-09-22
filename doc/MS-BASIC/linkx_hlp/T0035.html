@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>Pack Contiguous Code (/PACKC)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Pack Contiguous Code (/PACKC)──────────────────────────────────────────
+
+     <b>Syntax:</b>  /PACKC[ODE][:number]
+
+     This option groups neighboring code segments. Neighboring code
+     segments are assigned the same segment address, and offsets to
+     each routine are adjusted upward as required. This option is on
+     by default and is used only when you wish to override an
+     environment variable that has turned code packing off.
+     See: <i>◄</i><a href="T001C.html">LINK Environment Variable</a><i>►</i>
+          <i>◄</i><a href="T0032.html">Disable Code-Segment Packing (/NOP)</a><i>►</i>
+
+     The &lt;number&gt; field specifies the maximum size of a code segment
+     grouped by /PACKC. If you do not use the /PACKC option or if you
+     omit &lt;number&gt;, maximum size defaults to 65,530. LINK stops adding
+     segments to a group as soon as it cannot add another segment
+     without exceeding &lt;number&gt;. At this point, LINK forms a new
+     segment.
+     See: <i>◄</i><a href="T001B.html">Entering Numeric Arguments</a><i>►</i>
+
+     Code packing generally produces slightly faster and more compact
+     code, especially for OS/2 and Windows programs. Use the /F option
+     to provide the maximum opportunity for packing.
+     See: <i>◄</i><a href="T0025.html">Optimize Far Calls (/F)</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

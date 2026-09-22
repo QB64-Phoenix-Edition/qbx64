@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>SIGNAL Statements Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the EVENT and SIGNAL statements to enable event
+&apos;trapping. The ON SIGNAL statement passes control to a handling routine
+&apos;when Ctrl-Break is pressed.
+
+&apos;Note: The SIGNAL and ON SIGNAL statements can only be used in the OS/2
+&apos;operating system.
+
+CLS
+ON ERROR GOTO ErrHandler
+PRINT &quot;This program traps Control-Break in the OS/2 operating system.&quot;
+EVENT ON
+&apos;Set up the signal event trap.
+ON SIGNAL(4) GOSUB CtrlBreak
+&apos;Wait until the SIGNAL event occurs.
+&apos;Enable the trap.
+SIGNAL(4) ON
+DO
+LOOP UNTIL UCASE$(INKEY$) = &quot;Q&quot;
+PRINT &quot;&apos;Q&apos; pressed - Program terminating normally.&quot;
+END
+
+CtrlBreak:
+    PRINT &quot;A SIGNAL(4) event occurred.&quot;
+    PRINT &quot;Press &apos;Q&apos; to quit.&quot;
+    RETURN
+
+ErrHandler:
+    SELECT CASE ERR
+        CASE 73
+            PRINT : PRINT &quot;You cannot use the ON SIGNAL feature in DOS.&quot;
+        CASE ELSE
+    END SELECT
+    END
+
+</pre>
+  </body>
+</html>

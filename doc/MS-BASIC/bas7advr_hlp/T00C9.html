@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>WHILE...WEND Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T013F.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0085.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+WHILE...WEND executes a series of statements in a loop, as long as a given
+condition is true.
+
+<b>WHILE condition</b>
+<b>.</b>
+<b>.</b>
+<b>.</b>
+<b>WEND</b>
+
+Usage Notes
+    ■ If condition is true (that is, if it does not equal zero), then any
+      intervening statements are executed until the WEND statement is
+      encountered. BASIC then returns to the WHILE statement and checks
+      the condition. If it is still true, the process is repeated. If
+      it is not true (or if it equals zero), execution resumes with the
+      statement following the WEND statement.
+    ■ WHILE...WEND loops can be nested to any level. Each WEND matches
+      the most recent WHILE. When BASIC encounters an unmatched WHILE
+      statement, it generates the error message, &quot;WHILE without WEND.&quot;
+      If BASIC encounters an unmatched WEND statement, it generates the
+      error message, &quot;WEND without WHILE.&quot;
+    ■ Do not branch into the body of a WHILE...WEND loop without
+      executing the WHILE. This can cause run-time errors or program
+      problems that are difficult to locate.
+    ■ BASIC&apos;s DO...LOOP statement provides a more powerful and flexible
+      loop control structure.</pre>
+  </body>
+</html>

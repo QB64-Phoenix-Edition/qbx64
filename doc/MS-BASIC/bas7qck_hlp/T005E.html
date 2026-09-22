@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>Type Conversion</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0059.html">Data Types</a><i>►</i>                                   <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Type Conversion</b>
+
+When necessary, BASIC converts a numeric constant from one type to another,
+according to these rules:
+
+──────────────────────────────────────────────────────────────────────────────
+ <b>Condition</b>                                 <b>Result</b>
+──────────────────────────────────────────────────────────────────────────────
+ If a numeric constant is assigned         The numeric constant is stored
+ to a numeric variable of a different      as the type declared in the
+ type                                      variable name
+
+ If a string variable is assigned to       The &quot;Type mismatch&quot; error
+ a numeric value or vice versa             message is generated
+
+ If a floating-point value is converted    The fractional portion is
+ to an integer                             rounded
+──────────────────────────────────────────────────────────────────────────────
+ Currency values are treated as floating-point numbers.
+──────────────────────────────────────────────────────────────────────────────
+
+<b>Type Conversion in Expression Evaluation</b>
+During expression evaluation, the operands in an arithmetic or relational
+operation are converted to the same degree of precision, that of the most
+precise operand, as each operation is performed. Also, the result of an
+arithmetic operation is returned to the final degree of precision.
+
+<b>Type Conversion in Logical Expressions</b>
+Logical operators such as <b>AND</b> and <b>NOT</b> convert their operands to
+long integers if necessary. Operands must be in the range -2,147,483,648
+to 2,147,483,647 or an &quot;Overflow&quot; error message is generated.
+
+See Also    <i>◄</i><a href="T0055.html">BASIC Literal Constants</a><i>►</i></pre>
+  </body>
+</html>

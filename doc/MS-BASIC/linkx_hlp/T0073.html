@@ -1,0 +1,62 @@
+﻿<html>
+  <head>
+    <title>IMPORTS Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0074.html">Example</a><i>►</i>                                   <i>◄</i><a href="T004C.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────IMPORTS Statement──────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  IMPORTS
+                importdefinitions
+
+     This statement defines the names of the functions imported for the
+     application or library.
+
+     NOTE: The term &quot;import&quot; refers to the process of declaring that a
+           symbol is defined in another run-time module (a dynamic-link
+           library).
+
+     Typically, LINK uses an import library (created by the IMPLIB
+     utility) to resolve external references to dynamic-link symbols.
+     However, the IMPORTS statement provides an alternative for
+     resolving these references within a module.
+
+     The IMPORTS keyword marks the beginning of the import definitions.
+     This keyword is followed by one or more import definitions, each
+     on a separate line. The only limit on the number of import
+     definitions is that the total amount of space required for their
+     names must be less than 64K. Each import definition corresponds to
+     a particular function.
+
+     <b>Import-Definition Syntax</b>
+
+          [internalname=]modulename.entry
+
+     &lt;internalname&gt;   The name that the importing module actually uses
+                      to call the function. Thus, &lt;internalname&gt; appears
+                      in the source code of the importing module,
+                      although the function can have a different name
+                      in the module where it is defined. By default,
+                      internalname is the same as &lt;entry&gt;.
+
+     &lt;modulename&gt;     The name of the application or library that
+                      contains the function.
+
+     &lt;entry&gt;          The function to be imported; can be a name or an
+                      ordinal value. (Ordinal values are set in an
+                      EXPORTS statement.) If an ordinal value is given,
+                      then &lt;internalname&gt; is required.
+
+     NOTE: A given function has a name for each of three different
+           contexts. The function has a name used by the exporting
+           module (where it is defined), a name used as an entry point
+           between modules, and a name as it is used by the importing
+           module (where it is called). If neither module uses the
+           optional &lt;internalname&gt; field, the function has the same
+           name in all three contexts. If either of the modules uses
+           the &lt;internalname&gt; field, the function may have more than
+           one distinct name.
+                                    -♦-</pre>
+  </body>
+</html>

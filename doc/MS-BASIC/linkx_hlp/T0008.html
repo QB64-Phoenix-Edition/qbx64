@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>LINK Response-File Syntax</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0009.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0004.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────LINK Response-File Syntax──────────────────────────────────────────────
+
+     To provide input to LINK with a response file, type
+
+          LINK @responsefile
+
+     The field &lt;responsefile&gt; specifies the name of a file containing
+     the same input that would be entered on the command line or
+     entered in response to LINK prompts. In this file, each response
+     should appear on a separate line or be separated from other
+     responses by a comma.
+
+     <b>Special Features</b>
+
+        ■ You can begin using a response file at any point on the LINK
+          command line or at any LINK prompt. The response file should
+          contain responses to all remaining fields or prompts.
+
+        ■ You can use special characters in the response file the same
+          way you would use them in responses entered at the keyboard.
+          For example, you can extend input to a new line by using the
+          plus sign (+) and choose default responses for all remaining
+          prompts by using a semicolon (;).
+
+        ■ LINK displays prompts and the entries from the response file
+          on the screen. If the entry in the response file is not
+          acceptable, LINK pauses and waits for you to enter an
+          acceptable response. The /BA option disables the prompt.
+          See: <i>◄</i><a href="T001F.html">Run in Batch Mode (/BA)</a><i>►</i>
+
+        ■ Options can appear anywhere in the response file.
+                                    -♦-</pre>
+  </body>
+</html>

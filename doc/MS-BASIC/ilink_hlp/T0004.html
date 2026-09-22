@@ -1,0 +1,51 @@
+﻿<html>
+  <head>
+    <title>Using ILINK in the Development Process</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Using ILINK in the Development Process─────────────────────────────────
+
+     As you develop your program or dynamic-link library, use ILINK and
+     LINK as follows:
+
+       1. Use the full linker (LINK) during early stages of
+          development. ILINK offers no speed advantage over LINK until
+          you have a number of different code and data modules.
+
+       2. Prepare for incremental linking as your program grows by
+          using the following LINK options:
+
+          <i>◄</i><a href="?link.hlp!link./inc">Prepare for ILINK (/INC)</a><i>►</i> (in LINK Help)
+          <i>◄</i><a href="?link.hlp!link./padc">Pad Code Segments (/PADC)</a><i>►</i> (in LINK Help)
+          <i>◄</i><a href="?link.hlp!link./padd">Pad Data Segments (/PADD)</a><i>►</i> (in LINK Help)
+
+       3. Incrementally link with ILINK after you make any small
+          changes in your source files.
+
+       4. Use LINK for a full link after you make any major changes.
+          Major changes include:
+
+             ■ Adding a new module
+
+             ■ Changing a module&apos;s size significantly
+
+             ■ Redefining symbols that are shared between modules
+
+             ■ Changing a library file used in linking
+
+       5. Repeat steps 3 and 4 as necessary.
+
+     You may want to use the NMAKE utility to run ILINK and LINK. For
+     example, the following description file (read by NMAKE) attempts
+     to incrementally link a program, but resorts to a full link if
+     incremental linking fails:
+
+          PETS.EXE : DOG.OBJ CAT.OBJ BIRD.OBJ
+               ILINK /E &quot;LINK /INCR @PETS.LNK&quot; PETS
+
+     See: <i>◄</i><a href="../nmake_hlp/T0002.html">What Is NMAKE?</a><i>►</i> (in NMAKE Help)
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,86 @@
+﻿<html>
+  <head>
+    <title>FIELD Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0048.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00C4.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>FIELD Statement Programming Example</b>
+
+This example illustrates a random-access file buffer with multiple
+definitions:
+  ■ In the first FIELD statement, the 67-byte buffer is broken up into
+    five separate variables for name, address, city, state, and zip code.
+  ■ In the second FIELD statement, the same buffer is assigned entirely
+    to one variable, Plist$.
+
+The remainder of this example checks to see if Zip$, which contains the zip
+code, falls within a certain range; if it does, the complete address
+string is printed.
+
+&apos; Example program for the FIELD statement
+TYPE Buffer
+   FuName AS STRING * 25
+   Addr   AS STRING * 25
+   City   AS STRING * 10
+   State  AS STRING * 2
+   Zip    AS STRING * 5
+END TYPE
+DIM RecBuffer AS Buffer
+&apos;********************************************************************
+&apos; NOTE: This part of the program creates a random-access
+&apos;       file for use by the second part of the program, which
+&apos;       demonstrates the FIELD statement
+&apos;********************************************************************
+OPEN &quot;MAILLIST.DAT&quot; FOR RANDOM AS #1 LEN = LEN(RecBuffer)
+CLS
+RESTORE
+READ FuName$, Addr$, City$, State$, Zip$
+I = 0
+DO WHILE UCASE$(FuName$) &lt;&gt; &quot;END&quot;
+   I = I + 1
+   RecBuffer.FuName = FuName$
+   RecBuffer.Addr = Addr$
+   RecBuffer.City = City$
+   RecBuffer.State = State$
+   RecBuffer.Zip = Zip$
+   PUT #1, I, RecBuffer
+   READ FuName$, Addr$, City$, State$, Zip$
+   IF FuName$ = &quot;END&quot; THEN EXIT DO
+LOOP
+CLOSE #1
+&apos;
+   DATA &quot;Bob Hartzell&quot;,&quot;1200 Liberty St.&quot;,&quot;Bow&quot;,&quot;WA&quot;,&quot;98232&quot;
+   DATA &quot;Alice Provan&quot;,&quot;123 B St.&quot;,&quot;Bellevue&quot;,&quot;WA&quot;,&quot;98005&quot;
+   DATA &quot;Alex Landow&quot;,&quot;14900 123rd&quot;,&quot;Bothell&quot;,&quot;WA&quot;,&quot;98011&quot;
+   DATA &quot;Walt Riley&quot;,&quot;33 Minnow Lake Road&quot;,&quot;Lyman&quot;,&quot;WA&quot;,&quot;98263&quot;
+   DATA &quot;Georgette Gump&quot;,&quot;400 15th W.&quot;,&quot;Bellevue&quot;,&quot;WA&quot;,&quot;98007&quot;
+   DATA &quot;END&quot;,0,0,0,0,0
+&apos;*********************************************************************
+&apos;This part of the program demonstrates the use of the FIELD statement
+&apos;*********************************************************************
+&apos; Define field and record lengths with constants.
+CONST FU = 25, AD = 25, CT = 10, ST = 2, ZP = 5
+CONST RECLEN = FU + AD + CT + ST + ZP
+&apos;
+OPEN &quot;MAILLIST.DAT&quot; FOR RANDOM AS #1 LEN = RECLEN
+FIELD #1, FU AS FuName$, AD AS Addr$, CT AS City$, ST AS State$, ZP AS Zip$
+FIELD #1, RECLEN AS Plist$
+
+GET #1, 1
+&apos; Read the file, looking for zip codes in the range 98000 to 98015.
+DO WHILE NOT EOF(1)
+   Zcheck$ = Zip$
+   IF (Zcheck$ &gt;= &quot;98000&quot; AND Zcheck$ &lt;= &quot;98015&quot;) THEN
+      Info$ = Plist$
+      PRINT LEFT$(Info$, 25)
+      PRINT MID$(Info$, 26, 25)
+      PRINT RIGHT$(Info$, 17)
+      PRINT
+   END IF
+   GET #1
+LOOP
+CLOSE #1</pre>
+  </body>
+</html>

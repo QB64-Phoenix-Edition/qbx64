@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title> What Is LINK?</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────What Is LINK?──────────────────────────────────────────────────────────
+
+     The Microsoft Segmented-Executable Linker (LINK) is used to
+     combine object files and standard library files into a single
+     executable file or dynamic-link library. The output file from LINK
+     is not bound to specific memory addresses. Thus, the operating
+     system can load and execute this file at any convenient address.
+
+     <b>LINK&apos;s Input</b>
+
+     LINK accepts object files compiled or assembled for 8086/8088,
+     80286, or 80386 computers. Object files must be in the Microsoft
+     Relocatable Object-Module Format (OMF), which is based on the
+     Intel(R) 8086 OMF. This format is produced by all Microsoft
+     compilers and assemblers. LINK also accepts standard library
+     files. These files are used to resolve external references in your
+     object files.
+
+     <b>LINK&apos;s Output</b>
+
+     LINK can produce DOS executable files containing up to 1 megabyte
+     of code and data; for OS/2 and Microsoft(R) Windows(TM) programs,
+     the limit is 16 megabytes. For OS/2, LINK can produce dynamic-link
+     libraries (.DLL) in addition to executable files (.EXE).
+     See: <i>◄</i><a href="T0003.html">LINK&apos;s Output File</a><i>►</i>
+
+     LINK displays all of its output messages on the standard output
+     device.
+
+     <b>Incremental Linking Using ILINK</b>
+
+     Another linker, called ILINK, runs much faster because it only
+     links those portions of your program that have changed. However,
+     if you make major changes to your program, you probably need
+     to use LINK.
+     See: <i>◄</i><a href="../ilink_hlp/T0002.html">What Is ILINK?</a><i>►</i> (in ILINK Help)
+                                    -♦-</pre>
+  </body>
+</html>

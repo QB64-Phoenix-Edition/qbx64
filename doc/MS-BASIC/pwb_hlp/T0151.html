@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>Using Nextmsg Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0170.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Under DOS, when a compilation is completed in real mode, PWB opens
+     a window on the compile results and displays the first error
+     message. It then positions the cursor at the line with the error.
+     Under both DOS and OS/2, the Nextmsg function («nextmsg») displays
+     the next error message and positions the cursor at the
+     appropriate line.
+
+     When a compilation fails in protected mode, PWB displays a dialog
+     box. Three common Nextmsg («nextmsg») commands follow:
+
+     <b>Description</b>                         <b>Command</b>
+
+     Move cursor to location of          Nextmsg
+     next error and the display          («nextmsg»)
+     text of the error message on
+     the status line.
+
+     Move forward or backward by         Arg numarg Nextmsg
+     &lt;numarg&gt; error messages. For        («arg» numarg «nextmsg»)
+     example, a &lt;numarg&gt; of -1
+     moves to the previous error.
+
+     Advance to next set of error        Arg Meta Nextmsg
+     messages (OS/2 only).               («arg» «meta» «nextmsg»)
+
+     Under OS/2, PWB maintains error messages for all compilations. PWB
+     advances to the error messages for the subsequent compilation and
+     discards error messages from the previous compilation.
+                                    -♦-</pre>
+  </body>
+</html>

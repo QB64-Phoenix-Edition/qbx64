@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>Where LINK Looks for Files</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T000F.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0004.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Where LINK Looks for Files─────────────────────────────────────────────
+
+     When searching for an object or library file, LINK looks in the
+     following locations in this order:
+
+       1. The directory specified for the file if a path specification
+          is included. Default libraries do not include path
+          specifications.
+          See: <i>◄</i><a href="T000C.html">Default Libraries</a><i>►</i>
+
+       2. The current directory.
+
+       3. Any directories entered on the command line.
+
+       4. Any directories given by the LIB environment variable.
+
+     If LINK cannot locate a library file, it prompts you to enter the
+     location. The /BA option disables these prompts.
+     See: <i>◄</i><a href="T001F.html">Run in Batch Mode (/BA)</a><i>►</i>
+
+     For module-definition files, LINK looks only in the current
+     directory, and issues an error if the file cannot be found.
+     However, LINK will accept fully qualified path names for the
+     .DEF file.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>TAN Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;The following example uses the TAN function to compute the height of an
+&apos;object using the distance from the object and the angle of elevation. The
+&apos;program draws the triangle produced by the base and the computed height.
+
+SCREEN 2                       &apos;CGA screen mode.
+
+INPUT &quot;LENGTH OF BASE: &quot;, Baselen
+INPUT &quot;ANGLE OF ELEVATION (DEGREES,MINUTES): &quot;, Deg, Min
+
+Ang = (3.1415928# / 180) * (Deg + Min / 60)  &apos;Convert to radians.
+Height = Baselen * TAN(Ang)                  &apos;Calculate height.
+PRINT &quot;HEIGHT =&quot;; Height
+Aspect = 4 * (200 / 640) / 3   &apos;Screen 2 is 640 x 200 pixels.
+H = 180 - Height
+B = 15 + (Baselen / Aspect)
+LINE (15, 180)-(B, 180)        &apos;Draw triangle.
+LINE -(B, H)
+LINE -(15, 180)
+
+LOCATE 24, 1: PRINT &quot;Press any key to continue...&quot;;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;</pre>
+  </body>
+</html>

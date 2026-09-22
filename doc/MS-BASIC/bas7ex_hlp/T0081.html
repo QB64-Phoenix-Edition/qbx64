@@ -1,0 +1,91 @@
+﻿<html>
+  <head>
+    <title>DO...LOOP Statement Programming Examples</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;These three examples use DO...LOOP to show how the placement of the
+&apos;condition affects the number of times the block of statements is executed,
+&apos;to illustrate testing at the end of a loop, and to present a SUB procedure
+&apos;where an ending test is appropriate.
+
+DIM I AS INTEGER
+CLS
+&apos;In this example, the test is done at the beginning of the loop.
+&apos;Because I is not less than 10, the body of the loop (the
+&apos;statement block) is never executed.
+
+&apos;DO...LOOP with test at the top of the loop.
+&apos;Output shows that loop was not executed.
+I = 10
+PRINT &quot;Example 1:&quot;: PRINT
+PRINT &quot;Value of I at beginning of loop is  &quot;; I
+DO WHILE I &lt; 10
+   I = I + 1
+LOOP
+PRINT &quot;Value of I at end of loop is  &quot;; I
+
+&apos;The following example tests I at the end of the loop, so the
+&apos;statement block executes at least once.
+
+&apos;DO...LOOP with test at the bottom of the loop.
+&apos;Output shows loop was executed once.
+I = 10
+PRINT : PRINT : PRINT &quot;Example 2:&quot;: PRINT
+DO
+   PRINT &quot;Value of I at beginning of loop is  &quot;; I
+   I = I + 1
+LOOP WHILE I &lt; 10
+PRINT &quot;Value of I at end of loop is  &quot;; I
+
+&apos;The following sort program tests at the end of the loop because
+&apos;the entire array must be examined at least once to see if it is in
+&apos;order. In general, test at the end of a loop only if you know that
+&apos;you always want the statement block executed at least once.
+
+&apos;Set up a special value to indicate no exchanges.
+CONST NOEXCH = -1
+DIM Exes(12)
+&apos;Load the array and mix it up.
+FOR I = 1 TO 12 STEP 2
+   Exes(I) = 13 - I
+   Exes(I + 1) = 0 + I
+NEXT I
+Limit = 12
+PRINT : PRINT : PRINT &quot;Example 3:&quot;: PRINT
+PRINT &quot;This is the list of numbers to sort in ascending order:&quot;
+PRINT
+FOR I = 1 TO 12
+   PRINT USING &quot; ### &quot;; Exes(I);
+NEXT I
+PRINT
+&apos;In the following DO...LOOP, INKEY$ is tested at the bottom of the loop.
+&apos;When the user presses a key, INKEY$ is no longer a null string and the
+&apos;loop terminates, continuing program execution.
+
+&apos;DO...LOOP with test at the bottom of the loop.
+PRINT : PRINT &quot;Press any key to continue.&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;
+
+DO
+   Exchange = NOEXCH
+   FOR I = 1 TO Limit - 1            &apos;Make one pass over the array.
+      IF Exes(I) &gt; Exes(I + 1) THEN
+         SWAP Exes(I), Exes(I + 1)   &apos;Exchange array elements.
+         Exchange = I                &apos;Record location of most
+      END IF                         &apos;recent exchange.
+   NEXT I
+   Limit = Exchange                  &apos;Sort on next pass only to where
+                                     &apos;last exchange was done.
+LOOP UNTIL Exchange = NOEXCH         &apos;Sort until no elements are exchanged.
+
+PRINT : PRINT &quot;Sorting is completed. This is the sorted list:&quot;: PRINT
+FOR I = 1 TO 12
+   PRINT USING &quot; ### &quot;; Exes(I);
+NEXT I
+END</pre>
+  </body>
+</html>

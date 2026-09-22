@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>Sharing Variables</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T004E.html">Scope Rules</a><i>►</i>  <i>◄</i><a href="T003E.html">Variables</a><i>►</i>                     <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Sharing Variables</b>
+
+You can share variables among parts of a module without making the variables
+global by using the SHARED statement. For example, to share TabStops
+without making it a global variable, you would add SHARED statements to the
+particular procedures you want to share the variable:
+
+  DIM TabStops(MAXLINE)
+  .
+  .
+  .
+  SUB SetTabPos STATIC
+  SHARED TabStops()
+  .
+  .
+  .
+  END SUB
+  FUNCTION ThisIsATab(LastColumn AS INTEGER) STATIC
+  SHARED TabStops()
+  .
+  .
+  .
+  END FUNCTION
+
+The SHARED statements indicate that the name TabStops in both procedures
+refers to the same variable defined at the module level.</pre>
+  </body>
+</html>

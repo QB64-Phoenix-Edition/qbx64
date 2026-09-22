@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>INPUT$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the INPUT$ function to read one character at a time from
+&apos;a file. The input character is converted to standard printable ASCII, if
+&apos;necessary, and displayed on the screen.
+
+&apos;Note: You must supply a text file when you run this example.
+&apos;Use a text file you have already created, create a file
+&apos;with a text editor, or specify the README.DOC text file.
+
+&apos;ASCII codes for tab, and line feed.
+DEFINT A-Z
+CONST HTAB = 9, LFEED = 10
+
+CLS    &apos;Clear screen.
+INPUT &quot;Display which file&quot;; Filename$
+OPEN Filename$ FOR INPUT AS #1
+DO WHILE NOT EOF(1)
+    &apos;Input a single character from the file.
+    S$ = INPUT$(1, #1)
+    &apos;Convert the character to an integer and
+    &apos;turn off the high bit so WordStar files
+    &apos;can be displayed.
+    C = ASC(S$) AND &amp;H7F
+    &apos;Is it a printable character?
+    IF (C &gt;= 32 AND C &lt;= 126) OR C = HTAB OR C = LFEED THEN PRINT CHR$(C);
+LOOP
+END</pre>
+  </body>
+</html>

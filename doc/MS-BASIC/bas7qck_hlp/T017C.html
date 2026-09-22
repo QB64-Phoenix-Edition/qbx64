@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>FILEATTR Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T00FA.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T00A4.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>FILEATTR(filenumber%,attribute%)</b>
+
+    ■ <b>filenumber%</b>    The number of an open file or ISAM table.
+    ■ <b>attribute%</b>     A numeric expression, either 1 or 2, that indicates
+                     the type of information to return.
+
+Returns
+    When attribute% = 2    The DOS file handle if filenumber% indicates a
+                           file, or 0 if filenumber% indicates an ISAM table.
+    When attribute% = 1    A value indicating the file&apos;s mode:
+
+                            Value    Mode          Value    Mode
+                            ═══════════════        ═══════════════
+                              1      Input           8      Append
+                              2      Output         32      Binary
+                              4      Random         64      ISAM
+
+See Also    <i>◄</i><a href="T0182.html">OPEN (File I/O)</a><i>►</i></pre>
+  </body>
+</html>

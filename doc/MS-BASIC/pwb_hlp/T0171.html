@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>Viewing Error Output</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0170.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     To generate error output that you can view from within PWB, the
+     compiler or assembler must generate error output in one of the
+     following formats:
+
+          filename row column: message
+          filename (row, column): message
+          filename (row): message
+          filename: row: message
+          &quot;filename&quot;, row column: message
+
+     PWB reads the error output directly, moves the cursor to each
+     location where an error is reported, and displays the error
+     message on the dialog line. The following programs produce error
+     messages in a format that PWB can read:
+
+          Microsoft C Optimizing Compiler
+          Microsoft Macro Assembler
+          Microsoft Pascal Compiler
+          Microsoft BASIC Compiler
+          Microsoft FORTRAN Optimizing Compiler
+
+     NOTE: With the Pascal and BASIC compilers, you must use the
+           /Z command-line option with either the PL or BC driver
+           to generate error output that can be read by PWB.
+                                    -♦-</pre>
+  </body>
+</html>

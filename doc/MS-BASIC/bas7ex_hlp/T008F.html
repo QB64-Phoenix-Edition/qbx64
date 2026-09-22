@@ -1,0 +1,51 @@
+﻿<html>
+  <head>
+    <title>SETMEM Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the SETMEM function to free memory for a C function that
+&apos;uses the C routine malloc to get dynamic memory.
+
+&apos;Note: To run this program, you must separately compile the C function and
+&apos;put it in a Quick library or link it to the BASIC program. The C function
+&apos;must be compiled using the large memory model, so calls to malloc use the
+&apos;far space freed by the BASIC program.
+
+DECLARE SUB CFunc CDECL (BYVAL X AS INTEGER)
+
+&apos;Decrease the size of the far heap so CFunc can use malloc
+&apos;to get dynamic memory.
+BeforeCall = SETMEM(-2048)
+
+&apos;Call the C function.
+CFunc(1024%)
+
+&apos;Return the memory to the far heap; use a larger value so
+&apos;all space goes back into the heap.
+AfterCall = SETMEM(3500)
+
+IF AfterCall &lt;= BeforeCall THEN PRINT &quot;Memory not reallocated.&quot;
+
+END
+
+
+&apos;/* C Function */
+&apos;void far cfunc(bytes)
+&apos;int bytes;
+&apos;{
+&apos;   char *malloc();
+&apos;   char *workspace;
+&apos;
+&apos;   /* Allocate working memory using amount BASIC freed. */
+&apos;   workspace=malloc((unsigned) bytes);
+&apos;
+&apos;   /* Working space would be used here. */
+&apos;
+&apos;   /* Free memory before returning to BASIC. */
+&apos;   free(workspace);
+&apos;}</pre>
+  </body>
+</html>

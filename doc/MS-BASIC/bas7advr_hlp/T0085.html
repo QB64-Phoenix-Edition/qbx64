@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>RANDOMIZE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00F0.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0057.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+RANDOMIZE initializes (reseeds) the random-number generator using <b>expression%</b>.
+
+<b>RANDOMIZE [expression%]</b>
+    ■ If you omit expression%, BASIC pauses and asks for a value by printing
+      the following message before executing the RANDOMIZE statement:
+        Random Number Seed (-32768 to 32767)?
+
+    ■ When you use the argument expression%, BASIC uses this value to
+      initialize the random-number generator.
+
+Usage Notes
+    ■ If the random-number generator is not reseeded, the RND function
+      returns the same sequence of random numbers each time the program
+      is run. To avoid this, place a RANDOMIZE statement at the beginning
+      of the program and change the argument with each run.
+    ■ A convenient way to initialize the random-number generator is to use
+      the TIMER function. Using TIMER ensures a new series of random numbers
+      each time you use the program.</pre>
+  </body>
+</html>

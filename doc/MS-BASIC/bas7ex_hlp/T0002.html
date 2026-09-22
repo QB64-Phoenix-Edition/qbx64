@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>DIR$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the DIR$ function within the GetFileCount FUNCTION
+&apos;procedure to return the number of files that match the given file
+&apos;specification.
+
+DECLARE FUNCTION GetFileCount&amp; (filespec$)
+
+filespec$ = &quot;*.*&quot;
+count = GetFileCount(filespec$)
+PRINT count; &quot;files match the file specification.&quot;
+
+FUNCTION GetFileCount&amp; (filespec$)
+&apos;This function evaluates a file specification and returns the
+&apos;number of files that match the specification.  Wild card characters
+&apos;(&quot;*&quot; and &quot;?&quot;) are permitted. Drive and directory path specifications
+&apos;may also be included in filespec$.
+DIM FileCount AS LONG
+
+    IF LEN(DIR$(filespec$)) = 0 THEN     &apos;Ensure filespec is valid.
+        FileCount&amp; = 0                   &apos;It&apos;s not.
+    ELSE
+        FileCount = 1                    &apos;It is, so count files.
+        DO WHILE LEN(DIR$) &gt; 0
+            FileCount&amp; = FileCount&amp; + 1
+        LOOP
+    END IF
+    GetFileCount = FileCount&amp;
+END FUNCTION</pre>
+  </body>
+</html>

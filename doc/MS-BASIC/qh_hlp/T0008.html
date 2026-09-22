@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"><b>.paste</b> <i>paste-name</i>
+    .
+    .
+    .
+<b>.end</b>
+
+The <b>.paste</b> command specifies the beginning of a group of lines that can be
+pasted from the database to a file. The lines between a <b>.paste</b> command and a
+<b>.end</b> command constitute the paste group. The name specified by a <b>.paste</b>
+command will appear in the QuickHelp Paste menu. A maximum of 18 paste
+groups can be specified in each topic.
+
+When QuickHelp pastes to a file, all formatting characters (\i, \b, etc.)
+are removed and all lines beginning with a dot (.) are ignored.
+
+<b>Example</b>
+
+In the following example, QuickHelp will place the paste name &quot;C Example&quot;
+into the Paste menu. If the user selects this name, then all lines between
+the <b>.paste</b> and the <b>.end</b> will be pasted.
+
+    .context strlen
+    .paste C Example
+    #include &lt;string.h&gt;
+    #include &lt;stdio.h&gt;
+
+    char *string = &quot;some space&quot;;
+    size_t result;
+
+    main()
+    {
+        result = strlen(string);
+        printf(&quot;The size of the string is %d&quot;, result);
+    }
+    .end
+
+<b>See Also</b>
+
+<b>.category</b>, <b>.context</b>, <b>.freeze</b>, <b>.list</b>, <b>.popup</b>, <b>.ref</b>, <b>.topic</b></pre>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>Tell Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0142.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Tell («tell»)
+
+          Prompts for a keystroke, then displays the name of the
+          keystroke and its corresponding function in this format:
+
+               function:keyname
+
+          See: <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Arg Tell («arg» «tell»)
+
+          Prompts for a keystroke, then displays the name of the
+          function or macro assigned to the keystroke in one of these
+          formats:
+
+               function:keyname
+               MacroName:=MacroValue
+
+     Arg textarg Tell («arg» textarg «tell»)
+
+          Displays the value of the macro named by &lt;textarg&gt;. If a
+          function is specified, PWB simply displays the name of the
+          function.
+
+     Meta Tell («meta» «tell»)
+     Meta Arg Tell («meta» «arg» «tell»)
+     Meta Arg Arg Tell («meta» «arg» «arg» «tell»)
+     Meta Arg textarg Tell («meta» «arg» textarg «tell»)
+
+          Performs similarly to the corresponding command form above,
+          except that PWB places output into the current file rather
+          than on the dialog line.
+
+     <b>Macro Return Values for Tell</b>
+          TRUE : Key pressed has function assigned
+          FALSE: Key pressed has no function assigned
+                                    -♦-</pre>
+  </body>
+</html>

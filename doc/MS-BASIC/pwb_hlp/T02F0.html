@@ -1,0 +1,86 @@
+﻿<html>
+  <head>
+    <title>Color Switch</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0174.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The Color switch specifies colors for windows and menus in PWB and
+     CodeView.
+
+     Argument type: Text
+
+     The switch syntax
+
+          color:name value
+
+     is used.
+
+     The &lt;name&gt; identifies the part of PWB or CodeView affected by the
+     color value. It can be one of the values listed below. Most names
+     can be set for both PWB and CodeView (in the appropriately tagged
+     sections of TOOLS.INI); however, as indicated below, some names
+     are specific to PWB or CodeView.
+
+     See: <i>◄</i><a href="T0276.html">Creating Sections with Tags</a><i>►</i>
+
+     The &lt;value&gt; is the color value.
+     See: <i>◄</i><a href="T0179.html">Setting Screen Colors</a><i>►</i>
+
+     All of the help colors must be specified in the [pwb-pwbhelp]
+     tagged section in TOOLS.INI.
+
+     <b>The following color names are recognized by PWB and CodeView:</b>
+
+     <b>Color Names</b>     <b>Description</b>                          <b>Default Value</b>
+
+     alert           MessageBox alerts                               70
+     background      Not used                                        07
+     border          Window borders                                  07
+     buttondown      Pushed button                                   07
+     dialogaccel     Dialog box accelerators                         7f
+     dialogbox       Dialog boxes                                    70
+     disabled        Disabled items                                  78
+     elevator        Scroll bar elevators                            07
+     enabled         Enabled items                                   70
+     greyed          Not used                                        78
+     helpbold        Help boldface text                              1f
+     helpitalic      Help italic text                                1a
+     helpnorm        Help normal text                                17
+     helpunderline   Help underlined text                            1c
+     itemhilitesel   Highlighted character in current menu item      0f
+     listbox         List boxes                                      70
+     menu            Menu bar                                        70
+     menubox         Menu boxes                                      70
+     menuhilite      Highlighted character in menus                  7f
+     menuhilitesel   Highlighted character in current menu title     0f
+     menuselected    Selected menus                                  07
+     pushbutton      Pushbuttons                                     70
+     scratch         Not used                                        7f
+     scrollbar       Scroll bars                                     70
+     shadow          Shadows                                         08
+     text            Normal text                                     17
+
+     <b>The following color names are recognized only by PWB:</b>
+
+     <b>Color Names</b>     <b>Description</b>                          <b>Default Value</b>
+
+     dialogaccelbor  Dialog box accelerator borders                  7f
+     helpwarning     Current help hyperlinks                         70
+     highlight       Highlighted text                                1f
+     hilitectrl      Highlighted control items                       07
+     info            Special information                             3f
+     selection       Selected text                                   71
+     status          Status bar                                      70
+
+     <b>The following color names are recognized only by CodeView:</b>
+
+     <b>Color Names</b>     <b>Description</b>                          <b>Default Value</b>
+
+     breakpoint      Currently set breakpoints                       1f
+     csip            Current statement or instruction                71
+                                    -♦-</pre>
+  </body>
+</html>

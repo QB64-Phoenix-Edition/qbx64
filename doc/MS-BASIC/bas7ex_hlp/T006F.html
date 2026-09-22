@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>DATA, DATE$ and READ Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;The following example displays the current date by converting the date
+&apos;returned by the DATE$ function. The names of months are stored in DATA
+&apos;statements and assigned to a string variable using the READ statement.
+
+&apos;Get the date.
+C$ = DATE$
+&apos;Use VAL to find the month from the string returned by DATE$.
+FOR I% = 1 TO VAL(C$)
+    READ Month$
+NEXT
+DATA January, February, March, April, May, June, July
+DATA August, September, October, November, December
+
+&apos;Get the day.
+Day$ = MID$(C$, 4, 2)
+IF LEFT$(Day$, 1) = &quot;0&quot; THEN Day$ = RIGHT$(Day$, 1)
+&apos;Get the year.
+Year$ = RIGHT$(C$, 4)
+
+PRINT &quot;Today is &quot;; Month$; &quot; &quot;; Day$; &quot;, &quot;; Year$
+
+&apos;Sample Output
+&apos;
+&apos;Today is September 21, 1989
+
+
+&apos;This example shows how null data items are handled:
+
+RESTORE NullData
+
+NullData:
+DATA abc,,def
+DATA 1,,2
+
+READ A$, B$, C$         &apos;B$ = &quot;&quot;
+PRINT A$, B$, C$
+PRINT
+READ A, B, C            &apos;B = 0
+PRINT A, B, C
+
+&apos;Sample Output
+&apos;
+&apos;abc                     def
+&apos; 1           0           2</pre>
+  </body>
+</html>

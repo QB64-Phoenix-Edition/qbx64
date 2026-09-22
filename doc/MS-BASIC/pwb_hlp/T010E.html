@@ -1,0 +1,61 @@
+﻿<html>
+  <head>
+    <title>Nextmsg Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T016B.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Nextmsg («nextmsg»)
+
+          Advances to next error message.
+          See: <i>◄</i><a href="T02CB.html">Next Error Command</a><i>►</i>
+               <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Arg numarg Nextmsg («arg» numarg «nextmsg»)
+
+          A &lt;numarg&gt; value of n moves to the nth message in the
+          compile.
+
+          To move relative to the current message, supply a plus (+)
+          or minus (-) sign. For example, a &lt;numarg&gt; value of +1
+          moves to the next message; a value of -1 moves to the
+          previous message.
+
+     Arg Nextmsg («arg» «nextmsg»)
+
+          Moves to the next error message (within the current set of
+          messages) that does not refer to the current file.
+
+     Meta Nextmsg («meta» «nextmsg») (OS/2 only)
+
+          Advances to the next set of error messages, in which a set
+          corresponds to all the error messages for a single compile.
+
+          After PWB executes this command, it deletes the previous set.
+          You cannot move back to the previous set. (You can view all
+          subsequent sets of error messages in the &lt;COMPILE&gt;
+          pseudofile, until it is deleted.)
+          See: <i>◄</i><a href="T0157.html">PWB Pseudofiles</a><i>►</i>
+
+     Arg Arg Nextmsg («arg» «arg» «nextmsg»)
+
+          Causes the message at the current cursor position to become
+          the current error message, if the current file is the
+          &lt;COMPILE&gt; pseudofile. PWB executes the equivalent of a
+          Nextmsg function («nextmsg»). The current message, in turn,
+          determines what you view the next time you use the Nextmsg
+          function.
+
+     Meta Arg Arg Nextmsg («meta» «arg» «arg» «nextmsg»)
+
+          Closes the Compile Results window if it is open; otherwise,
+          returns FALSE.
+
+     <b>Macro Return Values for Nextmsg</b>
+          TRUE : Message found
+          FALSE: No more messages found
+                                    -♦-</pre>
+  </body>
+</html>

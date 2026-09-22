@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>ON TIMER(n) Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0134.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T013A.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ON TIMER(n) Statement Programming Example</b>
+
+Here is a program that draws a polygon every three seconds with a random
+shape (three to seven sides), size, and location:
+
+SCREEN 1
+DEFINT A-Z
+DIM X(6), Y(6)
+TIMER ON            &apos;Enable timer event trapping.
+ON TIMER(3) GOSUB Drawpoly    &apos;Draw a new polygon every
+                              &apos;three seconds.
+PRINT &quot;Press any key to end program&quot;
+INPUT &quot;Press &lt;RETURN&gt; to start&quot;,Test$
+
+DO
+LOOP WHILE INKEY$ = &quot;&quot;     &apos;End program if any key pressed.
+
+END
+
+Drawpoly:
+   CLS            &apos;Erase old polygon.
+   N = INT(5 * RND + 2)       &apos;N is random number from 2 to 6.
+   FOR I = 0 TO N
+      X(I) = INT(RND * 319)   &apos;Get coordinates of vertices of
+      Y(I) = INT(RND * 199)   &apos;polygon.
+   NEXT
+   PSET (X(N), Y(N))
+   FOR I = 0 TO N
+      LINE -(X(I), Y(I)),2    &apos;Draw new polygon.
+   NEXT
+   RETURN</pre>
+  </body>
+</html>

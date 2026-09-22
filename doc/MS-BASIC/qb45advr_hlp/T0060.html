@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>ABS Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T000B.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T005F.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ABS Function Programming Example</b>
+
+The following example finds an approximate value for a cube root.
+It uses ABS to find the difference between two guesses to see if the
+current guess is accurate enough.
+
+DEFDBL A-Z
+Precision = .0000001#
+CLS                               &apos;Clear the screen
+INPUT &quot;Enter a value: &quot;, Value    &apos;Prompt for input
+&apos;  Make the first two guesses.
+X1 = 0.0# : X2 = Value
+&apos;  Go until the difference between two guesses is
+&apos;  less than the required precision.
+DO UNTIL ABS(X1 - X2) &lt; Precision
+    X = (X1 + X2) / 2.0#
+    &apos; Adjust the guesses.
+    IF X * X * X - Value &lt; 0.0# THEN
+        X1 = X
+    ELSE
+        X2 = X
+    END IF
+LOOP
+PRINT &quot;The cube root is &quot;; X
+
+<b>Sample Output</b>
+
+Enter a value: 27
+The cube root is  2.999999972060323
+</pre>
+  </body>
+</html>

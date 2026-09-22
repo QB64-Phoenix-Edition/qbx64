@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>Factor Switch</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0174.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Together with the <a href="T02FC.html">Friction</a> switch, the Factor switch controls how
+     quickly PWB executes a keystroke for a fast function. A fast
+     function is a user-specified keystroke that repeats as rapidly as
+     possible.
+
+     Argument type: Numeric
+
+     Default value: %75 7
+
+     The Factor switch changes the friction on a fast-function
+     keystroke as you hold down the specified key. You can designate
+     Factor as a percentage with the formula
+
+          factor:%P [X]
+
+     where &lt;P&gt; is a percentage between 0 and 100, and &lt;X&gt; is a number.
+     &lt;%P [X]&gt; means PWB reduces friction by P percent every X auto
+     repeats of a keystroke.
+
+     You can also designate Factor as a constant value:
+
+          factor:-C [X]
+
+     where &lt;C&gt; is a number between 0 and 65535. &lt;-C [X]&gt; means PWB
+     reduces friction by the constant value C every X auto repeats.
+
+     See: <i>◄</i><a href="T02FC.html">Friction Switch</a><i>►</i>
+          <i>◄</i><a href="T02FA.html">Fastfunc Switch</a><i>►</i>
+
+     For example, if you hold down the right arrow key with these
+     parameters
+
+          friction:10000
+          factor:%75 7
+
+     PWB moves the cursor at the current speed until you&apos;ve moved it 7
+     characters to the right. Then PWB changes the friction to 2,500
+     (75% reduction of the initial friction of 10,000). When you&apos;ve
+     moved the cursor 14 characters, the friction changes to 625 (75%
+     reduction of the friction of 2,500). The cursor moves faster the
+     longer you hold down the right arrow key.
+                                    -♦-</pre>
+  </body>
+</html>

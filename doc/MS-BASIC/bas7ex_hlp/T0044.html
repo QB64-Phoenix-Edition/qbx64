@@ -1,0 +1,67 @@
+﻿<html>
+  <head>
+    <title>Date Functions Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the DateValue# function to convert a string to a date
+&apos;value. A calculation is then made that tells you the date of two weeks
+&apos;before and after your birth. Date information is displayed using the
+&apos;Weekday&amp;, Day&amp;, Month&amp;, and Year&amp; functions.
+
+&apos;Note: To run this example you must use a Quick library that includes the
+&apos;procedures contained in the date/time library files. The following
+&apos;include file must also be present.
+
+&apos;$INCLUDE: &apos;DATIM.BI&apos;
+
+OPTION BASE 1
+DEFINT A-Z
+
+DIM DayOfWeek(7) AS STRING
+DIM MonthOfYear(12) AS STRING
+
+&apos;Initialize the arrays.
+FOR I = 1 TO 7
+        READ DayOfWeek(I)
+NEXT I
+FOR I = 1 TO 12
+        READ MonthOfYear(I)
+NEXT I
+
+INPUT &quot;Enter your birthdate as MM/DD/YYYY &quot;; Birthdate$
+
+&apos;Convert input date to numbers and create a complete date string.
+BDateVal# = DateValue#(Birthdate$)  &apos;Get the unique date value.
+BDay$ = DayOfWeek$(Weekday&amp;(BDateVal#))+&quot; &quot;+MonthOfYear$(Month&amp;(BDateVal#))
+BDay$ = BDay$ + STR$(Day&amp;(BDateVal#)) + &quot;,&quot; + STR$(Year&amp;(BDateVal#))
+
+&apos;Calculate a date 14 days earlier.
+EDateVal# = BDateVal# - 14
+&apos;Put the date string together.
+EDay$ = DayOfWeek$(Weekday&amp;(EDateVal#))+&quot; &quot;+MonthOfYear$(Month&amp;(EDateVal#))
+EDay$ = EDay$ + STR$(Day&amp;(EDateVal#)) + &quot;,&quot; + STR$(Year&amp;(EDateVal#))
+
+&apos;Calculate a date 14 days later.
+LDateVal# = BDateVal# + 14
+&apos;Put the date string together
+LDay$ = DayOfWeek$(Weekday&amp;(LDateVal#))+&quot; &quot;+MonthOfYear$(Month&amp;(LDateVal#))
+LDay$ = LDay$ + STR$(Day&amp;(LDateVal#)) + &quot;,&quot; + STR$(Year&amp;(LDateVal#))
+
+&apos;Display the results.
+PRINT &quot;You were born on &quot;; BDay$; &quot;.&quot;
+PRINT
+PRINT &quot;What you may not have been able to immediately calculate was:&quot;
+PRINT
+PRINT &quot;Two weeks before your birth was &quot;; EDay$; &quot;.&quot;
+PRINT &quot;Two weeks after your birth was &quot;; LDay$; &quot;.&quot;
+END
+
+DATA &quot;Sunday&quot;, &quot;Monday&quot;, &quot;Tuesday&quot;, &quot;Wednesday&quot;, &quot;Thursday&quot;
+DATA &quot;Friday&quot;, &quot;Saturday&quot;
+DATA &quot;January&quot;, &quot;February&quot;, &quot;March&quot;, &quot;April&quot;, &quot;May&quot;, &quot;June&quot;, &quot;July&quot;
+DATA &quot;August&quot;, &quot;September&quot;, &quot;October&quot;, &quot;November&quot;, &quot;December&quot;</pre>
+  </body>
+</html>

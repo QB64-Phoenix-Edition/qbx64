@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>PLAY Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0087.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T015C.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PLAY Statement Details</b>
+
+<b>Syntax</b>
+  PLAY commandstring
+
+The commandstring is a string expression containing one or more music
+commands. The PLAY statement uses a concept similar to DRAW in that it
+embeds a music macro language in one statement. A set of commands, used
+as part of the PLAY statement, specifies a particular action.
+
+  <i>◄</i><a href="T0158.html">Octave and Tone Commands</a><i>►</i>
+  <i>◄</i><a href="T0159.html">Duration and Tempo Commands</a><i>►</i>
+  <i>◄</i><a href="T015A.html">Foreground/Background Operation Commands</a><i>►</i>
+  <i>◄</i><a href="T015B.html">Execute Substring Command</a><i>►</i>
+
+In compiled programs, you should use the VARPTR$(variable) form for
+variables. For example, the BASICA statements
+
+  PLAY &quot;XA$&quot;
+  PLAY &quot;O = I&quot;
+
+should be written for the compiler like this:
+
+  PLAY &quot;X&quot; + VARPTR$(A$)
+  PLAY &quot;O=&quot; + VARPTR$(I)</pre>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>VARPTR, VARSEG Functions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T00DA.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T008E.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>VARPTR(variablename)</b>
+<b>VARSEG(variablename)</b>
+
+    ■ <b>variablename</b>    Any BASIC variable, including a record variable
+                      or record element.
+Returns
+    Variable type  VARSEG returns                VARPTR returns
+    ════════════   ═══════════════════════════   ════════════════════════════
+    ■ Numeric      ■ Segment address of variable ■ Offset address of variable
+    ■ String       ■ Segment address of string   ■ Offset address of string
+                     descriptor                    descriptor
+    ■ Name not     ■ Segment address of new      ■ Offset address of new
+      previously     variable (VARSEG also         variable (VARPTR also
+      defined        creates the new variable)     creates the new variable)
+
+See Also    <i>◄</i><a href="T015A.html">VARPTR$</a><i>►</i>    <i>◄</i><a href="T0153.html">DEF SEG</a><i>►</i>    <i>◄</i><a href="T0156.html">PEEK</a><i>►</i>    <i>◄</i><a href="T0157.html">POKE</a><i>►</i>    <i>◄</i><a href="T0158.html">SADD</a><i>►</i>
+            <i>◄</i><a href="T0151.html">SSEGADD</a><i>►</i></pre>
+  </body>
+</html>

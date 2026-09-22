@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>ISAM Data Types</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0059.html">Data Types</a><i>►</i>                                   <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+                              <b>ISAM Data Types</b>
+──────────────────────────────────────────────────────────────────────────────
+ Data Type   Size of Data       Range                       Indexable
+ ─────────   ───────────────    ──────────────────────      ─────────────
+ <b>INTEGER</b>     2 bytes, signed    -32,768 to 32,767                 Yes
+
+ <b>LONG</b>        4 bytes, signed    -2,147,483,648 to                 Yes
+                                2,147,483,647
+
+ <b>DOUBLE</b>          8 bytes        -1.79769313486231D308 to          Yes
+                                -4.94065D-324 for negatives;
+                                4.94065D-324 to
+                                1.79769313486231D308
+                                for positives
+
+                                When compiling with /Fpa:
+                                -1.79769313486231D308 to
+                                -2.2250738585072D-308 for
+                                negative values;
+                                2.2250738585072D-308 to
+                                1.79769313486231D308 for
+                                positive values.
+
+ <b>CURRENCY</b>        8 bytes        -922337203685477.5808 to          Yes
+                                922337203685477.5807
+
+ <b>STRING</b>         Up to 32K                                   Only if shorter
+                                                            than 256 bytes
+
+ Static Array      64K                                            No
+
+ User-defined      64K                                            No
+ (structure)
+──────────────────────────────────────────────────────────────────────────────
+The data types that can be specified in a <b>TYPE...END TYPE</b> statement
+are in bold upper-case letters.
+
+BASIC&apos;s <b>SINGLE</b> data type is not supported in ISAM; use <b>DOUBLE</b> or
+<b>CURRENCY</b> instead.
+──────────────────────────────────────────────────────────────────────────────
+See Also    <i>◄</i><a href="T005D.html">User-Defined Data Types</a><i>►</i>
+</pre>
+  </body>
+</html>

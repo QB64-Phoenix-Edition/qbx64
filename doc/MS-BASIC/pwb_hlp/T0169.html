@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>Macro Conditionals: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0168.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Use the following macro, turnon, within nested macros. Define
+     turnon first. Then place turnon at the beginning of a macro
+     definition whenever the macro needs to assume that the insert mode
+     is on.
+
+          turnon:=insertmode +&gt; insertmode
+
+     The example above works in this fashion:
+
+       1. The insertmode function toggles the state of insert mode
+          and returns TRUE if insert mode is on.
+
+       2. If TRUE is returned, the +&gt; operator terminates the macro,
+          indicating that insert mode is on.
+
+       3. If FALSE is returned, indicating that insert mode was
+          initially on but was turned off by step 1, the macro
+          executes insert mode again. Insert mode is now turned on.
+                                    -♦-</pre>
+  </body>
+</html>

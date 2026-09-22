@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title>Shareable Data Attributes</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T005C.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────Shareable Data Attributes───────────────────────────────────────────────
+
+     These attributes determine whether all instances of the program
+     can share a READWRITE data segment:
+
+     SHARED      One copy of the data segment is loaded and shared
+                 among all processes accessing the module (default for
+                 dynamic-link libraries).
+
+     NONSHARED   The segment cannot be shared and must be loaded
+                 separately for each process (default for
+                 applications).
+
+     Under OS/2, this field is ignored if READONLY is specified, since
+     READONLY data segments are always shared.
+                                    -♦-</pre>
+  </body>
+</html>

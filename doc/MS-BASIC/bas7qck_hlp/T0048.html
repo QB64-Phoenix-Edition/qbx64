@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>Variable Storage and Memory Use</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0047.html">Variable Storage &amp; Memory Use</a><i>►</i>  <i>◄</i><a href="T003E.html">Variables</a><i>►</i>   <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Variable Storage and Memory Use - Description</b>
+
+Under the DOS and OS/2 operating systems, RAM stores the resident portion
+of any BASIC program that is running currently.  This includes the various
+constants and data needed by the program, variables, and any other
+information needed by the computer while the program is running.
+
+RAM used by a BASIC program is divided into two categories: near memory
+and far memory.  Near memory and far memory each contain a &quot;heap&quot; which
+is an area of memory used to store dynamic variables.  &quot;Near memory,&quot; also
+referred to as &quot;DGROUP,&quot; is the single segment of memory (maximum size
+of 64K) that includes, but is not limited to, the near heap (where near
+strings and variables are stored), the stack, and the state information
+about the BASIC run-time.  &quot;Far memory&quot; is the multiple-segment area of
+memory outside of DGROUP that includes, but is not limited to, the BASIC
+program (run-time and generated code) and the far heap (where dynamic
+arrays and far strings are stored).
+</pre>
+  </body>
+</html>

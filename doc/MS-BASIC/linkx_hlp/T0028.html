@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Prepare for ILINK (/INC)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Prepare for ILINK (/INC)───────────────────────────────────────────────
+
+     <b>Syntax:</b>  /INC[REMENTAL]
+
+     This option is used to prepare a program for subsequent
+     incremental linking with ILINK. In general, you should not use
+     /INC or ILINK for DOS programs or for the release build of a
+     project. ILINK is intended primarily to speed recompiling during
+     the testing and debugging cycle.
+     See: <i>◄</i><a href="../ilink_hlp/T0002.html">What Is ILINK?</a><i>►</i> (in ILINK Help)
+
+     The use of this option produces a .SYM file and a .ILK file,
+     each containing extra information needed by ILINK.
+
+     This option is typically used in conjunction with the /PADC and
+     /PADD options.
+     See: <i>◄</i><a href="T0034.html">Pad Code Segments (/PADC)</a><i>►</i>
+          <i>◄</i><a href="T0037.html">Pad Data Segments (/PADD)</a><i>►</i>
+
+     The /INC option is not compatible with the /TINY or /E option.
+     See: <i>◄</i><a href="T0024.html">Pack .EXE Files (/E)</a><i>►</i>
+          <i>◄</i><a href="T003D.html">Generate .COM File (/TINY)</a><i>►</i>
+
+     In very unusual cases, linking with /INC may cause warning L4001
+     to be generated. If this occurs, do not use this option or ILINK.
+                                    -♦-</pre>
+  </body>
+</html>

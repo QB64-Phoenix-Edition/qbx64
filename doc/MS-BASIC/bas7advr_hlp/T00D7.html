@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>PEEK Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0156.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T008B.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The PEEK function returns the byte stored at a specified memory
+location. The returned value is an integer between 0 and 255, inclusive.
+
+<b>PEEK(address)</b>
+
+Usage Notes
+    ■ If address is a single- or double-precision floating-point value
+      or a long integer, it is converted to a 2-byte integer.
+    ■ The PEEK function complements the POKE statement.
+    ■ When using PEEK to return a byte from a far-string array, use the
+      SSEG and SADD functions to obtain the current segment and offset.
+      For example:
+
+        &apos; Set the current segment address to the address of a$.
+        DEF SEG = SSEG(a$)
+        &apos; Determine the string&apos;s location within the segment.
+        StringOffset = SADD(a$)
+        &apos; Return the byte stored at this location.
+        PEEK(StringOffset)
+
+Important
+    ■ Direct string manipulation with PEEK should be used cautiously,
+      because BASIC moves string locations during runtime. The DEF SEG
+      statement should be executed immediately before using the PEEK
+      function.
+
+PEEK and Expanded-Memory Arrays
+    ■ Do not use PEEK to return a byte from an expanded memory array. If
+      you start QBX with the /Ea switch, any of these arrays may be stored
+      in expanded memory:
+        -  Numeric arrays &lt; 16K in size
+        -  Fixed-length string arrays &lt; 16K in size
+        -  User-defined-type arrays &lt; 16K in size
+    ■ If you want to use PEEK to return a byte from an array, first start
+      QBX without the /Ea switch. (Without the /Ea switch, no arrays are
+      stored in expanded memory.)
+    ■ For more information on using expanded memory, see
+      <i>◄</i><a href="../bas7qck_hlp/T0024.html">Using Expanded Memory</a><i>►</i>.
+
+Programming With OS/2 Protected Mode
+    ■ Any address referred to by PEEK must be readable. If PEEK refers
+      to an address for which your process does not have read permission,
+      the operating system may generate a protection exception, or BASIC
+      may generate the error message, &quot;Permission denied.&quot;</pre>
+  </body>
+</html>

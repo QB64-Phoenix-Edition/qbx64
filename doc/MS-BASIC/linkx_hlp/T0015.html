@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>Overlay-Manager Prompts</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0016.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0012.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Overlay-Manager Prompts────────────────────────────────────────────────
+
+     The overlay-manager code is included as part of the language&apos;s
+     standard libraries. If you specify overlays during linking, the
+     code for the overlay manager is automatically linked with the
+     other modules of your program.
+
+     Even with overlays, LINK produces only one .EXE file. This file is
+     read again and again as long as the overlay manager needs to
+     extract new overlay modules.
+
+     When the executable file is run, the overlay manager searches for
+     that .EXE file whenever another overlay needs to be loaded. The
+     overlay manager first searches for the file in the current
+     directory. Then, if it does not find the file, the manager
+     searches the directories listed in the PATH environment variable.
+     If the overlay manager cannot find the file, it prompts you to
+     enter the file name.
+                                    -♦-</pre>
+  </body>
+</html>

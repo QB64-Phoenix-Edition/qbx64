@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>Specifying Overlays</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Specifying Overlays────────────────────────────────────────────────────
+
+     LINK can create DOS programs with overlays. Overlays are parts of
+     a program loaded into memory only when needed. Overlays share the
+     same space in memory.
+
+     Only code is overlaid; data is never overlaid. Programs that use
+     overlays usually require less memory. However, they run more
+     slowly because of the time needed to load and reload the code from
+     disk into memory.
+
+     <b>Specifying Overlays</b>
+
+     You specify overlays by enclosing groups of object files in
+     parentheses.
+     See: <i>◄</i><a href="T0013.html">Overlay Syntax</a><i>►</i>
+
+     <b>Overlay Interrupts</b>
+
+     LINK replaces calls to routines in overlays with interrupts
+     (followed by the module identifier and offset). By default, the
+     interrupt number is 63 (0x3F). Use the /O option to change the
+     interrupt number.
+     See: <i>◄</i><a href="T0033.html">Set Overlay Interrupt (/O)</a><i>►</i>
+
+     NOTES:
+
+        ■ Not all programs can use overlays.
+          See: <i>◄</i><a href="T0014.html">Restrictions on Overlays</a><i>►</i>
+
+        ■ When a program cannot find a file with an overlay, it
+          generates prompts.
+          See: <i>◄</i><a href="T0015.html">Overlay-Manager Prompts</a><i>►</i>
+
+        ■ Never rename a program file containing overlays. LINK records
+          the .EXE file name in the program file. If you rename the
+          file, the overlay manager may not be able to locate the
+          proper file.
+                                    -♦-</pre>
+  </body>
+</html>

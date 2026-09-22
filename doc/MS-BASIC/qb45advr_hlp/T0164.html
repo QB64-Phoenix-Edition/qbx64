@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>POINT Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0089.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0163.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>POINT Function Programming Example</b>
+
+This example redraws an ellipse drawn with the CIRCLE statement, using
+POINT to find the border of the ellipse by testing for a change in
+color:
+
+DEFINT X, Y
+INPUT &quot;Enter angle of tilt in degrees (0 to 90): &quot;,Ang
+SCREEN 1         &apos;Medium resolution screen.
+Ang = (3.1415926# / 180) * Ang      &apos;Convert degrees to radians.
+Cs = COS(Ang) : Sn = SIN(Ang)
+CIRCLE (45, 70), 50, 2, , , 2       &apos;Draw ellipse.
+PAINT (45, 70), 2                   &apos;Paint interior of ellipse.
+FOR Y = 20 TO 120
+   FOR X = 20 TO 70
+   &apos;Check each point in rectangle enclosing ellipse.
+   IF POINT(X, Y) &lt;&gt; 0 THEN
+       &apos;If the point is in the ellipse, plot a corresponding
+       &apos;point in the &quot;tilted&quot; ellipse.
+       Xnew = (X * Cs - Y * Sn) + 200 : Ynew = (X * Sn + Y * Cs)
+       PSET(Xnew, Ynew), 2
+   END IF
+   NEXT
+NEXT
+END
+</pre>
+  </body>
+</html>

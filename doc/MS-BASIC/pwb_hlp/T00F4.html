@@ -1,0 +1,74 @@
+﻿<html>
+  <head>
+    <title>Environment Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0148.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Environment («environment»)
+
+          Executes the current line as an environment-variable setting.
+          Returns true if the operation was successful, otherwise
+          false. For example, assume the current line contains the
+          following text:
+
+               PATH=C:\UTIL;C:OS
+
+          PWB adds this setting to the operating-system environment
+          space. This function is the same as the system-level SET
+          command. PWB recognizes the setting throughout the rest of
+          the editing session but discards it when you exit PWB.
+          See: <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Arg textarg Environment («arg» textarg «environment»)
+
+          Executes the text argument as an environment-variable
+          setting.
+
+     Arg ? Environment («arg» ? «environment»)
+
+          Displays all the current environment-variable settings in
+          the <a href="T0157.html">&lt;ENVIRONMENT&gt;</a> pseudofile.
+
+     Arg linearg Environment («arg» linearg «environment»)
+     Arg boxarg  Environment («arg» boxarg  «environment»)
+
+          Executes each highlighted line or line fragment as an
+          environment-variable setting.
+
+     Meta Environment («meta» «environment»)
+
+          Performs environment &quot;mappings&quot; for all environment variables
+          found on the current line, whenever the variable appears in
+          the following syntax:
+
+               $(environment-variable)
+               $environ:
+
+          The environment variable name must be in upper case. PWB
+          replaces each such &lt;environment-variable&gt; appearing on the
+          line with the corresponding setting. For example, if PATH is
+          set to C:\BIN, PWB replaces each occurrence of the text
+          $(PATH) with the text C:\BIN.
+
+     Arg Meta Environment («arg» «meta» «environment»)
+
+          Performs environment mappings (see description above) for all
+          the text from the current cursor position to the end of the
+          line.
+
+     Arg boxarg    Meta Environment («arg» boxarg    «meta» «environment»)
+     Arg linearg   Meta Environment («arg» linearg   «meta» «environment»)
+     Arg streamarg Meta Environment («arg» streamarg «meta» «environment»)
+
+          Performs environment mappings (see description above) for all
+          the highlighted text.
+
+     <b>Macro Return Values for Environment</b>
+          TRUE : Successful set or map
+          FALSE: Syntax error or line too long
+                                    -♦-</pre>
+  </body>
+</html>

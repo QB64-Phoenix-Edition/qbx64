@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>POKE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T008A.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T0166.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>POKE Statement Details</b>
+
+<b>Syntax</b>
+  POKE address,byte
+
+The expression address is a value that represents the address of the memory
+location; address must be in the range 0-65,535.
+
+The expression byte is the data byte to be written; it is an integer value
+in the range 0-255.
+
+The address is treated as the offset from the current default segment (as
+set by the DEF SEG statement).
+
+If the argument is a single- or double-precision floating-point value or a
+long integer, it is converted to a two-byte integer.
+
+The complementary function to POKE is PEEK.
+
+                           <b>----- Warning -----</b>
+    Use POKE carefully. If used incorrectly, it can cause BASIC or the
+    operating system to fail.
+                           <b>-------------------</b></pre>
+  </body>
+</html>

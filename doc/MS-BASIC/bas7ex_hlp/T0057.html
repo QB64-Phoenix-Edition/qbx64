@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>RANDOMIZE and RND Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the RANDOMIZE statement to seed and reseed the random
+&apos;number generator and the RND function to simulate rolling a pair of dice.
+
+&apos;Use the timer as the seed for the number generator.
+RANDOMIZE TIMER
+DO
+   &apos;Simulate rolling two dice using RND.
+   D1 = INT(RND * 6) + 1
+   D2 = INT(RND * 6) + 1
+   &apos;Report the roll.
+   CLS    &apos;Clear screen.
+   PRINT &quot;You rolled a&quot;; D1; &quot;and a&quot;; D2; &quot;for a total of&quot;; D1 + D2
+   INPUT &quot;Roll again (Y/N)&quot;; Resp$
+   PRINT
+LOOP UNTIL UCASE$(MID$(Resp$, 1, 1)) = &quot;N&quot;
+END
+
+&apos;Sample Output
+&apos;
+&apos;You rolled a 3 and a 5 for a total of 8
+&apos;Roll again (Y/N)? y
+&apos;
+&apos;You rolled a 4 and a 1 for a total of 5
+&apos;Roll again (Y/N)? y
+&apos;
+&apos;You rolled a 5 and a 6 for a total of 11
+&apos;Roll again (Y/N)? n</pre>
+  </body>
+</html>

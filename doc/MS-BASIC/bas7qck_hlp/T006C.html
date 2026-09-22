@@ -1,0 +1,57 @@
+﻿<html>
+  <head>
+    <title>Examples</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T006B.html">Procedures</a><i>►</i>                                   <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>FUNCTION Procedure Example</b>
+
+QBX automatically generates DECLARE statements for FUNCTION procedures
+defined and used in the same module. You must explicitly enter a DECLARE
+statement if you use a FUNCTION defined in another module:
+
+DECLARE FUNCTION Log10(X)
+
+INPUT &quot;Enter a number: &quot;,Num
+PRINT &quot;10 ^ Log10(&quot;;Num;&quot;) is&quot; 10.0^Log10(Num)
+END
+&apos; Function to find log base 10 of a number using
+&apos; BASIC&apos;s built-in natural logarithm function.
+FUNCTION Log10 (X) STATIC
+    Log10=LOG(X)/LOG(10.0)
+END FUNCTION
+
+<b>SUB Procedure Example</b>
+
+&apos; Print a message in the middle of the screen.
+CLS
+CALL PrntMsg(12,40,&quot;Hello!&quot;)
+END
+
+&apos; Print message at the designated row and column.
+SUB PrntMsg(Row%,Col%,Message$) STATIC
+     &apos; Save current cursor position.
+     CurRow%=CSRLIN
+     CurCol%=POS(0)
+     &apos; Print the message at the location.
+     LOCATE Row%,Col% : PRINT Message$;
+     &apos; Restore cursor location.
+     LOCATE CurRow%,CurCol%
+END SUB
+
+<b>DEF FN Procedure Example</b>
+
+&apos; Function to find log base 10 of a number using
+&apos; BASIC&apos;s built-in natural logarithm function.
+DEF FNLog10 (X)
+    FNLog10=LOG(X)/LOG(10.0)
+END DEF
+
+INPUT &quot;Enter a number: &quot;,Num
+PRINT &quot;10 ^ Log10(&quot;;Num;&quot;) is&quot; 10.0^FNLog10(Num)
+END
+</pre>
+  </body>
+</html>

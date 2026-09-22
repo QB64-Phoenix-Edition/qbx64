@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title> LIB Commands</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────LIB Commands───────────────────────────────────────────────────────────
+
+     LIB commands are used to manipulate modules in a library. A single
+     LIB run uses multiple commands in any order.
+
+     Each command consists of a one- or two-character command symbol
+     immediately followed by the name of the module or file that is the
+     subject of the command. For example,
+
+          +SORT.OBJ
+
+     adds the SORT.OBJ object file to a library as the module SORT.
+
+     <b>Command</b>
+     <b>Symbols</b>   <b>Action</b>
+
+     +         <i>◄</i><a href="T0017.html">Adds an object file or library to a library</a><i>►</i>
+     -         <i>◄</i><a href="T0019.html">Deletes a module from a library</a><i>►</i>
+     -+        <i>◄</i><a href="T001B.html">Replaces a module in a library</a><i>►</i>
+     *         <i>◄</i><a href="T001D.html">Copies a module from a library to an object file</a><i>►</i>
+     -*        <i>◄</i><a href="T001F.html">Moves a module (copies the module and then deletes it)</a><i>►</i>
+
+     NOTES:
+
+        ■ If you want to enter more commands than can be entered on one
+          line, type an ampersand (&amp;) and press ENTER at the end of the
+          line. This extends the command to the next line.
+
+        ■ LIB does not process commands in left-to-right order.
+          Instead, it processes all deletions, then all additions.
+
+        ■ LIB does not change your input library while running. LIB
+          copies the library and makes changes to the copy. However, if
+          you do not specify an output library, LIB overwrites the
+          input library with the modified copy at the end of
+          processing.
+          See: <i>◄</i><a href="T000A.html">Using the LIB Command Line</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

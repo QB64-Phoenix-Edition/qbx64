@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>ON...GOSUB Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T004A.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0128.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ON...GOSUB Statement Programming Example</b>
+
+The following program fragment causes program control to branch to
+one of the four subroutines listed, depending on the value of Chval:
+
+DO
+    CLS
+    PRINT &quot;1) Display attendance at workshops.&quot;
+    PRINT &quot;2) Calculate total registration fees paid.&quot;
+    PRINT &quot;3) Print mailing list.&quot;
+    PRINT &quot;4) End program.&quot;
+    PRINT : PRINT &quot;What is your choice?&quot;
+    DO
+       Ch$=INKEY$
+    LOOP WHILE Ch$=&quot;&quot;
+    Chval = VAL(Ch$)
+    IF Chval &gt; 0 AND Chval &lt; 5 THEN
+        ON Chval GOSUB Shop, Fees, Mailer, Progend
+    END IF
+LOOP
+END</pre>
+  </body>
+</html>

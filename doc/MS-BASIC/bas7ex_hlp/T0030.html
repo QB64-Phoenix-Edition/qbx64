@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>COLOR Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;These examples use COLOR statements to show their effects in various screen
+&apos;modes.
+
+SCREEN 0            &apos;Text mode only.
+&apos;Foreground = 1 (blue), background = 2 (green), border = 3 (cyan).
+&apos;EGA and VGA boards do not support the border argument.
+COLOR 1, 2, 3
+CLS
+LOCATE 12, 25: PRINT &quot;Press any key to continue...&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;
+SCREEN 1            &apos;Set screen to 320 x 200 graphics.
+&apos;Background = 1 (blue), foreground = even palette number (red, green,
+&apos;yellow).
+COLOR 1, 0
+LINE (20, 20)-(300, 180), 3, B         &apos;Draw a brown box.
+LOCATE 12, 7: PRINT &quot;Press any key to continue...&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;
+&apos;Background = 2 (green), foreground = odd palette (white, magenta, cyan).
+COLOR 2, 1
+LINE (20, 20)-(300, 180), 3, B         &apos;Draw a bright white box.
+LOCATE 12, 7: PRINT &quot;Press any key to continue...&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;
+SCREEN 0            &apos;Set screen to text mode.
+&apos;Foreground = 7 (white), background = 0 (black), border = 0 (black).
+COLOR 7, 0, 0
+CLS
+END
+
+</pre>
+  </body>
+</html>

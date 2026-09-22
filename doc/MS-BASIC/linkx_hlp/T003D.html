@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>Generate .COM File (/T)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Generate .COM File (/T)────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /T[INY]
+
+     This option generates a .COM output file rather than a .EXE file.
+     When you use this option, the default file extension of the output
+     file is .COM rather than .EXE.
+     See: <i>◄</i><a href="T0010.html">File-Name-Extension Defaults</a><i>►</i>
+
+     Not every program can be linked to the .COM format. When /T is
+     used, LINK automatically sets the /F option to optimize far calls;
+     this provides the best chance that a .COM format file can be
+     generated.
+     See: <i>◄</i><a href="T0025.html">Optimize Far Calls (/F)</a><i>►</i>
+
+     The /T option is incompatible with the /INC option.
+     See: <i>◄</i><a href="T0028.html">Prepare for ILINK (/INC)</a><i>►</i>
+
+     The following restrictions apply to programs written for the .COM
+     format:
+
+       1. The program must consist of only one physical segment. If you
+          have written an assembly-language program, you can declare
+          more than one segment. However, the segments must be in the
+          same group.
+
+       2. The program must have no far-segment references.
+          Specifically, segment addresses cannot be used as immediate
+          data for instructions. You cannot, for example, use the
+          instruction
+
+               mov   ax,CODESEG
+
+       3. Programs for OS/2 and Windows cannot be linked to the .COM
+          format.
+
+     NOTE: When the /CODEVIEW option is also used with /TINY, LINK
+           creates a separate file with debugger information rather
+           than embedding debugger information in the .COM file. This
+           file is given the base name of the .COM file with the .DBG
+           extension and is placed in the current directory.
+           See: <i>◄</i><a href="T0020.html">Prepare for Debugging (/CO)</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

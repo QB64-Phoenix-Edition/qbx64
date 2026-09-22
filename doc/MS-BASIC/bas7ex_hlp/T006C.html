@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>TIMER Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;The following program searches for the prime numbers from 3 to 10,000
+&apos;using a variation of the Sieve of Eratosthenes. The TIMER function
+&apos;is used to time the program.
+
+DEFINT A-Z
+CONST UNMARK = 0, MARKIT = NOT UNMARK
+DIM Mark(10000)
+CLS                     &apos;Clear the screen.
+Start! = TIMER
+Num = 0
+FOR N = 3 TO 10000 STEP 2
+   IF NOT Mark(N) THEN
+      &apos;PRINT N,   &apos;To print the primes, remove the
+                  &apos;remark delimiter in front of the
+                  &apos;PRINT statement.
+      Delta = 2 * N
+      FOR I = 3 * N TO 10000 STEP Delta
+         Mark(I) = MARKIT
+      NEXT
+      Num = Num + 1
+   END IF
+NEXT
+Finish! = TIMER
+PRINT
+PRINT &quot;Program took&quot;; Finish! - Start!;
+PRINT &quot;seconds to find the&quot;; Num; &quot;primes&quot;
+END
+
+&apos;Sample Output
+&apos;
+&apos;Program took .28125 seconds to find the 1228 primes</pre>
+  </body>
+</html>

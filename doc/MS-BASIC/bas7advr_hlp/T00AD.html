@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>ERASE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0122.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0070.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ERASE reinitializes the elements of static arrays and deallocates dynamic
+arrays.
+
+<b>ERASE arrayname [,arrayname]...</b>
+
+Usage Notes
+    ■ ERASE sets the elements of an array as follows:
+
+      Type of array                  ERASE sets array elements set to
+      ════════════════════           ═════════════════════════════════
+      Numeric static array           Zeros.
+      String static array            Null strings (&quot;&quot;).
+      Array of records               Zeros--all elements of each word,
+                                     including fixed-string elements.
+
+   ■ Using ERASE on a dynamic array frees the memory used by the array.
+     Before your program can refer to the dynamic array again, it must
+     first redeclare the array&apos;s dimensions with a DIM or REDIM statement.
+     If you redeclare the array&apos;s dimensions with a DIM statement without
+     first erasing it, BASIC generates the run-time error message, &quot;Array
+     already dimensioned.&quot; The ERASE statement is not required when
+     dimensions are redeclared with REDIM.</pre>
+  </body>
+</html>

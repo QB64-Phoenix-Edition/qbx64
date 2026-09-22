@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>Inference Rules: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T002E.html">Inference Rules</a><i>►</i>                           <i>◄</i><a href="T0021.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Inference Rules: Example───────────────────────────────────────────────
+
+          .OBJ.EXE:
+            LINK $&lt;;
+
+          EXAMPLE1.EXE: EXAMPLE1.OBJ
+
+          EXAMPLE2.EXE: EXAMPLE2.OBJ
+            LINK /CO EXAMPLE2,,,LIBV3.LIB
+
+     The first line above defines an inference rule that causes LINK to
+     create an executable file whenever a change is made in the
+     corresponding object file. The file name in the inference rule is
+     specified with the special macro $&lt; so that the rule applies to
+     any .OBJ file with an out-of-date executable file.
+     See: <i>◄</i><a href="T0028.html">Special Macros</a><i>►</i>
+
+     When NMAKE does not find any commands in the first description
+     block, it checks for an inference rule and finds the rule defined
+     on the first two lines of the description file. NMAKE applies the
+     rule, replacing $&lt; with EXAMPLE1.OBJ when it executes the command,
+     so that the LINK command becomes
+
+          LINK EXAMPLE1.OBJ;
+
+     NMAKE does not search for an inference rule when examining the
+     second description block, because a command is explicitly given.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>Common File Operations</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0155.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Description</b>                         <b>Command</b>
+
+     Exit editor after saving the        Exit
+     current file.                       («exit»)
+
+     Exit editor without saving the      Meta Exit
+     current file.                       («meta» «exit»)
+     See: <i>◄</i><a href="T00CC.html">Save Command</a><i>►</i>
+
+     Save current file without           Arg Arg Setfile
+     exiting.                            («arg» «arg» «setfile»)
+
+     Save current file under the         Arg Arg textarg Setfile
+     file name &lt;textarg&gt;.                («arg» «arg» textarg «setfile»)
+     See: <i>◄</i><a href="T00CD.html">Save As Command</a><i>►</i>
+
+     Load another file &lt;textarg&gt;         Arg textarg Setfile
+     into the editing window.            («arg» textarg «setfile»)
+
+     Merge another file &lt;textarg&gt;        Arg Arg textarg Paste
+     into the current file. PWB          («arg» «arg» textarg «paste»)
+     inserts the new file at the
+     cursor position.
+
+     Reread the file from the disk.      Refresh
+     Changes made since last save        («refresh»)
+     are lost.
+
+     Discard current file from           Arg Refresh
+     memory and from file history.       («arg» «refresh»)
+     No changes are made to the
+     disk file.
+     See: <i>◄</i><a href="T00D6.html">Close Command</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,55 @@
+﻿<html>
+  <head>
+    <title>Windlllibs Switch</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0174.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The Windlllibs switch specifies whether Windows DLL libraries have
+     been installed.
+
+     Argument type: Text
+
+     Default value: Default  (if not present in TOOLS.INI)
+
+     The setting for this switch appears in the [PWB-pwbc] tagged
+     section in TOOLS.INI.
+
+     The Windows Software Development Kit SETUP program allows you to
+     select Windows DLL library names based on the following pattern:
+
+          xDLLCyW.LIB
+
+     where &lt;x&gt; specifies the memory model, &lt;y&gt; specifies the floating-
+     point math package (E for emulator, or A for alternate math
+     package), and W indicates that the library is used for Windows
+     programs.
+
+     The Windlllibs switch allows PWB to specify the appropriate
+     library name at link time. It can have one of three values:
+
+     <b>Value</b>      <b>Meaning</b>
+
+     None       Implies that no Windows DLL libraries are installed. If
+                one of the following two conditions is true, PWB will
+                ask you to choose between default and explicit names:
+
+                  ■ You select Initial Build options that require these
+                    libraries.
+
+                  ■ You select one of these libraries via the Libraries
+                    button on the C Options dialog box (Options menu).
+
+     Default    Assumes you have renamed the library so that it has the
+                form xLIBy.LIB, where &lt;x&gt; is the memory model and &lt;y&gt;
+                is the floating-point math package.
+
+                NOTE: This is not recommended.
+
+     Explicit   Specifies that Windows DLL libraries have explicit
+                names, as described above.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>PSET Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T008E.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0171.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PSET Statement Programming Example</b>
+
+This example draws a line from (0,0) to (100,100), then erases the line by
+writing over it with the background color.
+
+SCREEN 2
+&apos; Draw a line from (0,0) to (100,100).
+FOR I = 0 TO 100
+   PSET (I, I)
+NEXT I
+LOCATE 16,2: INPUT &quot;Press any key to erase the line &quot;, Gar$
+&apos; Now erase the line.
+PSET (I-1, I-1), 0
+FOR I = 0 TO 100
+   PSET STEP (-1, -1), 0
+NEXT I
+LOCATE 16,2: PRINT &quot;                                    &quot;
+</pre>
+  </body>
+</html>

@@ -1,0 +1,50 @@
+﻿<html>
+  <head>
+    <title>Specifying Parts of File Names</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T01BD.html">Up</a><i>►</i> <i>◄</i><a href="T0269.html">Contents</a><i>►</i> <i>◄</i><a href="T032F.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  %s  %%  %|[d][p][f][e]F
+
+     The file name parts syntax is used by the editor to pass the name
+     of the current file to external programs or operating system
+     commands.
+     See: <i>◄</i><a href="T02A2.html">Run DOS or OS/2 Command</a><i>►</i>  <i>◄</i><a href="T00D7.html">Print Command</a><i>►</i>
+          <i>◄</i><a href="T02A5.html">Customize Menu Command</a><i>►</i>   <i>◄</i><a href="T030F.html">Readonly Switch</a><i>►</i>
+
+     <b>%s</b>  The fully-qualified path name of the current file
+
+          If the current file is a pseudofile, %s specifies the name of
+          a temporary disk file created for the external command to
+          operate on. The temporary file is destroyed before returning
+          to PWB and is never accessible to the editor.
+          See: <i>◄</i><a href="T0156.html">Pseudofiles</a><i>►</i> <i>◄</i><a href="T0321.html">User Switch</a><i>►</i>
+
+     <b>%%</b>  A literal percent sign (&apos;%&apos;)
+
+     <b>%|[d][p][f][e]F</b>  Parts of the current file name
+
+          The parts of the name are Drive, Path, File Name, and
+          Extension. If the current file is a disk file named
+          &apos;c:\scratch\test.txt&apos; or the Compile Results pseudofile,
+          the given syntax will yield:
+
+          <b>Syntax    Disk File               Pseudofile</b>
+          ─────────────────────────────────────────────────────
+          %|F       c:\scratch\test.txt     &lt;COMPILE&gt;
+          %|dF      c:
+          %|pF      \scratch
+          %|fF      test                    &lt;COMPILE&gt;
+          %|eF      .txt
+          %|pfF     \scratch\test           &lt;COMPILE&gt;
+          %s        c:\scratch\test.txt     c:\tmp\PWB00031.r00
+          %%        %                       %
+
+     The title of a pseudofile cannot be specified with the file parts
+     syntax but is accessible to <a href="T015F.html">macros</a> using the Curfile function.
+                                    -♦-</pre>
+  </body>
+</html>

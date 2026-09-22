@@ -1,0 +1,56 @@
+﻿<html>
+  <head>
+    <title>COMMON Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the COMMON statement to pass variables between two chained
+&apos;programs. It uses the CHAIN statement, in the first program, to load and
+&apos;run a second program which finds and prints the average of the values.
+
+&apos;NOTE: After running this example from QBX, you will be left in PROG2.BAS.
+
+&apos;Set up the variables that are passed from PROG1 to PROG2.
+DIM values(1 TO 50)
+COMMON values(), NumValues%
+
+&apos;The following few lines of code creates the second program on the disk
+&apos;so that it can load and run with the CHAIN statement. It is, in fact, a
+&apos;series of PRINT # statements to put the proper BASIC statements in a file.
+
+OPEN &quot;PROG2.BAS&quot; FOR OUTPUT AS #1
+PRINT #1, &quot;&apos;This is PROG2 for the CHAIN and COMMON statement examples&quot;
+PRINT #1, &quot;DIM X(1 TO 50)&quot;
+PRINT #1, &quot;COMMON X(), N%&quot;
+PRINT #1, &quot;PRINT&quot;
+PRINT #1, &quot;IF N% &gt; 0 THEN&quot;
+PRINT #1, &quot;   Sum% = 0&quot;
+PRINT #1, &quot;   FOR I% = 1 TO N%&quot;
+PRINT #1, &quot;      Sum% = Sum% + X(I%)&quot;
+PRINT #1, &quot;   NEXT I%&quot;
+PRINT #1, &quot;   PRINT &quot;; CHR$(34); &quot;The average of the values is&quot;;
+PRINT #1, CHR$(34); &quot;; Sum% / N%&quot;
+PRINT #1, &quot;END IF&quot;
+PRINT #1, &quot;END&quot;
+CLOSE #1
+&apos;End of PROG2 creation section.
+
+CLS
+PRINT &quot;Enter values one per line. Type &apos;END&apos; to quit.&quot;
+NumValues% = 0
+DO
+   INPUT &quot;-&gt; &quot;, N$
+   IF I% &gt;= 50 OR UCASE$(N$) = &quot;END&quot; THEN EXIT DO
+   NumValues% = NumValues% + 1
+   values(NumValues%) = VAL(N$)
+LOOP
+PRINT &quot;Press any key to continue... &quot;
+DO WHILE INKEY$ = &quot;&quot;
+LOOP
+CHAIN &quot;PROG2.BAS&quot;
+END
+</pre>
+  </body>
+</html>

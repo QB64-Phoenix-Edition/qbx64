@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>Pad Code Segments (/PADC)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Pad Code Segments (/PADC)──────────────────────────────────────────────
+
+     <b>Syntax:</b>  /PADC[ODE]:padsize
+
+     This option adds filler bytes to the end of each code module for
+     subsequent linking with ILINK. The field &lt;padsize&gt; contains the
+     number of filler bytes. You can specify &lt;padsize&gt; in decimal,
+     octal, or hexadecimal radix.
+     See: <i>◄</i><a href="T001B.html">Entering Numeric Arguments</a><i>►</i>
+
+     For example,
+
+          /PADCODE:256
+
+     adds an additional 256 bytes to each module.
+
+     In addition, you should specify the /INC option and you can also
+     specify the /PADD option.
+     See: <i>◄</i><a href="T0028.html">Prepare for ILINK (/INC)</a><i>►</i>
+          <i>◄</i><a href="T0037.html">Pad Data Segments (/PADD)</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

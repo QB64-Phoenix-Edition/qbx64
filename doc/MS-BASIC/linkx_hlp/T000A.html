@@ -1,0 +1,50 @@
+﻿<html>
+  <head>
+    <title>LINK Temporary File</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0004.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────LINK Temporary File────────────────────────────────────────────────────
+
+     If LINK runs out of memory, it creates a temporary disk file. This
+     file is deleted when LINK finishes. The location of the temporary
+     file varies:
+
+        ■ If a temporary directory is defined by the TMP environment
+          variable, LINK stores the temporary file there.
+
+        ■ If the TMP environment variable is undefined or the temporary
+          directory doesn&apos;t exist, LINK stores the temporary file
+          in the current working directory.
+
+     The name of the temporary file depends on the operating system:
+
+        ■ When running under OS/2 or DOS version 3.0 or later, LINK
+          asks the operating system to create a temporary file with a
+          unique name in the temporary-file directory.
+
+        ■ Otherwise, LINK creates a temporary file named VM.TMP. Avoid
+          using this name for your files.
+
+     When LINK creates a temporary file, you see the message
+
+          Temporary file tempfile has been created.
+          Do not change diskette in drive letter.
+
+     &lt;tempfile&gt;   Name of temporary file
+
+     &lt;letter&gt;     Disk drive identifier where temporary file is
+                  stored (does not appear if drive is fixed)
+
+     After this message appears, do not remove the disk from the drive
+     specified by &lt;letter&gt; until the link session ends. If the disk is
+     removed, the operation of LINK is unpredictable; and you may see
+     the following message:
+
+          Unexpected end-of-file on scratch file
+
+     If this happens, rerun LINK.
+                                    -♦-</pre>
+  </body>
+</html>

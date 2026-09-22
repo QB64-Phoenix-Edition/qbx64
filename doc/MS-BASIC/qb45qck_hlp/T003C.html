@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>DRAW Statement QuickSCREEN</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄QuickSCREEN►</b>      <i>◄</i><a href="../qb45advr_hlp/T00AB.html">Details</a><i>►</i>      <i>◄</i><a href="../qb45advr_hlp/T00AF.html">Example</a><i>►</i>      <i>◄</i><a href="T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>DRAW</b> - a graphics statement that interprets a string expression and
+       draws an object.
+<b>Syntax</b>
+  DRAW stringexpression
+    ■ stringexpression is a one or more drawing commands.
+                             <b>Drawing Commands</b>
+───Used to Draw a Line or Move the Current Graphics Position (CGP) or Both───
+B   Optional prefix - move, no line   │ N   Optional prefix - line, no move
+Un  Up             Dn  Down           │ Ln  Left             Rn  Right
+En  Up and right   Fn  Down and right │ Gn  Down and left    Hn  Up and left
+Mx,y  Move to screen point x,y (if x has a + or - in front, move is relative)
+─────────────────────────────────Used to Color────────────────────────────────
+Cn  Change drawing (foreground) color │ Pp,b  Fill enclosed shape that has
+    (SCREEN mode determines &apos;n&apos;)      │       border color b with color p
+────────────────────────────Used to Scale and Rotate──────────────────────────
+Sn  Increases or decreases length of  │ An   Rotate (n * 90) degrees,
+    moves (n=4 is default)            │      where n = 0, 1, 2, or 3
+                                      │ TAn  Rotate (0 &gt;= n &lt;= 360) degrees
+──────────────────────────Used to Execute Substrings──────────────────────────
+     X + VARPTR$(string-expression)      Executes another command string
+
+<b>See Also</b>  <i>◄</i><a href="T009D.html">SCREEN</a><i>►</i>  <i>◄</i><a href="T0083.html">PALETTE</a><i>►</i>  <i>◄</i><a href="T00C2.html">VARPTR$</a><i>►</i></pre>
+  </body>
+</html>

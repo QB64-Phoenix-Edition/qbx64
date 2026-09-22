@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>PALETTE Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0083.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T014D.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PALETTE Statement Programming Example</b>
+
+This example shows the different forms of the PALETTE and PALETTE USING
+statements.
+
+                                ----- Note -----
+This is not a complete program. Do not run this example in its
+current form.
+                                ----------------
+
+PALETTE 0,2             &apos;Changes all points colored with attribute 0
+                        &apos;to color 2.
+
+PALETTE USING A%(0)     &apos;Changes each palette entry. Since the
+                        &apos;array is initialized to zero when it
+                        &apos;is first declared, all attributes are
+                        &apos;now mapped to display color zero. The
+                        &apos;screen will now appear as one single
+                        &apos;color. However, it will still be
+                        &apos;possible to execute BASIC statements.
+
+PALETTE                 &apos;Sets each palette entry to its appropriate
+                        &apos;initial display color. Actual initial colors
+                        &apos;depend on your screen-hardware configuration.
+</pre>
+  </body>
+</html>

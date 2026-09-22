@@ -1,0 +1,62 @@
+﻿<html>
+  <head>
+    <title>LINE INPUT # Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0047.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0106.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>LINE INPUT # Statement Programming Example</b>
+
+This example uses LINE INPUT # to echo data input to a file:
+
+&apos;*** Programming example for LINE INPUT # statement***
+OPEN &quot;LIST&quot; FOR OUTPUT AS #1
+PRINT &quot;CUSTOMER INFORMATION:&quot;
+&apos; Get customer information.
+DO
+    PRINT
+    INPUT &quot;   LAST NAME:  &quot;, LName$
+    INPUT &quot;   FIRST NAME: &quot;, FrName$
+    INPUT &quot;   AGE:        &quot;, Age$
+    INPUT &quot;   SEX:        &quot;, Sex$
+    Sex$=UCASE$(Sex$)
+    WRITE #1, LName$, FrName$, Age$, Sex$
+    INPUT &quot;Add another&quot;; R$
+LOOP WHILE UCASE$(R$)=&quot;Y&quot;
+CLOSE #1
+
+&apos; Echo the file back.
+OPEN &quot;LIST&quot; FOR INPUT AS #1
+CLS
+PRINT &quot;Records in file:&quot; : PRINT
+DO WHILE NOT EOF(1)
+    LINE INPUT #1, REC$ &apos;Read records from file with
+    PRINT REC$          &apos;LINE INPUT #. Print the
+                        &apos;records on the screen.
+LOOP
+
+<b>Sample Output</b>
+
+CUSTOMER INFORMATION:
+
+
+   LAST NAME:  Saintsbury
+   FIRST NAME: Aloysius
+   AGE:        35
+   SEX:        m
+Add another? y
+
+   LAST NAME:  Frangio
+   FIRST NAME: Louisa
+   AGE:        27
+   SEX:        f
+Add another? n
+
+Records in file:
+
+&quot;Saintsbury&quot;,&quot;Aloysius&quot;,&quot;35&quot;,&quot;M&quot;
+&quot;Frangio&quot;,&quot;Louisa&quot;,&quot;27&quot;,&quot;F&quot;
+</pre>
+  </body>
+</html>

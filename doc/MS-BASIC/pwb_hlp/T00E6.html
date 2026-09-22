@@ -1,0 +1,60 @@
+﻿<html>
+  <head>
+    <title>Compile Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T016B.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Compile («compile»)
+
+          Display the status of the current compile (if any) on the
+          status line. To browse through the compile results, use the
+          Nextmsg command («nextmsg»).
+          See: <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Arg Compile («arg» «compile»)
+
+          Compile the current file. Equivalent to the Make menu
+          <a href="T01A4.html">Compile File</a> command. This command fails if no program list
+          is set.
+
+     Arg textarg Compile («arg» textarg «compile»)
+
+          Build the target specified by &lt;textarg&gt;. Equivalent to the
+          Make menu <a href="T01A9.html">Build Target</a> command. This command fails if no
+          program list is set.
+
+          To build the current project, for example, specify &quot;all&quot;
+          as the textarg.
+
+     Arg Arg textarg Compile («arg» «arg» textarg «compile»)
+
+          Run the program or operating-system command specified by
+          &lt;textarg&gt;. The output is displayed in the Compile Results
+          window.
+
+          In OS/2 protected mode, the program runs in the background
+          and the Compile Results window is updated as the program
+          executes. Several programs can be queued for background
+          execution.
+
+          NOTE: Do not use this command to execute an interactive
+          program in the background. The program is able to change the
+          display but does not receive input. Use the Shell function
+          («shell») to run an interactive program.
+          See: <i>◄</i><a href="T012E.html">Shell Function</a><i>►</i>
+
+     Arg Meta Compile («arg» «meta» «compile») (OS/2 only)
+
+          Abort a protected-mode operation running in the background
+          after prompting for confirmation. Also clear the background
+          queue.
+
+     <b>Macro Return Values for Compile</b>
+          TRUE : Operation successfully initiated
+          FALSE: Operation unsuccessfully initiated
+                                    -♦-</pre>
+  </body>
+</html>

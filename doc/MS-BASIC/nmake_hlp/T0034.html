@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>Expressions in !IF Directives</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0032.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Expressions in !IF Directives──────────────────────────────────────────
+
+     The expression used with the !IF directive can consist of integer
+     constants, string constants, or exit codes returned by programs.
+     Integer constants can use the C unary operators for numerical
+     negation (-), one&apos;s complement (~), and logical negation (!). You
+     can also use any of the C binary operators listed below:
+
+     <b>Operator     Description</b>
+
+     +            Addition
+     -            Subtraction
+     *            Multiplication
+     /            Division
+     %            Modulus
+     &amp;            Bitwise AND
+     |            Bitwise OR
+     ^^           Bitwise XOR
+     &amp;&amp;           Logical AND
+     ||           Logical OR
+     &lt;&lt;           Left shift
+     &gt;&gt;           Right shift
+     ==           Equality
+     !=           Inequality
+     &lt;            Less than
+     &gt;            Greater than
+     &lt;=           Less than or equal to
+     &gt;=           Greater than or equal to
+
+     NOTES:
+
+        ■ Parentheses group expressions.
+
+        ■ Values are assumed to be decimal values unless specified with
+          a leading 0 (octal) or 0x (hexadecimal).
+
+        ■ Strings are enclosed by quotes (&quot;). You can use the equality
+          (==) and inequality (!=) operators to compare two strings.
+
+        ■ You can invoke a program in an expression by enclosing the
+          program name in square brackets ([]). The exit code returned
+          by the program is used in the expression.
+                                    -♦-</pre>
+  </body>
+</html>

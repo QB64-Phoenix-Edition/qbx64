@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>.SUFFIXES Pseudotarget</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0036.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────.SUFFIXES Pseudotarget─────────────────────────────────────────────────
+
+     <b>Syntax:</b>  .SUFFIXES : extensions...
+
+     This pseudotarget defines file extensions to try when NMAKE needs
+     to build a target file for which no dependents are specified.
+     NMAKE searches the current directory for a file with the same name
+     as the target file and an extension in &lt;extensions...&gt;. The order
+     of the suffixes in the list defines the order in which NMAKE
+     searches for the files.
+
+     If NMAKE finds such a file, and if an inference rule applies to
+     the file, NMAKE treats the file as a dependent of the target.
+
+     The .SUFFIXES pseudotarget is predefined as
+
+          .SUFFIXES : .exe .obj .asm .c .bas .res .rc
+
+     To add extensions to the list, specify .SUFFIXES : followed by the
+     new extensions. To clear the list, specify
+
+          .SUFFIXES :
+
+     NOTE: Only those extensions specified in .SUFFIXES can have
+           inference rules. NMAKE ignores inference rules unless the
+           extensions have been specified in a .SUFFIXES list.
+                                    -♦-</pre>
+  </body>
+</html>

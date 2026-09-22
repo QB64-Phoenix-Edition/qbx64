@@ -1,0 +1,76 @@
+﻿<html>
+  <head>
+    <title>SEEK and RESTORE Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;The following program uses the SEEK function and the SEEK statement
+&apos;to move the file position exactly one record back and rewrite the
+&apos;record if a variable is true (nonzero).  The RESTORE statement is
+&apos;used to set the data pointer to the first DATA statement.
+
+CONST FALSE = 0, TRUE = NOT FALSE
+&apos;Define record fields.
+TYPE TestRecord
+   NameField  AS STRING * 20
+   ScoreField AS SINGLE
+END TYPE
+
+&apos;Define a variable of the user type.
+DIM RecordVar AS TestRecord
+DIM I AS LONG
+
+&apos;Note: This part of the program is an insert whose function is to
+&apos;create a random-access file to be used by the second part of the
+&apos;program, which demonstrates the SEEK function and statement.
+
+OPEN &quot;TESTDAT2.DAT&quot; FOR RANDOM AS #1 LEN = LEN(RecordVar)
+CLS
+RESTORE
+READ NameField$, ScoreField
+I = 0
+DO WHILE NameField$ &lt;&gt; &quot;END&quot;
+   I = I + 1
+   RecordVar.NameField = NameField$
+   RecordVar.ScoreField = ScoreField
+   PUT #1, I, RecordVar
+   READ NameField$, ScoreField
+LOOP
+CLOSE #1
+
+DATA &quot;John Simmons&quot;, 100
+DATA &quot;Allie Simpson&quot;, 95
+DATA &quot;Tom Tucker&quot;, 72
+DATA &quot;Walt Wagner&quot;, 90
+DATA &quot;Mel Zucker&quot;, 92
+DATA &quot;END&quot;, 0
+
+&apos;Open the test data file.
+DIM FileBuffer AS TestRecord
+OPEN &quot;TESTDAT2.DAT&quot; FOR RANDOM AS #1 LEN = LEN(FileBuffer)
+&apos;Calculate number of records in the file.
+Max = LOF(1) \ LEN(FileBuffer)
+&apos;Read contents of each record.
+FOR I = 1 TO Max
+   GET #1, I, FileBuffer
+   IF FileBuffer.NameField = &quot;Tom Tucker&quot; THEN
+      ReWriteFlag = TRUE
+      EXIT FOR
+   END IF
+NEXT I
+
+IF ReWriteFlag = TRUE THEN
+   &apos;Back up file by the length of the record variable that
+   &apos;is used to write to the file.
+   FileBuffer.ScoreField = 100
+   SEEK #1, SEEK(1) - LEN(RecordVar)
+   PUT #1, , RecordVar
+END IF
+
+CLOSE #1
+KILL &quot;TESTDAT2.DAT&quot;
+END</pre>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>Why Use Import Libraries?</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0040.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Why Use Import Libraries?──────────────────────────────────────────────
+
+     Linking with import libraries creates an extra step in the linking
+     process. Nevertheless, import libraries are recommended for use
+     with all dynamic-link libraries for two reasons:
+
+       1. IMPLIB automates much of the program-creation process for
+          you. Operation of IMPLIB is simple──you merely supply it with
+          the .DEF file you already created for the dynamic-link
+          library. Without an import library, you must create a second
+          .DEF file that explicitly defines all needed functions in the
+          dynamic-link library.
+
+       2. Import libraries make it easier for one person to write a
+          library and another to write the application. Much of the
+          linking process (linking the .DLL file and creating the
+          import library) can be done by the author of the dynamic-link
+          library. The import library and associated .DLL file can then
+          be given as a unit to the person linking the application──
+          that person need not worry about creating a .DEF file.
+                                    -♦-</pre>
+  </body>
+</html>

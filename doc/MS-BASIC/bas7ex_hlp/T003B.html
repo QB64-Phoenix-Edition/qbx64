@@ -1,0 +1,75 @@
+﻿<html>
+  <head>
+    <title>IRR# and NPV# Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the IRR# function to determine the internal rate of return
+&apos;for a series of periodic cash flows represented in an array of values. It
+&apos;then uses the NPV# function to determine the net present value for the
+&apos;same periodic cash flows used to determine the internal rate of return.
+
+&apos;Note: To run this example you must use a Quick library that includes the
+&apos;procedures contained in one of the financial function library files.
+&apos;The following include file must also be present.
+
+&apos;$INCLUDE: &apos;FINANC.BI&apos;
+
+OPTION BASE 1
+CONST DOLLARFORMAT$ = &quot;$#,###.##&quot;
+CONST PERCENTFORMAT$ = &quot;##.##&quot;
+DEFDBL A-Z
+DIM Status  AS INTEGER, NumFlows  AS INTEGER
+NumFlows% = 6
+DIM Values(NumFlows%) AS DOUBLE
+Guess = .1
+
+&apos;Read cash flows into Values# array.
+FOR I = 1 TO NumFlows%
+    READ Values#(I)
+NEXT I
+
+&apos;Calculate the internal rate of return.
+ReturnRate = IRR#(Values#(), NumFlows%, Guess, Status%)
+
+&apos;Examine Status% to determine success or failure of IRR.
+IF Status% THEN
+
+    &apos;If unsuccessful, announce a problem.
+    PRINT &quot;There was an error in calculating the internal rate of return.&quot;
+
+ELSE
+
+    &apos;Display the internal rate of return.
+    PRINT &quot;You&apos;re starting a printing business. You estimate that it will&quot;
+    PRINT &quot;cost you $70,000.00 in start-up costs. Your net annual income &quot;
+    PRINT &quot;for the next five years is expected to be $12,000, $15,000, &quot;
+    PRINT &quot;$18,000, $21,000, and $26000, respectively.&quot;
+    PRINT
+    PRINT &quot;The internal rate of return for these cash flow figures is&quot;;
+    PRINT USING PERCENTFORMAT$; ReturnRate * 100;
+    PRINT &quot;%.&quot;
+    PRINT
+
+    &apos;Calculate the net present value.
+    NetPresentValue = NPV#(ReturnRate, Values#(), NumFlows%, Status%)
+
+    IF Status% THEN
+        PRINT &quot;There was an error in calculating the net present value.&quot;
+    ELSE
+        PRINT &quot;The net present value of the cash flows used to calculate&quot;
+        PRINT &quot;the internal rate of return is effectively &quot;;
+        PRINT USING DOLLARFORMAT$; NetPresentValue;
+        PRINT &quot;.&quot;
+    END IF
+END IF
+
+&apos;Estimated cost of starting up a printing business (Negative cash flow).
+DATA -70000
+
+&apos;Net income each year for 5 successive years (Positive cash flow).
+DATA 12000,15000,18000,21000,26000</pre>
+  </body>
+</html>

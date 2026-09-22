@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title>OPEN Statement (File I/O)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0100.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T000C.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>OPEN file$ [FOR mode] [ACCESS access] [lock] AS [#]filenumber% [LEN=reclen%]</b>
+<b>OPEN database$ FOR ISAM tabletype tablename$ AS [#]filenumber%</b>
+
+    ■ <b>file$</b>          A filename or path.
+    ■ <b>mode</b>           Random ║ Binary    ║ Input      ║ Output ║ Append
+    ■ <b>access</b>         Read   ║ Write     ║ Read Write
+    ■ <b>lock</b>           Shared ║ Lock Read ║ Lock Write ║ Lock Read Write
+    ■ <b>filenumber%</b>    An integer expression with a value between 1 and 255.
+    ■ <b>reclen%</b>        Random-access files:   The record length.
+                     Sequential files:      The number of characters buffered.
+    ■ <b>database$</b>      A database filename or path.
+    ■ <b>tabletype</b>      The name of a type of table defined using TYPE.
+    ■ <b>tablename$</b>     Follows the <i>◄</i><a href="T018D.html">ISAM Naming Conventions</a><i>►</i>.
+
+See Also    <i>◄</i><a href="T0183.html">Alternate Syntax</a><i>►</i>    <i>◄</i><a href="T0176.html">CLOSE</a><i>►</i>    <i>◄</i><a href="T0085.html">FREEFILE</a><i>►</i>    <i>◄</i><a href="T018A.html">TYPE</a><i>►</i></pre>
+  </body>
+</html>

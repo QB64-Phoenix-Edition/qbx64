@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>UNIX Tagged Expressions: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T018C.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Search-String Example</b>
+
+     The following tagged expression
+
+          \([A-Za-z]*\)==\1
+
+     matches any number of letters, then determines whether or not the
+     letters are followed by two equal signs (==) and a repetition of
+     the original group. The above expression matches the first two
+     strings shown below, but not the third:
+
+          ABCxyz==ABCxyz
+          i==i
+
+          ABCxyz==KBCxjj
+
+     <b>Search- and Replacement-String Example</b>
+
+     The following example searches for occurrences of one or more
+     hexadecimal digits (digits 0-9 and letters a-f) followed by the
+     letter &apos;H&apos;. Each matching string is replaced by a new string
+     consisting of the original digits (which were tagged so they could
+     be reused) and the prefix &apos;16#&apos;.
+
+     Search for strings of the form &apos;hexdigitsH&apos; by typing this
+     regular expression:
+
+          \([0-9a-fA-F]*\)H
+
+     Then specify the following replacement string:
+
+          16#\1
+                                    -♦-</pre>
+  </body>
+</html>

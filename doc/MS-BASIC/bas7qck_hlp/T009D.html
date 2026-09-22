@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>LPRINT Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0040.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T0029.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>LPRINT [expressionlist] [{;|,}]</b>
+
+    ■ <b>expressionlist</b>    The values that are printed on LPT1.
+    ■ <b>{;|,}</b>             Determines the location on the page of the first
+                        value printed by the next statement to use LPT1:
+                        (such as the next LPRINT statement or a PRINT # or
+                        WRITE # directing data to LPT1).
+                          &quot;;&quot; means print immediately after the last value
+                              in this LPRINT statement.
+                          &quot;,&quot; means print at the start of the next
+                              unoccupied print zone.
+
+    ■ If all arguments are omitted, a blank line is printed.
+    ■ The printer output from an LPRINT statement will be the same as the
+      screen output from a PRINT statement, if both statements have
+      the same expressionlist values and output line width.
+
+See Also    <i>◄</i><a href="T009F.html">LPRINT USING</a><i>►</i>    <i>◄</i><a href="T009C.html">PRINT</a><i>►</i>    <i>◄</i><a href="T009E.html">PRINT USING</a><i>►</i>    <i>◄</i><a href="T0099.html">WIDTH</a><i>►</i></pre>
+  </body>
+</html>

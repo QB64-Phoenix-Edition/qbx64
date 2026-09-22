@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>FILEATTR Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0049.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T00C7.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>FILEATTR Function Details</b>
+
+<b>Syntax</b>
+  FILEATTR(filenumber,attribute)
+
+  <b>Argument     Description</b>
+  filenumber   The number of an open file. This is the same number
+               used in the OPEN statement. You can use a numeric
+               expression as long as it evaluates to the number of
+               an open file.
+
+  attribute    Indicates the type of information to return. When
+               attribute is 1, FILEATTR returns a code indicating
+               a file&apos;s mode (see below). When attribute is 2,
+               FILEATTR returns the file&apos;s DOS file handle.
+
+The table below lists the return values and corresponding file modes
+when the value of attribute is 1.
+
+  <b>Return Value   Mode</b>
+   1             INPUT
+   2             OUTPUT
+   4             RANDOM
+   8             APPEND
+  32             BINARY</pre>
+  </body>
+</html>

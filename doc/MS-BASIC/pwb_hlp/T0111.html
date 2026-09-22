@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title>Pbal Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T016B.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Pbal («pbal»)
+
+          Scans backward through the file, balancing parentheses and
+          brackets. The first unmatched parenthesis or bracket is
+          highlighted when found.
+
+          If an unbalanced parenthesis or bracket is found, and it is
+          not visible, PWB displays the matching line on the dialog
+          line, with the highlighted matching character. The
+          corresponding character is placed into the file at the
+          current cursor position.
+
+          The search does not include the current cursor position. The
+          search only looks for more left brackets or parentheses than
+          right, not just for an unequal amount.
+          See: <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Arg Pbal («arg» «pbal»)
+
+          Acts like the Pbal function except that it scans forward
+          through the file and searches for right brackets or
+          parentheses lacking left partners.
+
+     Meta Pbal («meta» «pbal»)
+
+          Acts like Pbal but does not update the file.
+
+     Arg Meta Pbal («arg» «meta» «pbal»)
+
+          Acts like Arg Pbal but does not update the file.
+
+     <b>Macro Return Values for Pbal</b>
+          TRUE : Balance successful
+          FALSE: Bad argument, or string not found
+                                    -♦-</pre>
+  </body>
+</html>

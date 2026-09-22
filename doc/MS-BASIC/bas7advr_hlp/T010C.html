@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>ERROR Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0193.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T00A8.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+Simulates the occurrence of a BASIC error or a user-defined error.
+
+<b>ERROR integerexpression%</b>
+
+Usage Notes
+    ■ If integerexpression% is an error code already used by BASIC, the
+      ERROR statement simulates the occurrence of that error.
+    ■ To define your own error code, use a value that is greater than any
+      used by the standard BASIC error codes. (Start by using error code
+      255 and work down to avoid compromising compatibility with future
+      Microsoft BASIC error codes.) In general, the error codes used by
+      BASIC are between 1 and 100 (although not all these are used).
+    ■ If an ERROR statement is executed when no error-handling routine
+      is enabled, BASIC generates an error message and stops program
+      execution. If the ERROR statement specified an error code that is
+      not used by BASIC, the message &quot;Unprintable error&quot; is generated.</pre>
+  </body>
+</html>

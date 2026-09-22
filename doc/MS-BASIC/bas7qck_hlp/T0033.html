@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title>Fixed-Length String Arrays</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T002E.html">10 Questions</a><i>►</i>                                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>How do I declare a fixed-length string array?</b>
+
+Here is an example:
+
+    DIM FixedStringArray(1 TO 100) AS STRING * 16
+
+Any unused space in a particular element will be padded with spaces.
+
+A fixed-length string array name cannot include the dollar sign ($) suffix,
+which denotes a variable-length string. References to the array and
+manipulation of string elements works the same as with any other string
+array. For example, the following statement prints the left two characters
+of the 10th array element:
+
+     PRINT LEFT$(FixedStringArray(10),2)</pre>
+  </body>
+</html>

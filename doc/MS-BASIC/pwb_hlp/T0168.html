@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Macro Conditionals</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0169.html">Example</a><i>►</i>                                   <i>◄</i><a href="T015F.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     You can write macros that execute different actions depending on
+     the conditions you identify. These macros take advantage of
+     function return values (information that a function passes back
+     after the function is executed). Editor functions always return
+     the value TRUE (nonzero) or FALSE (zero).
+
+     Usually a function returns TRUE if the function is successful; it
+     returns FALSE if it fails or has no effect.
+
+     <b>Conditional</b>   <b>Description</b>
+
+     :&gt;label       Defines a label that can be the target of a jump.
+
+     =&gt;label       Causes direct transfer to &lt;label&gt;. If &lt;label&gt; is
+                   omitted, the current macro terminates.
+
+     -&gt;label       Causes direct transfer to &lt;label&gt; if the previous
+                   function returned FALSE. If &lt;label&gt; is omitted,
+                   the current macro terminates on FALSE.
+
+     +&gt;label       Causes direct transfer to &lt;label&gt; if the previous
+                   function returned TRUE. If &lt;label&gt; is omitted,
+                   the current macro terminates on TRUE.
+                                    -♦-</pre>
+  </body>
+</html>

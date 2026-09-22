@@ -1,0 +1,120 @@
+﻿<html>
+  <head>
+    <title>ISAM Transaction Processing Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the DELETE statement to remove records from an ISAM file.
+&apos;It creates a transaction with the BEGINTRANS and COMMITTRANS statements,
+&apos;and uses the SAVEPOINT function and ROLLBACK statement within the
+&apos;transaction to provide rollback of any or all of the deletions.
+
+&apos;Note: To run this program, you must load the ISAM TSR program PROISAM.EXE.
+&apos;Also, this program assumes a file called BOOKS.MDB exists in the current
+&apos;directory. BOOKS.MDB is a sample ISAM file that SETUP copies to your disk.
+
+DEFINT A-Z
+TYPE Borrower
+    Cardnum AS LONG             &apos;Card number.
+    TheName AS STRING * 36      &apos;Name.
+    Street AS STRING * 50       &apos;Street.
+    City AS STRING * 26         &apos;City.
+    State AS STRING * 2         &apos;State.
+    Zip AS LONG                 &apos;Zip code.
+END TYPE
+
+DIM People AS Borrower          &apos;Record structure variable.
+CONST Database = &quot;BOOKS.MDB&quot;    &apos;Name of the disk file.
+CONST Tablename = &quot;Cardholders&quot; &apos;Name of the table.
+CONST viewbottom = 17, viewtop = 3, msgtxt = &quot; *** Deleted: Savepoint &quot;
+DIM SavePts(viewbottom - viewtop + 1)
+
+    TableNum = FREEFILE
+    OPEN Database FOR ISAM Borrower Tablename AS TableNum
+
+    &apos;Loop until user chooses to quit.
+    DO
+        VIEW PRINT
+        CLS : COLOR 15, 0
+        PRINT SPC(34); &quot;Card Holders&quot;
+        PRINT &quot;Card#&quot;; SPC(2); &quot;Name&quot;; SPC(13); &quot;Street&quot;;
+        PRINT SPC(20); &quot;City&quot;; SPC(6); &quot;State&quot;; SPC(2); &quot;Zip&quot;
+        LOCATE 24, 1: PRINT &quot;Choose a key:    &quot;;
+        PRINT &quot;D - Delete this record    N - Next record    Q - Quit&quot;;
+        MOVEFIRST TableNum
+        VIEW PRINT viewtop TO viewbottom: COLOR 7, 0: CLS
+        vPos = viewtop
+
+        &apos;Loop through a screenful of records.
+        DO
+            &apos;For each record, display and ask user what to do with it.
+            RETRIEVE TableNum, People
+            LOCATE vPos, 1
+            PRINT USING (&quot;#####&quot;); People.Cardnum;
+            PRINT &quot;  &quot;; LEFT$(People.TheName, 15); &quot;  &quot;;
+            PRINT LEFT$(People.Street, 25); &quot;  &quot;;
+            PRINT LEFT$(People.City, 10); &quot;  &quot;; People.State; &quot;   &quot;;
+            PRINT USING (&quot;#####&quot;); People.Zip
+
+            &apos;Get keystroke from user.
+            validkeys$ = &quot;DNQ&quot;
+            DO
+                keychoice$ = UCASE$(INKEY$)
+            LOOP WHILE INSTR(validkeys$, keychoice$) = 0 OR keychoice$ = &quot;&quot;
+
+            &apos;Process keystroke.
+            SELECT CASE keychoice$
+            CASE &quot;D&quot;
+                IF NOT inTransaction THEN
+                    inTransaction = -1
+                    BEGINTRANS
+                END IF
+                NumSavePts = NumSavePts + 1
+                SavePts(NumSavePts) = SAVEPOINT
+                DELETE TableNum
+                LOCATE vPos, 7: PRINT msgtxt; NumSavePts; SPC(79 - POS(0));
+            CASE &quot;Q&quot;
+                EXIT DO
+            CASE &quot;N&quot;
+                MOVENEXT TableNum
+            END SELECT
+            vPos = vPos + 1
+        LOOP UNTIL EOF(TableNum) OR vPos = viewbottom
+
+        &apos;If user didn&apos;t delete any records, simply quit.
+        IF NumSavePts = 0 THEN EXIT DO
+
+        &apos;Allow user to commit deletions, or roll back some or all of them.
+        VIEW PRINT: LOCATE 24, 1: PRINT &quot;Choose a key:    &quot;;
+        PRINT &quot;R - Rollback to a savepoint   A - Rollback all deletions&quot;
+        PRINT SPC(17); &quot;Q - commit deletions and Quit&quot;;
+        validkeys$ = &quot;RAQ&quot;
+        DO
+            keychoice$ = UCASE$(INKEY$)
+        LOOP WHILE INSTR(validkeys$, keychoice$) = 0 OR keychoice$ = &quot;&quot;
+        SELECT CASE keychoice$
+        CASE &quot;R&quot;
+            VIEW PRINT 24 TO 25: PRINT : PRINT
+            DO
+                PRINT &quot;Roll back to which savepoint ( 1 -&quot;; NumSavePts; &quot;)&quot;;
+                INPUT RollbackPt
+            LOOP UNTIL RollbackPt &gt; 0 AND RollbackPt &lt;= NumSavePts
+            ROLLBACK SavePts(RollbackPt)
+            NumSavePts = RollbackPt - 1
+        CASE &quot;A&quot;
+            NumSavePts = 0
+            ROLLBACK ALL
+        CASE &quot;Q&quot;
+            EXIT DO
+        END SELECT
+    LOOP
+
+    IF inTransaction THEN COMMITTRANS
+    CLOSE
+    END
+
+</pre>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>RESUME Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0095.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0183.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>RESUME Statement Programming Example</b>
+
+This example has an error-handling routine starting at line 900 which
+traps negative arguments to the SQR function.
+
+5 CLS
+10 ON ERROR GOTO 900
+20 FOR I = 4 TO -2 STEP -1
+30     PRINT I, 1 - SQR(I)
+40 NEXT
+50 END
+
+900 &apos;Error-handling routine
+910     PRINT &quot;No negative arguments&quot;
+920 RESUME NEXT
+
+<b>Sample Output</b>
+
+4      -1
+3      -.7320509
+2      -.4142136
+1       0
+0       1
+-1      No negative arguments
+-2      No negative arguments
+</pre>
+  </body>
+</html>

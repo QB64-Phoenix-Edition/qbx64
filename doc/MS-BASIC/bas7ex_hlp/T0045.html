@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>FormatX$, Now# Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the FormatD$ function to format date and time
+&apos;information. The current date and time are returned as a serial
+&apos;number by the Now# function.
+
+&apos;Note: To run this example you must use a Quick library that includes
+&apos;the procedures contained in the date/time/format library files. The
+&apos;following include files must also be present.
+
+&apos;$INCLUDE: &apos;DATIM.BI&apos;
+&apos;$INCLUDE: &apos;FORMAT.BI&apos;
+
+CLS
+PRINT &quot;Today&apos;s date is &quot;; FormatD$(Now#, &quot;dd-mmm-yy&quot;); &quot;.&quot;
+PRINT &quot;The correct time is &quot;; FormatD$(Now#, &quot;hh:mm:ss AM/PM&quot;); &quot;.&quot;
+
+&apos;Sample output
+&apos;
+&apos;Today&apos;s date is 02-May-1989.
+&apos;The correct time is 2:22:14 PM.</pre>
+  </body>
+</html>

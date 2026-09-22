@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>Cdelete Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0146.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Cdelete («cdelete»)
+
+          Deletes the previous character, excluding line breaks. If the
+          cursor is in column 1, Cdelete moves the cursor to the end of
+          the previous line. Emacscdel is similar to Cdelete, but
+          includes line breaks.
+
+          If Cdelete is issued in insert mode, it deletes the previous
+          character, reducing the length of the line by 1; if in
+          overwrite mode, Cdelete deletes the previous character and
+          replaces it with a blank.
+
+          In overwrite mode, if the cursor is beyond the end of the
+          line when the function is invoked, the cursor moves to the
+          immediate right of the last character on the line.
+
+          See: <i>◄</i><a href="T00F0.html">Emacscdel function</a><i>►</i>
+               <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     <b>Macro Return Values for Cdelete</b>
+          TRUE : Cursor moved
+          FALSE: Cursor not moved
+                                    -♦-</pre>
+  </body>
+</html>

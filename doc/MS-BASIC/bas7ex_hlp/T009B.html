@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>MKSMBF$, MKDMBF$ Functions Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the MKSMBF$ function to store real values in a file as
+&apos;Microsoft-Binary-format numbers.
+
+&apos;Read a name and a test score from the console.
+&apos;Store as a record in a random-access file.
+&apos;Scores are written out as
+&apos;Microsoft-Binary-format single-precision values.
+
+TYPE Buffer
+   NameField AS STRING * 20
+   ScoreField AS STRING * 4
+END TYPE
+
+DIM RecBuffer AS Buffer
+OPEN &quot;TESTDAT.DAT&quot; FOR RANDOM AS #1 LEN=LEN(RecBuffer)
+
+PRINT &quot;Enter a name and a score, separated by a comma.&quot;
+PRINT &quot;Enter &apos;END, 0&apos; to end input.&quot;
+INPUT NameIn$, Score
+
+I=0
+&apos;Read pairs of names and scores from the console
+&apos;until the name is END.
+DO WHILE UCASE$(NameIn$) &lt;&gt; &quot;END&quot;
+   I=I+1
+   RecBuffer.NameField=NameIn$
+
+&apos;Convert the score to a string.
+   RecBuffer.ScoreField=MKSMBF$(Score)
+   PUT #1,I,RecBuffer
+   INPUT NameIn$, Score
+LOOP
+
+PRINT I;&quot; records written.&quot;
+CLOSE #1</pre>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>LPRINT and LPRINT USING Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T006E.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T0115.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>LPRINT and LPRINT USING Details</b>
+
+<b>Syntax 1</b>
+  LPRINT [expressionlist][{;|,}]
+<b>Syntax 2</b>
+  LPRINT USING formatstring; expressionlist[{;|,}]
+
+These statements function in the same way as the PRINT and PRINT
+USING statements except that output goes to the line printer and
+the filenumber option is not permitted.
+
+The LPRINT statement assumes an 80-character-wide printer. This
+width can be changed with a WIDTH LPRINT statement.
+
+                           <b>----- Warning -----</b>
+Since the LPRINT statement uses the LPT1 printer device, you should
+not use LPRINT in a program that also contains an OPEN LPT1 statement.
+Using these two statements together produces unpredictable results.
+                           <b>-------------------</b>
+
+<b>Differences from BASICA</b>
+
+If you do LPRINT CHR$(13), BASIC actually outputs LPRINT CHR$(13) and
+LPRINT CHR$(10). This feature was created to provide compatibility
+between Microsoft BASIC and IBM BASICA.</pre>
+  </body>
+</html>

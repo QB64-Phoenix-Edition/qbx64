@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>Double Colon (::) Target/Dependent Separator: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0045.html">Double Colon Target</a><i>►</i>                       <i>◄</i><a href="T001D.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Double Colon (::) Target/Dependent Separator: Example──────────────────
+
+          TARGET.LIB :: A.ASM B.ASM C.ASM
+            ML A.ASM B.ASM C.ASM
+            LIB TARGET -+A.OBJ -+B.OBJ -+C.OBJ;
+
+          TARGET.LIB :: D.C E.C
+            CL /C D.C E.C
+            LIB TARGET -+D.OBJ -+E.OBJ;
+
+     These two description blocks both update the library named
+     TARGET.LIB. If any of the assembly-language files have changed
+     more recently than the library file, NMAKE executes the commands
+     in the first block to assemble the source files and update the
+     library. Similarly, if any of the C-language files have changed,
+     NMAKE executes the second group of commands to compile the C
+     files and update the library.
+                                    -♦-</pre>
+  </body>
+</html>

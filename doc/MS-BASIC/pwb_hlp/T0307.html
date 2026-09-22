@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>Extension Tags</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0304.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Whenever PWB successfully loads an extension, it checks the
+     TOOLS.INI file for the tag
+
+          [PWB-extension]
+
+     The &lt;extension&gt; is the base name of the extension. Only the base
+     name is significant, since the file-name extension is different in
+     real (.MXT) or protected mode (.PXT). If the tag exists, PWB
+     recognizes the settings immediately following the tag.
+
+     For example, use the following tag for entries specific to an
+     extension module called myext:
+
+          [PWB-myext]
+          ; Macros and switches specific to myext.mxt or myext.pxt
+
+     See: <i>◄</i><a href="T0274.html">Configuring TOOLS.INI</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

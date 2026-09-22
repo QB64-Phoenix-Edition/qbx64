@@ -1,0 +1,23 @@
+﻿<html>
+  <head>
+    <title>DATE$ Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the DATE$ statement to set the system date on your
+&apos;computer to the new date you enter.
+
+&apos;Note: If you change the system date, any files you create or revise will
+&apos;be stamped with the new date. Make sure to reset the system date to the
+&apos;current date.
+
+PRINT &quot;Enter the date below (default year is 1989).&quot;
+INPUT &quot;    Month:   &quot;,Month$
+INPUT &quot;    Date:    &quot;,Day$
+INPUT &quot;    Year:    &quot;,Year$
+IF Year$ = &quot;&quot; THEN Year$ = &quot;89&quot;
+DATE$ = Month$ + &quot;/&quot; + Day$ + &quot;/&quot; + Year$</pre>
+  </body>
+</html>

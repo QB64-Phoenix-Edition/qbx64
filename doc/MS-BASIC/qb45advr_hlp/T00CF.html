@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>FRE Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T004D.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00CE.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>FRE Function Programming Example</b>
+
+This example shows some of the values FRE returns before and after
+dimensioning an array.
+
+&apos; $DYNAMIC
+CLS                 &apos; Clear screen
+PRINT &quot;Before dimensioning arrays:  &quot; FRE(&quot;&quot;),FRE(0),FRE(-1)
+DIM LARGE%(150,150), BIG$(5000)
+PRINT &quot;After dimensioning arrays:   &quot; FRE(&quot;&quot;),FRE(0),FRE(-1)
+
+<b>Sample Output</b>
+
+The actual values FRE will return on your own computer may be
+different.
+
+Before dimensioning arrays:   58420     58420     322120
+After dimensioning arrays:    38404     38404     276496</pre>
+  </body>
+</html>

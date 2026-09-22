@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>SPC Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0020.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T0018.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>SPC(n%)</b>
+
+    ■ <b>n%</b>   A numeric expression with an integer value between
+           0 and 32,767, inclusive; a number that is combined with the
+           width of the output line to determine the number of blank
+           characters to print:
+               number of spaces = (n% MOD width)
+Returns
+    SPC does not return a value to the program; instead, it prints
+    one or more spaces to the output device or file, starting at the
+    current print position.
+
+    ■ A SPC function can be used in the PRINT, LPRINT, or PRINT #
+      statements.
+    ■ BASIC assumes that a semicolon (;) immediately follows any use
+      of the SPC function, whether you explicitly code it or not.
+      For example, the following two PRINT statements are equivalent:
+          PRINT  SPC(10) FixLen1$; SPC(10) FixLen2$; SPC(10) FixLen3$
+          PRINT  SPC(10); FixLen1$; SPC(10); FixLen2$; SPC(10); FixLen3$
+
+See Also    <i>◄</i><a href="T009D.html">LPRINT</a><i>►</i>    <i>◄</i><a href="T009C.html">PRINT</a><i>►</i>    <i>◄</i><a href="T009E.html">PRINT USING</a><i>►</i>    <i>◄</i><a href="T016E.html">SPACE$</a><i>►</i>    <i>◄</i><a href="T0096.html">TAB</a><i>►</i></pre>
+  </body>
+</html>

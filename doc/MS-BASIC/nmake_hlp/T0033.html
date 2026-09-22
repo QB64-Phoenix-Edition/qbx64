@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>Directives: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0032.html">Directives</a><i>►</i>                                <i>◄</i><a href="T001B.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Directives: Example────────────────────────────────────────────────────
+
+          !INCLUDE &lt;INFRULES.TXT&gt;
+          !CMDSWITCHES +D
+          WINNER.EXE:WINNER.OBJ
+          !IFDEF DEBUG
+          ! IF &quot;$(DEBUG)&quot;==&quot;y&quot;
+               LINK /CO WINNER.OBJ;
+          ! ELSE
+               LINK WINNER.OBJ;
+          ! ENDIF
+          !ELSE
+          ! ERROR Macro named DEBUG is not defined.
+          !ENDIF
+
+     This description file does the following:
+
+        ■ The !INCLUDE directive causes the file INFRULES.TXT to be
+          read and evaluated as if it were part of the description
+          file.
+
+        ■ The !CMDSWITCHES directive turns on the /D option, which
+          displays the dates of the files as they are checked.
+
+        ■ If WINNER.EXE is out of date with respect to WINNER.OBJ, the
+          !IFDEF directive checks to see whether the macro DEBUG is
+          defined. If it is defined, the !IF directive checks to see
+          whether it is set to &quot;y&quot;. If it is, the linker is invoked
+          with the /CO option; otherwise, it is invoked without the
+          /CO. If the DEBUG macro is not defined, the !ERROR directive
+          prints the message and NMAKE stops executing.
+                                    -♦-</pre>
+  </body>
+</html>

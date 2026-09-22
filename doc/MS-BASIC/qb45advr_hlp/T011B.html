@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>MID$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0048.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T011A.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>MID$ Function Programming Example</b>
+
+This example converts a binary number to a decimal number. The
+program uses the MID$ function to extract digits from the binary
+number (input as a string).
+
+CLS    &apos; Clear screen
+INPUT &quot;Binary number = &quot;, Binary$   &apos;Input binary number as
+                                    &apos;string.
+Length = LEN(Binary$)               &apos;Get length of string.
+Decimal = 0
+FOR K = 1 TO Length
+   &apos;Get individual digits from string, from left to right.
+   Digit$ = MID$(Binary$, K, 1)
+   &apos;Test for valid binary digit.
+   IF Digit$ = &quot;0&quot; OR Digit$ = &quot;1&quot; THEN
+      &apos;Convert digit characters to numbers.
+      Decimal = 2 * Decimal + VAL(Digit$)
+   ELSE
+      PRINT &quot;Error--invalid binary digit: &quot;; Digit$
+      EXIT FOR
+   END IF
+NEXT
+PRINT &quot;Decimal number =&quot; Decimal
+
+<b>Output</b>
+
+Binary number = 10110
+Decimal number = 22</pre>
+  </body>
+</html>

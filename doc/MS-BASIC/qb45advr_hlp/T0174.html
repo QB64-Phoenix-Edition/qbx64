@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>PUT (File I/O) Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0051.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0173.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PUT (File I/O) Statement Programming Example</b>
+
+This example reads names and test scores from the console and stores them
+in a random-access file.
+
+&apos; Read a name and a test score from the console.
+&apos; Store each name and score as a record in a
+&apos; random-access file.
+
+&apos; Define record fields.
+TYPE TestRecord
+   NameField  AS STRING * 20
+   ScoreField AS SINGLE
+END TYPE
+
+&apos; Open the test data file.
+DIM FileBuffer AS TestRecord
+OPEN &quot;TESTDAT.DAT&quot; FOR RANDOM AS #1 LEN = LEN(FileBuffer)
+
+&apos; Read pairs of names and scores from the console.
+
+CLS    &apos; Clear screen
+I = 0
+DO
+   I = I + 1
+   INPUT &quot;Name ? &quot;, FileBuffer.NameField
+   INPUT &quot;Score? &quot;, FileBuffer.ScoreField
+   INPUT &quot;--&gt;More (y/n)? &quot;, Resp$
+   PUT #1, I, FileBuffer
+LOOP UNTIL UCASE$(MID$(Resp$, 1, 1)) = &quot;N&quot;
+
+PRINT I; &quot; records written.&quot;
+
+CLOSE #1</pre>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title> Cross-Reference Listing: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0007.html">Listing Contents</a><i>►</i>                          <i>◄</i><a href="T0002.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Cross-Reference Listing: Example ──────────────────────────────────────
+
+          LIB MYLIB, LISTING.TXT;
+
+     The command above directs LIB to create a listing of the contents
+     of MYLIB.LIB in the file LISTING.TXT. No path specification is
+     given for LISTING.TXT: the file is created in the current
+     directory by default.
+
+     A cross-reference listing file is depicted below:
+
+          ADD...............mymath
+          CALC..............dice
+          MAKE..............dice
+          ROLL..............dice
+
+          dice       Offset: 00000010H Code and data size: 621H
+            CALC       MAKE       ROLL
+
+          mymath     Offset: 00000BC0H Code and data size: 118H
+            ADD
+
+     In this example, the public symbol ADD is in the module MYMATH,
+     and the symbols CALC, MAKE, and ROLL are in the module DICE.
+
+     The module DICE, located at offset 10H in the library, is 621H
+     bytes long and contains the public symbols CALC, MAKE, and ROLL.
+     The module MYMATH, at offset BC0H, is 118H bytes long and contains
+     the symbol ADD.
+                                    -♦-</pre>
+  </body>
+</html>

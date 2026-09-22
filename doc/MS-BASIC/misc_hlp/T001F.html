@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>What Is PWBRMAKE?</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T001E.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────What Is PWBRMAKE?──────────────────────────────────────────────────────
+
+     PWBRMAKE converts .SBR files created by compilers into database
+     files that can be read by the Programmer&apos;s WorkBench (PWB) Source
+     Browser. The resulting Source Browser database file has the
+     extension .BSC.
+     See: <i>◄</i><a href="../pwb_hlp/T026B.html">Using the Source Browser</a><i>►</i>
+
+     When a Source Browser database is built from .SBR files, the .SBR
+     files are truncated to zero length to save disk space. During a
+     subsequent, or incremental, rebuild of a database each .SBR file
+     that has not been recreated during a subsequent compilation is
+     included as a zero-length file. This tells PWBRMAKE that the file
+     has no new contribution to the database, so no update of that part
+     of the database is required.
+
+     The Source Browser database can be built or rebuilt outside the
+     PWB environment by specifying the source files on the PWBRMAKE
+     command line along with any options.
+     See: <i>◄</i><a href="T0020.html">Command-Line Syntax</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

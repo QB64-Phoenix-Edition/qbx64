@@ -1,0 +1,65 @@
+﻿<html>
+  <head>
+    <title>REDIM Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;Example 1 uses the REDIM statement to allocate an array of records. It
+&apos;then frees the memory that the records use with the ERASE statement.
+&apos;
+&apos;Example 2 uses the PRESERVE keyword in the REDIM statement to
+&apos;add records to an existing array as more data is entered.
+&apos;
+&apos;***********************************************************************
+&apos;* Example 1
+&apos;***********************************************************************
+
+TYPE KeyElement
+   Word AS STRING * 20
+   Count AS INTEGER
+END TYPE
+
+&apos;Allocate an array of records when you need it.
+REDIM Keywords(100) AS KeyElement
+Keywords(99).Word = &quot;ERASE&quot;
+Keywords(99).Count = 2
+CLS
+PRINT &quot;Keyword 99 is &quot;; Keywords(99).Word
+PRINT &quot;Count is&quot;; Keywords(99).Count
+&apos;Free the space taken by Keywords when you&apos;re finished.
+ERASE Keywords
+END
+
+&apos;Sample Output
+&apos;
+&apos;Keyword 99 is ERASE
+&apos;Count is 2
+&apos;
+&apos;***********************************************************************
+&apos;* Example 2
+&apos;***********************************************************************
+DATA 23, -45, 6, 5, 1,12, 7, 1, -9,0
+
+CLS
+REDIM X(1 TO 10) AS INTEGER                          &apos; Create dynamic array.
+
+FOR I% = 1 TO 10                                     &apos; Read in data.
+  READ X(I%)
+NEXT I%
+
+DO
+  INPUT &quot;Item to add to list (ENTER to finish)&quot;; a$  &apos; Resize
+  IF LEN(a$) THEN                                    &apos; array X() as items
+    REDIM PRESERVE X(1 TO UBOUND(X) + 1) AS INTEGER  &apos; are added using
+    X(UBOUND(X)) = VAL(a$)                           &apos; REDIM PRESERVE.
+  END IF
+LOOP WHILE LEN(a$)
+
+
+FOR I% = 1 TO UBOUND(X)                              &apos; Print array.
+  PRINT X(I%)
+NEXT I%</pre>
+  </body>
+</html>

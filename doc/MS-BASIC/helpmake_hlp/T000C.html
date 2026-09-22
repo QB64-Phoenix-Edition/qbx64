@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title>HELPMAKE Command Line</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T000D.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────HELPMAKE Command Line──────────────────────────────────────────────────
+
+     <b>Command-Line Syntax</b>
+
+     HELPMAKE options { /E[n] | /D } { sourcefiles }
+
+     &lt;options&gt;       Options can appear anywhere on the command line.
+                     See: <i>◄</i><a href="T000E.html">HELPMAKE Options</a><i>►</i>
+
+     &lt;/E | /D&gt;       Encode (/E) or decode (/D) option. One or the
+                     other must be specified. The only exception to
+                     this requirement occurs when you request help with
+                     the /H and /HELP options.
+
+                     When using the encode option, you must use the /O
+                     option to specify the file name of the help
+                     database created.
+                     See: <i>◄</i><a href="T0012.html">Encode (/E)</a><i>►</i>
+                          <i>◄</i><a href="T0011.html">Decode (/D)</a><i>►</i>
+                          <i>◄</i><a href="T0016.html">Specify Output File (/O)</a><i>►</i>
+
+     &lt;sourcefiles&gt;   One or more input files. Separate file names with
+                     a space. Operating-system wild-card characters
+                     (*,?) can be used to specify multiple files. This
+                     field is required.
+
+                     If you use the decode option, enter the names of
+                     one or more help databases. If you use the encode
+                     option, enter the names of one or more help source
+                     files.
+
+     NOTE: The .SRC file-name extension is usually used for source
+           files and the .HLP extension is used for help databases.
+           HELPMAKE does not provide default file-name extensions.
+           Some Microsoft applications that use help database files
+           may assume the .HLP extension.
+                                    -♦-</pre>
+  </body>
+</html>

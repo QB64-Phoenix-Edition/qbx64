@@ -1,0 +1,57 @@
+﻿<html>
+  <head>
+    <title>DEFtype Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T012A.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T004D.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+DEFtype sets the default data type for variables, DEF FN functions, and
+FUNCTION procedures.
+
+<b>DEFINT letterrange [,letterrange]...</b>
+<b>DEFLNG letterrange [,letterrange]...</b>
+<b>DEFSNG letterrange [,letterrange]...</b>
+<b>DEFDBL letterrange [,letterrange]...</b>
+<b>DEFCUR letterrange [,letterrange]...</b>
+<b>DEFSTR letterrange [,letterrange]...</b>
+
+    ■ The argument letterrange has the syntax:
+
+      <b>letter1[-letter2]</b>    letter1 and letter2 are any of the uppercase or
+                           lowercase letters of the alphabet.
+
+Usage Notes
+    ■ DEFtype sets the default data type. For example, in the following
+      program fragment, Message is a string variable:
+
+         DEFSTR A-Q
+         .
+         .
+         .
+         Message=&quot;Out of stack space.&quot;
+
+    ■ The case of the letters in letterrange is not significant. These
+      three statements are equivalent:
+
+        DEFINT I-N
+        DEFINT i-n
+        DEFINT i-N
+
+    ■ A type-declaration character (%, &amp;, !, #, @ or $) always takes
+      precedence over a DEFtype statement. DEFtype statements do not affect
+      record elements.
+
+Important
+    ■ I%, I&amp;, I!, I#, I@, and I$, all are distinct variables, and each
+      may hold a different value.
+
+Differences from BASICA
+    ■ BASICA handles default data types differently. BASICA scans each
+      statement before executing it. If the statement contains a
+      variable without an explicit type (indicated by %, &amp;, !, #, @ or $),
+      the interpreter uses the current default type.  In contrast, the
+      current version of BASIC scans the text once only and after a
+      variable appears in a program line, its type cannot be changed.</pre>
+  </body>
+</html>

@@ -1,0 +1,51 @@
+﻿<html>
+  <head>
+    <title>NAME Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T004E.html">Example</a><i>►</i>                                   <i>◄</i><a href="T004C.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────NAME Statement─────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  NAME [appname] [apptype] [NEWFILES]
+
+     This statement identifies the executable file as an application
+     and optionally defines the name and type.
+
+     If &lt;appname&gt; is given, it becomes the name of the application as
+     it is known by OS/2. This name can be any valid file name. If
+     &lt;appname&gt; is not given, the name of the executable file──with the
+     extension removed──becomes the name of the application.
+
+     If &lt;apptype&gt; is given, it defines the type of application:
+
+     <b>Keyword</b>           <b>Meaning</b>
+
+     WINDOWAPI         Presentation Manager application. The
+                       application uses the API provided by the
+                       Presentation Manager and must be executed in the
+                       Presentation Manager environment.
+
+     WINDOWCOMPAT      Application compatible with Presentation
+                       Manager. The application can run inside the
+                       Presentation Manager, or it can run in a
+                       separate screen group. An application can be of
+                       this type if it uses the proper subset of OS/2
+                       video, keyboard, and mouse functions supported
+                       in the Presentation Manager applications.
+
+     NOTWINDOWCOMPAT   Application that is not compatible with the
+                       Presentation Manager and must operate in a
+                       separate screen group from the Presentation
+                       Manager.
+
+     If the NAME statement appears, the LIBRARY statement cannot
+     appear. If neither statement appears, the module-definition file
+     is assumed to describe an application.
+
+     The optional attribute &lt;NEWFILES&gt; specifies that the application
+     supports long file names and extended file attributes under OS/2
+     version 1.2.
+                                    -♦-</pre>
+  </body>
+</html>

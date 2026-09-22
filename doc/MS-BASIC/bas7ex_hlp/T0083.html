@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>FOR...NEXT Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses FOR...NEXT loops to print the first 11 columns of Pascal&apos;s
+&apos;Triangle, in which each number is the sum of the number immediately above it
+&apos;and the number immediately below it in the preceding column.
+
+DEFINT A-Z
+CLS                         &apos;Clear screen.
+CONST MAXCOL = 11
+DIM A(MAXCOL, MAXCOL)
+PRINT &quot;Pascal&apos;s Triangle&quot;
+FOR M = 1 TO MAXCOL
+    A(M, 1) = 1: A(M, M) = 1&apos;Top and bottom of each column is 1.
+NEXT M
+FOR M = 3 TO MAXCOL
+   FOR N = 2 TO M - 1
+      A(M, N) = A(M - 1, N - 1) + A(M - 1, N)
+   NEXT N
+NEXT M
+Startrow = 13                &apos;Go to the middle of the screen.
+FOR M = 1 TO MAXCOL
+   Col = 6 * M
+   Row = Startrow
+   FOR N = 1 TO M
+      LOCATE Row, Col: PRINT A(M, N)
+      Row = Row + 2          &apos;Go down 2 rows to print next number.
+   NEXT N
+   PRINT
+   Startrow = Startrow - 1   &apos;Next column starts 1 row above
+NEXT M                       &apos;preceding column.</pre>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>Modifying a Microsoft Help Database</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0003.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Modifying a Microsoft Help Database────────────────────────────────────
+
+     Two methods can be used to modify a Microsoft help database file.
+
+     <b>Decode/Encode Method</b>
+
+     Use the decode/encode method when you want to change the existing
+     file without introducing new topics. Perform the following steps:
+
+       1. Decode the existing help database with HELPMAKE to create a
+          source file.
+
+       2. Edit the source file.
+
+       3. Process the file with HELPMAKE to create a new help database.
+
+     <b>Concatenation Method</b>
+
+     Use the concatenation method when you want to add new topics
+     covering subjects not in the existing help file. Perform the
+     following steps:
+
+       1. Create a source file with the new help topics you wish to
+          add.
+
+       2. Process the file with HELPMAKE to create a new help database.
+
+       3. Make a backup copy of the existing help database file.
+
+       4. Concatenate the new help database with the existing help
+          database.
+
+     See: <i>◄</i><a href="T000B.html">Concatenating Help Databases</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>KEY and ON KEY Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the KEY and ON KEY statements to trap the CTRL+S
+&apos;(control key and lowercase &quot;s&quot;) and the down direction key.
+
+&apos;Note: Do not run this example with the NumLock key depressed.
+
+I = 0
+CLS    &apos;Clear screen.
+PRINT &quot;Press DOWN direction key to end.&quot;
+KEY 15, CHR$(&amp;H4) + CHR$(&amp;H1F)
+KEY(15) ON              &apos;Trap CTRL+s.
+KEY(14) ON              &apos;Trap DOWN direction key.
+ON KEY(15) GOSUB Keytrap
+ON KEY(14) GOSUB Endprog
+Idle: GOTO Idle         &apos;Endless loop.
+
+Keytrap:   &apos;Counts the number of times CTRL+s pressed.
+    I = I + 1
+RETURN
+
+Endprog:
+    PRINT &quot;CTRL+s trapped&quot;; I; &quot;times&quot;
+    END
+RETURN
+
+</pre>
+  </body>
+</html>

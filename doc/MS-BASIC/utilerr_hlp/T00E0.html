@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="?link.hlp!link.contents">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     LINK warning L4004
+
+     possible fix-up overflow at &apos;offset&apos; in segment &apos;segment&apos;
+
+     A near call/jump was made to another segment which was not a
+     member of the same group as the segment from which the call/jump
+     was made.
+
+     This call/jump can cause an incorrect real-mode address
+     calculation when the distance between the paragraph address (frame
+     number) of the segment group and the target segment is greater
+     than 64K, even when the distance between the segment where the
+     call/jump was actually made and the target segment is less than
+     64K.</pre>
+  </body>
+</html>

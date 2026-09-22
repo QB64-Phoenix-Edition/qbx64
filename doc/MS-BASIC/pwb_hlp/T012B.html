@@ -1,0 +1,63 @@
+﻿<html>
+  <head>
+    <title>Setfile Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0143.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Setfile («setfile»)
+
+          Switches to the second most recently edited file. If the
+          Autosave switch is set to yes, PWB saves to disk any changes
+          made to the current file.
+          See: <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Arg Setfile («arg» «setfile»)
+
+          Switches to the file name that begins at the initial
+          cursor position and ends with the first blank character.
+
+     Arg textarg Setfile («arg» textarg «setfile»)
+
+          Switches to the file specified by &lt;textarg&gt;. If &lt;textarg&gt; is
+          a drive or directory, the editor changes the current drive or
+          directory. If &lt;textarg&gt; has the form !&lt;number&gt;, PWB switches
+          to the file with that given number in the file history. The
+          &lt;number&gt; argument can be any integer between 1 and 6,
+          inclusive.
+
+          If &lt;textarg&gt; contains wildcards, PWB opens a new text window
+          and lists all the file names matching the pattern you
+          specified. Use Arg Setfile to open a file from this list.
+          See: <i>◄</i><a href="T00BF.html">Open Command</a><i>►</i>
+
+     Meta Setfile («meta» «setfile»)
+     Meta Arg Setfile («meta» «arg» «setfile»)
+     Meta Arg textarg Setfile («meta» «arg» textarg «setfile»)
+
+          Acts like the related command forms listed above but does
+          not save the changes to the current file.
+
+     Arg Arg textarg Setfile («arg» «arg» textarg «setfile»)
+
+          Saves the current file as the name specified by &lt;textarg&gt;.
+          See: <i>◄</i><a href="T00CD.html">Save As Command</a><i>►</i>
+
+     Arg Arg Setfile («arg» «arg» «setfile»)
+
+          Saves the current file.
+          See: <i>◄</i><a href="T00CC.html">Save Command</a><i>►</i>
+
+     Environment-variable specifiers can be used to represent paths in
+     any file name specified for this function.
+     See: <i>◄</i><a href="T0186.html">Environment-Variable Specifier</a><i>►</i>
+
+     <b>Macro Return Values for Setfile</b>
+          TRUE : File switch successful
+          FALSE: No alternate file, or current file needs to be
+                 saved and cannot be saved
+                                    -♦-</pre>
+  </body>
+</html>

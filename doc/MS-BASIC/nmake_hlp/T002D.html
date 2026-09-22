@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>Macro Precedence Rules</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0021.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Macro Precedence Rules─────────────────────────────────────────────────
+
+     When the same macro is defined in more than one place, the
+     definition with the highest priority is used:
+
+     <b>Priority</b>   <b>Definition</b>
+
+     Highest    1. Command line
+
+                2. Description file
+
+                3. Environment variables
+
+                4. TOOLS.INI file
+
+     Lowest     5. Predefined macros (such as CC and AS)
+
+     If you invoke NMAKE with the /E option, macros defined by
+     environment variables take precedence over those defined in a
+     description file.
+
+     See: <i>◄</i><a href="T000D.html">Overriding Macro Definitions (/E)</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

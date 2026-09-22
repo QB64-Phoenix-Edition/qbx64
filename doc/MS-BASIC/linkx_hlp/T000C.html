@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>Default Libraries</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0004.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Default Libraries──────────────────────────────────────────────────────
+
+     Most compilers embed the names of needed libraries (called default
+     libraries) in object files. LINK searches these libraries. Because
+     of this, you need to explicitly enter library names only in the
+     following cases:
+
+        ■ You want to use additional libraries.
+
+        ■ You are using a library not in the current directory and not
+          in a directory specified by the LIB environment variable.
+          See: <i>◄</i><a href="T000E.html">Where LINK Looks for Files</a><i>►</i>
+
+        ■ You want to use a library other than the one specified in the
+          object file. For example, you can link with a library that
+          handles floating-point mathematics differently from the
+          default library.
+
+     Explicitly entered libraries are always searched before default
+     libraries. If an external reference is resolved by more than one
+     library, the order of libraries on the command line determines
+     which library is used.
+
+     To ignore default libraries, use the /NOD option. But be
+     careful──most compilers expect their object files to be linked
+     with default libraries.
+     See: <i>◄</i><a href="T002C.html">Ignore Default Libraries (/NOD)</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

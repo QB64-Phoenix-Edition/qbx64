@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>OPEN COM Statement QuickSCREEN</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄QuickSCREEN►</b>      <i>◄</i><a href="T0145.html">Details</a><i>►</i>      <i>◄</i><a href="T0146.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>OPEN COM</b> - a device I/O statement that opens and initializes a
+           communications channel for I/O
+<b>Syntax</b>
+  OPEN &quot;COMn: optlist1 optlist2&quot; [FOR mode] AS [#]filenum [LEN=reclen]
+    ■ n is either 1 or 2, and identifies the communications port to be opened
+    ■ optlist1 has the following syntax
+        [speed][,[parity][,[data][,[stop]]]]
+      where the defaults are set for the transmission of text (rather than
+      numeric) data. See <i>◄</i><a href="T0145.html">Details</a><i>►</i> if you are transmitting numeric data.
+──────────────────────────────────────────────────────────────────────────────
+speed   bits per second (&quot;baud rate&quot;),│ data  number of data bits per byte,
+        default is 300                │       default is 7
+parity  type of error checking,       │ stop  number of stop bits after each
+        default is Even               │       data byte, default is 1
+──────────────────────────────────────────────────────────────────────────────
+    ■ optlist2 can specify up to ten other data communications handshaking
+      parameters (see <i>◄</i><a href="T0145.html">Details</a><i>►</i>).
+    ■ filenum, an integer between 1 and 255, is any file number not already
+      assigned to an open file
+    ■ mode and reclen are <i>◄</i><a href="T0145.html">Details</a><i>►</i></pre>
+  </body>
+</html>

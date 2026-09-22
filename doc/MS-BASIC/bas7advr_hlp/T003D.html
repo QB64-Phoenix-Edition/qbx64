@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>KEY Statements (Assignment) Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0098.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0026.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+KEY assigns and lists soft-key values.
+
+<b>KEY n%, stringexpression$</b>
+<b>KEY ON</b>
+<b>KEY OFF</b>
+<b>KEY LIST</b>
+    ■ <b>KEY n%, stringexpression$</b> assigns soft-key string values. The
+      argument n% is a number that represents the function key. The values
+      for n% are 1 to 10 for the function keys, and 30 and 31 for function
+      keys F11 and F12 on 101-key keyboards. The argument stringexpr$ is a
+      string of up to 15 characters that is returned when the function key
+      is pressed. If the string is longer than 15 characters, the extra
+      characters are ignored.
+
+Usage Notes
+    ■ The KEY statement allows you to designate special &quot;soft-key&quot;
+      functions--strings that are returned when function keys are pressed.
+    ■ Assigning a null string to a soft key disables the function key as
+      a soft key.
+    ■ If the function key number is not in the correct range, BASIC
+      generates the error message, &quot;Illegal function call,&quot; and the
+      previous key string expression is retained.
+    ■ You may display soft keys with the KEY ON, KEY OFF, and KEY LIST
+      statements:
+
+        <b>Statement      Action</b>
+        KEY ON         Displays the first five to six characters of the
+                       soft-key string values on the bottom line of the
+                       screen.
+        KEY OFF        Erases the soft-key display from the bottom line,
+                       making that line available for program use. It does
+                       not disable the function keys.
+        KEY LIST       Displays all soft-key values on the screen, with all
+                       15 characters of each key displayed.
+
+    ■ If a soft key is pressed, the effect is the same as if the user typed
+      the string associated with the soft key.
+    ■ INPUT$, INPUT, and INKEY$ all can be used to read the string produced
+      by pressing the soft key.</pre>
+  </body>
+</html>

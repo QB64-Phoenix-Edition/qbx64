@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>$STATIC and $DYNAMIC Metacommands Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T011D.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0070.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The $STATIC metacommand sets aside storage for arrays during compilation.
+The $DYNAMIC metacommand sets aside storage from arrays while the program
+is running.
+
+<b>REM $STATIC</b>
+    or
+<b>&apos; $STATIC</b>
+
+<b>REM $DYNAMIC</b>
+    or
+<b>&apos; $DYNAMIC</b>
+
+Usage Notes
+    ■ When the $STATIC metacommand is used, the ERASE statement
+      reinitializes all array values to zero (numeric arrays) or the null
+      string (string arrays) but does not remove the array.
+    ■ $DYNAMIC allocates storage for arrays while the program is running.
+      This means that the ERASE statement removes the array and frees
+      the memory it took for other uses. You also can use the REDIM
+      statement to change the size of an array allocated using $DYNAMIC.
+    ■ The $STATIC and $DYNAMIC metacommands affect all arrays except
+      implicitly dimensioned arrays (arrays not declared in a DIM
+      statement). Implicitly dimensioned arrays are always allocated as
+      if $STATIC had been used.
+    ■ All arrays inside a SUB or FUNCTION procedure are dynamic unless the
+      STATIC keyword is included in the SUB or FUNCTION statement.</pre>
+  </body>
+</html>

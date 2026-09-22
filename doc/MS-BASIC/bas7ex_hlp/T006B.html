@@ -1,0 +1,67 @@
+﻿<html>
+  <head>
+    <title>PLAY and VARPTR$ Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+
+&apos;This example uses the PLAY statements and the PLAY and VARPTR$ functions to
+&apos;play continuous music by calling an event-handling subroutine when the
+&apos;background music buffer goes from three to two notes.
+
+CLS
+&apos;Call subroutine Replay when the music buffer goes from 3 to 2 notes.
+ON PLAY(3) GOSUB Replay
+&apos;Turn on event trapping for PLAY.
+PLAY ON
+&apos;Define a string containing the melody.
+FElise$ = &quot;o3 L8 E D+ E D+ E o2 B o3 D C L2 o2 A&quot;
+PLAY &quot;MB X&quot; + VARPTR$(FElise$)
+&apos;Suspend event trapping until next PLAY ON but remember events that occur
+&apos;while event trapping is disabled.
+PLAY STOP
+&apos;Introduce a variable-length delay.
+LOCATE 23, 1: PRINT &quot;Press any key to continue.&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;
+
+&apos;Re-enable play event trapping remembering that a PLAY event has occurred.
+PLAY ON
+LOCATE 23, 1: PRINT &quot;Press any key to stop.    &quot;
+&apos;Loop until a key is pressed.
+DO
+    GOSUB BackGround
+LOOP WHILE INKEY$ = &quot;&quot;
+&apos;Disable PLAY event processing.
+PLAY OFF
+&apos;Count down to 0 notes in the queue.
+DO
+    GOSUB BackGround
+LOOP UNTIL NoteCount = 0
+END
+
+&apos;PLAY event-handling subroutine.
+Replay:
+    &apos;Increment and print a counter each time.
+    Count% = Count% + 1
+    LOCATE 3, 1: PRINT &quot;Replay routine called&quot;; Count%; &quot;time(s)&quot;;
+    &apos;PLAY it again to fill the buffer.
+    PLAY &quot;MB X&quot; + VARPTR$(FElise$)
+RETURN
+
+&apos;Background music queue reporting subroutine.
+BackGround:
+    &apos;Get a notecount.
+    NoteCount = PLAY(0)
+    LOCATE 1, 1
+    PRINT &quot;Background queue notes remaining --&gt; &quot;; NoteCount
+    &apos;Loop until Notecount changes or equals 0.
+    DO
+    LOOP UNTIL NoteCount &lt;&gt; PLAY(0) OR NoteCount = 0
+RETURN
+
+</pre>
+  </body>
+</html>

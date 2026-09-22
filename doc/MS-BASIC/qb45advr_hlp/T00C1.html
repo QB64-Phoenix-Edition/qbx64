@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>EXIT Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0046.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00C0.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>EXIT Statement Programming Example</b>
+
+This subprogram is an extended RTRIM$ function that removes trailing
+blanks, tabs, carriage returns, and line feeds from a string. The
+subprogram begins looking at the end of the string and uses the EXIT
+FOR statement to jump out of the loop when the first printing character is
+found.
+
+See the STATIC statement examples for an example of using the EXIT SUB
+statement.
+                                ----- Note -----
+Do not try to run this subprogram without a main program.
+                                ----------------
+
+&apos; Rtrim removes trailing blanks, tabs, carriage returns,
+&apos; and line feeds from a string.
+SUB Rtrim(S$) STATIC
+J=0
+&apos; Begin at the end of the string and find the first
+&apos; character that isn&apos;t a blank, tab, carriage return, or
+&apos; line feed.
+FOR I = LEN(S$) TO 1 STEP -1
+   C$ = MID$(S$,I,1)
+   IF C$ &lt;&gt; &quot; &quot; AND C$ &lt;&gt; CHR$(9) AND C$ &lt;&gt; CHR$(10) AND C$ &lt;&gt; CHR$(13) THEN
+      J=I
+      EXIT FOR
+   END IF
+NEXT I
+&apos; Remove the unwanted trailing characters.
+S$=LEFT$(S$,J)
+END SUB</pre>
+  </body>
+</html>

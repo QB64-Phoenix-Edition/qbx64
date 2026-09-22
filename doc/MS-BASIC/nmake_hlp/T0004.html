@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>NMAKE Command-Line Syntax</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0005.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0003.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────NMAKE Command-Line Syntax──────────────────────────────────────────────
+
+     NMAKE [options] [macrodefinitions] [targets] [/F filename]
+
+     &lt;options&gt;            Specifies options that modify NMAKE&apos;s actions.
+                          See: <i>◄</i><a href="T0008.html">NMAKE Options</a><i>►</i>
+
+     &lt;macrodefinitions&gt;   Lists macro definitions. Macro definitions
+                          that contain spaces must be enclosed in
+                          double quotation marks.
+                          See: <i>◄</i><a href="T001E.html">Macros</a><i>►</i>
+
+     &lt;targets&gt;            Specifies the names of one or more target
+                          files to build. If you do not list any
+                          targets, NMAKE builds the first target in the
+                          description file.
+                          See: <i>◄</i><a href="T001B.html">Description Files</a><i>►</i>
+
+     /F&lt;filename&gt;         Gives the name of the description file where
+                          you specify file dependencies and the
+                          commands to execute when a file is out of
+                          date.
+                          See: <i>◄</i><a href="T001B.html">Description Files</a><i>►</i>
+                               <i>◄</i><a href="T000E.html">Specify Description File (/F)</a><i>►</i>
+
+     NOTES:
+
+        ■ All fields are optional.
+
+        ■ NMAKE always looks first in the current directory for a
+          description file called MAKEFILE. If MAKEFILE does not exist,
+          NMAKE uses the &lt;filename&gt; given with the /F option.
+                                    -♦-</pre>
+  </body>
+</html>

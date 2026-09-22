@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>PUT Statement (Graphics)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0057.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T0034.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PUT [STEP] (x!,y!),arrayname# [(indexes%)] [,actionverb]</b>
+
+    ■ <b>STEP</b>         Enables use of relative coordinates.
+    ■ <b>(x!,y!)</b>      Screen coordinates of the upper-left corner of the
+                   rectangle where you want the stored image displayed.
+    ■ <b>arrayname#</b>   Indicates the array where the image is stored.
+    ■ <b>indexes%</b>     Enable you to start retrieving the image information
+                   from an array element other than the first one.
+    ■ <b>actionverb</b>   Displays the image with special effects (XOR default):
+
+PSET    Draws image as stored, wiping   │ XOR   Reverses points in the image
+        out any existing image.         │       with those in existing image
+PRESET  Draws image in reverse colors,  │       or with background.
+        wiping out any existing image.  │       Used in successive PUT
+AND     Merges stored image with        │       statements, with time delays,
+        existing image.                 │       causes stored image to appear
+OR      Superimposes stored image on    │       and disappear. With movement
+        existing image.                 │       of image, animation achieved.
+
+See Also    <i>◄</i><a href="T00BE.html">GET Statement (Graphics)</a><i>►</i></pre>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>STRIG Statements Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T00AF.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T01C1.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>STRIG Statements Details</b>
+
+<b>Syntax</b>
+  STRIG(n) ON
+  STRIG(n) OFF
+  STRIG(n) STOP
+
+The argument, n, is a numeric expression indicating the joystick
+button to trap:
+
+  <b>Value  Button</b>
+
+  0      Lower button, joystick A
+  2      Lower button, joystick B
+  4      Upper button, joystick A
+  6      Upper button, joystick B
+
+The STRIG(n) ON statement enables joystick event trapping by an ON STRIG
+statement.  While trapping is enabled, and if a nonzero line number is
+specified in the ON STRIG statement, BASIC checks between every statement
+to see if the joystick trigger has been pressed.
+
+The STRIG(n) OFF statement disables event trapping. If a subsequent event
+occurs (i.e., if the trigger is pressed), it will not be remembered when
+the next STRIG ON is executed.
+
+The STRIG(n) STOP statement inhibits event trapping. If an event occurs
+it is remembered, and the event trap takes place as soon as trapping is
+re-enabled.</pre>
+  </body>
+</html>

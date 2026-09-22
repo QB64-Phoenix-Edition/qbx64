@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>Microsoft Context-String Conventions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T001B.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Microsoft Context-String Conventions───────────────────────────────────
+
+     Certain context strings are defined by convention across the help
+     databases for Microsoft applications. If you modify or replace
+     Microsoft help databases, be sure to retain these context strings:
+
+     <b>Context</b>
+     <b>String       Associated Topic</b>
+
+     h.default    The default help topic, typically displayed when the
+                  user requests help at the &quot;top level&quot; in the
+                  application. The topic is generally devoted to
+                  information on using help.
+
+     h.contents   The help topic displayed when the user requests a
+                  table of contents for a help database.
+
+     h.index      The help topic displayed when the user requests an
+                  index for a help database.
+
+     Note that the h. prefix is used to begin each of the context
+     strings above. Microsoft help systems consider context strings
+     beginning with a specified character prefix to be &quot;internal&quot; or
+     &quot;constructed&quot; help context strings. Except for the context strings
+     listed above, these apply to menu items, error numbers, and so
+     forth. The following character prefixes denote internal help
+     context strings:
+
+     <b>Character   Description</b>
+
+     h.          Help item. Prefixes miscellaneous help context strings
+                 that may be constructed or otherwise hidden from the
+                 user. For example, most applications look for the
+                 context string h.contents when Contents is chosen from
+                 the Help menu.
+
+     m.          Menu item. Context strings that relate to application
+                 menu items are defined by their shortcut keys. For
+                 example, the Exit selection on the FILE menu item is
+                 accessed by ALT+F+X; the application looks for the
+                 context string &quot;m.F.X&quot;.
+
+     d.          Dialog box. Each dialog box is assigned a number. Its
+                 help context string is d., followed by the number (for
+                 example, d.12).
+
+     n.          Message box. Each message box is assigned a number.
+                 Its help context string is n., followed by the number
+                 (for example, n.5).
+                                    -♦-</pre>
+  </body>
+</html>

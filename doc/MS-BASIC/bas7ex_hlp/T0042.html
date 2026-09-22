@@ -1,0 +1,84 @@
+﻿<html>
+  <head>
+    <title>SYD# Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the SYD# function to return the depreciation of an
+&apos;asset for a specific period using sum-of-years&apos; digits method based
+&apos;on the asset&apos;s initial cost, salvage value, and useful life.
+
+&apos;Note: To run this example you must use a Quick library that includes
+&apos;the procedures contained in the date/time/format and financial function
+&apos;library files.  The following include files must also be present.
+
+&apos;$INCLUDE: &apos;FINANC.BI&apos;
+&apos;$INCLUDE: &apos;FORMAT.BI&apos;
+
+CONST YEARMONTHS = 12
+CONST DOLLARFORMAT$ = &quot;$#,###,##0.00&quot;
+DEFDBL A-Z
+DIM Status  AS INTEGER
+
+CLS
+PRINT &quot;Assume you have a piece of expensive manufacturing equipment.&quot;
+INPUT &quot;Enter the original cost of the equipment&quot;; Cost
+PRINT
+PRINT &quot;Salvage value is the value of the asset&quot;
+PRINT &quot;at the end of its useful life.&quot;
+INPUT &quot;What is the salvage value of the equipment&quot;; SalvageVal
+PRINT
+INPUT &quot;What is the useful life of the equipment in months&quot;; Life
+IF Life &lt; YEARMONTHS THEN
+    PRINT
+    PRINT &quot;If the life is less than a year, it is not an asset.&quot;
+    INPUT &quot;Reenter the useful life of the equipment in months&quot;; Life
+END IF
+
+YearsInLife = Life / YEARMONTHS
+
+&apos;Round up to a whole year.
+IF YearsInLife &lt;&gt; INT(Life / YEARMONTHS) THEN
+    YearsInLife = INT(YearsInLife + 1)
+END IF
+
+PRINT
+PRINT &quot;For what year of the asset&apos;s life do you want to calculate &quot;;
+INPUT &quot;depreciation &quot;; DeprYear
+DO WHILE Depr &lt; YearsInLife AND DeprYear &gt; YearsInLife
+    PRINT
+    PRINT &quot;The year you enter must be at least 1, and not more than&quot;;
+    PRINT YearsInLife
+    INPUT &quot;Reenter the year&quot;; DeprYear
+LOOP
+PRINT
+
+&apos;Calculate and format the results.
+PeriodDepr = SYD#(Cost, SalvageVal, YearsInLife, DeprYear, Status)
+
+&apos;Examine Status to determine success of failure of SYD#.
+IF Status THEN
+    &apos;If unsuccessful, announce a problem.
+    PRINT &quot;There was an error in calculating depreciation.&quot;
+ELSE
+    &apos;If successful, calculate, format, and display the results.
+    TotalDepr = Cost - SalvageVal
+    MonthDepr = PeriodDepr / YEARMONTHS
+
+    Cost$ = FormatD$(Cost, DOLLARFORMAT$)
+    SalvageVal$ = FormatD$(SalvageVal, DOLLARFORMAT$)
+    TotalDepr$ = FormatD$(TotalDepr, DOLLARFORMAT$)
+    PeriodDepr$ = FormatD$(PeriodDepr, DOLLARFORMAT$)
+    MonthDepr$ = FormatD$(MonthDepr, DOLLARFORMAT$)
+
+    PRINT &quot;If the original cost of your equipment is &quot;; Cost$; &quot;,&quot;
+    PRINT &quot;and the salvage value of that equipment is &quot;; SalvageVal$; &quot;,&quot;
+    PRINT &quot;the total depreciation at the end of its&quot;; Life; &quot;month&quot;
+    PRINT &quot;lifetime is &quot;; TotalDepr$; &quot;. &quot;;
+    PRINT &quot;The depreciation in year&quot;; DeprYear
+    PRINT &quot;is &quot;; PeriodDepr$; &quot; or &quot;; MonthDepr$; &quot; per month.&quot;
+END IF</pre>
+  </body>
+</html>

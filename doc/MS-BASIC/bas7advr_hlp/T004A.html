@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>PSET Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00B4.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T002C.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+PSET draws a specified point on the screen.
+
+<b>PSET [STEP] (x%,y%) [,color&amp;]</b>
+    ■ STEP indicates that the given x and y coordinates are relative, not
+      absolute. The coordinates are treated as distances from the most
+      recent graphics cursor location, not distances from the (0,0)
+      screen coordinate. For example, if the most recent graphics cursor
+      location was (10,10), PSET STEP (10,5) would refer to the point at
+      (20,15).
+    ■ The arguments x%,y% and color&amp; are described on the Syntax Screen.
+
+Usage Notes
+    ■ PSET works exactly like PRESET, except that if the color is not
+      specified for a PSET statement, the foreground color is selected.
+    ■ If a coordinate is outside the current viewport, no action is
+      taken, nor is an error message generated.</pre>
+  </body>
+</html>

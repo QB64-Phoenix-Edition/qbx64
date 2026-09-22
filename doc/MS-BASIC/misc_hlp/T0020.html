@@ -1,0 +1,84 @@
+﻿<html>
+  <head>
+    <title>PWBRMAKE Command-Line Syntax</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T001E.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────PWBRMAKE Command-Line Syntax───────────────────────────────────────────
+
+     PWBRMAKE [options] filename...
+     PWBRMAKE @filename
+
+     &lt;options&gt;
+
+          /Em                 Exclude symbols in the body of macros.
+
+                              Use this option when you want to include
+                              only the name of a macro in the Source
+                              Browser database. The default is to
+                              include both the name of the macro and
+                              any symbols in the body of the macro.
+
+          /Ei filename        Omit the contents of the specified
+          /Ei (filename...)   include files from the database.
+
+                              Supply a single file name, or supply
+                              multiple file names enclosed in
+                              parentheses. See the related /Es option
+                              (below).
+
+          /Es                 Omit from the database every include file
+                              specified with an absolute path name.
+
+                              Generally, files included with angle
+                              brackets (#include &lt;one.h&gt;) are omitted
+                              from the database. However, files
+                              included within quotation marks (#include
+                              &quot;one.h&quot;) are not omitted.
+
+                              You can use this option in conjunction
+                              with the /Ei option above.
+
+          /help               Display the help you are reading now.
+
+          /Iu                 Include unreferenced symbols.
+
+                              By default, PWBRMAKE does not record any
+                              symbols that are defined but not
+                              referenced. Use the /Iu option to include
+                              unreferenced symbols in the database.
+
+          /n                  Force nonincremental build.
+
+                              Use this option to force a full build of
+                              the database even if a .BSC file already
+                              exists, and to prevent the .SBR files
+                              from being truncated.
+
+          /o filename         Direct output to &lt;filename&gt;.
+
+                              If this option is omitted, the database
+                              file name is created by changing the
+                              extension on the first .SBR file to .BSC.
+
+          /v                  Provide verbose output.
+
+                              Emit the name of each .SBR file being
+                              processed and statistics about the
+                              complete PWBRMAKE run.
+
+     &lt;filename...&gt;            List of .SBR files to be processed.
+
+     @&lt;filename&gt;              List of command-line arguments in a
+                              response file.
+
+                              Specify the arguments to PWBRMAKE in the
+                              same order as you would on the commmand
+                              line. New lines in the response file are
+                              treated the same as spaces.
+
+     See also: <i>◄</i><a href="T001F.html">What Is PWBRMAKE?</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

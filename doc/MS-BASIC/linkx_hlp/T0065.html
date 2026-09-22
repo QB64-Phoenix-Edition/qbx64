@@ -1,0 +1,65 @@
+﻿<html>
+  <head>
+    <title>SEGMENTS Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0066.html">Example</a><i>►</i>                                   <i>◄</i><a href="T004C.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────SEGMENTS Statement─────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  SEGMENTS
+                 segmentdefinitions
+                 ∙ ∙ ∙
+
+     This statement defines the attributes of one or more segments in
+     the application or library on a segment-by-segment basis. The
+     attributes specified by this statement override defaults set in
+     CODE and DATA statements.
+     See: <i>◄</i><a href="T0053.html">CODE Statement</a><i>►</i>
+          <i>◄</i><a href="T005C.html">DATA Statement</a><i>►</i>
+
+     The SEGMENTS keyword marks the beginning of the segment
+     definitions. This keyword can be followed by one or more segment
+     definitions, each on a separate line (limited by the number set by
+     the LINK /SE option, or 128 if the option is not used).
+     See: <i>◄</i><a href="T003B.html">Set Max Number Segments Option (/SE)</a><i>►</i>
+
+     <b>Segment-Definition Syntax</b>
+
+          [&apos;] segmentname [&apos;] [CLASS &apos;classname&apos;] [attribute...]
+
+     Each segment definition begins with &lt;segmentname&gt;, optionally
+     enclosed in single quotation marks (&apos;). The quotation marks are
+     required if &lt;segmentname&gt; conflicts with a module-definition
+     keyword, such as CODE or DATA.
+
+     The CLASS keyword specifies the class of the segment. Single
+     quotation marks (&apos;) are required for &lt;classname&gt;. If you do not
+     use the CLASS argument, LINK assumes that the class is CODE.
+
+     One or more attributes can follow:
+
+     <b>Attributes</b>                      <b>Purpose</b>
+     (default listed second)
+
+     PRELOAD or LOADONCALL           <i>◄</i><a href="T0067.html">Sets when segment is loaded</a><i>►</i>
+     READONLY or READWRITE           <i>◄</i><a href="T0068.html">Sets read/write access</a><i>►</i>
+     EXECUTEONLY or EXECUTEREAD      <i>◄</i><a href="T0069.html">Sets read/execute status</a><i>►</i>
+     IOPL or NOIOPL                  <i>◄</i><a href="T006A.html">Sets I/O privilege</a><i>►</i>
+     CONFORMING or NONCONFORMING     <i>◄</i><a href="T006B.html">Sets 286 conformance</a><i>►</i>
+     SHARED or NONSHARED             <i>◄</i><a href="T006C.html">Sets whether segment is shareable</a><i>►</i>
+     MOVABLE or FIXED                <i>◄</i><a href="T006D.html">Sets whether segment is movable</a><i>►</i>
+     DISCARDABLE or NONDISCARDABLE   <i>◄</i><a href="T006E.html">Sets whether segment is discardable</a><i>►</i>
+
+     <b>Attribute Rules</b>
+
+        ■ Only one attribute from each pair appears. If you specify
+          neither attribute from a pair, LINK supplies the default
+          (listed second in each pair above).
+
+        ■ Attributes can appear in any order.
+
+        ■ The last three attribute groups are for Windows only.
+                                    -♦-</pre>
+  </body>
+</html>

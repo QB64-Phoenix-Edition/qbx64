@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>Non-UNIX Simple Special Characters</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0190.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0188.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The power of non-UNIX expressions lies in its use of simple and
+     complex special characters and character sequences.
+
+     The following table lists the simple sequences. The term &lt;class&gt;
+     indicates a set of characters. Within a bracketed class, all
+     characters except &quot;~-\]&quot; are treated literally.
+
+     <b>Expression</b>   <b>Meaning</b>             <b>Description</b>
+
+     \            Escape              Causes PWB to ignore the special
+                                      meaning of the next character.
+                                      For example, the expression &apos;\?&apos;
+                                      matches &apos;?&apos; in the text file, the
+                                      expression &apos;\^&apos; matches &apos;^&apos;, and
+                                      the expression &apos;\\&apos; matches &apos;\&apos;.
+
+     ?            Wild card           Matches any single character. For
+                                      example, the expression &apos;a?a&apos;
+                                      matches &apos;aaa&apos;, &apos;aBa&apos;, and &apos;a1a&apos;,
+                                      but not &apos;aBBBa&apos;.
+
+     ^            Beginning of line   For example, &apos;^The&apos; matches the
+                                      word &apos;The&apos; but only when it
+                                      occurs at the beginning of a line.
+
+     $            End of line         For example, &apos;end$&apos; matches the
+                                      word &apos;end&apos; but only when it
+                                      occurs at the end of a line.
+
+     [class]      Character class     Matches any one character in the
+                                      class. Use a dash (-) to specify
+                                      ranges. For example, &apos;[a-zA-Z]&apos;
+                                      matches any alphabetic character,
+                                      and &apos;[abc]&apos; matches a single &apos;a&apos;,
+                                      &apos;b&apos;, or &apos;c&apos;.
+
+     [~class]     Inverse of          Matches any character not
+                  character class     specified in the class. For
+                                      example, [~0-9] matches any
+                                      character that is not a digit.
+
+     See also: <i>◄</i><a href="T018F.html">Non-UNIX Complex Special Characters</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

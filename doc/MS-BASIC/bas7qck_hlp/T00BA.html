@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>DRAW Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>             <i>◄</i><a href="../bas7ex_hlp/T0033.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>DRAW stringexpression$</b>
+
+    ■ <b>stringexpression$</b>    Contains one or more drawing commands; the
+                           drawing commands combine many of the capabilities
+                           of the other graphics statements (such as LINE and
+                           COLOR) into a graphics macro language.
+
+    ■ <i>◄</i><a href="../bas7advr_hlp/T0052.html">Line-Drawing and Cursor-Movement Commands</a><i>►</i>
+        <b>[B]</b>          Move without plotting  <b>[N]</b>    Plot and return
+        <b>U[n]</b>         Up                     <b>E[n]</b>   Diagonally up and right
+        <b>D[n]</b>         Down                   <b>F[n]</b>   Diagonally down and right
+        <b>L[n]</b>         Left                   <b>G[n]</b>   Diagonally down and left
+        <b>R[n]</b>         Right                  <b>H[n]</b>   Diagonally up and left
+        <b>M[{+|-}]x,y</b>  Move to point x,y
+                     (or relative move)
+
+    ■ <i>◄</i><a href="../bas7advr_hlp/T0053.html">Color, Scale, and Rotation Commands</a><i>►</i>
+        <b>Cn</b>           Change the drawing (foreground) color
+                     (SCREEN mode determines valid values for &apos;n&apos;)
+        <b>Pp,b</b>         Fill enclosed shape that has border color &apos;b&apos;
+                     with color &apos;p&apos;
+        <b>Sn</b>           Increase or decrease length of moves (n=4 default)
+        <b>An</b>           Rotate (n * 90) degrees, where n = 0, 1, 2, or 3
+        <b>TAn</b>          Rotate (0 &lt;= n &lt;= 360) degrees
+
+    ■ To execute substrings within a DRAW command, use a command of the form:
+
+       &quot;X&quot; + VARPTR$(string-expression)
+
+    ■ DRAW commands coded for BASICA must be revised before they will
+      run with BASIC.
+
+See Also    <i>◄</i><a href="T00B9.html">PALETTE, PALETTE USING</a><i>►</i>  <i>◄</i><a href="T00B1.html">SCREEN Statement</a><i>►</i>  <i>◄</i><a href="T015A.html">VARPTR$ Function</a><i>►</i>
+            <i>◄</i><a href="../bas7advr_hlp/T0054.html">X, The Substring Command</a><i>►</i>    <i>◄</i><a href="../bas7advr_hlp/T0051.html">Differences from BASICA</a><i>►</i></pre>
+  </body>
+</html>

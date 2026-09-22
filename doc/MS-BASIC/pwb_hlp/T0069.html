@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>More Info</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0068.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /FPi
+
+     This option is the default. The compiler generates in-line
+     instructions for an 80x87 coprocessor and generates fix-up
+     information that turns each instruction into a software interrupt.
+     The compiler places the name of the emulator library (mLIBCE.LIB)
+     in the object file. At link time, you can specify the 80x87
+     library (mLIBC7.LIB) instead.
+
+     <b>Real Mode</b>
+
+     In real mode, the fix-up tells the linker to add a constant onto
+     all floating-point instructions. This process turns the in-line
+     instructions into interrupts that are trapped by the emulator.
+
+     If there is no 80x87 coprocessor, the emulator uses these
+     interrupts to emulate an 80x87. If there is an one, the emulator
+     converts the interrupts back into real 80x87 instructions.
+
+     <b>Protected Mode</b>
+
+     In protected mode, the linker and OS/2 loader ignore the fix-up.
+     If the target computer does not have a coprocessor, an unsupported
+     extension exception occurs. The extension is then vectored to
+     library code.
+
+     If you want true in-line 80x87 instructions, use the in-line math
+     coprocessor option (/FPi87).
+
+     NOTE: In an OS/2 dynamic-link library built with LLIBCDLL.LIB, you
+           cannot use code requiring the emulator library. You must use
+           the alternate math library instead.
+                                    -♦-</pre>
+  </body>
+</html>

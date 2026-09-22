@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>PLAY Statement (Music) - Duration and Tempo</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Duration and Tempo Commands</b>
+
+  <b>Duration   Action</b>
+  L n        Sets the length of each note. L4 is a quarter note,
+             L1 is a whole note, etc. The range for n is 1-64.
+             The length may also follow the note when a change of
+             length only is desired for a particular note. For example,
+               A16 can be equivalent to L16A.
+  MN         Sets &quot;music normal&quot; so that each note will play 7/8
+             of the time determined by the length (L).
+  ML         Sets &quot;music legato&quot; so that each note will play the full
+             period set by length (L).
+  MS         Sets &quot;music staccato&quot; so that each note will play 3/4 of
+             the time determined by the length (L).
+
+  <b>Tempo      Action</b>
+  P n        Specifies a pause, ranging from 1-64. This option
+             corresponds to the length of each note, set with L n.
+  T n        Sets the &quot;tempo,&quot; or the number of L4 quarter notes in one
+             minute. The range for n is 32-255. The default for n is 120.
+
+    Note: Because of the slow clock-interrupt rate, some notes will not
+          play at higher tempos (L64 at T255, for example).
+
+  .          A period after a note causes the note to play 3/2 times
+             the length determined by L (length) times T (tempo). The
+             period has the same meaning as in a musical score.
+             Multiple periods can appear after a note. Each period
+             adds a length equal to one-half the length of the
+             previous period. For example,
+               ■ The command A. plays 1 + 1/2, or 3/2 times the length
+               ■ A.. plays 1 + 1/2 + 1/4, or 7/4 times the length.
+             Periods can appear after a pause (P). In this case, the pause
+             length is scaled in the same way notes are scaled.
+
+See Also    <i>◄</i><a href="T0043.html">Octave and Tone Commands</a><i>►</i>
+            <i>◄</i><a href="T0045.html">Foreground/Background Operation Commands</a><i>►</i>
+            <i>◄</i><a href="T0046.html">Execute Substring Command</a><i>►</i>
+            <i>◄</i><a href="../bas7qck_hlp/T00AE.html">PLAY Statement (Music)</a><i>►</i></pre>
+  </body>
+</html>

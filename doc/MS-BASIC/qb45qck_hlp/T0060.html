@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>KEY Statement QuickSCREEN</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄QuickSCREEN►</b>      <i>◄</i><a href="../qb45advr_hlp/T00F2.html">Details</a><i>►</i>      <i>◄</i><a href="../qb45advr_hlp/T00F3.html">Example</a><i>►</i>      <i>◄</i><a href="T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>KEY</b> - a device I/O statement that assigns soft-key string values to
+      function keys and then can be used to display the soft-key values
+      in various ways
+<b>Syntax                     Use</b>
+  KEY LIST                 Displays soft-key string values
+  KEY {ON|OFF}             Turns on and off the soft-key display line at the
+                           bottom of the screen
+  KEY n,stringexpression   Assigns soft-key string values
+
+    ■ n is the number of a specific key, chosen from the values below:
+      1-10   Function keys F1-F10            │ 14     DOWN
+        11   UP                              │ 15-25  User-defined keys
+        12   LEFT                            │ 30-31  Function keys F11-F12
+        13   RIGHT                           │        on 101-key keyboards
+
+    ■ stringexpression, for all values of n except 15 through 25, is the
+      is the string that is input by the program when the key is pressed.
+      For n = 15 through 25, stringexpression has the syntax
+        CHR$(keyboardflag) + CHR$(scancode)
+
+<b>See Also</b>  <i>◄</i><a href="../qb45advr_hlp/T0130.html">ON KEY(n)</a><i>►</i>  <i>◄</i><a href="../qb45advr_hlp/T0037.html">Keyboard Scan Code Table</a><i>►</i>
+<b>Other Uses of the KEY Keyword</b>
+  <i>◄</i><a href="../qb45advr_hlp/T0045.html">KEY(n)</a><i>►</i> - to trap a full range of keypress events</pre>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+﻿<html>
+  <head>
+    <title>FV# Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the FV# function to return the future value of an
+&apos;investment. You are prompted to input required information.
+
+&apos;Note: To run this example you must use a Quick library that includes the
+&apos;procedures contained in the date/time/format and financial function
+&apos;library files. The following include files must also be present.
+
+&apos;$INCLUDE: &apos;FINANC.BI&apos;
+&apos;$INCLUDE: &apos;FORMAT.BI&apos;
+
+CONST ENDPERIOD = 0
+CONST BEGINPERIOD = 1
+CONST DOLLARFORMAT$ = &quot;$#,###,##0.00&quot;
+CONST PERCENTFORMAT$ = &quot;##.00&quot;
+
+DEFDBL A-Z
+DIM APR AS SINGLE
+DIM PaymentType AS INTEGER, Status AS INTEGER
+
+CLS
+INPUT &quot;Enter the expected annual percentage rate &quot;; APR
+PRINT
+INPUT &quot;How much do you plan to invest each month&quot;; Payment
+PRINT
+
+DO WHILE PaymentTypeString$ &lt;&gt; &quot;B&quot; AND PaymentTypeString$ &lt;&gt; &quot;E&quot;
+    PRINT &quot;Make payments at the beginning or end of the month? &quot;;
+    PaymentTypeString$ = UCASE$(INPUT$(1))
+LOOP
+
+&apos;Set up the correct payment type.
+IF PaymentTypeString$ = &quot;B&quot; THEN
+    PaymentType = BEGINPERIOD
+    PRINT &quot;Beginning&quot;
+ELSE
+    PaymentType = ENDPERIOD
+    PRINT &quot;End&quot;
+END IF
+
+PRINT
+INPUT &quot;How long, in months, do you expect to invest&quot;; Period
+PRINT
+
+INPUT &quot;What is the current value, if any, of this investment&quot;; CurVal
+PRINT
+
+&apos;Calculate and format the results.
+
+&apos;Put APR in proper form.
+IF APR &lt;= 1 THEN
+    PercentageRate$ = FORMATS$(APR * 100, PERCENTFORMAT$) + &quot;%&quot;
+ELSE
+    PercentageRate$ = FORMATS$(APR, PERCENTFORMAT$) + &quot;%&quot;
+    APR = APR / 100
+END IF
+
+Payment$ = FormatD$(Payment, DOLLARFORMAT$)
+CurValue$ = FormatD$(CurVal, DOLLARFORMAT$)
+FutrVal = FV#(APR / 12, Period, -Payment, -CurVal, PaymentType, Status)
+FutureValue$ = FormatD$(FutrVal, DOLLARFORMAT$)
+
+&apos;Examine Status to determine success of failure of FV#.
+IF Status THEN
+    &apos;If unsuccessful, announce a problem.
+    PRINT &quot;There was an error in calculating the future value.&quot;
+ELSE
+    &apos;If successful, display the results.
+    PRINT
+    PRINT &quot;At &quot;; PercentageRate$; &quot; interest, your &quot;; Payment$; &quot; per month&quot;
+
+    IF PaymentType = BEGINPERIOD THEN
+        PRINT &quot;(paid at the beginning of each month), &quot;
+    ELSE
+        PRINT &quot;(paid at the end of each month), &quot;
+    END IF
+
+    IF CurVal &gt; 0 THEN
+        PRINT &quot;plus the &quot;; CurValue$; &quot; your investment is currently worth,&quot;
+    END IF
+
+    PRINT &quot;will be worth &quot;; FutureValue$; &quot; after&quot;; Period; &quot;months.&quot;
+END IF</pre>
+  </body>
+</html>

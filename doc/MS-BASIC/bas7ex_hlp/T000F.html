@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>CHDIR and MKDIR Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the MKDIR statement to create a subdirectory. The
+&apos;AddADir procedure uses the CHDIR statement with the ON ERROR statement
+&apos;to chek if the subdirectory already exists. If it does not exist, the
+&apos;error-handling routine traps error 76, prompts the user, and creates
+&apos;the directory.
+
+DECLARE SUB AddADir (DestDir$)
+
+CLS
+AddADir &quot;TESTDIR&quot;
+
+SUB AddADir (DestDir$)
+ON LOCAL ERROR GOTO ErrHandler  &apos;Set up the local error handler.
+    CurDirName$ = CURDIR$       &apos;Preserve the name of the current directory.
+    CHDIR DestDir$              &apos;Change to DestDir$ - Error 76 if not exist.
+    CHDIR CurDirName$           &apos;Change back to original directory.
+    EXIT SUB
+
+ErrHandler:
+    IF ERR = 76 THEN
+        PRINT &quot;Directory does not exist. Create ?&quot;;
+        Ans$ = INPUT$(1)
+        PRINT Ans$
+        IF UCASE$(Ans$) = &quot;Y&quot; THEN
+            MKDIR DestDir$      &apos;Make the directory.
+            PRINT DestDir$; &quot; directory created.&quot;
+            RESUME NEXT
+        ELSE
+            PRINT DestDir$; &quot; directory NOT created.&quot;
+        END IF                  &apos;Return control to caller.
+    END IF
+    RESUME NEXT                 &apos;Just continue.
+END SUB
+</pre>
+  </body>
+</html>

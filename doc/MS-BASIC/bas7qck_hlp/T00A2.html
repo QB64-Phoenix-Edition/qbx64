@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>CLS Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T003A.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T0023.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CLS [{0 | 1 | 2}]</b>
+
+    ■ <b>0</b>    Clears the screen of all text and graphics, except the
+           bottom line of text; returns the cursor to the home position.
+    ■ <b>1</b>    Clears the graphics viewport; may or may not clear the
+           bottom line of text or return the cursor to home.
+    ■ <b>2</b>    Clears the text viewport; leaves the bottom screen line
+           unchanged and returns the cursor to home.
+    ■ If no argument is used:
+        - If the screen mode is 0, then clears the text viewport, except
+          the bottom line of text, and returns the cursor to home.
+        - In any other screen mode, the graphics viewport will be cleared;
+          may or may not clear the bottom line of text or return the
+          cursor to home.
+
+    ■ To return the text cursor to home is to move it to the upper-left
+      corner of the screen.
+    ■ In some cases, the bottom line of text is untouched by the CLS
+      statement; in other cases, it is regenerated.
+
+See Also    <i>◄</i><a href="T00BD.html">VIEW</a><i>►</i>    <i>◄</i><a href="T00A0.html">VIEW PRINT</a><i>►</i>    <i>◄</i><a href="T00B2.html">WINDOW</a><i>►</i></pre>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>DIR$ Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0071.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0002.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+DIR$ returns a filename that matches the specified pattern.
+
+<b>DIR$[(filespec$)]</b>
+    ■ BASIC generates the error message, &quot;Illegal Function Call&quot; if you
+      don&apos;t specify a filespec$ when you first call DIR$.
+
+Usage Notes
+    ■ DIR$ returns the first filename that matches the filespec$ you
+      specify. To retrieve additional filenames that match the filespec$
+      pattern, call DIR$ again with no argument. When no filenames match,
+      DIR$ returns a null string.
+    ■ You do not have to retrieve all the filenames that match a given
+      filespec$ before calling DIR$ again with a new filespec$.
+    ■ DIR$ is not case sensitive. &quot;C&quot; is the same as &quot;c.&quot;
+
+Programming Tips
+    ■ Because filenames are retrieved in no particular order, you may want
+      to store filenames in a dynamic array and sort the array.
+</pre>
+  </body>
+</html>

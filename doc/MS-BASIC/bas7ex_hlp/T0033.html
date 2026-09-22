@@ -1,0 +1,92 @@
+﻿<html>
+  <head>
+    <title>DRAW Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;The following three examples demonstrate the DRAW statement.
+
+&apos;This example uses the DRAW statement to draw a triangle&apos;s outline in magenta
+&apos;and to paint the interior cyan.
+
+SCREEN 1
+DRAW &quot;C2&quot;             &apos;Set color to magenta.
+DRAW &quot;F60 L120 E60&quot;   &apos;Draw a triangle.
+DRAW &quot;BD30&quot;           &apos;Move down into the triangle.
+DRAW &quot;P1,2&quot;           &apos;Paint interior.
+
+
+&apos;The following example shows how to use the M macro command with absolute and
+&apos;relative movement, and with string-variable and numeric-variable arguments.
+
+SCREEN 2
+PRINT &quot;Press any key to continue...&quot;
+&apos;Absolute movement.
+DRAW &quot;M 50,80&quot;
+DRAW &quot;M 80,50&quot;
+LOCATE 2, 30: PRINT &quot;Absolute movement&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;
+&apos;Relative movement.
+DRAW &quot;M+40,-20&quot;
+DRAW &quot;M-40,-20&quot;
+DRAW &quot;M-40,+20&quot;
+DRAW &quot;M+40,+20&quot;
+LOCATE 3, 30: PRINT &quot;Relative movement&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;
+&apos;Using a string variable.
+X$ = &quot;400&quot;: Y$ = &quot;190&quot;
+DRAW &quot;M&quot; + X$ + &quot;,&quot; + Y$
+LOCATE 4, 30: PRINT &quot;String variable&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;
+&apos;Using numeric variables (note the two &quot;=&quot; signs).
+A = 300: B = 120
+DRAW &quot;M=&quot; + VARPTR$(A) + &quot;,=&quot; + VARPTR$(B)
+LOCATE 5, 30: PRINT &quot;Numeric variables&quot;
+
+
+&apos;This example draws a clock on the screen using the TIME$ function.
+
+DECLARE SUB Face (Min$)
+SCREEN 2    &apos;640 x 200 pixel high-resolution graphics screen.
+DO
+   CLS
+   &apos;Get string containing minutes value.
+   Min$ = MID$(TIME$, 4, 2)
+   &apos;Draw clock face.
+   Face Min$
+   &apos;Wait until minute changes or a key is pressed.
+   DO
+      &apos;Print time at top of screen.
+      LOCATE 2, 37
+      PRINT TIME$
+      &apos;Test for a key press.
+      Test$ = INKEY$
+   LOOP WHILE Min$ = MID$(TIME$, 4, 2) AND Test$ = &quot;&quot;
+&apos;End program when a key is pressed.
+LOOP WHILE Test$ = &quot;&quot;
+END
+
+&apos;Draw the clock face.
+SUB Face (Min$) STATIC
+   LOCATE 23, 30
+   PRINT &quot;Press any key to end&quot;
+   CIRCLE (320, 100), 175
+   &apos;Convert strings to numbers.
+   Hr = VAL(TIME$)
+   Min = VAL(Min$)
+   &apos;Convert numbers to angles.
+   Little = 360 - (30 * Hr + Min / 2)
+   Big = 360 - (6 * Min)
+   &apos;Draw the hands.
+   DRAW &quot;TA=&quot; + VARPTR$(Little) + &quot;NU40&quot;
+   DRAW &quot;TA=&quot; + VARPTR$(Big) + &quot;NU70&quot;
+END SUB
+
+</pre>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>UNIX Tagged Expressions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T018D.html">Example</a><i>►</i>                                   <i>◄</i><a href="T018A.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Search Strings</b>
+
+     A tagged expression is a substring delimited by the &apos;\(&apos; and
+     &apos;\)&apos; symbols. You can enter any regular-expression characters
+     between these delimiters. PWB uses tagged expressions to specify
+     text patterns that contain repeated elements and to mark a string
+     for reuse.
+
+     PWB first searches for a character string that matches the entire
+     regular expression, then tags each substring specified in a tagged
+     expression. You can tag up to nine substrings at a time.
+
+     Once a tagged expression has been matched, refer to the specific
+     string of characters that matched the expression. Use the syntax
+     &apos;\n&apos;, where &lt;n&gt; is a number that selects the expression. \&lt;n&gt; does
+     not search for a new match for the tagged expression. It matches
+     only an occurrence of the same characters that match the tagged
+     expression.
+
+     <b>Replacement Strings</b>
+
+     To reuse parts of a string to be replaced, refer to the tagged
+     expressions that originally matched those parts. Use the syntax
+     &apos;\n&apos;, where &lt;n&gt; is a number that selects the expression. \&lt;n&gt;
+     does not search for a new match for the tagged expression. It
+     matches only an occurrence of the same characters that match the
+     tagged expression.
+
+     Use two backslashes (\\) to represent a literal backslash (\).
+     Within replacement strings, PWB views all characters except the
+     backslashes as literals. The backslash is considered the first
+     character of a regular-expression reference, such as &apos;\4&apos;.
+
+     To match the entire matched expression, specify the following
+     string:
+
+       \0
+                                    -♦-</pre>
+  </body>
+</html>

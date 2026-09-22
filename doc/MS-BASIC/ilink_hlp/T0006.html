@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>  ILINK: Examples</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0005.html">Running ILINK</a><i>►</i>                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────ILINK: Examples────────────────────────────────────────────────────────
+
+          ILINK /I WIZARD INPUT SORT OUTPUT
+
+     This command incrementally links the executable file WIZARD.EXE.
+     Since the modules INPUT, SORT, and OUTPUT are explicitly listed
+     on the command line, they are replaced even if they are not
+     out-of-date.
+
+     The /I option disables a full link if the incremental link fails.
+     See: <i>◄</i><a href="T000E.html">Disable Full Link (/I)</a><i>►</i>
+
+          ILINK /E &quot;LINK @%s.OBJ ; RC %s.EXE&quot; MYPROJ
+
+     This command incrementally links the executable file MYPROJ.EXE.
+     Since no modules are listed on the command line, ILINK compares
+     the modification dates of all modules in the program with the
+     corresponding object files and replaces only those that are
+     out-of-date.
+
+     The /E option causes the following commands to be executed if the
+     incremental link fails:
+
+          LINK MYPROJ.OBJ
+          RC MYPROJ.EXE
+
+     See: <i>◄</i><a href="T000C.html">Execute Commands If ILINK Fails (/E)</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

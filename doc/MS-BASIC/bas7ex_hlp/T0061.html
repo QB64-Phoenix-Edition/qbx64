@@ -1,0 +1,74 @@
+﻿<html>
+  <head>
+    <title>DECLARE Statement (BASIC Procedures) Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;Example 1 uses the DECLARE statement to allow a SUB procedure to be
+&apos;invoked without using the CALL keyword.
+&apos;
+&apos;Example 2 uses the BYVAL keyword to pass an argument by value.
+&apos;
+&apos;*************************************************************
+&apos;* Example 1:
+&apos;*************************************************************
+
+DECLARE SUB Sort (A() AS INTEGER, N AS INTEGER)
+DIM Array1(1 TO 20) AS INTEGER
+DIM I AS INTEGER
+&apos;Generate 20 random numbers.
+RANDOMIZE TIMER
+FOR I% = 1 TO 20
+   Array1(I%) = INT(RND * 100)
+NEXT I%
+
+&apos;Sort the array, calling Sort without the CALL keyword. Notice the
+&apos;absence of parentheses around the arguments in the call to Sort.
+Sort Array1(), 20
+
+&apos;Print the sorted array.
+CLS
+FOR I% = 1 TO 20
+   PRINT Array1(I%)
+NEXT I%
+END
+
+
+&apos;Sort procedure.
+SUB Sort (A%(), N%)
+
+   FOR I% = 1 TO N% - 1
+      FOR J% = I% + 1 TO N%
+         IF A%(I%) &gt; A%(J%) THEN SWAP A%(I%), A%(J%)
+      NEXT J%
+   NEXT I%
+
+END SUB
+
+&apos;***************************************************************
+&apos;* Example 2:
+&apos;***************************************************************
+
+DECLARE SUB Mult (BYVAL X!, Y!)
+CLS
+a = 1
+b = 1
+PRINT &quot;Before subprogram call, A = &quot;; a; &quot;, B =&quot;; b
+
+&apos; A is passed by value,  and B is passed by reference:
+CALL Mult(a, b)
+PRINT &quot;After subprogram call, A =&quot;; a; &quot;, B =&quot;; b
+
+END
+
+SUB Mult (BYVAL X, Y)
+        X = 2 * X
+        Y = 3 * Y
+        PRINT &quot;In subprogram, X =&quot;; X; &quot; , Y =&quot;; Y
+END SUB
+
+</pre>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>PWB Error</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">     This message occurs in two situations:
+
+       1. If &quot;Save changes?&quot; is being asked, a request was made to
+          exit, shell, or perform some other operation requiring the
+          file history to be checked for any files modified since they
+          were last read from disk. The given file was found to have
+          been modified.
+
+          In this case, enter Y (yes) to write the file to disk, N (no)
+          to discard the changes to the file, or «cancel» to abort the
+          requested operation.
+
+       2. If &quot;Refresh?&quot; is being asked, an operation caused PWB to
+          check the state of the given file on disk, and PWB detected
+          that the file on disk has been modified, possibly by another
+          process.
+
+          In this case, enter Y (yes) to reread the file from disk,
+          losing any changes made since the file was last read from or
+          written to disk. Enter N (no) to prevent rereading the file.
+          To save the changes, enter N and then write the modified file
+          to disk. This will overwrite any changes made by the other
+          process.
+                                    -♦-</pre>
+  </body>
+</html>

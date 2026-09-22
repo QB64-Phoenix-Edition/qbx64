@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>Backslash: Line Continuation</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0274.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     In tagged sections of the TOOLS.INI file, use the backslash to
+     continue a long macro definition to the next line. The backslash
+     must be preceded by a space to be treated as the line-continuation
+     character.
+
+     Precede the backslash by two spaces if you want the concatenated
+     macro to contain a space in that location. If the backslash is
+     preceded by a tab, PWB treats the tab as if it were two spaces.
+
+     The backslash should be the last character on the line except for
+     spaces or tabs.
+
+     NOTE: To include a backslash within a macro string, you must
+           precede the backslash with another backslash.
+
+     <b>Examples</b>
+
+     PWB does not treat the backslash as a line-continuation character
+     in the following statement:
+
+          qreplace:ctrl+\
+
+     But it does so in the statement below:
+
+          findtag:= arg arg &quot;^\\[?*\\]&quot; psearch -&gt;none  \
+                    arg setwindow =&gt; :&gt;none arg &quot;no tag&quot; message
+
+     In this example, the backslash is preceded by two spaces. The
+     first space is included to separate the &apos;-&gt;none&apos; from the &apos;arg&apos; in
+     the concatenated macro definition. The second space identifies the
+     following backslash as the continuation character.
+                                    -♦-</pre>
+  </body>
+</html>

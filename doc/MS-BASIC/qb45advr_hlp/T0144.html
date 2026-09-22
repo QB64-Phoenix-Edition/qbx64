@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>OPEN (File I/O) Statement Programming Examples</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T007D.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0143.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>OPEN (File I/O) Statement Programming Examples</b>
+
+These example program lines show different uses of the OPEN (File I/O)
+statement.
+
+                            ----- Note -----
+Do not run these examples without the specified files and devices.
+                            ----------------
+
+The following statement opens MAILING.DAT as file number 1
+and allows data to be added without destroying what is already in
+MAILING.DAT:
+
+OPEN &quot;MAILING.DAT&quot; FOR APPEND AS #1
+
+If you wrote and installed a device driver named ROBOT, then
+the OPEN statement might appear as
+
+OPEN &quot;\DEV\ROBOT&quot; FOR OUTPUT AS #1
+
+To open the printer for output, you could use either of the following
+two lines. (The first line uses the BASIC device LPT1: while
+the second line uses the DOS device LPT1.)
+
+OPEN &quot;LPT1:&quot; FOR OUTPUT AS #1
+
+OPEN &quot;LPT1&quot; FOR OUTPUT AS #1
+
+The following statement opens the file RECORDS in random-access
+mode, for reading only. The statement locks the file for writing,
+but allows reading by other processes while the OPEN is in effect.
+
+OPEN &quot;RECORDS&quot; FOR RANDOM ACCESS READ LOCK WRITE AS #1
+
+The following example opens the file named INVEN for input as
+file number 2:
+
+OPEN &quot;I&quot;,2,&quot;INVEN&quot;
+</pre>
+  </body>
+</html>

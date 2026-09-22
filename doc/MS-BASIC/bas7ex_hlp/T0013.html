@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>LSET and RSET Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the LSET and RSET statements to assign values to fixed-
+&apos;and variable-length strings.
+
+DIM TmpStr2 AS STRING * 25
+CLS    &apos;Clear screen.
+
+&apos;Use RSET on variable-length string with a value.
+TmpStr$ = SPACE$(40)
+PRINT &quot;Here are two strings that have been right and left &quot;
+PRINT &quot;justified in a 40-character variable-length string.&quot;
+PRINT
+
+RSET TmpStr$ = &quot;Right-|&quot;
+PRINT TmpStr$
+LSET TmpStr$ = &quot;|-Left&quot;
+PRINT TmpStr$
+PRINT &quot;^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&quot;
+PRINT &quot;12345678901234567890123456789012345678901234567890&quot;
+PRINT &quot;         1         2         3         4         5&quot;
+
+&apos;Use RSET on fixed-length string of length 25.
+PRINT
+PRINT
+PRINT &quot;Here are two strings that have been right and left&quot;
+PRINT &quot;justified in a 25-character fixed-length string.&quot;
+PRINT
+RSET TmpStr2 = &quot;Right-|&quot;
+PRINT TmpStr2
+LSET TmpStr2$ = &quot;|-Left&quot;
+PRINT TmpStr2$
+PRINT &quot;^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&quot;
+PRINT &quot;12345678901234567890123456789012345678901234567890&quot;
+PRINT &quot;         1         2         3         4         5&quot;</pre>
+  </body>
+</html>

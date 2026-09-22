@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>Compiled Programs</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0062.html">Relational Operators</a><i>►</i>                         <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+
+Files with the .EXE extension contain more efficient code that may change
+the way single- and double-precision values are compared. For example, the
+following fragment prints Equal when run in the QBX environment, but prints
+&quot;Not Equal&quot; when compiled:
+
+B!=1.0
+A!=B!/3.0
+IF A!=B!/3.0 THEN PRINT &quot;Equal&quot; ELSE PRINT &quot;Not Equal&quot;
+
+Because the compiled version makes more extensive use of a math coprocessor
+chip (or coprocessor emulation), A! and B!/3.0 are slightly different
+values. You can avoid problems in comparisons by performing calculations
+outside comparisons. The following rewritten fragment produces the same
+results whether you run it under QBX or compile it:
+
+B!=1.0
+A!=B!/3.0
+Tmp!=B!/3.0
+IF A!=Tmp! THEN PRINT &quot;Equal&quot; ELSE PRINT &quot;Not Equal&quot;
+</pre>
+  </body>
+</html>

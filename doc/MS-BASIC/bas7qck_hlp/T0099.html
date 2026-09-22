@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>WIDTH Statements</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0023.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T001B.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>WIDTH {#filenumber% | device$}, width%</b>
+<b>WIDTH LPRINT width%</b>
+<b>WIDTH {screenwidth% | ,screenheight% | screenwidth%, screenheight}</b>
+
+    ■ <b>#filenumber%</b>     Identifies an output device for which to change the
+                         output-line width.
+    ■ <b>device$</b>          A string expression with the value
+                         SCRN:, COM1:, COM2:, LPT1:, LPT2:, or LPT3:
+    ■ <b>screenwidth%</b>     The maximum number of text characters per line on
+                       the display screen; an integer expression with a
+                       value of 40 or 80 (default is 80).
+    ■ <b>screenheight%</b>    The maximum number of text lines on the screen;
+                       a numeric expression with an integer value of
+                       25, 30, 43, 50, or 60.
+     ■ <b>width%</b>          For WIDTH, the width of the output-line for the
+                       file or device. For WIDTH LPRINT an integer value
+                       between 1 and 255 (default is 80). A carriage return
+                       and line feed will be sent to the printer after this
+                       number of characters is printed in a line.
+
+    ■ Not all of the argument values are valid in every case; it depends on
+      the installed display adapter and the screen mode established by the
+      most recently executed SCREEN statement.
+
+See Also    <i>◄</i><a href="T00B1.html">SCREEN Statement</a><i>►</i>  <i>◄</i><a href="T00A0.html">VIEW PRINT</a><i>►</i>  <i>◄</i><a href="T009D.html">LPRINT</a><i>►</i></pre>
+  </body>
+</html>

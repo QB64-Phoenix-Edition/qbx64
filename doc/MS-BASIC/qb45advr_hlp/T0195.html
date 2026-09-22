@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>SCREEN Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0053.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T0196.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>SCREEN Function Details</b>
+
+<b>Syntax</b>
+  SCREEN (row,column[,colorflag])
+
+  <b>Argument    Description</b>
+  row         The row number of the screen location. The row is a
+              numeric expression that evaluates to an unsigned
+              integer.
+  column      The column number of the screen location. The column
+              is a numeric expression that evaluates to an unsigned
+              integer.
+  colorflag   A numeric expression. When colorflag is nonzero, SCREEN
+              returns the number of the color at the screen location.
+              If the colorflag is zero or absent, the ASCII code of
+              the character at the location is returned as an integer.
+
+If the character at (10,10) is A, in the following examples, then the
+function would return 65, the ASCII code for A:
+
+  X=SCREEN(10,10)</pre>
+  </body>
+</html>

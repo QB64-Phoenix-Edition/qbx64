@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>SIGNAL Statements</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T009F.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T0068.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>SIGNAL(n%) {ON | OFF | STOP}</b>
+
+    ■ <b>n%</b>                 The number of the OS/2 protected mode signal:
+                          <b>n% Signal</b>                  ║  <b>n% Signal</b>
+                          1  Ctrl+C                  ║  5  Process flag A
+                          2  Pipe connection broken  ║  6  Process flag B
+                          3  Program terminated      ║  7  Process flag C
+                          4  Ctrl+Break              ║
+
+    ■ <b>SIGNAL(n%) ON</b>      Enables event trapping for an OS/2 signal.
+    ■ <b>SIGNAL(n%) OFF</b>     Disables event trapping for an OS/2 signal.
+    ■ <b>SIGNAL(n%) STOP</b>    Suspends event trapping for an OS/2 signal.
+
+    ■ The SIGNAL statement is available only for OS/2 protected mode.
+
+See Also    <i>◄</i><a href="T0111.html">ON SIGNAL</a><i>►</i></pre>
+  </body>
+</html>

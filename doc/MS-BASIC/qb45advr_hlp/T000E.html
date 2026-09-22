@@ -1,0 +1,87 @@
+﻿<html>
+  <head>
+    <title>Fundamental Building Blocks: Program Line</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T000C.html">Fundamental Building Blocks</a><i>►</i>   <b>◄Program Line►</b>   <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>   <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>The BASIC Program Line</b>
+
+All BASIC program lines have the following syntax:
+
+  [line-identifier][statement][:statement]...[comment]
+
+<b>Line identifier</b>
+A line in BASIC may have one line-identifier. BASIC supports two types of
+line-identifiers (which may be used in the same program):
+
+  ■ <b>line numbers</b>
+       ■ Range 0 to 65,529
+       ■ May begin in any column; must be first character in the line
+
+       ■ <b>line numbers (examples)</b>:
+               200
+               300 PRINT&quot;hello&quot;     &apos;300 is the line number
+
+       ■ <b>line numbers (special notes)</b>:
+            ■ Using 0 is not recommended since it has a special meaning to
+              the ON ERROR, ON event, and RESUME statements.
+
+            ■ Line numbers do not determine the order in which statements
+              are executed in QuickBASIC. For example, QuickBASIC executes
+              statements in the following program in the order 100, 10, 5:
+
+                   100 PRINT &quot;The first line executed.&quot;
+                    10 PRINT &quot;The second line executed.&quot;
+                     5 PRINT &quot;The third and final line executed.&quot;
+
+              Some older BASICs, such as BASICA, would expect the lines
+              to be in numerical order: 5, 10, 100.
+
+  ■ <b>alphanumeric line labels</b>
+       ■ 1 to 40 letters and digits.
+       ■ Must start with a letter and end with a colon.
+       ■ BASIC keywords are not permitted.
+       ■ May begin in any column; must be first character in the line.
+       ■ Case is not significant (alpha:, AlPHa:  and ALPHA: are equivalent
+         line labels).
+       ■ Blanks and tabs are allowed between the label and the colon.
+
+       ■ <b>alphanumeric line labels (examples)</b>:
+               Alpha:
+               ScreenSub:
+
+       ■ <b>alphanumeric line labels (special notes)</b>:
+
+            ■  May not be used in IF...THEN statements, unless you use a
+               GOTO statement:
+
+                    IF A = 10 THEN 500     &apos;correct use of line number
+
+            ■  If the object of the IF...THEN statement is a line label, a
+               GOTO statement is required:
+
+                   IF A = 10 THEN GOTO IncomeData
+
+<b>BASIC Line Length</b>
+
+  ■ From within the QuickBASIC editor
+     ■ QuickBASIC&apos;s built-in editor limits the length to 256 characters
+     ■ The underscore character (_) cannot be used for line continuation
+
+  ■ From within your own editor
+     ■ You may use the underscore as the last character to create a program
+       line, like the following, that extends across more than one physical
+       line:
+
+            IF (TestChar$ = &quot; &quot; OR TestChar$ = &quot;.&quot;) AND LineNumber &lt; 23 _
+            AND NOT EOF(FileNumber) THEN
+
+     ■ When QuickBASIC loads your program, the underscores are removed and
+       the continued lines are joined to form a single line that may
+       exceed 256 characters in length
+
+     ■ Underscores cannot be used to continue DATA or REM statements</pre>
+  </body>
+</html>

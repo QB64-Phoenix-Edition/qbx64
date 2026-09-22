@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>More Info</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0079.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /O[opt_code]
+
+     These options affect the behavior of loop optimization:
+
+     <b>Option</b>   <b>Compiler Action</b>
+
+     /Ol      Causes the compiler to perform loop optimization by
+              moving invariant code out of loops.
+
+     /Oz      Enables maximum loop optimization.
+
+     /On      Disables unsafe loop optimizations by preventing some
+              constant expressions in a loop from being moved out.
+              Since the /Ol option automatically implies /On, you do
+              not need to specify /On explicitly; it is provided for
+              compatibility with earlier versions of Microsoft C.
+
+     The /Oz option aggressively removes as many invariant expressions
+     as possible from a loop. If you do not specify /Oz, the /Ol
+     option removes only the invariant expressions guaranteed to be
+     executed in every iteration of the loop. Do not use /Oz if you
+     suspect a loop optimization has caused an error.
+
+     You can use the loop_opt pragma within your source file to turn
+     loop optimization on or off for selected functions. If no argument
+     is given to the loop_opt pragma, loop optimization reverts to the
+     behavior specified on the command line with the CL option. If the
+     /Ox or /Ol option is in effect, loop optimization is enabled;
+     otherwise, loop optimization is disabled.
+
+     NOTES:
+
+        ■ If /Ol is given with the /Os (Optimize for Size) option, the
+          effect of /Ol takes precedence for loops.
+
+        ■ If you specify /On without /Ol, /On has no effect. The /On
+          option only works when it is specified with /Ol.
+                                    -♦-</pre>
+  </body>
+</html>

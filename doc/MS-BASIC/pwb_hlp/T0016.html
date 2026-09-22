@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>List References (Example)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0015.html">List References Command</a><i>►</i>                   <i>◄</i><a href="T0000.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     FUNCTION      CALLED BY LIST          │
+     AddToEnttab:  FIXPROC[3]  ◄───────────┼─┐
+                                           │ │
+     BGetObj:      LGetLength DoLidata     │ │ ■ Number in brackets
+                   RcFixupp   RcFixup[2] ◄─┼─┤   denotes multiple
+     ──────────────────────────────────────┘ │   references
+                                             │
+                                           │ │
+     VARIABLE      USED BY LIST            │ │
+     imodCur:      DoLidata   main[2]  ◄───┼─┘
+     iobuf:        oswrite    osread       │
+     ──────────────────────────────────────┘
+
+     Now you can place the cursor on any item and then choose either
+     the Goto Definition, Goto Reference, or View Relationship command.
+                                    -♦-</pre>
+  </body>
+</html>

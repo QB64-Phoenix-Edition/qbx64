@@ -1,0 +1,78 @@
+﻿<html>
+  <head>
+    <title>SLN# Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the SLN# function to return the straight-line depreciation
+&apos;of an asset for a single period of its useful life.
+
+&apos;Note: To run this example you must use a Quick library that includes the
+&apos;procedures contained in the date/time/format and financial function
+&apos;library files. The following include files must also be present.
+
+&apos;$INCLUDE: &apos;FINANC.BI&apos;
+&apos;$INCLUDE: &apos;FORMAT.BI&apos;
+
+CONST YEARMONTHS = 12
+CONST DOLLARFORMAT$ = &quot;$#,###,##0.00&quot;
+DEFDBL A-Z
+DIM Status  AS INTEGER
+
+CLS
+PRINT &quot;Assume you have a piece of expensive manufacturing equipment.&quot;
+INPUT &quot;Enter the original cost of the equipment&quot;; Cost
+PRINT
+PRINT &quot;Salvage value is the value of the asset at the end of its useful life.&quot;
+INPUT &quot;What is the salvage value of the equipment&quot;; SalvageVal
+PRINT
+INPUT &quot;What is the useful life of the equipment in months&quot;; Life
+IF Life &lt; YEARMONTHS THEN
+    PRINT
+    PRINT &quot;If the life is less than a year, it is not an asset.&quot;
+    INPUT &quot;Reenter the useful life of the equipment in months&quot;; Life
+END IF
+PRINT
+
+YearsInLife = Life / YEARMONTHS
+
+&apos;Round up to a whole year.
+IF YearsInLife &lt;&gt; INT(Life / YEARMONTHS) THEN
+    YearsInLife = INT(YearsInLife + 1)
+END IF
+
+&apos;Calculate and format the results.
+PeriodDepreciation = SLN#(Cost, SalvageVal, YearsInLife, Status)
+
+&apos;Examine Status to determine success or failure of SLN#.
+IF Status THEN
+
+    &apos;If unsuccessful, announce a problem.
+    PRINT &quot;There was an error in calculating depreciation.&quot;
+
+ELSE
+
+    &apos;If successful calculate, format, and display the results.
+    TotalDepreciation = Cost - SalvageVal
+    MonthDepreciation = PeriodDepreciation / YEARMONTHS
+
+    Cost$ = FormatD$(Cost, DOLLARFORMAT$)
+    SalvageVal$ = FormatD$(SalvageVal, DOLLARFORMAT$)
+    TotalDepreciation$ = FormatD$(TotalDepreciation, DOLLARFORMAT$)
+    PeriodDepreciation$ = FormatD$(PeriodDepreciation, DOLLARFORMAT$)
+    MonthDepreciation$ = FormatD$(MonthDepreciation, DOLLARFORMAT$)
+
+    PRINT &quot;If the original cost of your equipment is &quot;; Cost$; &quot;,&quot;
+    PRINT &quot;and the salvage value of that equipment is &quot;; SalvageVal$; &quot;,&quot;
+    PRINT &quot;the total depreciation at the end of its&quot;; Life; &quot;month lifetime &quot;
+    PRINT &quot;is &quot;; TotalDepreciation$; &quot;. &quot;
+    PRINT
+    PRINT &quot;The straight-line depreciation is &quot;
+    PRINT  PeriodDepreciation$; &quot; per year, or&quot;
+    PRINT  MonthDepreciation$; &quot; per month.&quot;
+
+END IF</pre>
+  </body>
+</html>

@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>Linking for OS/2 and Windows</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Linking for OS/2 and Windows───────────────────────────────────────────
+
+     In most respects, linking a program for OS/2 or Windows is similar
+     to linking a program for DOS. The principal difference is that
+     most programs created for DOS run as stand-alone applications,
+     whereas programs for OS/2 or Windows generally call one or more
+     &quot;dynamic-link libraries.&quot;
+     See: <i>◄</i><a href="T0041.html">What Is a Dynamic-Link Library?</a><i>►</i>
+          <i>◄</i><a href="T0042.html">Advantages of Dynamic Linking</a><i>►</i>
+
+     <b>Import and Export Definitions</b>
+
+     Each dynamic-link library (.DLL file) defines &quot;export definitions&quot;
+     that tell OS/2 what functions the library has. Functions not
+     exported can only be called from within the library. Each export
+     definition specifies a function name.
+
+     Conversely, each executable program (.EXE file) defines &quot;import
+     definitions&quot; that tell OS/2 which dynamic-link functions the
+     program needs and where they can be found. Otherwise, OS/2 would
+     not know which dynamic-link libraries to load when the program is
+     run. Each import definition specifies a function name and the .DLL
+     file where the function resides.
+
+     <b>Methods of OS/2 Linking</b>
+
+       1. <i>◄</i><a href="T0043.html">Linking without an Import Library</a><i>►</i>
+       2. <i>◄</i><a href="T0044.html">Linking with an Import Library</a><i>►</i>
+
+     The second method requires more steps but has certain advantages.
+     See: <i>◄</i><a href="T0046.html">Why Use Import Libraries?</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

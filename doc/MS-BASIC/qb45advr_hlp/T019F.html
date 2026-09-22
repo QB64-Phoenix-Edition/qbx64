@@ -1,0 +1,80 @@
+﻿<html>
+  <head>
+    <title>SEEK Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T009E.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T019E.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>SEEK Statement Programming Example</b>
+
+The following program uses a combination of the SEEK function and SEEK
+statement to move the file position exactly one record back and rewrite
+the record if a variable is true (nonzero).
+
+&apos;*** Programming example for the SEEK function and statement
+&apos;
+CONST FALSE=0, TRUE=NOT FALSE
+&apos;  Define record fields.
+TYPE TestRecord
+   NameField  AS STRING * 20
+   ScoreField AS SINGLE
+END TYPE
+&apos; Define a variable of the user type.
+DIM RecordVar AS TestRecord
+&apos;********************************************************************
+&apos; This part of the program is an insert whose only function is to
+&apos; create a random-access file to be used by the second part of the
+&apos; program, which demonstrates the CVSMBF function
+&apos;********************************************************************
+OPEN &quot;TESTDAT2.DAT&quot; FOR RANDOM AS #1 LEN = LEN(Rec)
+CLS
+RESTORE
+READ NameField$, ScoreField
+I = 0
+DO WHILE UCASE$(NameField$) &lt;&gt; &quot;END&quot;
+   I = I + 1
+   RecordVar.NameField = NameField$
+   RecordVar.ScoreField = ScoreField
+   PUT #1, I, RecordVar
+   READ NameField$, ScoreField
+   IF NameField$ = &quot;END&quot; THEN EXIT DO
+LOOP
+CLOSE #1
+&apos;
+  DATA &quot;John Simmons&quot;, 100
+  DATA &quot;Allie Simpson&quot;, 95
+  DATA &quot;Tom Tucker&quot;, 72
+  DATA &quot;Walt Wagner&quot;, 90
+  DATA &quot;Mel Zucker&quot;, 92
+  DATA &quot;END&quot;, 0
+
+&apos;  Open the test data file.
+&apos;
+DIM FileBuffer AS TestRecord
+OPEN &quot;TESTDAT2.DAT&quot; FOR RANDOM AS #1 LEN=LEN(FileBuffer)
+&apos;  Calculate number of records in the file.
+Max = LOF(1) / LEN(FileBuffer)
+&apos;  Read and print contents of each record.
+FOR I = 1 TO Max
+   GET #1, I, FileBuffer
+   IF FileBuffer.NameField = &quot;Tom Tucker&quot; THEN
+      ReWriteFlag = TRUE
+      EXIT FOR
+   END IF
+NEXT I
+&apos;
+IF ReWriteFlag = TRUE THEN
+   &apos; Back up file by the length of the record variable that
+   &apos; is used to write to the file.
+   FileBuffer.ScoreField = 100
+   SEEK #1, SEEK(1) - LEN(RecordVar)
+   PUT #1 , , RecordVar
+END IF
+&apos;
+CLOSE #1
+KILL &quot;TESTDAT2.DAT&quot;
+END
+</pre>
+  </body>
+</html>

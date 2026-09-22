@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>Explicit-Link Variations</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T001F.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Explicit-Link Variations───────────────────────────────────────────────
+
+     Explicit links involve adding invisible text to indicate where the
+     links go. There are several variations in the way the invisible
+     text is formatted:
+
+     <b>Link Text             Action</b>
+
+     &lt;string&gt;              Displays the help topic with context string
+                           of &lt;string&gt;. All help databases opened by
+                           the application are searched.
+
+     &lt;filename&gt;!           Displays &lt;filename&gt; as a topic. This file
+                           should be an unformatted ASCII file with no
+                           formatting flags, links, context
+                           definitions, or other HELPMAKE codes.
+
+     &lt;filename&gt;!&lt;string&gt;   Displays the topic with context &lt;string&gt; in
+                           the help file &lt;filename&gt;. If the help
+                           database file is not open, the application
+                           may attempt to open a help file of
+                           &lt;filename&gt;. Note that help file names and
+                           help database names may not be the same if
+                           help files have been concatenated or
+                           renamed.
+                           See: <i>◄</i><a href="T000B.html">Concatenating Help Databases</a><i>►</i>
+
+     @&lt;string&gt;             Displays the topic labeled with local
+                           context &lt;string&gt;. A topic with this local
+                           context string (preceded by an at sign) must
+                           be in the same source file.
+                                    -♦-</pre>
+  </body>
+</html>

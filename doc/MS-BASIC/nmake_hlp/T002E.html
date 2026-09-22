@@ -1,0 +1,86 @@
+﻿<html>
+  <head>
+    <title>Inference Rules</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T001B.html">Description</a><i>►</i> <i>◄</i><a href="T002F.html">Example</a><i>►</i>                     <i>◄</i><a href="T001B.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Inference Rules────────────────────────────────────────────────────────
+
+     Inference rules are templates from which NMAKE infers what to do
+     with a description block when no commands are given. Only those
+     extensions defined in a .SUFFIXES list can have inference rules.
+     The extensions .EXE, .OBJ, .ASM, .C, .BAS, .RES and .RC are
+     automatically included in .SUFFIXES.
+     See: <i>◄</i><a href="T0039.html">.SUFFIXES Pseudotarget</a><i>►</i>
+
+     When NMAKE encounters a description block with no commands, it
+     looks for an inference rule that specifies how to create the
+     target from the dependent files, given the two file extensions.
+     Similarly, if a dependent file does not exist, NMAKE looks for an
+     inference rule that specifies how to create the dependent from
+     another file with the same base name.
+
+     NMAKE applies an inference rule only if the base name of the file
+     it is trying to create matches the base name of a file that
+     already exists.
+
+     Inference rules are useful only when there is a one-to-one
+     correspondence between the files with the &quot;from&quot; extension and the
+     files with the &quot;to&quot; extension. You cannot, for example, define an
+     inference rule that inserts a number of modules into a library.
+
+     Inference rules eliminates the need to put the same commands in
+     several description blocks. For example, you can use inference
+     rules to specify a single CL command that changes any C source
+     file (with a .C extension) to an object file (with a .OBJ
+     extension).
+
+     You define an inference rule by including text of the following
+     form in your description file (or in your TOOLS.INI file──see
+     Special Features, below):
+
+          .fromext.toext:
+             commands
+          ∙ ∙ ∙
+
+     The elements of the inference rule are
+
+     &lt;fromext&gt;    The file-name extension for dependent files to build
+                  a target
+
+     &lt;toext&gt;      The file-name extension for target files to be built
+
+     &lt;commands&gt;   The commands to build the &lt;toext&gt; target from the
+                  &lt;fromext&gt; dependents
+
+     For example, an inference rule to convert C source files (with the
+     .C extension) to C object files (with the .OBJ extension) is
+
+          .C.OBJ:
+            CL $&lt;;
+
+     NOTE: The special macro $&lt; represents the name of a dependent
+           out-of-date relative to the target.
+
+     <b>Special Features</b>
+
+        ■ You can specify a path where NMAKE should look for target and
+          dependent files used in inference rules.
+          See: <i>◄</i><a href="T0030.html">Inference-Rule Path Specifications</a><i>►</i>
+
+        ■ Inference rules are predefined for compiling C and BASIC
+          programs, compiling Windows and Presentation Manager resource
+          files, assembling programs, and linking.
+          See: <i>◄</i><a href="T0031.html">Predefined Inference Rules</a><i>►</i>
+
+        ■ NMAKE looks for inference rules in the TOOLS.INI file if it
+          cannot find a rule in a description file.
+          See: <i>◄</i><a href="T004A.html">Macros and Inference Rules in TOOLS.INI</a><i>►</i>
+
+        ■ Only those extensions defined in a .SUFFIXES list can have
+          inference rules.
+          See: <i>◄</i><a href="T0039.html">.SUFFIXES Pseudotarget</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

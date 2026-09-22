@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>Scope Rules</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T003E.html">Variables</a><i>►</i>                                    <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Scope Rules</b>
+
+The following list summarizes BASIC&apos;s scope rules for variables and
+constants:
+
+  ■ A variable is a global variable if it is declared in a DIM, REDIM,
+    or COMMON statement with the SHARED attribute. Any SUB or FUNCTION
+    procedure within the module can refer to the variable.
+
+  ■ A symbolic constant is global if it is declared in a CONST statement in
+    the module-level code. Symbolic constants declared in a SUB or FUNCTION
+    are local.
+
+  ■ A variable is a local variable if it appears in a procedure and is not
+    declared as a global variable. You can use the name of a global
+    variable as a local variable in a procedure by declaring it in the
+    procedure with the STATIC statement or by using it as a formal parameter.
+
+  ■ The SHARED statement lets you share a variable with the module-level
+    code and other procedures with equivalent SHARED statements without
+    making the variable a global variable.
+
+  ■ All variables in a DEF FN function are part of the module-level code
+    unless they are explicitly made local in a STATIC statement or are
+    formal parameters.
+
+See Also    <i>◄</i><a href="T0050.html">Global Variables and Constants</a><i>►</i>
+            <i>◄</i><a href="T0051.html">Local Variables and Constants</a><i>►</i>
+            <i>◄</i><a href="T004F.html">Scope Rules - Description</a><i>►</i>
+            <i>◄</i><a href="T0052.html">Sharing Variables</a><i>►</i>
+            <i>◄</i><a href="T0053.html">DEF FN Functions</a><i>►</i>
+</pre>
+  </body>
+</html>

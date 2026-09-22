@@ -1,0 +1,96 @@
+﻿<html>
+  <head>
+    <title>CVI Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0031.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0093.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CVI, CVS, CVL, and CVD Functions Programming Example</b>
+
+The following program illustrates the use of MKS$ and CVS. If you run
+this program, you will be prompted to enter an &quot;account #.&quot; The account
+numbers in the sample data file ACCOUNT.INF are 1, 2, 3, 4, and 5.
+
+After you enter an account number, the program gives you a chance to
+update the account balance.
+
+&apos; *** Example program that uses the CVS function ***
+&apos;
+&apos; Define a user type for the data records.
+TYPE Buffer
+   AccName AS STRING * 25
+   Check   AS STRING * 4
+END TYPE
+&apos; Define a variable of the variable type
+DIM BankBuffer AS Buffer
+OPEN &quot;ACCOUNT.INF&quot; FOR RANDOM AS #1 LEN = 29
+CLS
+RESTORE
+READ AccName$, Check
+I = 0
+DO WHILE UCASE$(AccName$) &lt;&gt; &quot;END&quot;
+   I = I + 1
+   BankBuffer.AccName = AccName$
+   BankBuffer.Check = MKS$(Check)
+   PUT #1, I, BankBuffer
+   READ AccName$, Check$
+   IF AccName$ = &quot;END&quot; THEN EXIT DO
+LOOP
+CLOSE #1
+&apos;
+   DATA &quot;Bob Hartzell&quot;, 300
+   DATA &quot;Alice Provan&quot;, 150
+   DATA &quot;Alex Landow&quot;, 75
+   DATA &quot;Walt Riley&quot;, 50
+   DATA &quot;Georgette Gump&quot;, 25
+   DATA &quot;END&quot;, 0
+
+&apos;*******************************************************************
+OPEN &quot;ACCOUNT.INF&quot; FOR RANDOM AS #2 LEN = 29
+FIELD #2, 25 AS AccName$, 4 AS Check$
+
+Format$ = &quot;$$#####.##&quot;
+DO
+   PRINT
+   DO
+      INPUT &quot;Enter account # to update: &quot;, Rec%
+      GET #2, Rec%                               &apos;Get the record
+      PRINT &quot;This is the account for &quot;; AccName$
+      INPUT &quot;Is this the account you wanted&quot;; R$
+   LOOP WHILE UCASE$(MID$(R$, 1, 1)) &lt;&gt; &quot;Y&quot;
+
+   &apos;Convert string to single-precision number.
+   Checkamt! = CVS(Check$)
+   PRINT
+   PRINT &quot;The opening balance for this account is&quot;;
+   PRINT USING Format$; Checkamt!
+   PRINT &quot;Enter the checks and cash withdrawals for this&quot;
+   PRINT &quot;account below. Enter 0 when finished.&quot;
+
+   DO
+      INPUT Checkout!
+      Checkamt! = Checkamt! - Checkout!
+   LOOP UNTIL Checkout! = 0
+
+   PRINT
+   PRINT &quot;Enter the deposits for this account below.&quot;
+   PRINT &quot;Enter 0 when finished.&quot;
+
+   DO
+      INPUT Checkin!: Checkamt! = Checkamt! + Checkin!
+   LOOP UNTIL Checkin! = 0
+
+   PRINT
+   PRINT &quot;The closing balance for this account is&quot;;
+   PRINT USING Format$; Checkamt!
+   &apos;Convert single-precision number to string.
+   LSET Check$ = MKS$(Checkamt!)
+   PUT #2, Rec%                                  &apos;Store the record.
+   INPUT &quot;Update another&quot;; R$
+
+LOOP UNTIL UCASE$(MID$(R$, 1, 1)) &lt;&gt; &quot;Y&quot;
+CLOSE #2
+END</pre>
+  </body>
+</html>

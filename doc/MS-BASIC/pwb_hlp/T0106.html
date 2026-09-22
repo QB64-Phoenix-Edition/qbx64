@@ -1,0 +1,71 @@
+﻿<html>
+  <head>
+    <title>Mgrep Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0147.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Mgrep («mgrep»)
+
+          Searches for the previously defined string or pattern. PWB
+          searches all files listed in the mgreplist macro. Files can
+          contain DOS wild cards and environment variables, as follows:
+
+               mgreplist:=&quot;DATA.FIL *.FOR $INCLUDE:*.H&quot;
+
+          PWB places into the &lt;COMPILE&gt; pseudofile all strings found.
+          You can use the Next Error and Previous Error commands from
+          the Search menu, or you can use the Nextmsg function
+          («nextmsg») and the prevmsg macro, to move forward and
+          backward through the list of found strings.
+
+          NOTE: To include a backslash in the mgreplist macro (and
+                macros in general), the backslash must be preceded by
+                another backslash.
+
+          See: <i>◄</i><a href="T0157.html">PWB Pseudofiles</a><i>►</i>
+               <i>◄</i><a href="T02CB.html">Next Error Command</a><i>►</i>
+               <i>◄</i><a href="T02CC.html">Previous Error Command</a><i>►</i>
+               <i>◄</i><a href="T02CC.html">Nextmsg Function</a><i>►</i>
+               <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Arg Mgrep («arg» «mgrep»)
+
+          Searches files for the string defined as the characters from
+          the initial cursor position to the first blank character.
+
+     Arg textarg Mgrep («arg» textarg «mgrep»)
+
+          Searches files for the text specified in &lt;textarg&gt;.
+          See: <i>◄</i><a href="T02B6.html">Find Command</a><i>►</i>
+
+     Arg Arg Mgrep («arg» «arg» «mgrep»)
+
+          Searches files for the regular expression defined as the
+          characters from the initial cursor position to the first
+          blank character.
+
+     Arg Arg textarg Mgrep («arg» «arg» textarg «mgrep»)
+
+          Searches files for a regular expression as defined by
+          &lt;textarg&gt;.
+
+     Meta Mgrep («meta» «mgrep»)
+     Meta Arg Mgrep («meta» «arg» «mgrep»)
+     Meta Arg textarg Mgrep («meta» «arg» textarg «mgrep»)
+     Meta Arg Arg Mgrep («meta» «arg» «arg» «mgrep»)
+     Meta Arg Arg textarg Mgrep («meta» «arg» «arg» textarg «mgrep»)
+
+          Performs similarly to the command forms above, except that
+          the value of the Case switch is temporarily reversed.
+          See: <i>◄</i><a href="T0188.html">Regular Expressions</a><i>►</i>
+
+     <b>Macro Return Values for Mgrep</b>
+          TRUE : String found
+          FALSE: String not found or specified, or search terminated by
+                 CTRL+BREAK, or background compilation in progress
+                                    -♦-</pre>
+  </body>
+</html>

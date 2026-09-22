@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>NMAKE and MAKE Conversion: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0048.html">NMAKE cf. MAKE</a><i>►</i>                            <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────NMAKE and MAKE Conversion: Example─────────────────────────────────────
+
+          ONE.OBJ: ONE.C
+          TWP.OBJ: TWO.C
+          THREE.OBJ: THREE.C
+          PROG1.EXE: ONE.OBJ TWO.OBJ THREE.OBJ
+               link ONE TWO THREE, PROG1;
+
+          X.OBJ: X.C
+          Y.OBJ: Y.C
+          Z.OBJ: Z.C
+          XYZ.EXE: X.OBJ Y.OBJ Z.OBJ
+               link X Y Z, XYZ;
+
+     Assume the example above is an old MAKE description file named
+     MAKEFILE. Note that it builds two top-level targets, PROG1.EXE and
+     XYZ.EXE. To use this file with the new NMAKE, insert the following
+     as the first line in the file:
+
+          ALL : PROG1.EXE XYZ.EXE
+
+     With the addition of this line, ALL becomes the first target in
+     the file. Since NMAKE builds the first target by default, you can
+     invoke NMAKE with
+
+          NMAKE
+
+     and it builds both PROG1.EXE and XYZ.EXE.
+                                    -♦-</pre>
+  </body>
+</html>

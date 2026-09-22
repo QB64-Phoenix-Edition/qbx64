@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>TIMER Statements Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the TIMER and ON TIMER statements to enable timer event
+&apos;trapping. The program draws a polygon with a random shape, size, and
+&apos;location every three seconds.
+
+SCREEN 1
+DEFINT A-Z
+DIM X(6), Y(6)
+TIMER ON                      &apos;Enable timer event trapping.
+ON TIMER(3) GOSUB Drawpoly    &apos;Draw a new polygon every
+                              &apos;three seconds.
+PRINT &quot;Press any key to end program&quot;
+INPUT &quot;Press &lt;RETURN&gt; to start&quot;,Test$
+
+DO
+LOOP WHILE INKEY$ = &quot;&quot;        &apos;End program if any key pressed.
+
+END
+
+Drawpoly:
+   CLS                        &apos;Erase old polygon.
+   N = INT(5 * RND + 2)       &apos;N is random number from 2 to 6.
+   FOR I = 0 TO N
+      X(I) = INT(RND * 319)   &apos;Get coordinates of vertices of
+      Y(I) = INT(RND * 199)   &apos;polygon.
+   NEXT
+   PSET (X(N), Y(N))
+   FOR I = 0 TO N
+      LINE -(X(I), Y(I)),2    &apos;Draw new polygon.
+   NEXT
+   RETURN
+
+</pre>
+  </body>
+</html>

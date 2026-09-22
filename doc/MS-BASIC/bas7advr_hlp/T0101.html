@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>RETRIEVE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0184.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T00A6.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+RETRIEVE fetches the current record in an ISAM table and places its data into
+a record variable.
+
+<b>RETRIEVE [#]filenumber%,recordvariable</b>
+    ■ The argument filenumber% is the number used in the OPEN statement
+      to open the table.
+    ■ The argument recordvariable is the name of the variable that will
+      hold the current record&apos;s data. It is a variable of the user-defined
+      type tabletype that was specified in the OPEN statement.
+
+Usage Notes
+    ■ RETRIEVE places the current record&apos;s data into recordvariable. You can
+      change the data in recordvariable, then update the current record with
+      the changes you&apos;ve made.
+    ■ Use the UPDATE statement to update the current record.
+    ■ Retrieve has no effect on the current position.
+    ■ If the values passed to recordvariable do not match the record
+      structure in the user-defined type, BASIC generates the error
+      message, &quot;Type mismatch.&quot; The record structure includes the names
+      and types of columns or fields.</pre>
+  </body>
+</html>

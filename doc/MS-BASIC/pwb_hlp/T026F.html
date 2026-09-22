@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>Using Non-PWB Makefiles</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T026C.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     A &quot;native&quot; PWB makefile is a program list that was created by PWB.
+     A &quot;Non-PWB&quot; or &quot;foreign&quot; makefile can be any makefile. Both are
+     understood by NMAKE and can be used in PWB. In general, most
+     builds can be accomplished with a customized PWB makefile.
+     See: <i>◄</i><a href="T01AC.html">Customizing a PWB Makefile</a><i>►</i>
+
+     You may want use an existing makefile or build a program that is
+     too complex to be built using a native PWB program list. In this
+     case, you can use a foreign makefile. To do this, choose
+     <a href="T01AA.html">Set Program List</a> from the Make menu and check the Use Non-PWB
+     Makefile box.
+
+     <b>Limitations of Foreign Makefiles</b>
+
+     The use of foreign makefiles means that you have limited support
+     for build operations from within PWB. For example, menu commands
+     relating to build options and compiler options are disabled.
+
+     You can use the PWB Source Browser with foreign makefiles.
+     However, you must include commands in your makefile that create
+     Source Browser database files using the PWBRMAKE utility.
+
+     The Source Browser database should have the same base name as
+     the makefile, with the .BSC extension.
+     See: <i>◄</i><a href="../misc_hlp/T001F.html">PWBRMAKE</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>Record Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0142.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Record («record»)
+
+          Turns on macro recording if off, and turns recording off if
+          already on.
+          See: <i>◄</i><a href="T0161.html">Recording a Macro</a><i>►</i>
+               <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+          When a recording is stopped, PWB assigns all the recorded
+          commands to the default macro name RECORDVALUE. During the
+          recording, PWB writes the name of each command to the
+          &lt;RECORD&gt; pseudofile which can be viewed as it is updated.
+
+          NOTE: The Record function does not record changes in cursor
+                position due to mouse clicks. Use the keyboard to
+                include cursor movement in a macro.
+
+          See: <i>◄</i><a href="T0157.html">PWB Pseudofiles</a><i>►</i>
+               <i>◄</i><a href="T00BA.html">Record On Command</a><i>►</i>
+
+     Arg textarg Record («arg» textarg «record»)
+
+          Turns recording on if it is off, and assigns the recording
+          the name specified in the text argument. Turns recording off
+          if it is on.
+
+     Meta Record («meta» «record»)
+
+          Turns recording on if it is off, but no editing commands are
+          executed until recording is turned off. Turns recording off
+          if it is on.
+
+     Arg Record («arg» «record»)
+     Arg Arg textarg Record («arg» «arg» textarg «record»)
+     Arg Arg Meta Record («arg» «arg» «meta» «record»)
+
+          Acts like the corresponding command listed above. However, if
+          the target macro already exists, editing commands are appended
+          to the end of the macro.
+
+     <b>Macro Return Values for Record</b>
+          TRUE : Recording turned on
+          FALSE: Recording turned off
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>BASIC Operators</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                              <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     CodeView BASIC expressions can contain numeric operations. Expressions
+     containing operations on strings are not supported. CodeView also cannot
+     evaluate expressions containing the BASIC exponentiation operator (^).
+     For all other BASIC operators, the order of precedence is the same as
+     used in the BASIC language:
+
+       1. Arithmetic Operations
+          a. Negation (-)
+          b. Multiplication and division (*, /)
+          c. Integer division (\)
+          d. Modulo arithmetic (MOD)
+          e. Addition and subtraction (+, -)
+
+       2. Relational Operations (=, &gt;, &lt;, &lt;&gt;, &lt;=, &gt;=)
+
+       3. Logical Operations
+          a. NOT
+          b. AND
+          c. OR
+          d. XOR
+          e. EQV
+          f. IMP
+
+       4. Assignment (?LET =), CodeView Command window only
+
+     Relational operators return true (nonzero) or false (zero) when used
+     in the Command or Watch windows.
+
+     In addition to the standard BASIC operators, CodeView uses the BASIC
+     LET statement in combination with the assignment operator (=) to assign
+     values to numeric data elements from the Command window. You must
+     precede LET with the CodeView expression evaluation command (?).
+
+     For example:
+
+     ?LET A%=37
+
+     This example assigns 37 to the variable A%. Without LET, CodeView
+     interprets the expression as a test for equality and will return true
+     (nonzero) or false (zero).
+                                    -♦-</pre>
+  </body>
+</html>

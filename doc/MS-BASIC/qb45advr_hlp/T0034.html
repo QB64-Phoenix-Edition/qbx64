@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>DEF FN Functions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0030.html">Modules and Procedures</a><i>►</i>   <b>◄DEF FN Functions►</b>   <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>   <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>DEF FN Functions</b>
+
+DEF FN functions are always part of a program&apos;s module-level code. For this
+reason, their use is more limited than that of SUBs or FUNCTIONs. Like
+FUNCTION procedures, DEF FN functions return single values and are used
+like BASIC built-in functions:
+
+  &apos; Function to find log base 10 of a number using
+  &apos; BASIC&apos;s built-in natural logarithm function.
+  DEF FNLog10 (X)
+  FNLog10 = LOG(X) / LOG(10.0)
+  END DEF
+
+  INPUT &quot;Enter a number: &quot;,Num
+  PRINT &quot;10 ^ Log10(&quot;;Num;&quot;) is&quot; 10.0 ^ FNLog10(Num)
+  END
+
+DEF FN function arguments are passed by value. The name of a DEF FN function
+always begins with FN. In addition, DEF FN functions
+  ■ must be defined before they are used
+  ■ cannot be called from outside the module in which they are defined.
+  ■ cannot be used recursively</pre>
+  </body>
+</html>

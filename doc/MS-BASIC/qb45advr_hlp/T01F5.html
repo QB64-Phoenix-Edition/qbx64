@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>WRITE # Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T00C7.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T01F4.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>WRITE# Statement Programming Example</b>
+
+The output from the following program illustrates the difference between
+the WRITE # and PRINT # statements:
+
+A$ = &quot;VCR, remote control&quot; : B$ = &quot;$399.00&quot;
+OPEN  &quot;PRICES.DAT&quot; FOR OUTPUT AS #1            &apos;Open PRICES.DAT for writing
+PRINT #1,A$,B$               &apos;Store A$ and B$ in first record with PRINT #.
+WRITE #1,A$,B$               &apos;Store A$ and B$ in second record with WRITE #.
+CLOSE #1
+
+<b>Sample Output</b>
+
+Use the QuickBASIC editor to see what the contents of the file PRICES.DAT
+looks like:
+
+  1. From the File menu, choose the Open Program command.
+  2. Specify the file name PRICES.DAT in the dialog box.
+  3. After you are prompted to save the program, the contents of PRICES.DAT
+     will be displayed in the View window:
+
+VCR, remote control         $399.00
+&quot;VCR, remote control&quot;,&quot;$399.00&quot;
+
+  4. To clear the View window, choose the New Program command from the
+     File menu.</pre>
+  </body>
+</html>

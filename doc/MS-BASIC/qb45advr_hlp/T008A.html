@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>COS Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T002D.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0089.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>COS Function Programming Example</b>
+
+The following program plots the graph of the polar equation r = nΘ for
+values of n from 0.1-1.1. This program uses the conversion factors
+x = cos(Θ) and y = sin(Θ) to change polar coordinates to Cartesian x,y
+coordinates. The figure plotted is sometimes known as the Spiral of
+Archimedes.
+
+CONST PI = 3.141593
+&apos;Gray background.
+SCREEN 1 : COLOR 7
+&apos;Define window large enough for biggest spiral.
+WINDOW (-4,-6)-(8,2)
+&apos;Draw line from origin to the right.
+LINE (0,0)-(2.2*PI,0),1
+&apos;Draw ten spirals.
+FOR N = 1.1 TO .1 STEP -.1
+   &apos;Plot starting point.
+   PSET (0,0)
+   FOR Angle = 0 TO 2*PI STEP .04
+      &apos;Polar equation for spiral.
+      R = N * Angle
+      &apos;Convert polar coordinates to Cartesian coordinates.
+      X = R * COS(Angle)
+      Y = R * SIN(Angle)
+      &apos;Draw line from previous point to new point.
+      LINE -(X,Y),1
+   NEXT
+NEXT
+</pre>
+  </body>
+</html>

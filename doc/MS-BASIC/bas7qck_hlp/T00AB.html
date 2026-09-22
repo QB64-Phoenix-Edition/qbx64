@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>WAIT Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0032.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T0020.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>WAIT  portnumber, and-expression% [,xor-expression%]</b>
+
+  ■ <b>portnumber</b>        An unsigned integer expression between 0 and
+                      65,535, inclusive, that is the number of the machine
+                      input port.
+  ■ <b>and-expression%</b>   An integer expression that is repeatedly combined
+                      with the bit pattern received at the port, using
+                      an AND operator; when the result is nonzero, the
+                      WAIT statement stops monitoring the port, and program
+                      execution resumes with the next program statement.
+  ■ <b>xor-expression%</b>   Can be used to turn bits on and off in the received
+                      bit pattern before the AND operation is applied.
+
+  ■ The WAIT statement is not available in OS/2 protected mode.
+
+See Also    <i>◄</i><a href="T00AA.html">INP</a><i>►</i>    <i>◄</i><a href="T00A9.html">OUT</a><i>►</i>    <i>◄</i><a href="T013E.html">AND Operator</a><i>►</i>    <i>◄</i><a href="T014C.html">XOR Operator</a><i>►</i></pre>
+  </body>
+</html>

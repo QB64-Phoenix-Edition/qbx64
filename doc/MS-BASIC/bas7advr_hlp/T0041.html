@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>LPRINT USING Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T009F.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T002F.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+LPRINT USING prints data to the printer LPT1.
+
+<b>LPRINT USING formatstring$; expressionlist [{;|,}]</b>
+Important
+    ■ Because the LPRINT USING statement uses the LPT1 printer device, you
+      should not use LPRINT USING in a program that also contains an
+      OPEN &quot;LPT1&quot; statement. Using these two statements together produces
+      unpredictable results.
+
+Usage Notes
+    ■ This statement functions in the same way as the PRINT USING
+      statement except that output goes to the printer.
+    ■ The printer output from an LPRINT USING statement will be the same as
+      the screen output from a PRINT USING statement, if both statements
+      have the same values for formatstring$, expressionlist, and
+      output-line width.
+    ■ The LPRINT USING statement assumes an 80-character-wide printer. This
+      width can be changed with a WIDTH statement.
+    ■ If you use LPRINT USING with no arguments, a blank line is printed.</pre>
+  </body>
+</html>

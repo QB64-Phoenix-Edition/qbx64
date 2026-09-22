@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>More Info</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0037.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     By selecting Exclude Macro Expanded Symbols, you change the lines
+     that are included in the PWB Source Browser database. For example,
+
+          (Line 5) #define SOME_MACRO(x,y)            counter(x,y)
+          ∙ ∙ ∙
+          (Line 10) int counter(int, int);
+          ∙ ∙ ∙
+          (Line 30) main()
+          (Line 31) {
+          (Line 32) int a,b;
+          (Line 33) counter(1,b);
+          (Line 34) SOME_MACRO(a,b);
+          (Line 35) }
+
+     If you select Exclude Macro Expanded Symbols, the reference list
+     for the symbol &quot;counter&quot; specifies lines 10 and 33. The occurrence
+     of &quot;counter&quot; that results from the expansion of &quot;SOME_MACRO&quot; on
+     line 34 is omitted, as is the macro definition itself. This option
+     reduces the database size, but you need to ask two questions to
+     find all the uses of counter: first, where counter is used; and,
+     then, where SOME_MACRO is used.
+
+     If you do not select Exclude Macro Expanded Symbols, the indirect
+     reference to &quot;counter&quot; on line 34 is included. Not using this
+     option increases the database size but makes it easier to find all
+     references to counter.
+                                    -♦-</pre>
+  </body>
+</html>

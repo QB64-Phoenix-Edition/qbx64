@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"><b>.topic</b> <i>topic name</i>
+
+The <b>.topic</b> command specifies what text will be displayed at the bottom of
+the QuickHelp window and in the history list. You use this command to ensure
+that the name displayed at the bottom of the window stays the same even when
+several different <b>.context</b> commands point to the same topic. For example, in
+the <i>msos2.hlp</i> database, both <b>Win</b> and <b>Win calls</b> point to the topic containing
+a list of <b>Win</b> functions. A <b>.topic</b> command is used in this case so that even
+if the user searches for <b>Win</b>, the topic name at the bottom of the QuickHelp
+window will be <b>Win calls</b>.
+
+In the absence of a <b>.topic</b> command, QuickHelp displays the name that was
+used to search for the current topic.
+
+The <b>.topic</b> command is especially important to use in topics that only have a
+local cross-reference, since otherwise there will be no topic title at the
+bottom of the QuickHelp window.
+
+<b>Example</b>
+
+In the following example, QuickHelp will display the topic name &quot;Win calls&quot;
+at the bottom of the screen, even if the user searched for the topic using
+the name &quot;Win&quot;.
+
+    .context Win
+    .context Win calls
+    .list
+    .topic Win calls
+
+<b>See Also</b>
+
+<b>.category</b>, <b>.context</b>, <b>.freeze</b>, <b>.list</b>, <b>.paste</b>, <b>.popup</b>, <b>.ref</b>, <b>.topic</b></pre>
+  </body>
+</html>

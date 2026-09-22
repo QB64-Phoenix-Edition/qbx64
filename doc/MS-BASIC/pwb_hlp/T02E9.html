@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>Defining Run and Debug Commands</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T02E3.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  build: command {run|debug} cmdline
+
+     The &apos;run&apos; and &apos;debug&apos; forms of the &apos;build: command&apos; switch specify
+     the operating-system commands executed by PWB when you choose the
+     Execute or Debug commands from the Run menu.
+
+     The &lt;cmdline&gt; specifies the complete command line. It must be
+     given in the form of a C string (enclosed in double quotes, using
+     C escape sequences for special characters), and may use any <a href="T015F.html">macro</a>
+     defined in the program list.
+
+     These commands typically use the $(RUNFLAGS) <a href="T015F.html">macro</a>, which is set
+     in the Run menu <a href="T02A1.html">Command Line</a> command.  The &apos;run&apos; command is usually
+     the same for all programs:
+
+         build: command run &quot;$(PROJ).EXE $(RUNFLAGS)&quot;
+
+     See Also: <i>◄</i><a href="T02E8.html">Defining Build Commands</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

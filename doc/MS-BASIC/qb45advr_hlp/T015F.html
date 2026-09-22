@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>PLAY ON, PLAY OFF, and PLAY STOP Statements Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T004F.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T0160.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PLAY ON, PLAY OFF, and PLAY STOP Statements Details</b>
+
+<b>Syntax</b>
+  PLAY ON
+  PLAY OFF
+  PLAY STOP
+
+These statements are used with the ON PLAY statement to trap play
+events. When a PLAY OFF statement is executed, the event-trapping
+subroutine is not performed and the event is not remembered.
+
+A PLAY STOP statement does not perform the event-trapping subroutine,
+but the subroutine is performed as soon as a PLAY ON statement
+is executed.
+
+When a play event trap occurs (that is, the GOSUB is performed),
+an automatic PLAY STOP is executed so that recursive traps cannot
+take place. The RETURN from the trapping subroutine automatically
+performs a PLAY ON statement unless an explicit PLAY OFF was
+performed inside the subroutine.</pre>
+  </body>
+</html>

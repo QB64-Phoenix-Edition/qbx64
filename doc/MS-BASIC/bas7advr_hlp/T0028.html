@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>SCREEN Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00B1.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T001F.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The SCREEN statement sets a screen mode for a particular combination of
+display and adapter.
+
+<b>SCREEN  mode% [, [colorswitch%] [, [apage%] [,vpage%]] ]</b>
+
+Optimization Note
+    ■ If mode% is an expression, rather than a constant, and if you
+      know your program will not use certain screen modes, you can
+      achieve a smaller .EXE file by linking with one or more stub files:
+
+          If not using screen modes:          Link to file:
+          ══════════════════════════          ═════════════
+          1 or 2                              NOCGA.OBJ
+          3                                   NOHERC.OBJ
+          4                                   NOOGA.OBJ
+          7, 8, 9, or 10                      NOEGA.OBJ
+          11, 12, or 13                       NOVGA.OBJ
+
+    ■ If you do not need graphics in your custom run-time module (because
+      the programs use screen mode 0 only), you can save 15K by creating
+      the run-time module with NOGRAPH.OBJ.
+
+Syntax Notes
+    ■ See <i>◄</i><a href="T002F.html">Screen Mode Summary</a><i>►</i> for a list of the valid
+      mode% numbers.
+
+    ■ The argument colorswitch% is effective only for screen modes 0 and 1
+      and for composite monitors:
+                                       Screen mode 0     Screen mode 1
+                                       ═════════════     ══════════════
+      To disable color, use...         0                 A non-zero value
+      To enable color, use...          A non-zero value  0
+
+    ■ See <i>◄</i><a href="T0030.html">Adapters and Displays</a><i>►</i> for the valid ranges for apage% and vpage%
+      for each graphics adapter.
+
+    ■ See <i>◄</i><a href="T0031.html">Attributes and Colors</a><i>►</i> for a list of the default color attributes
+      for different screen modes.</pre>
+  </body>
+</html>

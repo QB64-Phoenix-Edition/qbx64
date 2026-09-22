@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>ERDEV, ERDEV$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example prints the values of ERDEV and ERDEV$ after the program
+&apos;generates an error attempting to open a text file.
+
+DEFINT A-Z
+
+&apos;Indicate first line of error handler.
+ON ERROR GOTO ErrorHandler
+
+&apos;Attempt to open the file.
+OPEN &quot;A:JUNK.DAT&quot; FOR INPUT AS #1
+
+END
+
+&apos;Error handling routine.
+&apos;Prints values of ERDEV and ERDEV$ and returns error control to BASIC.
+ErrorHandler:
+PRINT &quot;ERDEV value is &quot;; ERDEV
+PRINT &quot;Device name is &quot;; ERDEV$
+ON ERROR GOTO 0
+
+&apos;Sample Output
+&apos;
+&apos;Running the program with drive A unlatched produces the following
+&apos;output (2 is the DOS error code for &quot;Drive not ready&quot;):
+&apos;
+&apos;ERDEV value is  2
+&apos;Device name is A:</pre>
+  </body>
+</html>

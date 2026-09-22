@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>ENVIRON$ Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00F8.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T005C.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+Syntax 1
+  <b>ENVIRON$ (environmentstring$)</b>
+
+Syntax 2
+  <b>ENVIRON$ (n)</b>
+
+    ■ The argument environmentstring$ is a string constant or variable
+      that contains the name of an environment variable. The name of the
+      environment variable must be uppercase. For example, ENVIRON$ (&quot;PATH&quot;)
+      returns the PATH environment variable; ENVIRON$ (&quot;path&quot;) returns a
+      null string.
+
+Usage Notes
+    ■ If you specify an environment-string name, but it cannot be found
+      in the environment-string table, or there is no text following it,
+      then ENVIRON$ returns a null string. Otherwise, ENVIRON$ returns
+      the text following the equal sign in the environment-string table.
+    ■ If you specify a numeric argument (n), the nth string in the
+      environment-string table is returned. In this case, the string
+      includes all of the text, including environmentstring$. If the nth
+      does not exist, ENVIRON$ returns a null string. The n argument can
+      be any numeric expression; it is rounded to an integer.</pre>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title>More Info</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T007F.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /Oa
+
+     When you use more than one name to refer to a memory location, you
+     are using an alias. The compiler cannot predict when your program
+     is to access a variable using an alias. To improve access time,
+     it restricts the optimizations that involve holding variables in
+     registers and some of the code-motion optimizations (such as loop
+     optimizations).
+
+     The most common use of an alias occurs when you assign the address
+     of a variable to a pointer. If you then access the memory location
+     using both names, the /Oa option can enable unsafe optimizations.
+     It is safe to have multiple names for a memory location as long as
+     you use only one of the names within a given function.
+
+     With the /Oa option, it is safe to reference memory by using the
+     address-of (&amp;) operator. For example, the expression
+
+          (&amp;cptr + 7) = chvar;
+
+     is safe when you use /Oa. The compiler detects the usage and
+     adjusts the optimization for that variable when the address-of
+     operator is used.
+
+     Even when you use aliases only in function calls, /Oa is too
+     aggressive. You can, however, still get some optimizations by
+     specifying /Ow. The /Ow option specifies that all data held in
+     temporary locations must be written back to memory before each
+     function call. These cases normally involve accessing global
+     variables using multiple names.
+
+     Microsoft Windows can change the values of handles during the
+     execution of a function. Therefore, always use /Ow when you
+     program using Windows.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>FILEATTR Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0049.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00C6.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>FILEATTR Function Programming Example</b>
+
+The following example opens two files and prints out the DOS file
+handles and modes returned by FILEATTR:
+
+OPEN &quot;tempfile.dat&quot; FOR APPEND AS #1
+OPEN &quot;tempfl2.dat&quot; FOR RANDOM AS #2
+PRINT &quot;Number Handle Mode&quot;
+PRINT TAB(2);1;TAB(10);FILEATTR(1,2);TAB(15);FILEATTR(1,1)
+PRINT TAB(2);2;TAB(10);FILEATTR(2,2);TAB(15);FILEATTR(2,1)
+END
+
+<b>Sample Output</b>
+
+Number Handle Mode
+  1       5    8
+  2       6    4
+</pre>
+  </body>
+</html>

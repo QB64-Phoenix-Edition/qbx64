@@ -1,0 +1,56 @@
+﻿<html>
+  <head>
+    <title>KILL Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0061.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00F6.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>KILL Statement Programming Examples</b>
+
+These examples show how to use KILL to delete files.
+
+<b>Example 1</b>
+
+Here is an example of using wild-card characters with KILL.
+This example will not run unless the specified files are found:
+
+KILL &quot;DATA1?.DAT&quot;     &apos;Kills any file with a six-character
+                      &apos;base name starting with DATA1 and
+                      &apos;also with the extension .DAT.
+
+KILL &quot;DATA1.*&quot;        &apos;Kills any file with the base name
+                      &apos;DATA1 and any extension.
+
+KILL &quot;\GREG\*.DAT&quot;    &apos;Kills any file with the extension
+                      &apos;.DAT in a subdirectory called GREG.
+
+<b>Example 2</b>
+
+Here is an example program that deletes the file specified on
+the command line:
+
+&apos; Make sure you have selected Full Menus from the Options menu,
+&apos; then select Modify COMMAND$ from the Run menu to specify a file.
+&apos; Specify any file, but be sure it&apos;s one you want to delete.
+DEFINT A-Z
+CLS    &apos; Clear screen
+ON ERROR GOTO Errorhandle &apos;Set up error handling.
+FileName$ = COMMAND$      &apos;Get file name.
+KILL FileName$
+PRINT FileName$ &quot; deleted&quot;
+END
+
+Errorhandle:
+    Number = ERR
+    IF Number = 53 THEN
+       PRINT &quot;Couldn&apos;t delete &quot; FileName$ ;
+       PRINT &quot;; file does not exist in current directory&quot;
+    ELSE
+       PRINT &quot;Unrecoverable error:&quot;;Number
+       ON ERROR GOTO 0   &apos;ON ERROR GOTO zero aborts program.
+    END IF
+RESUME NEXT
+</pre>
+  </body>
+</html>

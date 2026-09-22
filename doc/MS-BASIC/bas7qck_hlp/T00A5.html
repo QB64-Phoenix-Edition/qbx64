@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>LOCATE Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T003F.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T0028.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>LOCATE  [row%] [,[column%] [,[cursor%] [,start% [,stop%]]]]</b>
+
+    ■ <b>row%</b> and <b>column%</b>  Numeric expressions that change the
+                        cursor screen location.
+    ■ <b>cursor%</b>           May be used to change cursor visibility:
+                        0 = invisible, 1 = visible.
+    ■ <b>start%</b> and <b>stop%</b>  The starting and ending raster scan lines
+                        of the cursor on the screen. The arguments
+                        start% and stop% redefine the cursor size and must
+                        be numeric expressions that return an integer
+                        between 0 and 31, inclusive.
+
+    ■ If you omit row% or column%, the cursor position is left
+      where it was moved by the most recently executed screen input or
+      output statement (such as LOCATE, PRINT, or INPUT).
+
+See Also    <i>◄</i><a href="T00A4.html">CSRLIN</a><i>►</i>    <i>◄</i><a href="T00A6.html">POS</a><i>►</i>    <i>◄</i><a href="T00B1.html">SCREEN Statement</a><i>►</i></pre>
+  </body>
+</html>

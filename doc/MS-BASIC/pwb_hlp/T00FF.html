@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>Ldelete Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0146.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Ldelete («ldelete»)
+
+          Deletes the current line and places it in the clipboard.
+          The cursor is repositioned to the beginning of the line.
+          See: <i>◄</i><a href="T0157.html">PWB Pseudofiles</a><i>►</i>
+               <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+          NOTE: Ldelete can delete more than one line, depending on the
+                current selection mode.
+                See: <i>◄</i><a href="T012A.html">Selmode Function</a><i>►</i>
+
+     Arg Ldelete («arg» «ldelete»)
+
+          Deletes text from the initial cursor position through the end
+          of the line, and places it into the clipboard. The current
+          line is not joined to the next line.
+
+     Arg boxarg Ldelete («arg» boxarg «ldelete»)
+     Arg linearg Ldelete («arg» linearg «ldelete»)
+
+          Deletes the specified text from the file and places it into
+          the clipboard. The argument is treated as a &lt;linearg&gt; or
+          &lt;boxarg&gt; regardless of the selection mode PWB is in.
+
+     Meta Ldelete («meta» «ldelete»)
+
+          Discards the deleted text. The contents of the clipboard
+          are unchanged.
+
+     <b>Macro Return Values for Ldelete</b>
+          TRUE : Always
+          FALSE: Never
+                                    -♦-</pre>
+  </body>
+</html>

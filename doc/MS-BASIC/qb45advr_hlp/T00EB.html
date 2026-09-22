@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title>INSTR Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T005B.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00EA.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>INSTR Function Programming Example</b>
+
+This example uses INSTR and UCASE$ to determine a person&apos;s sex from
+their courtesy title (Mr., Mrs., or Ms.).
+
+&apos; Get a name.
+CLS    &apos; Clear screen
+DO
+   INPUT &quot;Enter name including courtesy title (Mr., Mrs., or Ms.): &quot;, Nm$
+LOOP UNTIL LEN(Nm$) &gt;= 3
+
+&apos; Convert lowercase letters to uppercase.
+Nm$ = UCASE$(Nm$)
+&apos; Look for MS, MRS, or MR to set Sex$.
+IF INSTR(Nm$, &quot;MS&quot;) &gt; 0 OR INSTR(Nm$, &quot;MRS&quot;) &gt; 0 THEN
+    Sex$ = &quot;F&quot;
+ELSEIF INSTR(Nm$, &quot;MR&quot;) &gt; 0 THEN
+    Sex$ = &quot;M&quot;
+ELSE
+    &apos; Can&apos;t determine sex, query user.
+    DO
+        INPUT &quot;Enter sex (M/F): &quot;, Sex$
+        Sex$ = UCASE$(Sex$)
+    LOOP WHILE Sex$ &lt;&gt; &quot;M&quot; AND Sex$ &lt;&gt; &quot;F&quot;
+END IF
+&apos; Print result
+PRINT &quot;Sex is &quot;; Sex$
+
+<b>Sample Output</b>
+
+Enter name: Ms. Elspeth Brandtkeep
+Sex is F
+
+Enter name: Dr. Richard Science
+Enter sex (M/F): M
+Sex is M
+</pre>
+  </body>
+</html>

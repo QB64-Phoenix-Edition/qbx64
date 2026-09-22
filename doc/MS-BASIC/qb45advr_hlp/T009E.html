@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>DECLARE (Non-BASIC Procedure) Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0042.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T009D.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>DECLARE (Non-BASIC Procedure) Statement Programming Example</b>
+
+The following example shows a BASIC program that calls a short C
+function. The C program would be separately compiled and stored in a
+Quick library or explicitly linked to form the .EXE file.
+
+&apos;*** Programming example: DECLARE (Non-BASIC procedure) ***
+&apos;
+&apos; Do not attempt to run this program unless you have already
+&apos; separately compiled the C function and placed it in a
+&apos; Quick library or linked it to the BASIC program.
+&apos;
+DEFINT a-z
+&apos; The function addone uses C argument passing and takes
+&apos; a single integer argument passed by value.
+DECLARE FUNCTION addone CDECL (BYVAL n AS INTEGER)
+
+INPUT x
+y=addone(x)
+PRINT &quot;x and y are &quot;;x;y
+
+END
+
+ /* C function addone. Returns one more than the value of its
+     integer argument. */
+int far addone(n)
+int n;
+{
+   return(++n);
+}
+</pre>
+  </body>
+</html>

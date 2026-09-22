@@ -1,0 +1,77 @@
+﻿<html>
+  <head>
+    <title>IPmt# Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the IPmt# function to calculate how much you will pay
+&apos;over the lifetime of a loan where all the payments are of equal value.
+
+&apos;Note: To run this example you must use a Quick library that includes the
+&apos;procedures contained in one of the financial function library files and
+&apos;the FORMATD$ function contained in one of the date/time/format function
+&apos;library files. The following include files must also be present.
+
+&apos;$INCLUDE: &apos;FINANC.BI&apos;
+&apos;$INCLUDE: &apos;FORMAT.BI&apos;
+
+CONST ENDPER = 0
+CONST BEGINPER = 1
+CONST DOLLARFORMAT$ = &quot;$###,###,###.00&quot;
+FutrVal = 0
+DEFDBL A-Z
+DIM St  AS INTEGER
+
+CLS
+INPUT &quot;Enter the annual percentage rate of your loan&quot;; APR
+PRINT
+INPUT &quot;What is the principal amount of your loan&quot;; PresVal
+PRINT
+INPUT &quot;How many monthly payments do you have to make&quot;; Periods
+PRINT
+
+DO WHILE PaymentTypeString$ &lt;&gt; &quot;B&quot; AND PaymentTypeString$ &lt;&gt; &quot;E&quot;
+    PRINT &quot;Are payments due at the beginning or end of the month? &quot;;
+    PaymentTypeString$ = UCASE$(INPUT$(1))
+LOOP
+
+&apos;Set up the correct payment type.
+IF PaymentTypeString$ = &quot;B&quot; THEN
+    PaymtType = BEGINPER
+    PRINT &quot;Beginning&quot;
+ELSE
+    PaymtType = ENDPER
+    PRINT &quot;End&quot;
+END IF
+PRINT
+
+&apos;Put APR in proper form.
+IF APR &gt; 1 THEN APR = APR / 100
+
+FOR Per = 1 TO Periods
+
+    &apos;Calculate the Interest paid each month.
+IntPmt = ABS(IPmt#(APR / 12, Per, Periods, -PresVal, FutrVal, PaymtType, St))
+
+    &apos;Check for an error.
+    IF St% THEN
+        PRINT &quot;There was a calculation error.&quot;
+        END
+    END IF
+
+    &apos;Accumulate a total.
+    TotalInterest = TotalInterest + IntPmt
+
+NEXT Per
+
+TotalInterest$ = FormatD$(TotalInterest, DOLLARFORMAT$)
+PresentVal$ = FormatD$(PresVal, DOLLARFORMAT$)
+TotalPaid$ = FormatD$(TotalInterest + PresVal, DOLLARFORMAT$)
+
+PRINT
+PRINT &quot;You&apos;ll pay a total of &quot;; TotalPaid$; &quot; on your &quot;; PresentVal$
+PRINT &quot;loan, of which &quot;; TotalInterest$; &quot; is interest.&quot;</pre>
+  </body>
+</html>

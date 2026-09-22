@@ -1,0 +1,63 @@
+﻿<html>
+  <head>
+    <title>Paste Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0143.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Paste («paste»)
+
+          Inserts the current contents of the &lt;CLIPBOARD&gt; pseudofile
+          into the current file.
+
+          If the clipboard contents are placed in the clipboard in a
+          line-oriented way (with &lt;linearg&gt; or &lt;numarg&gt;), PWB replaces
+          this text by inserting the contents of the &lt;clipboard&gt; above
+          the current line. Otherwise, the contents of the clipboard
+          are inserted at the current cursor position.
+          See: <i>◄</i><a href="T0157.html">PWB Pseudofiles</a><i>►</i>
+               <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Arg boxarg Paste («arg» boxarg «paste»)
+     Arg linearg Paste («arg» linearg «paste»)
+     Arg streamarg Paste («arg» streamarg «paste»)
+
+          Replaces the specified text with the contents of the
+          clipboard.
+
+     Arg Paste («arg» «paste»)
+
+          Duplicates the text from the initial cursor position to the
+          end of the line by placing it at the initial cursor position.
+
+     Arg textarg Paste («arg» textarg «paste»)
+
+          Places the specified text into the clipboard and inserts
+          that text at the initial cursor position.
+
+     Arg Arg textarg Paste («arg» «arg» textarg «paste»)
+
+          Interprets &lt;textarg&gt; as a file name and inserts the contents
+          of that file into the current file above the current line.
+          See: <i>◄</i><a href="T00C7.html">Merge Command</a><i>►</i>
+
+     Arg Arg !textarg Paste («arg» «arg» !textarg «paste»)
+
+          Treats the text as a DOS or OS/2 command and inserts its
+          standard output into the current file at the initial cursor
+          position. You must enter the exclamation mark as shown.
+
+          For example, the following inserts into your file a list of
+          all .C files in the current directory:
+
+                «arg» «arg» &quot;!dir *.c&quot; «paste»
+
+     <b>Macro Return Values for Paste</b>
+          TRUE : Usually
+          FALSE: Tried Arg Arg &lt;filename&gt; Paste («arg» «arg» &lt;filename&gt;
+                 «paste»), and file did not exist
+                                    -♦-</pre>
+  </body>
+</html>

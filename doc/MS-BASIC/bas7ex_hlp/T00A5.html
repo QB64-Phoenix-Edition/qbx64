@@ -1,0 +1,122 @@
+﻿<html>
+  <head>
+    <title>ISAM Index Statements Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the CREATEINDEX, SETINDEX and DELETEINDEX statements to
+&apos;index an ISAM file in several ways. It displays records from the file using
+&apos;the GETINDEX$ and BOF functions and the MOVEdest statements.
+
+&apos;Note: To run this program, you must load the ISAM TSR program PROISAMD.EXE.
+&apos;Also, this program assumes a file called BOOKS.MDB exists in the current
+&apos;directory. BOOKS.MDB is a sample ISAM file that SETUP copies to your disk.
+
+&apos;If this program is interrupted before the database is closed, the file
+&apos;BOOKS.MDB may be left in an inconsistent state.
+
+DEFINT A-Z
+TYPE BookRec
+    IDNum AS DOUBLE             &apos;Unique ID number for each book.
+    Price AS CURRENCY           &apos;Book&apos;s price.
+    Edition AS INTEGER          &apos;Book&apos;s edition
+    Title AS STRING * 50        &apos;Book&apos;s title.
+    Publisher AS STRING * 50    &apos;Book&apos;s publisher.
+    Author AS STRING * 36       &apos;Book&apos;s author.
+END TYPE
+
+DIM Library AS BookRec          &apos;Record structure variable.
+DIM msgtxt AS STRING
+
+CONST Database = &quot;books.mdb&quot;    &apos;Name of the disk file.
+CONST TableName = &quot;Bookstock&quot;   &apos;Name of the table.
+tablenum = FREEFILE             &apos;File number.
+
+    OPEN Database FOR ISAM BookRec TableName AS tablenum
+    CREATEINDEX tablenum, &quot;A&quot;, 0, &quot;Author&quot;
+    CREATEINDEX tablenum, &quot;I&quot;, 1, &quot;IDnum&quot;
+    CREATEINDEX tablenum, &quot;T&quot;, 0, &quot;Title&quot;
+    CREATEINDEX tablenum, &quot;C&quot;, 0, &quot;Price&quot;
+
+    &apos;Display static instructions.
+    CLS : LOCATE 13, 30
+    PRINT &quot;Choose a key:&quot;
+    PRINT SPC(9); &quot;Move to:&quot;; TAB(49); &quot;Order by: X&quot;
+    PRINT : PRINT SPC(9); &quot;F - First record&quot;; TAB(49); &quot;A - Author&quot;
+    PRINT : PRINT SPC(9); &quot;L - Last record&quot;; TAB(49); &quot;I - ID Number&quot;
+    PRINT : PRINT SPC(9); &quot;N - Next record&quot;; TAB(49); &quot;T - Title&quot;
+    PRINT : PRINT SPC(9); &quot;P - Previous record&quot;; TAB(49); &quot;C - Cost&quot;
+    PRINT : PRINT SPC(9); &quot;Q - Quit&quot;; TAB(49); &quot;X - No order&quot;
+    LOCATE 3, 1: PRINT TAB(37); &quot;Books&quot;
+    PRINT STRING$(80, &quot;-&quot;);
+    VIEW PRINT 5 TO 10          &apos;Set viewport for displaying records.
+
+    MOVEFIRST tablenum
+    DO
+        &apos;Display current record.
+        CLS
+        RETRIEVE tablenum, Library
+        PRINT &quot;Author:    &quot;; Library.Author;
+        PRINT TAB(49); &quot;ID #&quot;; Library.IDNum
+        PRINT &quot;Title:     &quot;; Library.Title
+        PRINT &quot;Publisher: &quot;; Library.Publisher
+        PRINT &quot;Cost:     &quot;; Library.Price
+        PRINT SPC(30); msgtxt
+        PRINT STRING$(64, &quot;-&quot;);
+        IF GETINDEX$(tablenum) = &quot;&quot; THEN
+            PRINT STRING$(15, &quot;-&quot;);
+        ELSE
+            PRINT &quot;Index in use: &quot;; GETINDEX$(tablenum);
+        END IF
+
+        &apos;Get keystroke from user.
+        validkeys$ = &quot;FLNPQATICX&quot;
+        DO
+            Keychoice$ = UCASE$(INKEY$)
+        LOOP WHILE INSTR(validkeys$, Keychoice$) = 0 OR Keychoice$ = &quot;&quot;
+        msgtxt = &quot;&quot;
+
+        &apos;Move to appropriate record, or change indexes.
+        SELECT CASE Keychoice$
+            CASE &quot;F&quot;
+                MOVEFIRST tablenum
+            CASE &quot;L&quot;
+                MOVELAST tablenum
+            CASE &quot;N&quot;
+                MOVENEXT tablenum
+                IF EOF(tablenum) THEN
+                    MOVELAST tablenum
+                    BEEP: msgtxt = &quot;** At last record **&quot;
+                END IF
+            CASE &quot;P&quot;
+                MOVEPREVIOUS tablenum
+                IF BOF(tablenum) THEN
+                    MOVEFIRST tablenum
+                    BEEP: msgtxt = &quot;** At first record **&quot;
+                END IF
+            CASE &quot;Q&quot;
+                EXIT DO
+            CASE ELSE           &apos;User chose an index.
+                VIEW PRINT
+        LOCATE 13, 59: PRINT Keychoice$;
+                VIEW PRINT 5 TO 10
+                IF Keychoice$ = &quot;X&quot; THEN Keychoice$ = &quot;&quot;
+                SETINDEX tablenum, Keychoice$
+                MOVEFIRST tablenum
+        END SELECT
+    LOOP
+
+    &apos;User wants to quit, so reset viewport, delete indexes and close files.
+    VIEW PRINT
+    DELETEINDEX tablenum, &quot;A&quot;
+    DELETEINDEX tablenum, &quot;I&quot;
+    DELETEINDEX tablenum, &quot;T&quot;
+    DELETEINDEX tablenum, &quot;C&quot;
+    CLOSE
+    END
+
+</pre>
+  </body>
+</html>

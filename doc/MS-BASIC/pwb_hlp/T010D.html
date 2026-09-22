@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>Newline Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0144.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Newline («newline»)
+
+          Moves the cursor to a new line.
+
+          If the Softcr switch is set to yes, PWB places the cursor in
+          an appropriate position, based on the type of file being
+          used.
+
+          If the file is a C program and Softcr is set to yes, PWB uses
+          TAB to move the cursor to the right, based on continuation of
+          lines and on open blocks. If the next line is blank, PWB
+          places the cursor in the column corresponding to the first
+          nonblank character of the previous line.
+
+          If neither of the above conditions is true, PWB places the
+          cursor on the first nonblank character of the line.
+          See: <i>◄</i><a href="T0315.html">Softcr Switch</a><i>►</i>
+               <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+     Meta Newline («meta» «newline»)
+
+          Moves the cursor to column 1 of the next line.
+
+     <b>Macro Return Values for Newline</b>
+          TRUE : Always
+          FALSE: Never
+                                    -♦-</pre>
+  </body>
+</html>

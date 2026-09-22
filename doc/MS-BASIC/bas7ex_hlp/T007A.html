@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>Interrupt, InterruptX Routines Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the Interrupt routine to determine the current
+&apos;drive and the amount of free space remaining on the drive.
+
+&apos;Note: To use the Interrupt routine, you must load the Quick library
+&apos;QBX.QLB using the /L switch when you begin QBX. The following include
+&apos;file must also be present.
+
+&apos;$INCLUDE: &apos;QBX.BI&apos;
+
+&apos;Define registers.
+DIM regs AS RegType
+
+&apos;Get current drive info; set up input and do system call.
+regs.ax = &amp;H1900
+CALL Interrupt(&amp;H21, regs, regs)
+
+&apos;Convert drive info to readable form.
+Drive$ = CHR$((regs.ax AND &amp;HFF) + 65) + &quot;:&quot;
+
+&apos;Get disk free space; set up input values and do system call.
+regs.ax = &amp;H3600
+regs.dx = ASC(UCASE$(Drive$)) - 64
+CALL Interrupt(&amp;H21, regs, regs)
+
+&apos;Decipher the results.
+SectorsInCluster = regs.ax
+BytesInSector = regs.cx
+IF regs.dx &gt;= 0 THEN
+        ClustersInDrive = regs.dx
+ELSE
+        ClustersInDrive = regs.dx + 65536
+END IF
+IF regs.bx &gt;= 0 THEN
+        ClustersAvailable = regs.bx
+ELSE
+        ClustersAvailable = regx.bx + 65536
+END IF
+Freespace = ClustersAvailable * SectorsInCluster * BytesInSector
+
+&apos;Report results.
+CLS
+PRINT &quot;Drive &quot;; Drive$; &quot; has a total of&quot;;
+PRINT USING &quot;###,###,###&quot;; Freespace;
+PRINT &quot; bytes remaining free.&quot;</pre>
+  </body>
+</html>

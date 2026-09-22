@@ -1,0 +1,84 @@
+﻿<html>
+  <head>
+    <title>LOCK...UNLOCK Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T006A.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T010C.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>LOCK...UNLOCK Statement Programming Examples</b>
+
+These example statements show how LOCK and UNLOCK are used in
+networked environments, where several processes might need access
+to the same file. These examples assume a random-access file.
+
+                           ----- Note -----
+These examples are incomplete. Do not run them in their current form.
+                           ----------------
+
+The following statement locks the entire file opened as number 2:
+
+  LOCK #2
+
+The following statement locks only record 32 in file number 2:
+
+  LOCK #2, 32
+
+The following statement locks records 1-32 in file number 2:
+
+  LOCK #2, TO 32
+
+The two UNLOCK statements below unlock the records locked by
+the preceding LOCK statements:
+
+  LOCK #1, 1 TO 4
+  LOCK #1, 5 TO 8
+  UNLOCK #1, 1 TO 4
+  UNLOCK #1, 5 TO 8
+
+The following UNLOCK statement is illegal because the range in an
+UNLOCK statement must exactly match the range in the corresponding
+LOCK statements (no error is reported, but the statements produce
+unpredictable results):
+
+  LOCK #1, 1 TO 4
+  LOCK #1, 5 TO 8
+  UNLOCK #1, 1 TO 8
+
+The following program fragment opens a file and allows a user to lock
+an individual record before updating the information in that record.
+When the user is done, the program unlocks the locked record.
+(Unlocking the locked records allows other processes to use the data
+in the file.)
+
+TYPE AccountRec
+   Payer AS STRING * 15
+   Address AS STRING * 20
+   Place AS STRING * 20
+   Owe AS SINGLE
+END TYPE
+DIM CustRec AS AccountRec
+
+OPEN &quot;MONITOR&quot; SHARED AS #1 LEN = LEN(CustRec)
+
+DO
+   CLS: LOCATE 10,10
+   INPUT &quot;Customer Number?   #&quot;; Number%
+   &apos; Lock the current record so another process
+   &apos; doesn&apos;t change it while you&apos;re using it.
+   LOCK #1, Number%
+      GET #1, Number%
+      LOCATE 11,10: PRINT &quot;Customer: &quot;;CustRec.Payer
+      LOCATE 12,10: PRINT &quot;Address:  &quot;;CustRec.Address
+      LOCATE 13,10: PRINT &quot;Currently owes: $&quot;;CustRec.Owe
+      LOCATE 15,10: INPUT &quot;Change (+ or -)&quot;, Change!
+      CustRec.Owe = CustRec.Owe + Change!
+      PUT #1, Number%
+   &apos; Unlock the record.
+   UNLOCK #1, Number%
+   LOCATE 17,10: INPUT &quot;Update another? &quot;, Continue$
+   Update$ = UCASE$(LEFT$(Continue$,1))
+LOOP WHILE Update$ = &quot;Y&quot;
+</pre>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>SGN Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example calculates and prints the solution for the input quadratic
+&apos;(or second-degree) equation. The program uses the sign of the discriminant
+&apos;returned by the SGN function to determine how to calculate the solution.
+
+CONST NoRealSoln = -1, OneSoln = 0, TwoSolns = 1
+&apos;Input coefficients of quadratic equation:
+&apos;ax^2 + bx + c = 0.
+INPUT ; &quot;a = &quot;, A
+INPUT ; &quot;,  b = &quot;, B
+INPUT &quot;,  c = &quot;, C
+Discriminant = B ^ 2 - 4 * A * C
+SELECT CASE SGN(Discriminant)
+   CASE NoRealSoln
+      PRINT &quot;This equation has no real-number solutions.&quot;
+   CASE OneSoln
+      PRINT &quot;This equation has one solution: &quot;;
+      PRINT -B / (2 * A)
+   CASE TwoSolns
+      PRINT &quot;This equation has two solutions: &quot;;
+      PRINT (-B + SQR(Discriminant)) / (2 * A); &quot; and &quot;;
+      PRINT (-B - SQR(Discriminant)) / (2 * A)
+END SELECT
+
+&apos;Sample Output
+&apos;
+&apos;a = 3,  b = -4,  c = 1
+&apos;This equation has two solutions:  1  and  .3333333</pre>
+  </body>
+</html>

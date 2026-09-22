@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>Set Maximum Number of Segments (/SE)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Set Maximum Number of Segments (/SE)───────────────────────────────────
+
+     <b>Syntax:</b>  /SE[GMENTS]:number
+
+     This option sets the number of logical segments a program can
+     have. You can set &lt;number&gt; to any value in the range 1 to 3,072.
+     See: <i>◄</i><a href="T001B.html">Entering Numeric Arguments</a><i>►</i>
+
+     For each logical segment, LINK must allocate space to keep track
+     of segment information. By using a relatively low segment limit as
+     a default (128), LINK is able to link faster and allocate less
+     storage space.
+
+     When you set the segment limit higher than 128, LINK allocates
+     more space for segment information. This option allows you to
+     raise the segment limit for programs with a large number of
+     segments.
+
+     For programs with fewer than 128 segments, you can keep the
+     storage requirements of LINK at the lowest level possible by
+     setting the segment &lt;number&gt; field to reflect the actual number of
+     segments in the program. If the number of segments allocated is
+     too high for the amount of memory LINK has available to it, you
+     see the error message
+
+          segment limit too high
+
+     To specify a number of segments that fits in the amount of
+     memory available, set the segment lower and relink.
+                                    -♦-</pre>
+  </body>
+</html>

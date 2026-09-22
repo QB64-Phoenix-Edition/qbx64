@@ -1,0 +1,77 @@
+﻿<html>
+  <head>
+    <title>LINK Command-Line Syntax</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0006.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0004.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────LINK Command-Line Syntax───────────────────────────────────────────────
+
+     LINK [options] objfiles [,exefile,mapfile,libraries,deffile] [;]
+
+     &lt;options&gt;      Options modifying LINK&apos;s actions. Options can
+                    appear anywhere on the command line except
+                    immediately after the commas used to separate
+                    fields.
+                    See: <i>◄</i><a href="T0017.html">LINK Options</a><i>►</i>
+                         <i>◄</i><a href="T001A.html">Using LINK Options</a><i>►</i>
+
+     &lt;objfiles&gt;     Object files to be linked. Separate multiple file
+                    names by plus (+) or space characters. At least one
+                    name must be entered. Library files can also be
+                    entered. A special syntax allows you to define
+                    overlays.
+                    See: <i>◄</i><a href="T000B.html">Entering Library Files as Object Files</a><i>►</i>
+                         <i>◄</i><a href="T0012.html">Specifying Overlays</a><i>►</i>
+
+     &lt;exefile&gt;      Output of file. LINK produces either an executable
+                    file or a dynamic-link library.
+
+     &lt;mapfile&gt;      Map file created that lists modules in &lt;exefile&gt;.
+                    Use the /M option to include public symbols in this
+                    file. Enter NUL if you do not want a map file.
+                    See: <i>◄</i><a href="T002B.html">Include Public Symbols (/M)</a><i>►</i>
+
+     &lt;libraries&gt;    Standard or import (not dynamic-link) libraries to
+                    be used in resolving external references. Separate
+                    multiple file names by plus (+) or space
+                    characters. Some libraries are searched by default.
+                    You can also specify a path to a directory──LINK
+                    searches all libraries in this directory.
+                    See: <i>◄</i><a href="T0044.html">Linking with an Import Library</a><i>►</i>
+                         <i>◄</i><a href="T000C.html">Default Libraries</a><i>►</i>
+                         <i>◄</i><a href="T000D.html">Specifying Library Directories</a><i>►</i>
+
+     &lt;deffile&gt;      Module-definition file (for OS/2 and Windows
+                    linking only).
+                    See: <i>◄</i><a href="T004A.html">Module-Definition Files</a><i>►</i>
+
+     <b>Special Features</b>
+
+        ■ LINK creates the executable file and map file in the current
+          directory unless you enter an explicit path.
+
+        ■ LINK looks in several locations for object, library, and
+          module-definition files.
+          See: <i>◄</i><a href="T000E.html">Where LINK Looks for Files</a><i>►</i>
+
+        ■ File names are not case sensitive; for example, abc.exe and
+          ABC.EXE refer to the same file.
+
+        ■ If you enter a file name without an extension, LINK adds a
+          default extension that depends on the type of file expected.
+          See: <i>◄</i><a href="T0010.html">File-Name-Extension Defaults</a><i>►</i>
+
+        ■ If you leave a field blank (but define the field with a
+          comma), LINK uses a default for the field. If you end the
+          LINK command with a semicolon (;), LINK uses defaults for all
+          remaining fields.
+          See: <i>◄</i><a href="T0011.html">File-Name Defaults</a><i>►</i>
+
+        ■ If you do not give all file names or do not end the
+          command line with a semicolon, LINK prompts you for the
+          omitted files.
+          See: <i>◄</i><a href="T0007.html">LINK Prompts</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

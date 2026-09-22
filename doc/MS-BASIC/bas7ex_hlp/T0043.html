@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>$INCLUDE and DateSerial# Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the DateSerial# function to calculate the date value for
+&apos;January 1st in the year of your birth. You are then told what day of the
+&apos;week January 1st fell on in that year. Information is displayed using Year&amp;
+&apos;and Weekday&amp; functions.
+
+&apos;Note: To run this example you must use a Quick library that includes the
+&apos;procedures contained in the date/time library files. The following
+&apos;include file must also be present.
+
+&apos;$INCLUDE: &apos;DATIM.BI&apos;
+
+OPTION BASE 1
+DEFINT A-Z
+DIM DayOfWeek(7) AS STRING
+
+&apos;Initialize the array.
+FOR I = 1 TO 7
+    READ DayOfWeek$(I)
+NEXT I
+
+INPUT &quot;What are the last two digits of your birth year&quot;; Birthyear
+
+&apos;Calculate January 1st of birthyear.
+Jan1Date# = DateSerial#(Birthyear, 1, 1)
+
+&apos;Display results.
+PRINT &quot;January 1,&quot;; Year&amp;(Jan1Date#); &quot;fell on a &quot;;
+PRINT DayOfWeek$(Weekday&amp;(Jan1Date#))
+
+DATA &quot;Sunday&quot;, &quot;Monday&quot;, &quot;Tuesday&quot;, &quot;Wednesday&quot;, &quot;Thursday&quot;
+DATA &quot;Friday&quot;, &quot;Saturday&quot;, &quot;Sunday&quot;</pre>
+  </body>
+</html>

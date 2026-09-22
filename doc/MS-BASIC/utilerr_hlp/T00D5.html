@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="?link.hlp!link.contents">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     LINK error L2045
+
+     &apos;segment&apos; : segment with &gt; 1 class name not allowed with /INC
+
+     The program defined a segment more than once, giving the segment
+     different class names. Different class names for the same segment
+     are not allowed when linking with the /INCREMENTAL (/INC) option.
+
+     Normally, this error should never appear unless programming with
+     MASM. For example, the two MASM statements
+
+          _BSS segment &apos;BSS&apos;
+          _BSS segment &apos;DATA&apos;
+
+     have the effect of defining two distinct segments with the same
+     name but different classes. This situation is incompatible with
+     the /INCREMENTAL option.</pre>
+  </body>
+</html>

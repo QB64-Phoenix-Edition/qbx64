@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>CSRLIN Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the CSRLIN function to maintain the current cursor
+&apos;position with a SUB procedure that prints a message on the screen.
+
+&apos;Move cursor to center of screen, then print message.
+&apos;Cursor returned to center of screen.
+LOCATE 12,40
+CALL MsgNoMove(&quot;A message not to be missed.&quot;,9,35)
+INPUT &quot;Enter anything to end: &quot;,A$
+
+&apos;Print a message without disturbing current
+&apos;cursor position.
+SUB MsgNoMove (Msg$,Row%,Col%) STATIC
+
+   &apos;Save the current line.
+   CurRow%=CSRLIN
+   &apos;Save the current column.
+   CurCol%=POS(0)
+   &apos;Print the message at the given position.
+   LOCATE Row%,Col% : PRINT Msg$;
+   &apos;Move the cursor back to original position.
+   LOCATE CurRow%, CurCol%
+
+END SUB</pre>
+  </body>
+</html>

@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>BEGINTRANS Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0173.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T00A3.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+BEGINTRANS indicates the beginning of a transaction (a series of ISAM
+database operations).
+
+<b>BEGINTRANS</b>
+
+Usage Notes
+    ■ Transactions are a way to group a series of ISAM operations so that
+      you can commit them as a whole, rescind them all, or rescind
+      operations since a designated savepoint.
+    ■ Use the COMMITTRANS statement to commit a transaction.
+    ■ Use the SAVEPOINT function to designate a savepoint.
+    ■ Use the ROLLBACK and ROLLBACK ALL statements to rescind all or part
+      of a transaction&apos;s operations.
+    ■ If you attempt to use BEGINTRANS when there is already a transaction
+      pending, BASIC generates the error message, &quot;Illegal function call.&quot;
+
+Programming Tips
+    ■ Any ISAM operation that closes a table causes transactions to be
+      committed. For example, if a type mismatch occurs while you are
+      opening an ISAM table, the table is closed and a pending transaction
+      is committed.
+    ■ You may wish to code your programs so they first open all tables,
+      then perform all transactions, then close tables. Make sure any
+      operation that can close a table occurs outside a transaction.</pre>
+  </body>
+</html>

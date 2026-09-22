@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"><b>.category</b> <i>string</i> [<i>number</i>]
+
+When the user presses T or selects Table of Contents from the QuickHelp View
+menu, QuickHelp searches the current topic for a <b>.category</b> command. If the
+search is successful, QuickHelp uses the text following the <b>.category</b>
+command as a search topic. If the topic name is found and it is a list
+topic, QuickHelp displays it so that the line number specified in the
+<b>.category</b> command appears in the middle of the screen. If no line number is
+specified, QuickHelp will search the entire list topic for a topic name that
+matches the name of the topic being viewed when T was pressed. If found, the
+line containing that topic name will be highlighted. If the topic found is
+not a list topic, QuickHelp will display it, but will ignore any line
+positioning information in the <b>.category</b> command.
+
+The <b>.category</b> command is typically used when the name of the current topic
+belongs to a list of topic names. For example, in the MS OS/2 QuickHelp
+databases, each function description includes a <b>.category</b> command that
+points to a list of all functions the topic belongs to. This list is the
+same as the list retrieved from the Categories menu.
+
+Note that in the absence of a <b>.category</b> command, QuickHelp will search for a
+topic called &quot;h.contents&quot; in the current database.
+
+You cannot specify a topic name that begins with a number, and also include
+a line number. If the topic name begins with a number, you must omit any
+line number information.
+
+<b>Example</b>
+
+In the following example, if the user presses T while viewing the <b>KbdXlate</b>
+topic, QuickHelp will search for the <b>Kbd</b> topic and highlight line 16.
+
+    .context KbdXlate
+    .category Kbd 16
+
+<b>See Also</b>
+
+<b>.context</b>, <b>.freeze</b>, <b>.list</b>, <b>.paste</b>, <b>.popup</b>, <b>.ref</b>, <b>.topic</b></pre>
+  </body>
+</html>

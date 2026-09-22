@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>SETMEM Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T015B.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T008F.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+SETMEM changes the amount of memory used by the far heap--the area where
+far objects are stored--and returns information about the far heap.
+
+<b>SETMEM(numeric-expression&amp;)</b>
+    ■ If numeric-expression&amp; is negative, SETMEM decreases the far heap
+      by the indicated number of bytes.
+    ■ If numeric-expression&amp; is positive, SETMEM attempts to increase
+      the far heap by the number of bytes.
+
+Usage Notes
+    ■ If SETMEM cannot change the far heap by the requested number of
+      bytes, it reallocates as many bytes as possible.
+    ■ SETMEM can be used in mixed-language programming to decrease the
+      far heap space so procedures in other languages can dynamically
+      allocate far memory.
+    ■ For more information on memory allocation, see Chapter 15,
+      &quot;Optimizing Program Size and Speed&quot; in the Programmer&apos;s Guide.
+
+Programming With OS/2 Protected Mode
+    ■ The SETMEM function performs no other function than to return a
+      dummy value. This value is the previous SETMEM value adjusted by
+      the SETMEM argument. The initial value for SETMEM is 655,360.
+
+Important
+    ■ A first call to SETMEM trying to increase the far heap has no
+      effect because BASIC allocates as much memory as possible to the
+      far heap when a program starts.</pre>
+  </body>
+</html>

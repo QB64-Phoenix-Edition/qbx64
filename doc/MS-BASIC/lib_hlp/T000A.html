@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>  Using the LIB Command Line</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0009.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Using the LIB Command Line─────────────────────────────────────────────
+
+     You can specify all the LIB input on the command line. The LIB
+     command line has the following syntax:
+
+     LIB inlibrary [options] [commands] [,[listfile] [,[outlibrary]]] [;]
+
+     &lt;inlibrary&gt;    The library to be modified. This field is required.
+
+     &lt;options&gt;      Options that affect the way LIB runs.
+                    See: <i>◄</i><a href="T000E.html">LIB Options</a><i>►</i>
+
+     &lt;commands&gt;     Commands to add, delete, replace, copy, and move
+                    modules in the library.
+                    See: <i>◄</i><a href="T0016.html">LIB Commands</a><i>►</i>
+
+     &lt;listfile&gt;     The name of a cross-reference listing file. If you
+                    don&apos;t specify a name, no file is created.
+                    See: <i>◄</i><a href="T0007.html">Cross-Reference Listing File</a><i>►</i>
+
+     &lt;outlibrary&gt;   The library created from the input library. If you
+                    don&apos;t specify an output library, your input library
+                    is replaced with the modified version (see below).
+
+     <b>Special Features</b>
+
+        ■ If you specify a file in &lt;outlibrary&gt;, LIB creates a new
+          output file with the modifications and leaves the input file
+          intact. Otherwise, LIB replaces the input file with the
+          modified file. In the latter case, a backup of the original
+          input file is stored in the current directory with the
+          extension .BAK.
+
+        ■ LIB copies the input library and makes changes to the copy.
+          If you interrupt LIB, you don&apos;t lose the original library.
+          Make sure you have enough disk space for both the original
+          library and the modified copy.
+
+        ■ If you don&apos;t enter an extension for &lt;inlibrary&gt;, the default
+          is .LIB.
+
+        ■ If you enter a library name and follow it immediately with a
+          semicolon (;), LIB performs a consistency check on the
+          library and takes no other action.
+
+        ■ To enter more commands than can be entered on one line, type
+          an ampersand (&amp;) at the end of the line and press ENTER to
+          extend the commands to a new line. The ampersand can be used
+          on the command line, after LIB prompts, or in response files.
+                                    -♦-</pre>
+  </body>
+</html>

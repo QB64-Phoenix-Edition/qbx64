@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>CALL INTERRUPT Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T001D.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T01FA.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CALL INTERRUPT Statement Programming Example</b>
+
+This example uses INT86OLD to open a file and place some text in it.
+
+&apos; Note:  To use CALL INTERRUPT, you must load the Quick library QB.LIB
+&apos;        with QuickBASIC. The program also uses the QB.BI header file.
+
+&apos; Include header file for INT86OLD, etc.
+$INCLUDE:&apos;QB.BI&apos;
+
+DIM INARY%(7),OUTARY%(7)          &apos;Define input and output
+                                  &apos;arrays for INT86.
+&apos;
+&apos; Define register-array indices to
+&apos; make program easier to understand.
+CONST AX=0, BX=1, CX=2, DX=3, BP=4, SI=5, DI=6, FL=7
+&apos;
+INARY%(AX) = &amp;H3C00               &apos;DOS function to create a file.
+INARY%(CX) = 0                    &apos;DOS attribute for created file.
+INARY%(DX) = SADD(&quot;FOO.TXT&quot;+CHR$(0))
+                                  &apos;Pointer to file-name string
+                                  &apos;with zero byte termination.
+
+CALL INT86OLD(&amp;H21,INARY%(),OUTARY%())
+                                  &apos;Perform the creation.
+&apos;
+INARY%(BX) = OUTARY%(AX)          &apos;Move created file handle for write.
+INARY%(AX) = &amp;H4000               &apos;DOS function to write to file.
+TEXT$ = &quot;hello, world&quot;+CHR$(13)+CHR$(10)
+                                  &apos;Define text to write to file.
+INARY%(CX) = LEN(TEXT$)           &apos;Get length of text string.
+INARY%(DX) = SADD(TEXT$)          &apos;Get address of text string.
+CALL INT86OLD(&amp;H21,INARY%(),OUTARY%())
+                                  &apos;Perform the write.
+&apos;
+INARY%(AX) = &amp;H3E00               &apos;DOS function to close a file.
+CALL INT86OLD(&amp;H21,INARY%(),OUTARY%())
+                                  &apos;Perform the close.</pre>
+  </body>
+</html>

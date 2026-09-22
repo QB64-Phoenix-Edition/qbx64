@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title>DRAW Statement Macro Language</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T00AB.html">Details</a><i>►</i>   <b>◄Movement►</b>   <i>◄</i><a href="T00AD.html">Angle, Scale, Rotation</a><i>►</i>   <i>◄</i><a href="T00AE.html">X Substrings</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Cursor Movement Commands</b>
+
+The following prefix commands can precede any of the movement commands:
+  <b>Prefix   Description</b>
+  B        Move, but do not plot any points.
+  N        Move, but return to original position when done.
+
+The following commands specify movement in units. The default unit size
+is one point; this unit size can be modified by the S command, which sets
+the scale factor. If no argument is supplied, the cursor is moved one unit.
+(S is described in &quot;Angle, Color, and Scale-Factor Commands.&quot;)
+
+Each of the movement commands initiates movement from the current
+graphics position, which is usually the coordinate of the last
+graphics point plotted with another graphics macro-language command.
+The current position defaults to the center of the screen when a
+program is run.
+
+  <b>Movement   Description</b>
+  U [n]      Move up n units.
+  D [n]      Move down n units.
+  L [n]      Move left n units.
+  R [n]      Move right n units.
+  E [n]      Move diagonally up and right n units.
+  F [n]      Move diagonally down and right n units.
+  G [n]      Move diagonally down and left n units.
+  H [n]      Move diagonally up and left n units.
+  M x,y      Move absolute or relative. If x is preceded by a plus
+             (+) or minus (-), the movement is relative to the
+             current point; that is, x and y are added to (or
+             subtracted from) the coordinates of the current
+             graphics position and connected with that position by
+             a line.
+
+             If no sign precedes x, the movement is absolute; that
+             is, a line is drawn from the current cursor position to
+             the point with coordinates x,y.</pre>
+  </body>
+</html>

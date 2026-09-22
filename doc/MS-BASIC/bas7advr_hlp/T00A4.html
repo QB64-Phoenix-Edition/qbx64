@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>PLAY Statements (Event Trapping) Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0110.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T006B.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The PLAY statements (event trapping) enable, disable, and suspend play
+event trapping.
+
+<b>PLAY ON</b>
+<b>PLAY OFF</b>
+<b>PLAY STOP</b>
+
+Usage Notes
+    ■ PLAY ON enables play-event trapping. A play event occurs when the
+      number of notes in the background-music queue drops below the limit
+      you set in the ON PLAY statement. If a play event occurs after a
+      PLAY ON statement, the routine specified in the ON PLAY
+      statement is executed.
+    ■ PLAY OFF disables play-event trapping so no trapping takes place
+      until another PLAY ON statement is executed. Events occurring while
+      trapping is off are ignored.
+    ■ PLAY STOP suspends play-event trapping so no trapping takes place
+      until a PLAY ON statement is executed. Events occurring while
+      trapping is suspended are remembered and processed when the next
+      PLAY ON statement is executed. However, remembered events are
+      lost if PLAY OFF is executed.
+    ■ When a play-event trap occurs (that is, the GOSUB is performed),
+      an automatic PLAY STOP is executed so that recursive traps cannot
+      take place. The RETURN from the trapping routine automatically
+      executes a PLAY ON statement unless an explicit PLAY OFF was
+      performed inside the routine.
+    ■ If your program contains event-handling statements and you are
+      compiling from the BC command line, use the BC /W or /V option.
+      (The /W option checks for events at every label or line number; the
+      /V option checks at every statement.) If you do not use these
+      options and your program contains event traps, BASIC generates the
+      error message, &quot;ON event without /V or /W on command line.&quot;
+    ■ For more information, see Chapter 9, &quot;Event Handling&quot; in the
+      Programmer&apos;s Guide.</pre>
+  </body>
+</html>

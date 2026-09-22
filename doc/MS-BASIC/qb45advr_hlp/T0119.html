@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>LTRIM$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0071.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0118.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>LTRIM$ Function Programming Example</b>
+
+This example copies a file to a new file, removing all leading and
+trailing spaces.
+                                ----- Note -----
+To run this example, you must supply the name of an existing text file.
+                                ----------------
+
+CLS                          &apos; Clear screen
+&apos; Get the file names.
+INPUT &quot;Enter input file name:&quot;, InFile$
+INPUT &quot;Enter output file name:&quot;, OutFile$
+
+OPEN InFile$ FOR INPUT AS #1
+OPEN OutFile$ FOR OUTPUT AS #2
+
+&apos; Read, trim, and write each line.
+DO WHILE NOT EOF(1)
+   LINE INPUT #1, LineIn$
+   &apos; Remove leading and trailing blanks.
+   LineIn$ = LTRIM$(RTRIM$(LineIn$))
+   PRINT #2, LineIn$
+LOOP
+
+CLOSE #1, #2
+
+END</pre>
+  </body>
+</html>

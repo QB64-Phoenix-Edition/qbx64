@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>PEN Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0035.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T0067.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PEN(n%)</b>
+
+    ■ <b>n%</b>   An integer value between 0 and 9 that specifies what information
+           is to be returned about the status of the lightpen.
+
+    <b>Argument   Value returned</b>
+    0          Whether pen was down since last function call
+               (-1 = yes, 0 = no).
+    1          The x coordinate of the last pen press.
+    2          The y coordinate of the last pen press.
+    3          The current pen switch status (-1 = down, 0 = up).
+    4          The x coordinate where the pen last left the screen.
+    5          The y coordinate where the pen last left the screen.
+    6          The character row of the last pen press.
+    7          The character column of the last pen press.
+    8          The character row where the pen last left the screen.
+    9          The character column where the pen last left the screen.
+
+    ■ The lightpen coordinate system is identical to the current graphics
+      screen mode, without viewport or window considerations.
+    ■ The PEN function is not available in OS/2 protected mode.
+
+See Also    <i>◄</i><a href="T010E.html">PEN Statements</a><i>►</i></pre>
+  </body>
+</html>

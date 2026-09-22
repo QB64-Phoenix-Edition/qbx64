@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>RIGHT$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the RIGHT$ function to convert names input in the form
+&apos;&quot;Firstname [Middlename] Lastname&quot; to the form &quot;Lastname, Firstname
+&apos;[Middlename]&quot;.
+
+CLS                                  &apos;Clear screen.
+LINE INPUT &quot;Name: &quot;; Nm$
+I = 1 : Sppos = 0
+DO WHILE I &gt; 0
+    I = INSTR(Sppos + 1, Nm$, &quot; &quot;)   &apos;Get position of next space.
+    IF I &gt; 0 THEN Sppos = I
+LOOP
+
+&apos;Sppos now points to the position of the last space.
+IF Sppos = 0 THEN
+    PRINT Nm$                        &apos;Only a last name was input.
+ELSE
+    &apos;Everything after last space.
+    Lastname$ = RIGHT$(Nm$, LEN(Nm$) - Sppos)
+    &apos;Everything before last space.
+    Firstname$ = LEFT$(Nm$, Sppos - 1)
+    PRINT Lastname$ &quot;, &quot; Firstname$
+END IF
+END</pre>
+  </body>
+</html>

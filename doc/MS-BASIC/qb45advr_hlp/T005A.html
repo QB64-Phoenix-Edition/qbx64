@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title>$INCLUDE Metacommand Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T003F.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T005B.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>$INCLUDE Metacommand Details</b>
+
+The $INCLUDE metacommand instructs the compiler to temporarily switch
+from processing one file and instead to read program statements from
+the BASIC file named in the argument. When the end of the included
+file is reached, the compiler returns to processing the original file.
+Because compilation begins with the line immediately following the
+line in which $INCLUDE occurred, $INCLUDE should be the last statement
+on a line. The following statement is correct:
+
+  DEFINT I-N   &apos; $INCLUDE: &apos;COMMON.BAS&apos;
+
+There are two restrictions on using Include files:
+  ■ Included files must not contain SUB or GOTO statement
+  ■ Included files created with BASICA must be saved with the ,A option.</pre>
+  </body>
+</html>

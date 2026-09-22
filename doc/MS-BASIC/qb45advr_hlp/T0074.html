@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>CINT Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0022.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0073.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CINT Function Programming Example</b>
+
+The following example converts an angle in radians to an angle in
+degrees and minutes:
+
+&apos;Set up constants for converting radians to degrees.
+CONST PI=3.141593, RADTODEG=180./PI
+INPUT &quot;Angle in radians = &quot;,Angle  &apos;Get the angle in radians.
+Angle = Angle * RADTODEG    &apos;Convert radian input to degrees.
+Min = Angle - INT(Angle)    &apos;Get the fractional part.
+&apos;Convert fraction to value between 0 and 60.
+Min = CINT(Min * 60)
+Angle = INT(Angle)          &apos;Get whole number part.
+IF Min = 60 THEN       &apos;60 minutes = 1 degree.
+   Angle = Angle + 1
+   Min = 0
+END IF
+PRINT &quot;Angle equals&quot; Angle &quot;degrees&quot; Min &quot;minutes&quot;
+
+<b>Sample Output</b>
+
+Angle in radians = 1.5708
+Angle equals 90 degrees 0 minutes
+</pre>
+  </body>
+</html>

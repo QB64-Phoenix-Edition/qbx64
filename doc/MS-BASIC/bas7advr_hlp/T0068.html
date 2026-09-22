@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>DateSerial# Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00D0.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0043.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+DateSerial# returns a serial number that represents the date of the
+arguments.
+
+<b>DateSerial# (year%, month%, day%)</b>
+    ■ The year% values 0-178 can be used for the years 1900-2078. For all
+      other years, use the complete 4-digit year (for example, 1800).
+    ■ Arguments outside of the ranges shown on the Syntax screen are
+      evaluated to calculate a valid date. For example:
+
+        TheDate# = DateSerial#(89, 13, 1)
+
+      The month% argument of 13 evaluates to the first month of the next
+      year: January 1, 1990.
+    ■ Values that equate to a serial number outside of the range of
+      -53688 to 65380 produce the error message, &quot;Illegal function call.&quot;
+      This translates to an actual date range of January 1, 1753 to
+      December 31, 2078 inclusive.
+    ■ You can use negative numbers as arguments. For example, to find the
+      serial number for the date one week before 9/1/89, you could use:
+
+        DateSerial#(89,9,1-7)
+
+Usage Note
+    ■ For information on serial numbers, see <i>◄</i><a href="../bas7qck_hlp/T00DC.html">Serial Numbers</a><i>►</i>.
+
+Important
+    ■ To use DateSerial# in the QBX environment, use the DTFMTER.QLB
+      Quick library. To use DateSerial# outside the QBX environment, link
+      your program with the appropriate DTFMTxx.LIB file. Depending on
+      the compiler options you chose when you installed BASIC, one or
+      more of the following files will be available:
+
+           Filename         Compiler options
+           ════════════     ═════════════════════════════════════════════
+           DTFMTER.LIB      80x87 or emulator math; DOS or OS/2 real mode
+           DTFMTAR.LIB      Alternate math; DOS or OS/2 real mode
+           DTFMTEP.LIB      80x87 or emulator math, OS/2 protected mode
+           DTFMTAP.LIB      Alternate math; OS/2 protected mode
+
+    ■ The DATIM.BI header file contains the necessary function
+      declarations for DateSerial#.
+    ■ For more information on using libraries, see &quot;Creating and Using
+      Quick Libraries&quot; and &quot;Using LINK and LIB&quot; in the BASIC Programmer&apos;s
+      Guide.</pre>
+  </body>
+</html>

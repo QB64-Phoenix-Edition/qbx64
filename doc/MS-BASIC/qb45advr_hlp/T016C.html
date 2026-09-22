@@ -1,0 +1,74 @@
+﻿<html>
+  <head>
+    <title>PRINT Statement Programming Examples</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T008D.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T016B.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PRINT Statement Programming Examples</b>
+
+These examples show the use of commas and semicolons with PRINT.
+
+<b>Example 1</b>
+
+Here is an example of using commas in a PRINT statement to print each
+value at the beginning of the next print zone:
+
+CLS                &apos; Clear screen
+X = 5
+PRINT X + 5, X - 5, X * (-5), X ^ 5
+END
+
+<b>Sample Output</b>
+
+ 10            0            -25            3125
+
+<b>Example 2</b>
+
+In this example, the semicolon at the end of the first PRINT
+statement makes the first two PRINT statements print on the
+same line. The last PRINT statement prints a blank line before
+the next prompt
+
+CLS                &apos; Clear screen
+DO
+   INPUT &quot;Input X (type 0 to quit): &quot;, X
+   IF X = 0 THEN
+      EXIT DO
+   ELSE
+      PRINT X; &quot;squared is&quot;; X ^ 2; &quot;and&quot;;
+      PRINT X; &quot;cubed is&quot;; X^3
+      PRINT
+   END IF
+LOOP
+
+<b>Sample Output</b>
+
+Input X (type 0 to quit): 9
+ 9 squared is 81 and 9 cubed is 729
+
+Input X (type 0 to quit): 21
+ 21 squared is 441 and 21 cubed is 9261
+
+Input X (type 0 to quit): 0
+
+<b>Example 3</b>
+
+In this example, the semicolons in the PRINT statement print each
+value immediately after the preceding value. Note that a space
+always follows a number and precedes a positive number:
+
+CLS                &apos; Clear screen
+FOR X = 1 TO 5
+  J = J + 5
+  K = K + 10
+  PRINT J; K;
+NEXT X
+
+<b>Sample Output</b>
+
+ 5  10  10  20  15  30  20  40  25  50
+</pre>
+  </body>
+</html>

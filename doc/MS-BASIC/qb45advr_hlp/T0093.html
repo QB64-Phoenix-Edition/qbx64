@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>CVI, CVS, CVL, and CVD Functions Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0031.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T0094.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CVI, CVS, CVL, and CVD Functions Details</b>
+
+<b>Syntax</b>
+  CVI(2-byte-string)
+  CVS(4-byte-string)
+  CVL(4-byte-string)
+  CVD(8-byte-string)
+
+CVI, CVS, CVL, and CVD are used with a FIELD statement to read real
+numbers from a random-access file. The functions take strings defined
+in the FIELD statement and convert them to a value of the corresponding
+numeric type. The functions are the inverse of MKI$, MKS$, MKL$, and MKD$:
+
+  <b>Function  Description</b>
+  CVI       Converts a 2-byte-string created with MKI$ back to an
+            an integer.
+
+  CVS       Converts a 4-byte-string created with MKS$ back to a
+            single-precision number.
+
+  CVL       Converts a 4-byte-string created with MKL$ back to a
+            long integer.
+
+  CVD       Converts an 8-byte-string created with MKD$ back to a
+            double-precision number.
+
+  Note: The new BASIC record variables provide a more efficient and
+        convenient way of reading and writing random-access files.</pre>
+  </body>
+</html>

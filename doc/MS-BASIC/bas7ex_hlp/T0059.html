@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>SIN Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example plots the graph of the polar equation r = 1 + sin(n * Θ). This
+&apos;figure is sometimes known as a cardioid, owing to its resemblance to a
+&apos;heart when n equals 1.
+
+CLS
+CONST PI = 3.141593
+SCREEN 1 : COLOR 1,1             &apos;Medium resolution, blue background.
+WINDOW (-3,-2)-(3,2)             &apos;Convert screen to Cartesian coordinates.
+INPUT &quot;Number of petals = &quot;, N
+CLS
+PSET (1,0)                       &apos;Set initial point.
+FOR Angle = 0 TO 2*PI STEP .02
+   R = 1 + SIN(N*Angle)          &apos;Polar equation for &quot;flower.&quot;
+   X = R * COS(Angle)            &apos;Convert polar coordinates to
+   Y = R * SIN(Angle)            &apos;Cartesian coordinates.
+   LINE -(X,Y)                   &apos;Draw line from previous point to new point.
+NEXT
+END</pre>
+  </body>
+</html>

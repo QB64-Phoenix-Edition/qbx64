@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>PLAY Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0087.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0157.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PLAY Statement Programming Example</b>
+
+These examples use PLAY to play scales and a familiar melody.
+
+<b>Example 1</b>
+
+This example uses &quot;&gt;&quot; to play the scales from octave 0 to octave 6,
+then reverses with &quot;&lt;&quot; to play the scales from octave 6 to octave 0:
+
+SCALE$ = &quot;CDEFGAB&quot;
+PLAY &quot;o0 X&quot; + VARPTR$(SCALE$)
+FOR I = 1 TO 6
+   PLAY &quot;&gt;X&quot; + VARPTR$(SCALE$)
+NEXT
+PLAY &quot;o6 X&quot; + VARPTR$(SCALE$)
+FOR I = 1 TO 6
+   PLAY &quot;&lt;X&quot; + VARPTR$(SCALE$)
+NEXT
+
+<b>Example 2</b>
+
+This example plays the first few notes of Beethoven&apos;s Fifth Symphony:
+
+LISTEN$ = &quot;T180 o2 P2 P8 L8 GGG L2 E-&quot;
+FATE$ = &quot;P24 P8 L8 FFF L2 D&quot;
+PLAY LISTEN$ + FATE$
+</pre>
+  </body>
+</html>

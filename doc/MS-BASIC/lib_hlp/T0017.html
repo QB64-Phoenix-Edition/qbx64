@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title> Add Command (+)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0018.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0016.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Add Command (+)────────────────────────────────────────────────────────
+
+     The add command (+) adds an object module to a library or combines
+     two libraries.
+
+     <b>Adding an Object Module to a Library</b>
+
+     Type the name of the object file to be added immediately after
+     the plus sign. Omit the .OBJ extension.
+
+     LIB uses the base name of the object file as the name of the
+     object module in the library. For example, if the object file
+     B:\CURSOR.OBJ is added to a library file, the name of the
+     corresponding object module is CURSOR.
+
+     Object modules are always added to the end of a library.
+
+     <b>Combining Two Libraries</b>
+
+     Specify the name of the library to be added, including the .LIB
+     extension immediately after the plus sign (+). A copy of that
+     library is added to the library being modified. If both libraries
+     contain a module with the same name, LIB ignores the second module
+     with the name.
+
+     LIB adds the modules of the library to the end of the library
+     being changed. Note that the added library still exists because
+     LIB copies the modules without deleting them.
+
+     In addition to DOS and OS/2 libraries as input, LIB also accepts
+     286 XENIX archives and Intel-format libraries.
+                                    -♦-</pre>
+  </body>
+</html>

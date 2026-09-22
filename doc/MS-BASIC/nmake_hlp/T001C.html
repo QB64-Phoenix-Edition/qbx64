@@ -1,0 +1,99 @@
+﻿<html>
+  <head>
+    <title>Description Blocks</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T001B.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Description Blocks─────────────────────────────────────────────────────
+
+     A dependent relationship between files is defined in a description
+     block. A &quot;description block&quot; indicates the relationship among
+     various parts of the program. It contains commands to bring all
+     components up-to-date. The description file can contain any number
+     of description blocks.
+
+      <b>Description File                        Description Block</b>
+     ┌────────────────┐       ┌────► ┌────────────────────────────────┐
+     │  Description   │       │      │                                │
+     │  Block 1       │       │      │  targets... : dependents...    │
+     ├────────────────┤ ──────┘      │       command                  │
+     │  Description   │              │       command                  │
+     │  Block 2       │              │       command                  │
+     ├────────────────┤ ──────┐      │  ∙ ∙ ∙                         │
+     │  ∙ ∙ ∙         │       │      │                                │
+     ├────────────────┤       │      │                                │
+     │  Description   │       │      │                                │
+     │  Block n       │       │      │                                │
+     └────────────────┘       └────► └────────────────────────────────┘
+
+     <b>Elements of a Description Block</b>
+
+     &lt;targets&gt;      The name(s) of one or more files to update. If you
+                    specify more than one file, separate the names by a
+                    space. The first target must start in the first
+                    column of the line; it cannot be preceded by any
+                    tabs or spaces. Note that the target can be either
+                    a pseudotarget or a file.
+                    See: <i>◄</i><a href="T0035.html">Pseudotargets</a><i>►</i>
+
+     &lt;dependents&gt;   The names of one or more files upon which the files
+                    in &lt;targets&gt; depend. If you specify more than one
+                    file (often the case), separate the file names by a
+                    space.
+
+     &lt;commands&gt;     The commands used to update targets. Each command
+                    typically appears on a separate line below the
+                    target/dependent line and must be indented by one
+                    or more spaces or tabs. You can freely insert blank
+                    lines among command lines.
+                    See: <i>◄</i><a href="T001D.html">Special Features</a><i>►</i>
+
+     A colon (:) always separates targets from dependents. You can
+     surround the colon by any number of spaces. If the target file is
+     only one character long, you must insert a space between the file
+     name and the colon.
+
+     You can document your description file with comments. A comment
+     appears as:
+
+     #comment ...
+
+     NMAKE ignores all text from the number sign (#) to the end of the
+     line. You can place a comment on a line by itself or at the end of
+     any line except a command line. On a command line, comments must
+     start in the first column.
+
+     <b>How a Description Block Works</b>
+
+     A target is said to be &quot;out-of-date&quot; with respect to its
+     dependents if any of the dependents have been modified since the
+     target was modified. To determine whether a file has been
+     modified, NMAKE checks the last modification time stored by the
+     operating system. If a target does not exist, it is out-of-date,
+     regardless of the modification times of its dependents.
+
+     If NMAKE notes that a target is out-of-date, the commands in the
+     description block are executed. After these commands are executed,
+     the modification date of the target is current. At this point,
+     NMAKE has &quot;made&quot; or &quot;built&quot; the target.
+
+     By default, NMAKE builds the targets in the first description
+     block. These targets are called the &quot;primary targets.&quot; (You can
+     override the default by specifying on the command line the names
+     of other primary targets.)
+
+     If the dependent files of the primary targets are used as targets
+     in other description blocks, NMAKE ensures that these files are
+     built before it builds the primary targets. NMAKE evaluates a
+     &quot;dependency tree&quot;──it builds files in the order necessary to bring
+     the primary target up to date, never building a target until all
+     files that depend on the target are up to date.
+
+     NOTE: The predecessor of NMAKE──called MAKE──did not evaluate a
+           dependency tree. MAKE simply executed the description file
+           in sequence without considering the dependency tree.
+           See: <i>◄</i><a href="T0048.html">Differences between NMAKE and MAKE</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

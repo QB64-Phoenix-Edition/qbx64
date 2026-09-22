@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>VAL Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the VAL function to determine the numeric value of
+&apos;numbers stored as strings. The program prints the names and addresses of
+&apos;people with specific telephone area codes.
+
+&apos;This part of the program builds a sample data file.
+OPEN &quot;PHONE.DAT&quot; FOR OUTPUT AS #1
+CLS
+RESTORE
+READ FuName$, ACPhone$
+I = 0
+DO WHILE UCASE$(FuName$) &lt;&gt; &quot;END&quot;
+   I = I + 1
+   WRITE #1, FuName$, ACPhone$
+   READ FuName$, ACPhone$
+   IF FuName$ = &quot;END&quot; THEN EXIT DO
+LOOP
+CLOSE #1
+
+DATA &quot;Bob Hartzell &quot;,&quot;206-378-3223&quot;
+DATA &quot;Alice Provan &quot;,&quot;213-884-9700&quot;
+DATA &quot;Alex Landow &quot;,&quot;213-456-3111&quot;
+DATA &quot;Walt Riley &quot;,&quot;503-248-0048&quot;
+DATA &quot;Georgette Gump &quot;,&quot;213-222-2222&quot;
+DATA &quot;END&quot;,0,0,0,0,0
+
+&apos;This part of the program demonstrates the VAL function.
+INPUT &quot;Search for which area (206, 213, or 503): &quot;, Targetarea
+OPEN &quot;PHONE.DAT&quot; FOR INPUT AS #1
+DO WHILE NOT EOF(1)
+   INPUT #1, Nm$, Phonenum$
+   &apos;VAL reads everything up to the first non-numeric
+   &apos;character (&quot;-&quot; in this case).
+   Area = VAL(Phonenum$)
+   IF Area = Targetarea THEN
+      PRINT
+      PRINT Nm$;
+      PRINT Phonenum$
+   END IF
+LOOP
+CLOSE
+KILL &quot;PHONE.DAT&quot;
+END</pre>
+  </body>
+</html>

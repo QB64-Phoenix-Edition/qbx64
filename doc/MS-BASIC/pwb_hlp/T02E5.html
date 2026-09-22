@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>Defining the List of Targets</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T02E3.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  build: all [$(PROJ).ext]...
+
+     The list of targets to build is the list of target files created
+     when you use the Build and Rebuild commands on the Make menu.
+     See: <i>◄</i><a href="T01A3.html">Make Menu</a><i>►</i>
+
+     Target names must have the predefined macro $(PROJ) as a base
+     name and must have an extension of up to three characters in
+     length.
+
+     For example, if you want to build a dynamic-link library, the
+     Build switch defining the list of targets is
+
+         build: all $(PROJ).dll
+
+     Use the &apos;build: target&apos; form of the Build switch to define lists
+     of commands used to create target files. Use the &apos;build: command&apos;
+     form of the Build switch to define commands.
+     See: <i>◄</i><a href="T02E6.html">Defining Target Rules</a><i>►</i>
+          <i>◄</i><a href="T02E8.html">Defining Build Commands</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>GOSUB and RETURN Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the GOSUB and RETURN statements to branch to and return
+&apos;from a subroutine with and without using linelabel statements.
+
+CLS
+GOSUB PrintMessage
+PRINT &quot;This message is in module-level code&quot;
+GOSUB Sub1
+PRINT &quot;This line in module-level code should be skipped.&quot;
+Label1:
+PRINT &quot;This message is back in module-level code&quot;
+END
+
+PrintMessage:
+    PRINT &quot;This program illustrates use of the GOSUB and RETURN statements.&quot;
+    PRINT
+    RETURN
+
+Sub1:
+   PRINT &quot;This message is in Sub1.&quot;
+   GOSUB Sub2
+   PRINT &quot;This line in Sub1 should be skipped.&quot;
+Label2:
+   PRINT &quot;This message is back in Sub1.&quot;
+   RETURN Label1
+
+Sub2:
+   PRINT &quot;This message is in Sub2.&quot;
+   RETURN Label2   &apos;Cannot return from here to main program - only to SUB1.
+</pre>
+  </body>
+</html>

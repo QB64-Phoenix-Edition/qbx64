@@ -1,0 +1,77 @@
+﻿<html>
+  <head>
+    <title>Special Macros</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0029.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0021.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Special Macros─────────────────────────────────────────────────────────
+
+     NMAKE predefines several macros. The first six macros below return
+     one or more file specifications for the files in the
+     target/dependent line of a description block. Except where noted,
+     the file specification includes the path of the file, the base
+     file name, and the file-name extension.
+     See: <i>◄</i><a href="T002A.html">File-Specification Parts</a><i>►</i>
+
+     <b>Macro          Value</b>
+
+     $@             The specification of the target file.
+
+     $*             The base name (without extension or path) of the
+                    target file.
+
+     $**            The specifications of the dependent files.
+
+     $?             The specifications for only those dependent files
+                    that are out-of-date with respect to the targets.
+
+     $&lt;             The specification of a single dependent file that
+                    is out-of-date with respect to the targets. This
+                    macro is used only in inference rules.
+                    See: <i>◄</i><a href="T002E.html">Inference Rules</a><i>►</i>
+
+     $$@            The file specification of the target that NMAKE is
+                    currently evaluating.
+
+     $(CC)          The string &quot;cl&quot;, which is the command to run the
+                    Microsoft C Optimizing Compiler. You can redefine
+                    this macro to use a different command.
+
+     $(AS)          The string &quot;masm&quot;, which is the command to run the
+                    Microsoft Macro Assembler (MASM). You can redefine
+                    this macro to use a different command.
+
+     $(BC)          The string &quot;bc&quot; which is the command to run the
+                    Microsoft BASIC Compiler. You can redefine this
+                    macro to use a different command.
+
+     $(RC)          The string &quot;rc&quot; which is the command to run the
+                    Microsoft Windows or Presentaton Manager Resource
+                    Compiler. Youe can redefine this macro to use a
+                    different command.
+
+     $(MAKE)        The command name used to run NMAKE. This macro is
+                    used to invoke NMAKE recursively. If you redefine
+                    this macro, NMAKE issues a warning message.
+
+                    NOTE: NMAKE executes the command line in which
+                          $(MAKE) appears, even if the /N option is on.
+                          See: <i>◄</i><a href="T0011.html">Display Commands (/N)</a><i>►</i>
+
+     $(MAKEDIR)     The directory from which NMAKE was invoked.
+
+     $(MAKEFLAGS)   The NMAKE options currently in effect. You cannot
+                    redefine this macro.
+
+     NOTE: The special macros $** and $$@ are the only exceptions to
+           the rule that macro names longer than one character must be
+           enclosed in parentheses.
+
+     You can append characters to any of the first six macros in this
+     list to modify the meaning of the macro. However, you cannot use
+     macro substitutions in these macros.
+     See: <i>◄</i><a href="T002B.html">Characters That Modify Special Macros</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

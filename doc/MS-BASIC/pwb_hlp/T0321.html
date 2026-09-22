@@ -1,0 +1,83 @@
+﻿<html>
+  <head>
+    <title>User Switch</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0174.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The User switch adds a user-specified menu item to the PWB Run
+     menu.
+
+     Argument type: Text
+
+     Use the following syntax:
+
+     title,path,[arg],[output],[dir],[helpline],[runtime],[return],
+     [backgrd],[key]
+
+     <b>Syntax</b>       <b>Description</b>
+
+     &lt;title&gt;      Is the menu title for the program to be added. It
+                  must appear in double quotes if it contains spaces,
+                  and no other User switch can have the same title.
+                  Use &apos;&amp;&apos; to indicate a character is to be highlighted
+                  as the accelerator.
+
+     &lt;path&gt;       Is the full path for the program.
+
+     &lt;arg&gt;
+                  Is the DOS command-line argument needed to run the
+                  program. It must appear in double quotes if it
+                  contains spaces. The current file name may be passed
+                  with &apos;%s&apos;.
+                  Default value: None
+                  See: <i>◄</i><a href="T00DE.html">File Parts Syntax</a><i>►</i>
+
+     &lt;output&gt;     Is the file that stores program output. If no file
+                  name is defined and the program is run in the
+                  foreground, the current file receives the output.
+                  Default value: None
+
+     &lt;dir&gt;        Is the current directory for the command to be
+                  executed.
+                  Default value: Current directory at the time the
+                  program is run
+
+     &lt;helpline&gt;   Appears on the left side of the status bar when the
+                  command is selected. It must appear in double quotes
+                  if it contains spaces.
+                  Default value: None
+
+     &lt;runtime&gt;    Indicates whether PWB at run time is to display a
+                  dialog box that requests additional command-line
+                  information for this program. Specify &quot;Y&quot; to set
+                  this value to &quot;yes&quot;, or any character other than
+                  &quot;Y&quot; to set it to &quot;no&quot;.
+                  Default value: No
+
+     &lt;return&gt;     Indicates whether PWB is to prompt for keystroke upon
+                  completion.
+                  Default value: No
+
+     &lt;backgrd&gt;    Indicates whether the program is executed in the
+                  background under OS/2. If so, you are returned to
+                  PWB immediately after starting the program, but the
+                  program continues executing to completion. You must
+                  specify &lt;output&gt;. PWB does not support the return
+                  option for programs executed in the background.
+                  Specify &quot;Y&quot; to set this value to &quot;Yes&quot;, or any
+                  character other than &quot;Y&quot; to set it to &quot;No&quot;.
+                  Default value: No
+
+     &lt;key&gt;        Assigns a key sequence from ALT+F1 to ALT+F9 to this
+                  program. Give a single digit from 1 to 9 to specify
+                  the assignment. PWB displays the name of the key
+                  beside the menu item. You can press this key to
+                  invoke the program.
+
+     See: <i>◄</i><a href="T02A5.html">Customize Menu Command</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

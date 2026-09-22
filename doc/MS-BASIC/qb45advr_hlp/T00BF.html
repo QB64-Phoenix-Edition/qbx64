@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>ERROR Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0045.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00BE.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ERROR Statement Programming Example</b>
+
+This example uses an ERROR statement in an error-handling
+routine, Handler, to trap a user input error.
+
+  Tip:  You must supply a text file when you run this example.
+        Use a text file you have already created, create a file
+        with a text editor, or specify the README.DOC text file.
+
+ON ERROR GOTO Handler
+OpenFile:
+    INPUT &quot;Name of file to update&quot;; FileSpec$
+    IF FileSpec$ = &quot;&quot; THEN END
+    OPEN FileSpec$ FOR INPUT AS #1
+    PRINT &quot;The first five lines of &quot;; FILESPEC$;&quot; are:&quot; : PRINT
+    FOR I = 1 TO 5
+        LINE INPUT #1, Temp$
+        PRINT Temp$
+    NEXT
+    PRINT : INPUT &quot;Is this the correct file&quot;; R$
+    &apos;Define error 200.
+    IF LEFT$(R$,1) &lt;&gt; &quot;y&quot; THEN ERROR 200
+    END
+
+Handler:        &apos;Error-handling routine.
+    Number = ERR
+    &apos;If program generates run-time error for &quot;file not found,&quot;
+    &apos;a special message is printed and the user is prompted to
+    &apos;enter a new file specification or end the program.
+    IF Number = 53 THEN
+        CLOSE #1
+        PRINT &quot;File not in this directory&quot;
+        PRINT &quot;Enter new file spec ([d:]\xxx\...\xxx) or&quot;
+        PRINT &quot;press &lt;RETURN&gt; to end program&quot;
+        RESUME OpenFile
+    ELSEIF Number = 200 THEN    &apos;User entered &quot;n&quot;
+        CLOSE #1
+        RESUME OpenFile
+    ELSE
+        ERROR Number       &apos;Error other than 53 or 200.
+        ON ERROR GOTO 0    &apos;Print message, disable error
+    END IF                 &apos;handling, and stop program.
+</pre>
+  </body>
+</html>

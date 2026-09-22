@@ -1,0 +1,23 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="?link.hlp!link.contents">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     LINK warning L4001
+
+     frame-relative fix-up, frame ignored near &apos;offset&apos; in segment
+     &apos;segment&apos;
+
+     A reference was made relative to a segment that is different from
+     the target segment of the reference.
+
+     For example, if _id1 is defined in segment _TEXT, the instruction
+     call DGROUP:_id1 produces this warning. The frame DGROUP is
+     ignored, so the linker treats the call as if it were call
+     _TEXT:_id1.</pre>
+  </body>
+</html>

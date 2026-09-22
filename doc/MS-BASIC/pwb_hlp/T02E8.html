@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>Defining Build Commands</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T02E3.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  build: [release|debug] command name cmdline
+
+     The &apos;build: command&apos; switch specifies the command lines used to
+     compile source files or build target files.
+     See: <i>◄</i><a href="T02E6.html">Defining Target Rules</a><i>►</i>  <i>◄</i><a href="T02E7.html">Defining Inference Rules</a><i>►</i>
+
+     The &apos;release&apos; and &apos;debug&apos; options specify when to apply the
+     command:
+
+          <b>Option</b>      <b>Description</b>
+
+          release     The command is used only for release builds.
+          debug       The command is used only for debug builds.
+          (neither)   The command is used for both types of builds.
+
+     The &lt;name&gt; argument is the name of the command as it appears in a
+     target or inference rule.
+
+     The &lt;cmdline&gt; argument specifies the actual command line that
+     &lt;name&gt; represents. It must be given in the form of a C string
+     (enclosed in double quotes, using C escape sequences for special
+     characters).
+
+     See Also: <i>◄</i><a href="T02E9.html">Defining Run and Debug Commands</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

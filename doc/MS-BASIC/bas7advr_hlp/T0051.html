@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>DRAW Statement - Differences from BASICA</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>DRAW Statement - Differences from BASICA</b>
+
+    ■ Some DRAW statements that are allowable in BASICA programs require
+      modification when used with the BASIC compiler. Specifically, the
+      compiler requires the VARPTR$ form for variables. For example, the
+      BASICA statement
+          DRAW &quot;TA = Angle&quot;            &apos; Angle is a variable.
+      must be changed for the BASIC compiler as follows:
+          DRAW &quot;TA =&quot; + VARPTR$(Angle)
+
+    ■ The BASIC compiler does not support the BASICA
+          Xstringexpression
+      command. However, you can execute a substring by appending the
+      character form of the address to X. For example, the following two
+      statements are equivalent. The first statement works when within the
+      environment and when using the compiler, while the second works only
+      within the QBX environment.
+          DRAW &quot;X&quot; + VARPTR$(A$)
+          DRAW &quot;XA$&quot;</pre>
+  </body>
+</html>

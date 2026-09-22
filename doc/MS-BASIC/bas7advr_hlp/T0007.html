@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>LOC Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0075.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0017.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+LOC returns the current position within an open file.
+
+<b>LOC(filenumber%)</b>
+
+Usage Notes
+    ■ For a COM device, LOC returns the number of characters in the input
+      queue waiting to be read. The value returned depends on whether the
+      device was opened in ASCII or binary mode.
+    ■ In ASCII mode, the low-level routines stop queuing characters as
+      soon as end-of-file is received. The end-of-file itself is not
+      queued and cannot be read. If you attempt to read the end-of-file,
+      BASIC generates the error message, &quot;Input past end of file.&quot;
+    ■ In binary mode, the end-of-file character is ignored and the entire
+      file can be read.
+    ■ For a PIPE device, LOC returns 1 if any data is available in the
+      PIPE queue.
+
+Important
+    ■ The LOC function cannot be used on ISAM tables, or the SCRN, KYBD,
+      or LPTn devices.
+</pre>
+  </body>
+</html>

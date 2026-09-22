@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>TEXTCOMP Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>             <i>◄</i><a href="../bas7ex_hlp/T00A7.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>TEXTCOMP(a$,b$)</b>
+
+    ■ <b>a$</b>,<b>b$</b>    Two strings whose relative order as they would be
+               sorted by an ISAM index is compared. Only the first
+               255 characters are considered.
+
+    ■ The comparison is not case sensitive (&quot;A&quot; is the same as &quot;a&quot;), and
+      any trailing spaces are removed.
+    ■ TEXTCOMP uses the International Character Sort Order Tables for
+      sorting international characters. See Appendix E in the BASIC
+      Language Reference.
+
+Returns
+    An integer value 1, 0, or -1, depending on the relative positions
+    of a$ and b$ as they would be sorted by an ISAM index:
+
+     -1    When a$ precedes b$.
+      1    When a$ follows b$.
+      0    When a$ is equivalent to b$.
+
+See Also    <i>◄</i><a href="T0094.html">SetFormatCC</a><i>►</i></pre>
+  </body>
+</html>

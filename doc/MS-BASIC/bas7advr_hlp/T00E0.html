@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>StringLength Routine Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T015F.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0091.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The StringLength routine is used in mixed-language programming. A non-
+BASIC routine uses StringLength to find the number of characters in a
+BASIC variable-length string.
+
+<b>length = StringLength(string-descriptor%);</b>
+    ■ The preceding syntax is for the C language.
+    ■ For C, MASM, Pascal, and FORTRAN examples, see Chapter 13,
+      &quot;Mixed-Language Programming with Far Strings&quot; in the Programmer&apos;s Guide.
+
+Usage Notes
+    ■ Calls to the StringLength routine are usually made from a non-BASIC
+      routine.
+
+      ║ Note:  If you are not doing mixed-language programming, there is
+      ║        usually no reason to use StringLength. Instead, use LEN to
+      ║        find the length of a variable-length string.
+
+    ■ As an example, assume that a MASM routine takes a pointer to a
+      string descriptor as a parameter. MASM can find the length of the
+      string data by using the following code:
+
+        .model
+        extrn        stringlength: far
+
+        .code
+        mov          ax, psdparm           ; offset of descriptor
+        push         ax
+        call         stringlength
+
+      The length of the string is returned in AX.
+    ■ For detailed instructions on mixed-language programming with strings,
+      see Chapter 12, &quot;Mixed-Language Programming&quot; and Chapter 13,
+      &quot;Programming with Near Strings&quot; in the Programmer&apos;s Guide.</pre>
+  </body>
+</html>

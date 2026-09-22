@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>EXP Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the EXP function to calculate the growth of a bacterial
+&apos;colony over a 15-day period. The program prompts you for an initial
+&apos;population and the rate of growth.
+
+CLS    &apos;Clear screen.
+INPUT &quot;Initial bacterial population&quot;; Colony0
+INPUT &quot;Growth rate per day as a percentage of population&quot;; Rate
+R = Rate / 100 : Form$ = &quot;##  ###,###,###,###&quot;
+PRINT : PRINT &quot;Day        Population&quot;
+FOR T = 0 TO 15 STEP 5
+    PRINT USING Form$; T, Colony0 * EXP(R * T)
+NEXT
+
+&apos;Sample Output
+&apos;
+&apos;Initial bacterial population? 10000
+&apos;Growth rate per day as a percentage of population? 10
+&apos;
+&apos;Day        Population
+&apos; 0           10,000
+&apos; 5           16,487
+&apos;10           27,183
+&apos;15           44,817</pre>
+  </body>
+</html>

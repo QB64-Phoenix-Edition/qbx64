@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>NAME Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the NAME statement to rename your README.DOC file.
+
+CLS    &apos;Clear screen.
+&apos;Change README.DOC to READMINE.DOC.
+NAME &quot;README.DOC&quot; AS &quot;READMINE.DOC&quot;
+FILES  &apos;Display the files in your directory to confirm name change.
+PRINT
+PRINT &quot;README.DOC is now called READMINE.DOC&quot;
+PRINT &quot;Press any key to continue&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;
+&apos;Change name back to README.DOC and confirm by displaying files.
+NAME &quot;READMINE.DOC&quot; AS &quot;README.DOC&quot;
+FILES
+PRINT
+PRINT &quot;README.DOC is back to its original name&quot;</pre>
+  </body>
+</html>

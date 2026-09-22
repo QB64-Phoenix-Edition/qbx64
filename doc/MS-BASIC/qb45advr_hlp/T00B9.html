@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>ERASE Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0042.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00B8.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ERASE Statement Programming Example</b>
+
+This example shows the use of ERASE with the $DYNAMIC and $STATIC
+metacommands:
+
+REM $DYNAMIC
+DIM A(100, 100)
+&apos;This deallocates array A.
+ERASE A
+&apos;Redimension array A.
+REDIM A(5, 5)
+
+REM $STATIC
+DIM B(50, 50)
+&apos;This sets all elements of B equal to zero.
+&apos;B still has the dimensions assigned by DIM.
+ERASE B</pre>
+  </body>
+</html>

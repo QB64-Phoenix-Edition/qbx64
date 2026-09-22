@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>Non-UNIX Matching Method</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0196.html">Example</a><i>►</i>                                   <i>◄</i><a href="T018F.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The type of non-UNIX matching method you use is significant only
+     when you use a search-and-replace function. &quot;Matching method&quot;
+     refers to the technique used to match repeated expressions. For
+     example, does &apos;a*&apos; match as few or as many characters as it can?
+     The answer depends on the matching method.
+
+     PWB supports two matching methods:
+
+     <b>Method</b>     <b>Description</b>
+
+     Minimal    Matches as few characters as possible to find a match.
+                For example, &apos;a+&apos; matches only the first character in
+                &apos;aaaaaa&apos;. However, &apos;ba+b&apos; matches the entire string
+                &apos;baaaaaab&apos;, since it is necessary to match every
+                occurrence of &apos;a&apos; to match both occurrences of &apos;b&apos;.
+
+     Maximal    Matches as many characters as it can. For example,
+                &apos;a#&apos; matches the entire string &apos;aaaaaa&apos;.
+                                    -♦-</pre>
+  </body>
+</html>

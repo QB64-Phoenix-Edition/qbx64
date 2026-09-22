@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>ON ERROR Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0109.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T00A8.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ON [LOCAL] ERROR {GOTO line | RESUME NEXT | GOTO 0}</b>
+
+    ■ <b>LOCAL</b>        Used to indicate an error-handling routine in the
+                   same procedure. If not used, module-level error handlers
+                   are indicated.
+    ■ <b>GOTO line</b>    Enables the error-handling routine that starts at
+                   line. Thereafter, if a run-time error occurs, program
+                   control branches to line (a label or a line number).
+    ■ <b>RESUME NEXT</b>  Specifies that, when a run-time error occurs,
+                   control goes to the statement after the statement where
+                   the error occurred; the ERR function can then be used to
+                   obtain the run-time error code.
+    ■ <b>GOTO 0</b>       Disables any enabled module-level error-handling
+                   routine within the current module, or disables any
+                   enabled error handler in the current procedure, if
+                   used together with the LOCAL keyword.
+
+See Also    <i>◄</i><a href="T0190.html">RESUME</a><i>►</i>    <i>◄</i><a href="T0191.html">ERR, ERL Functions</a><i>►</i>    <i>◄</i><a href="T0193.html">ERROR</a><i>►</i>    <i>◄</i><a href="T0192.html">LOCAL Keyword</a><i>►</i></pre>
+  </body>
+</html>

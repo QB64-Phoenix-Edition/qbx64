@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title> Modifying a Library</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0002.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Modifying a Library────────────────────────────────────────────────────
+
+     LIB can alter the contents of any object-code library. For
+     example, if you work with high-level-language libraries, you can
+     replace a standard routine with your own version. You can also add
+     a new routine to the standard library so that your routine is
+     available along with the standard ones.
+
+     To modify an existing library, give the name of the library you
+     want to modify in the &lt;inlibrary&gt; field of the command line or at
+     the &apos;Library name:&apos; prompt.
+     See: <i>◄</i><a href="T000A.html">Using the LIB Command Line</a><i>►</i>
+          <i>◄</i><a href="T000B.html">Using LIB Prompts</a><i>►</i>
+
+     In the &lt;commands&gt; field, enter one or more commands to add,
+     delete, or replace modules in the library. Each command consists
+     of a command character immediately followed by the name of the
+     module or object file. Note that the Add command can be used to
+     combine libraries as well as to add object files to a library.
+     See: <i>◄</i><a href="T0017.html">Add Command (+)</a><i>►</i>
+          <i>◄</i><a href="T0019.html">Delete Command (-)</a><i>►</i>
+          <i>◄</i><a href="T001B.html">Replace Command (-+)</a><i>►</i>
+
+     When you don&apos;t specify an output library in the &lt;outlibrary&gt;
+     field, LIB
+
+        ■ Makes a copy of the input library
+
+        ■ Modifies the copy
+
+        ■ Renames the input library with the .BAK extension
+
+        ■ Renames the modified copy to the name of the input library
+
+     When you specify an output library, LIB
+
+        ■ Makes a copy of the input library, naming it &lt;outlibrary&gt;
+
+        ■ Modifies &lt;outlibrary&gt;
+                                    -♦-</pre>
+  </body>
+</html>

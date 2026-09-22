@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>CHDIR Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0088.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T000F.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+CHDIR changes the current default directory for the specified drive.
+
+<b>CHDIR pathname$</b>
+    ■ The argument pathname$ must have fewer than 64 characters.
+      It has the following syntax:
+
+        <b>[drive:][\]]directory[\directory]...</b>
+
+    ■ The argument drive: is an optional drive specification. If you
+      omit drive, CHDIR changes the default directory on the current drive.
+
+Usage Notes
+    ■ CHDIR cannot be shortened to CD.
+    ■ CHDIR changes the default directory but not the default drive.
+      For example, if the default drive is C, the following statement
+      changes the default directory on drive D, but C remains the default
+      drive:
+          CHDIR &quot;D:\TMP&quot;
+    ■ Use CURDIR$ to return the current directory and CHDRIVE to change
+      the default drive.
+</pre>
+  </body>
+</html>

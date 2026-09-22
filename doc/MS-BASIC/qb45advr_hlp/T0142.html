@@ -1,0 +1,23 @@
+﻿<html>
+  <head>
+    <title>ON UEVENT Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T004B.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0141.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ON UEVENT Statement Programming Example</b>
+
+The following example illustrates the use of ON UEVENT GOSUB:
+
+ON UEVENT GOSUB Event1
+UEVENT ON
+INPUT &quot;Enter a number&quot;; a
+IF a = 5 THEN CALL Setuevent
+END
+&apos;
+Event1:
+PRINT &quot;Got to the event handler&quot;
+RETURN</pre>
+  </body>
+</html>

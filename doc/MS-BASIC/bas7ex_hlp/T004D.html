@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>ABS and DEFtype Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example finds the cube root of an input value. It uses the
+&apos;ABS function to test if the current guess is accurate. The DEFDBL
+&apos;statement is used to establish the default for the variables.
+
+DEFDBL A-Z
+Precision = .0000001#
+CLS                               &apos;Clear the screen.
+INPUT &quot;Enter a value: &quot;, Value    &apos;Prompt for input.
+&apos;Make the first two guesses.
+X1 = 0#: X2 = Value
+&apos;Loop until the difference between guesses is
+&apos;less than the required precision.
+DO UNTIL ABS(X1 - X2) &lt; Precision
+    X = (X1 + X2) / 2#
+    &apos; Adjust the guesses.
+    IF X * X * X - Value &lt; 0# THEN
+        X1 = X
+    ELSE
+        X2 = X
+    END IF
+LOOP
+PRINT &quot;The cube root is &quot;; X
+
+&apos;Sample Output
+&apos;
+&apos;Enter a value: 27
+&apos;The cube root is  2.99999997206032</pre>
+  </body>
+</html>

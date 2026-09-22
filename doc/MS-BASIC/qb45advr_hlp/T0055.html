@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>STRIG Function QuickSCREEN</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄QuickSCREEN►</b>      <i>◄</i><a href="T01BE.html">Details</a><i>►</i>      <i>◄</i><a href="T01BF.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>STRIG</b> - a device I/O function that returns the status of a
+        specified joystick trigger
+<b>Syntax</b>
+  STRIG(n)
+    ■ n, a numeric expression that has an integer value between 0 and 7,
+      indicates what type of information you want returned by the function:
+──────────────────────────────────────────────────────────────────────────────
+Argument  Button   Joystick   Value Returned
+0         lower    A          -1 = pressed since last STRIG(0) call, 0 = not
+1         lower    A          -1 = currently down, 0 = not
+2         lower    B          -1 = pressed since last STRIG(2) call, 0 = not
+3         lower    B          -1 = currently down, 0 = not
+4         upper    A          -1 = pressed since last STRIG(4) call, 0 = not
+5         upper    A          -1 = currently down, 0 = not
+6         upper    B          -1 = pressed since last STRIG(6) call, 0 = not
+7         upper    B          -1 = currently down, 0 = not
+──────────────────────────────────────────────────────────────────────────────
+<b>See Also</b>  <i>◄</i><a href="T0133.html">ON STRIG(n)</a><i>►</i>  <i>◄</i><a href="../qb45qck_hlp/T00AF.html">STRIG statements</a><i>►</i></pre>
+  </body>
+</html>

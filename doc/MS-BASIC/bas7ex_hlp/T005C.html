@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>ENVIRON and ENVIRON$ Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the ENVIRON$ function to get a copy of your current
+&apos;PATH variable. Your PATH is then changed using the ENVIRON statement.
+&apos;The program then uses the ENVIRON$ function to print out the contents
+&apos;of the environment string table. The example concludes by restoring
+&apos;your original PATH statement.
+
+&apos;Note: For this example to run, the value of your path variable must be
+&apos;longer than the new path value in the ENVIRON statement.
+
+DEFINT A-Z
+&apos;Initialize.
+PATH$ = &quot;PATH=&quot;
+I% = 1
+&apos;Get the old PATH.
+OldPath$ = ENVIRON$(&quot;PATH&quot;)
+ENVIRON &quot;PATH=C:\BIN;C:\DOS;C:\BUSINESS&quot;
+&apos;Display the entire environment string table.
+PRINT &quot;Your current environment settings are:&quot;
+PRINT
+DO WHILE ENVIRON$(I%) &lt;&gt; &quot;&quot;
+    PRINT ENVIRON$(I%)
+    I% = I% + 1
+LOOP
+&apos;Change the PATH back to original.
+ENVIRON PATH$ + OldPath$
+&apos;Verify the change.
+PRINT
+PRINT &quot;Your PATH has been restored to:&quot;
+PRINT
+PRINT ENVIRON$(&quot;PATH&quot;)
+
+</pre>
+  </body>
+</html>

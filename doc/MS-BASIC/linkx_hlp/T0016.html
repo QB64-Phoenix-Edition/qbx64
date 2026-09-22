@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>Overlay-Manager Prompt: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0015.html">Overlay-Manager Prompts</a><i>►</i>                   <i>◄</i><a href="T0012.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Overlay-Manager Prompt: Example────────────────────────────────────────
+
+     Assume that an executable program called PAYROLL.EXE uses overlays
+     and does not exist in either the current directory or the
+     directories specified by PATH. If the user runs PAYROLL.EXE (by
+     entering a complete path specification), the overlay manager
+     displays the following message when it attempts to load overlay
+     files:
+
+          Cannot find PAYROLL.EXE
+          Please enter new program spec:
+
+     You can then enter the drive or directory, or both, where
+     PAYROLL.EXE is located. For example, if the file is located in
+     directory \EMPLOYEE\DATA\ on drive B, you could enter
+     B:\EMPLOYEE\DATA\ or simply \EMPLOYEE\DATA\ if the current
+     drive is B.
+
+     If you later remove the disk in drive B, and the overlay manager
+     needs to access the overlay again, it displays the following
+     message:
+
+          Please insert diskette containing
+          B:\EMPLOYEE\DATA\PAYROLL.EXE in drive B:
+          and strike any key when ready.
+
+     After the overlay file has been read from the disk, the overlay
+     manager displays the following message:
+
+          Please restore the original diskette.
+          Strike any key when ready.
+                                    -♦-</pre>
+  </body>
+</html>

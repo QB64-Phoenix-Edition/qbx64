@@ -1,0 +1,80 @@
+﻿<html>
+  <head>
+    <title>COMMAND$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This program uses the COMMAND$ function to break the command line into
+&apos;separate arguments. Each argument is separated from adjoining arguments
+&apos;by one or more blanks or tabs on the command line.
+
+&apos;Default variable type is integer in this module.
+DEFINT A-Z
+
+&apos;Declare the Comline SUB procedure, as well as the number and
+&apos;type of its parameters.
+DECLARE SUB Comline(N, A$(),Max)
+
+DIM A$(1 TO 15)
+&apos;Get what was typed on the command line.
+CALL Comline(N,A$(),10)
+&apos;Print out each part of the command line.
+PRINT &quot;Number of arguments = &quot;;N
+PRINT &quot;Arguments are: &quot;
+FOR I=1 TO N : PRINT A$(I) : NEXT I
+
+&apos;SUB procedure to get command line and split into arguments.
+&apos;Parameters:  NumArgs : Number of command line args found.
+&apos;             Args$() : Array in which to return arguments.
+&apos;             MaxArgs : Maximum number of arguments array can return.
+SUB Comline(NumArgs,Args$(),MaxArgs) STATIC
+CONST TRUE=-1, FALSE=0
+
+   NumArgs=0 : In=FALSE
+   &apos;Get the command line using the COMMAND$ function.
+   Cl$=COMMAND$
+   L=LEN(Cl$)
+   &apos;Go through the command line a character at a time.
+   FOR I=1 TO L
+      C$=MID$(Cl$,I,1)
+      &apos;Test for character being a blank or a tab.
+      IF (C$&lt;&gt;&quot; &quot; AND C$&lt;&gt;CHR$(9)) THEN
+      &apos;Neither blank nor tab. Test if you&apos;re already inside an argument.
+         IF NOT In THEN
+         &apos;You&apos;ve found the start of a new argument.
+            &apos;Test for too many arguments.
+            IF NumArgs=MaxArgs THEN EXIT FOR
+            NumArgs=NumArgs+1
+            In=TRUE
+         END IF
+         &apos;Add the character to the current argument.
+         Args$(NumArgs)=Args$(NumArgs)+C$
+      ELSE
+      &apos;Found a blank or a tab.
+         &apos;Set &quot;Not in an argument&quot; flag to FALSE.
+         In=FALSE
+      END IF
+   NEXT I
+
+END SUB
+
+
+&apos;The following is a sample command line and output for a stand-alone
+&apos;executable file (assumes program name is arg.exe):
+&apos;
+&apos;arg one  two   three    four     five      six
+
+&apos;Sample Output
+&apos;
+&apos;Number of arguments =  6
+&apos;Arguments are:
+&apos;ONE
+&apos;TWO
+&apos;THREE
+&apos;FOUR
+&apos;FIVE
+&apos;SIX</pre>
+  </body>
+</html>

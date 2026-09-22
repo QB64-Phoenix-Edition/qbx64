@@ -1,0 +1,50 @@
+﻿<html>
+  <head>
+    <title>Output Using Verbose Option</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0018.html">Example</a><i>►</i>                                   <i>◄</i><a href="T000F.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Output Using Verbose Option────────────────────────────────────────────
+
+     When you specify the /VERBOSE option, EXEHDR generates additional
+     output:
+
+        ■ DOS-specific header information. All OS/2 executable files
+          have a DOS header, whether bound or not. If the program is
+          not bound, the DOS portion typically consists of a stub that
+          simply terminates the program.
+
+        ■ OS/2-specific header information. The segment-table display
+          in verbose mode is described below.
+
+        ■ File addresses and lengths of the tables in the executable
+          file. For each table, the following are generated:
+
+             ■ Name of the table
+
+             ■ Address of the table within the file
+
+             ■ Length of the table in hexadecimal radix
+
+             ■ Length of the table in decimal radix
+
+        ■ Segment table with all attributes, not just the nondefault
+          attributes. The /VERBOSE option displays two additional
+          attributes:
+
+             ■ The RELOCS attribute is displayed for each segment that
+               has address relocations. Relocations occur in each
+               segment that references objects in other segments or
+               makes dynamic-link references.
+
+             ■ The ITERATED attribute is displayed for each segment
+               that has iterated data. Iterated data consist of a
+               special code that packs repeated bytes.
+
+        ■ Run-time relocations and fix-ups.
+
+        ■ All exported entry points.
+                                    -♦-</pre>
+  </body>
+</html>

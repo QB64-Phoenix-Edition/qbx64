@@ -1,0 +1,63 @@
+﻿<html>
+  <head>
+    <title>VARPTR and VARSEG Functions Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T00C1.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T01E4.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>VARPTR and VARSEG Functions Programming Example</b>
+
+For examples of how to use the VARPTR and VARSEG functions with other
+statements, see
+
+  the <i>◄</i><a href="T006A.html">BSAVE and BLOAD programming examples</a><i>►</i>,
+  the <i>◄</i><a href="T01F9.html">CALL ABSOLUTE programming example</a><i>►</i>, or
+  the <i>◄</i><a href="T01FB.html">CALL INTERRUPT</a><i>►</i> programming example.
+
+This example program illustrates how to use the VARPTR and VARSEG
+functions in a CALL statement to pass a BASIC array to a C function.
+
+&apos;*** Programming example: VARPTR and VARSEG with CALL ***
+&apos;
+&apos; Do not attempt to run this program unless you have already
+&apos; separately compiled the C function with the large-model (/AL)
+&apos; switch and placed the object module in a Quick library or linked
+&apos; it to the BASIC main program.
+&apos;
+&apos; BASIC main program passing an array to C function.
+&apos;
+DEFINT A-Z
+&apos;
+DECLARE SUB AddArr CDECL (BYVAL Offs, BYVAL Segm, BYVAL Num)
+DIM A(1 TO 100) AS INTEGER
+&apos; Fill the array with the numbers 1 to 15.
+FOR I=1 TO 15
+   A(I)=I
+NEXT I
+&apos;
+&apos; Call the C function. AddArr expects a far address (segment
+&apos; and offset). Because CDECL puts things on the stack from
+&apos; right to left, put the offset ( VARPTR(A(1)) ) first in the
+&apos; list, followed by the segment ( VARSEG(A(1)) ).
+&apos;
+CALL AddArr(VARPTR(A(1)),VARSEG(A(1)),15%)
+&apos;
+&apos; Print the modified array.
+FOR I=1 TO 15
+   PRINT A(I)
+NEXT I
+
+END
+
+/* Add one to the first num elements of array arr.*/
+void far addarr(arr,num)
+int far *arr;
+int num;
+{
+   int i;
+   for(i=0;i&lt;num;i++) arr[i]++;
+}
+</pre>
+  </body>
+</html>

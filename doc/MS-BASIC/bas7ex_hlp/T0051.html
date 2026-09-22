@@ -1,0 +1,66 @@
+﻿<html>
+  <head>
+    <title>CVSMBF, CVDMBF Functions Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the CVSMBF function to convert Microsoft-Binary-format
+&apos;numbers stored as strings in a random-access file to IEEE-format numbers.
+&apos;Each record contains a student&apos;s name and a test score.
+
+&apos;Define a user type for the data records.
+TYPE StudentRec
+   NameField AS STRING * 20
+   Score AS STRING * 4
+END TYPE
+&apos;Define a variable of the user type.
+DIM Rec AS StudentRec
+
+&apos;Note:  This part of the program is an insert whose function is to
+&apos;create a random-access file to be used by the second part of the
+&apos;program, which demonstrates the CVSMBF function.
+
+OPEN &quot;TESTDAT1.DAT&quot; FOR RANDOM AS #1 LEN = LEN(Rec)
+CLS
+RESTORE
+READ NameField$, S
+I = 0
+DO WHILE UCASE$(NameField$) &lt;&gt; &quot;END&quot;
+   I = I + 1
+   Rec.NameField = NameField$
+   LSET Rec.Score = MKSMBF$(S)
+   PUT #1, I, Rec
+   READ NameField$, S
+   IF NameField$ = &quot;END&quot; THEN EXIT DO
+LOOP
+CLOSE #1
+
+DATA &quot;John Simmons&quot;,100
+DATA &quot;Allie Simpson&quot;,95
+DATA &quot;Tom Tucker&quot;,72
+DATA &quot;Walt Wagner&quot;,90
+DATA &quot;Mel Zucker&quot;,92
+DATA &quot;END&quot;,0
+
+&apos;This part of the program demonstrates the CVSMBF function.
+
+&apos;Open the file for input.
+OPEN &quot;TESTDAT1.DAT&quot; FOR RANDOM AS #1 LEN = LEN(Rec)
+Max = LOF(1) / LEN(Rec)
+&apos;Read and print all of the records.
+FOR I = 1 TO Max
+   &apos;Read a record into the user-type variable Rec.
+   GET #1, I, Rec
+   &apos;Convert the score from a string containing a Microsoft-
+   &apos;Binary-format number to an IEEE-format number.
+   ScoreOut = CVSMBF(Rec.Score)
+   &apos;Display the name and score.
+   PRINT Rec.NameField, ScoreOut
+NEXT I
+CLOSE #1
+KILL &quot;TESTDAT1.DAT&quot;
+END</pre>
+  </body>
+</html>

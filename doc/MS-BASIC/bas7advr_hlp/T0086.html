@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>RND Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00F1.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0057.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+RND returns a single-precision number between 0 and 1.
+
+<b>RND[(n#)]</b>
+
+Usage Notes
+    ■ The value of n# determines how RND generates the next random number:
+
+          Argument         Number returned
+          ══════════════   ═══════════════════════════════════════════════
+          n# &lt; 0            Always returns the same number for any given n#.
+          n# &gt; 0 or         Returns the next random number in the sequence.
+          n# omitted
+          n# = 0            Returns the last number generated.
+
+    ■ Even if n# &gt; 0, the same sequence of random numbers is generated each
+      time the program is run unless you initialize the random-number
+      generator each time. (See the RANDOMIZE statement for more information
+      about initializing the random-number generator.)
+    ■ To produce random integers in a given range, use this formula,
+
+          INT ((upperbound - lowerbound + 1)*RND + lowerbound)
+
+      In this formula, upperbound is the highest number in the range, and
+      lowerbound is the lowest number in the range.</pre>
+  </body>
+</html>

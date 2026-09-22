@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>POINT Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0047.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T002A.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>POINT {(number%) | (x%,y%)}</b>
+
+    ■ <b>(number%)</b>   A numeric expression with an integer value between
+                  0 and 3; specifies the current graphics cursor coordinate
+                  that is to be returned:
+                    0 = viewport x coordinate    2 = window x coordinate
+                    1 = viewport y coordinate    3 = window y coordinate
+    ■ <b>(x%,y%)</b>     The viewport coordinates of pixel being evaluated.
+
+    ■ If no WINDOW statement has been executed, the window coordinates that
+      are returned are the same value as the viewport coordinates.
+    ■ If no VIEW statement has been executed, the viewport coordinates that
+      are returned are absolute screen coordinates.
+
+Returns
+    The current horizontal or vertical position of the graphics cursor,
+    or the color of a specified pixel in the viewport.
+
+See Also    <i>◄</i><a href="T00B1.html">SCREEN Statement</a><i>►</i>    <i>◄</i><a href="T00B2.html">WINDOW</a><i>►</i>    <i>◄</i><a href="T00B6.html">PMAP</a><i>►</i></pre>
+  </body>
+</html>

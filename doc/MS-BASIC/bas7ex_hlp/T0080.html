@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>ON...GOSUB Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the ON...GOSUB statement to cause program control to
+&apos;branch to one of three subroutines, depending on the value of Chval.
+
+CLS    &apos;Clear screen.
+Attend = 20
+Fees = 5 * Attend
+PRINT &quot;1  Display attendance at workshops&quot;
+PRINT &quot;2  Calculate total registration fees paid&quot;
+PRINT &quot;3  End program&quot;
+PRINT : PRINT &quot;What is your choice?&quot;
+Choice:
+    DO
+       ch$ = INKEY$
+    LOOP WHILE ch$ = &quot;&quot;
+    Chval = VAL(ch$)
+    IF Chval &gt; 0 AND Chval &lt; 4 THEN
+        ON Chval GOSUB Shop, Fees, Progend
+    END IF
+END
+Shop:
+    PRINT &quot;ATTENDANCE IS&quot;, Attend
+    RETURN Choice
+Fees:
+    PRINT &quot;REGISTRATION FEES ARE $&quot;; Fees
+    RETURN Choice
+Progend:
+    END</pre>
+  </body>
+</html>

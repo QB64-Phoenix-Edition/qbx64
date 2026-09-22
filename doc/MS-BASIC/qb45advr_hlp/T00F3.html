@@ -1,0 +1,57 @@
+﻿<html>
+  <head>
+    <title>KEY Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0060.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00F2.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>KEY Statement Programming Example</b>
+
+These examples show how to assign values to soft keys.
+
+Here is an example of assigning and disabling a soft key. KEY LIST
+displays key values after KEY 4 has been assigned and again after
+it has been disabled:
+
+CLS                       &apos; Clear screen
+KEY 4, &quot;MENU&quot; + CHR$(13)  &apos;Assigns to soft key 4 the string
+                          &apos;&quot;MENU&quot; followed by a carriage return.
+KEY LIST
+KEY 4, &quot;&quot;                 &apos;Disables soft key 4.
+KEY LIST
+
+Here is an example of using KEY statements to set up one-key
+equivalents of menu selections. For example, pressing F1
+is the same as entering the string &quot;Add&quot;:
+
+CLS                       &apos; Clear screen
+DIM KeyText$(3)
+DATA Add, Delete, Quit
+&apos; Assign soft-key strings to F1 to F3.
+FOR I = 1 TO 3
+   READ KeyText$(I)
+   KEY I, KeyText$(I) + CHR$(13)
+NEXT I
+&apos; Print menu.
+PRINT &quot;                 Main Menu&quot; : PRINT
+PRINT &quot;           Add to list (F1)&quot;
+PRINT &quot;           Delete from list (F2)&quot;
+PRINT &quot;           Quit (F3)&quot; : PRINT
+&apos; Get input and respond.
+DO
+   LOCATE 7,1 : PRINT SPACE$(50);
+   LOCATE 7,1 : INPUT &quot;             Enter your choice:&quot;, R$
+   SELECT CASE R$
+      CASE &quot;Add&quot;, &quot;Delete&quot;
+         LOCATE 10,1 : PRINT SPACE$(15);
+         LOCATE 10,1 : PRINT R$;
+      CASE &quot;Quit&quot;
+         EXIT DO
+      CASE ELSE
+         LOCATE 10,1 : PRINT &quot;Enter first word or press key.&quot;
+   END SELECT
+LOOP
+</pre>
+  </body>
+</html>

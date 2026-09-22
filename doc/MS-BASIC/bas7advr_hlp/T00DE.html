@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>StringRelease Routine Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T015D.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0090.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The StringRelease routine is used in mixed-language programming. A non-
+BASIC routine uses StringRelease to deallocate variable-length strings
+that have been transferred to BASIC&apos;s string space from the non-BASIC
+routine.
+
+<b>StringRelease(string-descriptor%);</b>
+    ■ The preceding syntax is for the C language.
+    ■ For C, MASM, Pascal, and FORTRAN examples, see Chapter 13,
+      &quot;Mixed-Language Programming with Far Strings&quot; in the Programmer&apos;s Guide.
+
+Usage Notes
+    ■ Calls to the StringRelease routine are made from a non-BASIC routine
+      to free up space in BASIC&apos;s data area.
+
+      ║ Note: Use the StringRelease routine only to deallocate variable-
+      ║       length strings that have been transferred to BASIC&apos;s string
+      ║       space from a non-BASIC routine. Never use it on strings
+      ║       created by BASIC. Doing so will cause unpredictable
+      ║       results.
+
+    ■ BASIC automatically deallocates strings allocated by BASIC. However,
+      strings that have been transferred to BASIC from a non-BASIC
+      routine should be deallocated from the non-BASIC routine using the
+      StringRelease routine. (The reason for this is that StringAssign
+      transfers strings but not string descriptors. Without the string
+      descriptor, BASIC cannot deallocate the string; the deallocation
+      has to be done from the non-BASIC routine with StringRelease.)
+    ■ As an example, assume that you have passed a string from a MASM
+      routine to BASIC&apos;s string space using StringAssign. To deallocate
+      this string, assuming a descriptor for the variable-length string
+      exists at offset descriptor, the code is:
+
+        .model
+        extrn        stringrelease: far
+
+        .code
+        lea          ax, descriptor        ; offset of descriptor
+        push         ax
+        call         stringrelease
+
+    ■ For detailed instructions on mixed-language programming with strings,
+      see Chapter 12, &quot;Mixed-Language Programming&quot; and Chapter 13,
+      &quot;Programming with Near Strings&quot; in the Programmer&apos;s Guide.</pre>
+  </body>
+</html>

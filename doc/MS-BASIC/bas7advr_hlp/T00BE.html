@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>END Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0135.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T00A8.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+END stops a BASIC program, procedure, or block.
+
+<b>END [{DEF | FUNCTION | IF | SELECT | SUB | TYPE}]</b>
+<b>END [n%]</b>
+    ■ The value n% can be used by DOS or OS/2 batch files or by
+      non-BASIC programs. Untrapped errors and fatal errors set the value
+      of n% to -1.
+
+Usage Notes
+    ■ By itself, END stops program execution and closes all files. In a
+      stand-alone program, END returns control to the operating system;
+      in the QBX environment, END returns to the environment.
+    ■ The following table shows where END is required:
+
+        Location                                        Required?
+        ═══════════════════════════════════════════     ═════════ 
+        End of a program                                No
+        End of multiline DEF FN function definition     Yes
+        End of a FUNCTION procedure definition          Yes
+        End of a block IF...THEN...ELSE statement       Yes
+        End of a SELECT CASE block                      Yes
+        End of a BASIC SUB procedure                    Yes
+        End of a user-defined type definition (TYPE)    Yes
+
+    ■ You can place END statements anywhere in the program to terminate
+      execution.</pre>
+  </body>
+</html>

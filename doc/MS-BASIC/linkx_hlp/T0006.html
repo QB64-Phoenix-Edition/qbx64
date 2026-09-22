@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>LINK Command Line: Examples</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0005.html">Command-Line Syntax</a><i>►</i>                       <i>◄</i><a href="T0004.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────LINK Command Line: Examples────────────────────────────────────────────
+
+          LINK FUN+TEXT+TABLE+CARE, ,FUNLIST, XLIB.LIB
+
+     The command above links the object files FUN.OBJ, TEXT.OBJ,
+     TABLE.OBJ, and CARE.OBJ. LINK searches for unresolved external
+     references in the library file XLIB.LIB and in the default
+     libraries. By default, the executable file is named FUN.EXE. LINK
+     also produces a map file, FUNLIST.MAP.
+
+          LINK FUN,,;
+
+     The command above produces a map file named FUN.MAP because a
+     comma appears as a placeholder for &lt;mapfile&gt;.
+
+          LINK FUN,;
+          LINK FUN;
+
+     The command lines above do not produce a map file because commas
+     do not appear as placeholders for &lt;mapfile&gt;.
+
+          LINK MAIN+GETDATA+PRINTIT, , MAIN;
+
+     The command above links the files MAIN.OBJ, GETDATA.OBJ, and
+     PRINTIT.OBJ into an executable file named MAIN.EXE. A map file
+     named MAIN.MAP is also produced.
+
+          LINK GETDATA+PRINTIT, , , MODDEF
+
+     The command above links GETDATA.OBJ and PRINTIT.OBJ into an OS/2
+     dynamic-link library, if MODDEF.DEF contains a LIBRARY statement.
+     Otherwise, an OS/2 protected-mode application is produced.
+                                    -♦-</pre>
+  </body>
+</html>

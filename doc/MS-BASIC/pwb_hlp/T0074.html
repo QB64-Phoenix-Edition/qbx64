@@ -1,0 +1,58 @@
+﻿<html>
+  <head>
+    <title>Optimization</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0071.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /Ox
+
+     The /Ox option specifies that the compiler should do all
+     optimizations except the most aggressive. The /Ox option is
+     equivalent to a combination of the following options:
+
+     <b>Option</b>     <b>Compiler Action</b>
+
+     /Oi        Generates intrinsics for certain functions
+     /Oc, /Og   Performs all local and global optimizations
+     /Ol        Performs safe loop optimizations
+     /Oe        Performs global register allocation
+     /Ot        Favors execution time over code size
+     /Gs        Removes stack probes
+
+     The command-line equivalent of /Ox is /Ocegilt /Gs.
+
+     To take full advantage of the compiler&apos;s optimizer, specify the
+     following options in addition to /Ox:
+
+     <b>Option</b>     <b>Compiler Action</b>
+
+     /Oa        Assume no aliasing
+     /Gr        Fastcall calling convention
+     /Oz        Performs maximum loop and global-register-allocation
+                optimizations
+
+     The options above enable code-movement and parameter-passing
+     optimizations not available with /Ox alone. Although /Ozax /Gr
+     works with the majority of programs, some programs do not work
+     properly when compiled with these options.
+
+     If a program fails to compile with maximum optimization (/Ozax
+     /Gr), first make sure the code executes correctly without any
+     optimization. If it does, try compiling without /Oa or /Oz. If
+     there are still problems, individually specify the optimizations
+     you need, eliminating the ones that break your code.
+
+     NOTES:
+
+        ■ If you get divide-by-zero or infinite-loop errors when
+          compiling with the /Oz option, try compiling without it.
+
+        ■ The Fastcall calling convention requires that you provide
+          function prototypes for external functions. Until you provide
+          these prototypes, consider compiling without the /Gr option.
+                                    -♦-</pre>
+  </body>
+</html>

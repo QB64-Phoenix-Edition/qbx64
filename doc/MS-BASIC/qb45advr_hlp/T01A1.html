@@ -1,0 +1,113 @@
+﻿<html>
+  <head>
+    <title>SELECT Statement Programming Examples</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T009F.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T01A0.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>SELECT Statement Programming Examples</b>
+
+There are two SELECT CASE programming examples.
+
+<b>Example 1</b>
+
+In the following program, the SELECT CASE statement is used to take
+different actions based on the input value:
+
+&apos; Program demonstrates various forms of CASE items
+     INPUT &quot;Enter acceptable level of risk (1-10): &quot;, Total
+     SELECT CASE Total
+
+        CASE IS &gt;= 10
+           PRINT &quot;Maximum risk and potential return&quot;
+           PRINT &quot;Choose stock investment plan&quot;
+
+        CASE  6 TO 9
+           PRINT &quot;High risk and potential return&quot;
+           PRINT &quot;Choose corporate bonds&quot;
+
+        CASE  2 TO 5
+           PRINT &quot;Moderate risk and return&quot;
+           PRINT &quot;Choose mutual fund&quot;
+
+        CASE 1
+           PRINT &quot;No risk, low return&quot;
+           PRINT &quot;Choose IRA&quot;
+
+        CASE ELSE
+           PRINT &quot;RESPONSE OUT OF RANGE&quot;
+
+     END SELECT
+
+<b>Sample Output</b>
+
+Enter acceptable level of risk (1-10): 10
+Maximum risk and potential return
+Choose stock investment plan
+
+Enter acceptable level of risk (1-10): 0
+RESPONSE OUT OF RANGE
+
+<b>Example 2</b>
+
+In the following program, the SELECT CASE statement is used to take
+different actions based on the ASCII value of a character.
+
+&apos; Function and control key constants
+CONST ESC = 27, DOWN = 80, UP = 72, LEFT = 75, RIGHT = 77
+CONST HOME = 71, ENDKEY = 79, PGDN = 81, PGUP = 73
+
+DO
+    &apos; Get a function or ASCII key
+    DO
+        Choice$ = INKEY$
+    LOOP WHILE Choice$ = &quot;&quot;
+
+    IF LEN(Choice$) = 1 THEN
+        &apos; Handle ASCII keys
+        SELECT CASE ASC(Choice$)
+            CASE ESC
+                PRINT &quot;Escape key&quot;
+                END
+            CASE IS &lt; 32, 127
+                PRINT &quot;Control code&quot;
+            CASE 30 TO 29
+                PRINT &quot;Digit: &quot;; Choice$
+            CASE 65 TO 90
+                PRINT &quot;Uppercase letter: &quot;; Choice$
+            CASE 97 TO 122
+                PRINT &quot;Lowercase letter: &quot;; Choice$
+            CASE ELSE
+                PRINT &quot;Punctuation: &quot;; Choice$
+        END SELECT
+
+    ELSE
+        &apos; Convert 2-byte extended code to 1-byte ASCII code and handle
+        Choice$ = RIGHT$(Choice$, 1)
+
+        SELECT CASE Choice$
+            CASE CHR$(DOWN)
+                PRINT &quot;DOWN arrow key&quot;
+            CASE CHR$(UP)
+                PRINT &quot;UP arrow key&quot;
+            CASE CHR$(PGDN)
+                PRINT &quot;PGDN key&quot;
+            CASE CHR$(PGUP)
+                PRINT &quot;PGUP key&quot;
+            CASE CHR$(HOME)
+                PRINT &quot;HOME key&quot;
+            CASE CHR$(ENDKEY)
+                PRINT &quot;END key&quot;
+            CASE CHR$(RIGHT)
+                PRINT &quot;RIGHT arrow key&quot;
+            CASE CHR$(LEFT)
+                PRINT &quot;LEFT arrow key&quot;
+            CASE ELSE
+                BEEP
+        END SELECT
+    END IF
+
+LOOP</pre>
+  </body>
+</html>

@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>PLAY Statement (Music) Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00AE.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T006B.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The PLAY statement plays music as specified by a string.
+
+<b>PLAY commandstring$</b>
+
+    ■ <b>commandstring$</b>     A string expression that contains one or more of
+                         the music commands.
+
+Usage Notes
+    ■ The PLAY statement uses a concept similar to DRAW in that it embeds
+      a music macro language in one statement. A set of commands, used as
+      part of the PLAY statement, specifies a particular action.
+    ■ In Microsoft BASIC programs, you should use the VARPTR$(variablename)
+      form for variables. For example, these BASICA statements:
+
+        PLAY &quot;XA$&quot;
+        PLAY &quot;O = I&quot;
+
+      should be written like this in Microsoft BASIC:
+
+        PLAY &quot;X&quot; + VARPTR$(A$)
+        PLAY &quot;O=&quot; + VARPTR$(I)</pre>
+  </body>
+</html>

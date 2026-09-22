@@ -1,0 +1,66 @@
+﻿<html>
+  <head>
+    <title>CONST Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T002C.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0087.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CONST Statement Programming Example</b>
+
+This example uses the CONST statement to declare symbolic constants
+for the ASCII values of nonprinting characters such as tab and
+line feed. Constants also make programs easier to modify.
+
+  Tip: You must supply a text file when you run this example.
+       Use a text file you have already created, create a file
+       with a text editor, or specify the README.DOC text file.
+
+&apos; This program counts words, lines, and characters.
+&apos; A word is any sequence of nonblank characters.
+DEFINT a-z
+
+CONST BLANK = 32, ENDFILE = 26, CR = 13, LF = 10
+CONST TABC = 9, YES = -1, NO = 0
+
+CLS    &apos; Clear screen
+&apos; Get the file name from the command line.
+FileName$=COMMAND$
+IF FileName$=&quot;&quot; THEN
+   INPUT &quot;Enter input file name: &quot;,FileName$
+   IF FileName$=&quot;&quot; THEN END
+END IF
+
+OPEN FileName$ FOR INPUT AS #1
+
+Words=0
+Lines=0
+Characters=0
+
+&apos; Set a flag to indicate you&apos;re not looking at a
+&apos; word, then get the first character from the file.
+InaWord=NO
+DO UNTIL EOF(1)
+   C=ASC(INPUT$(1,#1))
+   Characters=Characters+1
+   IF C=BLANK or C=CR or C=LF or C=TABC THEN
+
+&apos; If the character is a blank, carriage return,
+&apos; line feed, or tab, you&apos;re not in a word.
+      IF C=CR THEN Lines=Lines+1
+      InaWord=NO
+   ELSEIF InaWord=NO THEN
+
+&apos; The character is a printing character,
+&apos; so this is the start of a word.
+&apos; Count the word and set the flag.
+      InaWord=YES
+      Words=Words+1
+   END IF
+
+LOOP
+PRINT Characters, Words, Lines
+END
+</pre>
+  </body>
+</html>

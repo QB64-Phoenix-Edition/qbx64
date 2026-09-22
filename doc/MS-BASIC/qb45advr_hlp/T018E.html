@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>RSET Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0070.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T018D.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>RSET Statement Programming Example</b>
+
+This example shows the effects of using RSET to assign values to
+fixed- and variable-length strings.
+
+DIM TmpStr2 AS STRING * 10
+CLS    &apos; Clear screen
+PRINT &quot;         1         2         3&quot;
+PRINT &quot;123456789012345678901234567890&quot;
+&apos; Use RSET on null variable-length string of length.
+&apos; Nothing prints because TmpStr$ is a zero-length field.
+TmpStr$ = &quot;&quot;
+RSET TmpStr$ = &quot;Another&quot;
+PRINT TmpStr$
+&apos; Use RSET on variable-length string with a value.
+TmpStr$ = SPACE$(20)
+RSET TmpStr$ = &quot;Another&quot;
+PRINT TmpStr$
+&apos; Use RSET on fixed-length string of length 10.
+RSET TmpStr2 = &quot;Another&quot;
+PRINT TmpStr2
+
+<b>Sample Output</b>
+
+         1         2         3
+123456789012345678901234567890
+
+             Another
+   Another
+</pre>
+  </body>
+</html>

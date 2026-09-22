@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>Defining Build Macros</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T02E3.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  build: macro name value
+
+     The &apos;build: macro&apos; form of the Build switch is used to specify
+     NMAKE macros used for build operations. PWB places these macros in
+     the NMAKE description file associated with the current project.
+     The &lt;value&gt; assigned to a macro must be given in the form of a C
+     string (enclosed in double quotes, with all special characters
+     escaped).
+     See: <i>◄</i><a href="../nmake_hlp/T001E.html">NMAKE Macros</a><i>►</i>
+
+     For example,
+
+          build: macro CFLAGS &quot;/c /Ox /Fpi&quot;
+
+     results in the following line in the NMAKE description file:
+
+          CFLAGS = /c /Ox /Fpi
+
+     Macros can be used in build commands. Many of the Compiler Options
+     and Link Options dialog boxes modify NMAKE macros placed in the
+     program list and used in inference rules or target rules.
+                                    -♦-</pre>
+  </body>
+</html>

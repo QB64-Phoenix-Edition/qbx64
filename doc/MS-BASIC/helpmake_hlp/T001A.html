@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Specify Width (/W)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000E.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Specify Width (/W)─────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /Wn
+
+     This option formats the text in all topics to a fixed width of &lt;n&gt;
+     characters. You can enter any value for &lt;n&gt; in the range 11 to
+     255. If the /W option is omitted, the default width is 76
+     characters.
+
+     When encoding an RTF format source file (using the /S1 option),
+     HELPMAKE word wraps the text to &lt;n&gt; characters. When encoding a
+     QuickHelp format source file (using the /S2 option) or a minimally
+     formatted ASCII source file (using the /S3 option), HELPMAKE
+     truncates lines to &lt;n&gt; characters.
+
+     See: <i>◄</i><a href="T0017.html">Specify Type of Input File (/S)</a><i>►</i>
+          <i>◄</i><a href="T001B.html">Preparing a Help Source File</a><i>►</i>
+
+     Formatting flags used for highlighting (\b, \i, \u, and \p) do not
+     count toward the width. Likewise, invisible text──using the \v
+     formatting flag──does not count. Lines that begin with an
+     application-specific control character are truncated to 255
+     characters regardless of the width specification.
+
+     See: <i>◄</i><a href="T0008.html">Formatting Flags</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

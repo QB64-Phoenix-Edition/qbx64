@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>PWB Selection Modes</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0198.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The exact text of a cursor-movement argument is determined by the
+     current PWB selection mode. This mode can be any of the following:
+
+     <b>Mode</b>     <b>Description</b>
+
+     Line     PWB highlights the entire line for all lines between the
+              initial cursor and the new cursor position.
+              See: <i>◄</i><a href="T019F.html">Linearg</a><i>►</i>
+
+     Box      PWB highlights either complete lines (if the initial
+              and new cursor positions are in the same column) or
+              rectangular areas. In box mode, a cursor-movement
+              argument is either a linearg or boxarg.
+              See: <i>◄</i><a href="T01A0.html">Boxarg</a><i>►</i>
+
+     Stream   PWB highlights text the same way most text editors do.
+              The highlighted region includes all text between the two
+              positions, according to their sequence in the file. This
+              region is usually not rectangular. In stream mode, a
+              cursor-movement argument is always a streamarg.
+              See: <i>◄</i><a href="T01A1.html">Streamarg</a><i>►</i>
+
+     By default, PWB uses stream mode. You can toggle among the three
+     modes by invoking the Selmode function («selmode»), or you can
+     set a new default by using the Enterselmode switch.
+     See: <i>◄</i><a href="T012A.html">Selmode Function</a><i>►</i>
+          <i>◄</i><a href="T02F8.html">Enterselmode Switch</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

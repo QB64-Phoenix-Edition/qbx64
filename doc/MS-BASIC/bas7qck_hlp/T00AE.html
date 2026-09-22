@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>PLAY Statement (Music)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T0042.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T006B.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PLAY commandstring$</b>
+
+    ■ <b>commandstring$</b>     A string expression that contains one or more of
+                         the music commands.
+
+    ■ <i>◄</i><a href="../bas7advr_hlp/T0043.html">Octave and Tone Commands</a><i>►</i>
+        o n      Set current octave (n = 0-6).
+        &lt; or &gt;   Move up or down one octave.
+        A - G    Play A, B, ... G in current octave (+ or # = sharp,
+                 - = flat).
+        Nn       Play a znote (n = 0-84, where 0 is a rest).
+
+    ■ <i>◄</i><a href="../bas7advr_hlp/T0044.html">Duration and Tempo Commands</a><i>►</i>
+        Ln       Sets length of a note (n = 1-64, where 64 is 64th note).
+        ML       Each note plays full length.
+        MN       Each note plays 7/8 of length.
+        MS       Each note plays 3/4 of length.
+        Pn       Pause for the duration of n quarternotes (n = 1-64).
+        Tn       Sets tempo (n = 32-255, 120 quarter notes per minute
+                 default).
+
+    ■ <i>◄</i><a href="../bas7advr_hlp/T0045.html">Foreground/Background Operation Commands</a><i>►</i>
+        MF       Plays music in foreground.
+        MB       Plays music in background.
+
+     ■ To execute substrings within a PLAY command, use a command of
+       the form:
+
+         &quot;X&quot; + VARPTR$(stringexpression)
+
+    ■ The PLAY statement is not available in OS/2 protected mode.
+
+See Also    <i>◄</i><a href="../bas7advr_hlp/T0046.html">Execute Substring Command</a><i>►</i>           <i>◄</i><a href="T00AC.html">BEEP</a><i>►</i>     <i>◄</i><a href="T010F.html">ON PLAY</a><i>►</i>
+            <i>◄</i><a href="T0110.html">PLAY Statements (Event-Trapping)</a><i>►</i>    <i>◄</i><a href="T00AD.html">SOUND</a><i>►</i>    <i>◄</i><a href="T0119.html">PLAY Function</a><i>►</i></pre>
+  </body>
+</html>

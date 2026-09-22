@@ -1,0 +1,57 @@
+﻿<html>
+  <head>
+    <title>Building a Macro</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T015F.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Building a Macro</b>
+
+     Each item in a macro definition is either a PWB function name, a
+     string of text, or another macro.
+
+        ■ Any PWB function can be used when you write a macro. If you
+          are recording the macro, you cannot call the help functions
+          and macros. Function names are not case sensitive.
+          See: <i>◄</i><a href="T013F.html">PWB Functions</a><i>►</i>
+
+        ■ Each string of text must be enclosed in double quotation
+          marks(&quot; &quot;). Embedded quotation marks are represented as \&quot;.
+          Embedded backslashes are represented as \\.
+
+          A string may represent a regular expression. In a regular
+          expression certain characters must be escaped by a backslash.
+          When a regular-expression pattern containing one or more of
+          these characters is used in a macro, each special character
+          must be preceded by a double backslash. The first backslash
+          escapes the second one for the macro, and the second escapes
+          the special character for the regular expression.
+          See: <i>◄</i><a href="T0188.html">Regular Expressions</a><i>►</i>
+
+        ■ A macro can contain a reference to a previously defined
+          macro, either a PWB macro or one you define. In this way, a
+          macro can be broken into several smaller macros.
+          See: <i>◄</i><a href="T016A.html">Predefined Macros</a><i>►</i>
+
+     See also: <i>◄</i><a href="T0165.html">Using Prompts in Macros</a><i>►</i>
+               <i>◄</i><a href="T0168.html">Macro Conditionals</a><i>►</i>
+
+     <b>Macro Example #1</b>
+
+     This example uses a combination of functions and text to insert
+     C-language comment marks at the beginning and end of a line:
+
+          Putcomm:=begline &quot;/*  &quot; endline &quot;  */&quot;
+
+     <b>Macro Example #2</b>
+
+     This example deletes three characters. The first four commands
+     create a cursor-movement argument that is passed to the Sdelete
+     function:
+
+          Del3:=arg right right right sdelete
+                                    -♦-</pre>
+  </body>
+</html>

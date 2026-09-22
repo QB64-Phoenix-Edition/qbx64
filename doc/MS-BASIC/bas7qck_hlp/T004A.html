@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>String Array Storage</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0047.html">Variable Storage &amp; Memory Use</a><i>►</i>  <i>◄</i><a href="T003E.html">Variables</a><i>►</i>   <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>String Array Storage</b>
+
+A string array has three parts in memory: the array descriptor, the array
+of string descriptors, and the string data. The array descriptor is always
+stored in DGROUP. Each element in the array of string descriptors is stored
+in DGROUP and contains the length and location in memory of the string
+data. The string data resides in the near heap if near string storage is
+specified at compile time, or in far heap if far string storage is
+specified at compile time. The 4-byte string descriptor for each
+variable-length string resides in DGROUP regardless of which string option
+(near or far) is used.
+
+BASIC string arrays can be either static or dynamic.  A &quot;static string
+array&quot; is an array of variable length strings whose descriptors reside
+in a permanently allocated array in DGROUP.  This array of descriptors
+is fixed when compiled and cannot be altered while a program is running.
+
+A &quot;dynamic string array&quot; is a string array whose array of descriptors can
+be defined or changed during runtime with BASIC&apos;s DIM, REDIM, or ERASE
+statements. Dynamic arrays that are declared local to a procedure are
+deallocated when control leaves the procedure. As with static string
+arrays, dynamic string array descriptors also reside in DGROUP, but they
+may change in number and/or location during execution of a BASIC program.
+
+The location of the string data itself is independent of the static or
+dynamic status of a string array and depends solely on whether the near
+or far string option is chosen when compiling.
+</pre>
+  </body>
+</html>

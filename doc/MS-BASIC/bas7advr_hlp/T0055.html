@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>VIEW Statement (Graphics) Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T00BD.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0024.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The VIEW statement defines a graphics viewport, or &quot;clipping region&quot;, which
+is a rectangular area of the screen to which graphics output is limited.
+
+<b>VIEW [[SCREEN] (x1!,y1!)-(x2!,y2!) [,[color&amp;] [,border&amp;]]]</b>
+    ■ When SCREEN is used:
+        - The x and y coordinates of subsequent graphics statements
+          are absolute to the screen, not relative to the border of
+          the viewport.
+        - Only graphics within the viewport are plotted.
+      When SCREEN is omitted:
+        - All points are plotted relative to the viewport (x1! and y1!
+          are added to coordinates before plotting the point).
+    ■ (x1!,y1!)-(x2!,y2!) must be within the physical bounds of the
+      screen in the current screen mode.
+    ■ If you omit color&amp;, the viewport area is not filled (it has
+      the same color as the screen background color).
+    ■ If you omit border&amp;, no line is drawn around the viewport.
+
+Usage Notes
+    ■ If VIEW is used with no arguments, the entire screen is defined
+      as the viewport. RUN and SCREEN also define the entire screen
+      as the viewport.</pre>
+  </body>
+</html>

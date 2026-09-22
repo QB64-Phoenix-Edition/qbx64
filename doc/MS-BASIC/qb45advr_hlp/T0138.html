@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>ON PLAY(n) Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0132.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T013E.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ON PLAY(n) Statement Details</b>
+
+<b>Syntax</b>
+  ON PLAY(queuelimit) GOSUB {linelabel | linenumber}
+
+The following three rules apply to the use of ON PLAY:
+
+  1. A play event trap occurs only when music is playing in the
+     background. Play event traps do not occur when music is running
+     in the foreground.
+
+  2. A play event trap does not occur if the background music queue
+     has already gone from having queuelimit to queuelimit -1
+     notes when a PLAY ON is executed.
+
+  3. If queuelimit is a large number, event traps may occur often
+     enough to slow down the program.</pre>
+  </body>
+</html>

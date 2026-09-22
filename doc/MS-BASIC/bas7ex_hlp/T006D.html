@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>DIM Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the DIM statement to set the dimensions for an array.
+&apos;The program finds and prints the maximum and minimum of a set of values.
+
+&apos;Dimension an array to hold the values.
+CONST MAXDIM=20
+DIM A(1 TO MAXDIM)
+&apos;Use DIM to set up two integer variables.
+&apos;All other variables are single-precision.
+DIM NumValues AS INTEGER, I AS INTEGER
+
+&apos;Get the values.
+NumValues=0
+PRINT &quot;Enter values one per line. Type END to end.&quot;
+DO
+   INPUT A$
+   IF UCASE$(A$)=&quot;END&quot; OR NumValues&gt;=MAXDIM THEN EXIT DO
+   NumValues=NumValues+1
+   A(NumValues)=VAL(A$)
+LOOP
+
+&apos;Find the maximum and minimum values.
+IF NumValues&gt;0 THEN
+   Max=A(1)
+   Min=A(1)
+   FOR I=1 TO NumValues
+      IF A(I)&gt;Max THEN Max=A(I)
+      IF A(I)&lt;Min THEN Min=A(I)
+   NEXT I
+
+   PRINT &quot;The maximum is &quot;;Max;&quot; The minimum is &quot;;Min
+ELSE
+   PRINT &quot;Too few values.&quot;
+END IF
+
+&apos;Sample Output
+&apos;
+&apos;Enter values one per line. Type END to end.
+&apos;? 23.2
+&apos;? 11.3
+&apos;? 1.6
+&apos;? end
+&apos;The maximum is  23.2  The minimum is  1.6</pre>
+  </body>
+</html>

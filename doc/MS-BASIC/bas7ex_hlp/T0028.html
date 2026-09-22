@@ -1,0 +1,84 @@
+﻿<html>
+  <head>
+    <title>LOCATE Statement Programming Examples</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;These examples use the LOCATE statement to move the cursor and to select
+&apos;items from a menu.
+
+&apos;This example shows the effect of different LOCATE statements on the cursor.
+
+CLS                       &apos;Clear screen.
+LOCATE 5, 5               &apos;Moves cursor to row 5, column 5.
+PRINT &quot;C&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;    &apos;Press any key to continue.
+LOCATE 1, 1               &apos;Moves cursor to upper-left corner of the screen.
+PRINT &quot;C&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;    &apos;Press any key to continue.
+LOCATE , , 1              &apos;Makes the cursor visible; position remains
+                          &apos;unchanged.
+PRINT &quot;C&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;    &apos;Press any key to continue.
+LOCATE , , , 7            &apos;Position and cursor visibility remain unchanged;
+                          &apos;sets the cursor to display at the bottom of
+                          &apos;the character box starting and ending on
+                          &apos;scan line 7.
+PRINT &quot;C&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;    &apos;Press any key to continue.
+LOCATE 5, 1, 1, 0, 7      &apos;Moves the cursor to line 5, column 1;
+                          &apos;turns cursor on; cursor covers entire
+                          &apos;character cell starting at scan line
+                          &apos;0 and ending on scan line 7.
+PRINT &quot;C&quot;
+DO
+LOOP WHILE INKEY$ = &quot;&quot;    &apos;Press any key to continue.
+END
+
+&apos;This example prints a menu on the screen, then waits for input in the
+&apos;allowable range (1-4). If a number outside that range is entered, the
+&apos;program continues to prompt for a selection.
+
+&apos;Note: This program is incomplete. Do not try to run it in its current form.
+
+CONST FALSE = 0, TRUE = NOT FALSE
+DO
+         CLS
+         PRINT &quot;MAIN MENU&quot;: PRINT
+         PRINT &quot;1)  Add Records&quot;
+         PRINT &quot;2)  Display/Update/Delete a Record&quot;
+         PRINT &quot;3)  Print Out List of People Staying at Hotel&quot;
+         PRINT &quot;4)  End Program&quot;
+         &apos;Change cursor to a block.
+         LOCATE , , 1, 1, 12
+         LOCATE 12, 1
+         PRINT &quot;What is your selection?&quot;;
+         DO
+                 CH$ = INPUT$(1)
+         LOOP WHILE (CH$ &lt; &quot;1&quot; OR CH$ &gt; &quot;4&quot;)
+         PRINT CH$
+
+&apos; Call the appropriate subprogram.
+         SELECT CASE VAL(CH$)
+                 CASE 1
+                        CALL Add
+                 CASE 2
+                        CALL Search
+                 CASE 3
+                        CALL Hotel
+                 CASE 4
+                        CALL Quit
+         END SELECT
+LOOP WHILE NOT ENDPROG
+&apos;  .
+&apos;  .
+&apos;  .
+END</pre>
+  </body>
+</html>

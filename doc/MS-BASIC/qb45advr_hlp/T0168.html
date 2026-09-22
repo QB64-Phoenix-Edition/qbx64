@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>POS Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T008B.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0167.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>POS Function Programming Example</b>
+
+This example uses POS to start a new line after every 40 characters.
+
+CLS                       &apos; Clear screen
+PRINT &quot;This program starts a new line after every 40&quot;
+PRINT &quot;characters you type. Press &lt;CTRL-C&gt; to end.&quot;
+PRINT
+DO
+   DO WHILE POS(0) &lt; 41   &apos;Stay on same line until 40 characters
+      DO                  &apos;printed.
+         Char$ = INKEY$
+      LOOP WHILE Char$ = &quot;&quot;
+      &apos;If input is key combination CTRL-C then end; otherwise,
+      &apos;print the character.
+      IF ASC(Char$) = 3 THEN END ELSE PRINT Char$;
+   LOOP
+   PRINT                  &apos;Print a new line.
+LOOP
+</pre>
+  </body>
+</html>

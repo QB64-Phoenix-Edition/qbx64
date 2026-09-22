@@ -1,0 +1,56 @@
+﻿<html>
+  <head>
+    <title>Differences between NMAKE and MAKE</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0049.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Differences between NMAKE and MAKE─────────────────────────────────────
+
+     The predecessor of NMAKE was a similar utility called MAKE. NMAKE
+     differs from MAKE in the following ways:
+
+        ■ NMAKE can use a response file for command-line arguments.
+
+        ■ NMAKE provides more command-line options.
+
+        ■ NMAKE does not evaluate targets sequentially. Instead, it
+          updates the primary targets you specify when you invoke
+          NMAKE, regardless of their positions in the description file.
+          If the dependent files of the primary targets are used as
+          targets in other description blocks, NMAKE ensures that these
+          files are built before it builds the primary targets.
+
+        ■ NMAKE provides more special macros.
+
+        ■ NMAKE permits substitutions within macros.
+
+        ■ NMAKE supports directives in the description file.
+
+        ■ NMAKE allows you to specify include files in the description
+          file.
+
+     MAKE assumed that all targets in the description file would be
+     built. Because NMAKE builds the first target in the file unless
+     you specify otherwise, you may need to change your old description
+     files to work with the new utility.
+
+     Description files written for use with MAKE typically list a
+     series of subordinate targets, followed by a higher-level target
+     that depends on the subordinates. As MAKE executed, it built the
+     targets sequentially, creating the highest-level target at the
+     end.
+
+     The easiest way to convert these description files is to create a
+     new description block at the top of the file. Give this block a
+     pseudotarget named ALL and set its dependents to all of the other
+     targets in the file. When NMAKE executes the description, it
+     assumes you want to build the target ALL and consequently builds
+     all targets in the file.
+
+     If your description file already contains a block that builds a
+     single top-level target, you can simply make that block the first
+     in the file.
+                                    -♦-</pre>
+  </body>
+</html>

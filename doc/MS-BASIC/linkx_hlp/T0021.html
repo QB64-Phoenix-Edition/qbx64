@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>Set Max Allocation Space (/CP)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Set Maximum Allocation Space (/CP)─────────────────────────────────────
+
+     <b>Syntax:</b>  /CP[ARMAXALLOC]:number
+
+     This option sets the maximum number of 16-byte paragraphs needed
+     by the program when it is loaded into memory. The field &lt;number&gt;
+     can contain any integer from 1 to 65,535. This option is valid
+     only when linking DOS programs.
+     See: <i>◄</i><a href="T001B.html">Entering Numeric Arguments</a><i>►</i>
+
+     The operating system uses this value when allocating space for the
+     program before loading it. The option is useful when you want to
+     execute another program from within your program and you need to
+     reserve space for it.
+
+     Without this option, LINK sets the request to 65,535 paragraphs.
+     This request always fails (it exceeds DOS limits); and the
+     operating system allocates the largest possible contiguous block
+     of memory. With the /CP option, you can adjust the allocation to
+     the specific needs of your program.
+
+     If you set &lt;number&gt; to less than the minimum number of paragraphs
+     needed by the program, LINK ignores your request and sets the
+     value equal to whatever the program requires. To free more memory
+     for programs compiled in the medium- and large-memory models, link
+     with /CP:1. This leaves no space for the near heap.
+
+     NOTE: You can use the EXEHDR utility to change the maximum
+           allocation space after a program has been linked.
+           See: <i>◄</i><a href="../misc_hlp/T0002.html">What Is EXEHDR?</a><i>►</i> (in MISC Help)
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>Scoping Rules: DEF FN Functions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T001F.html">Scoping Rules</a><i>►</i>   <b>◄Scoping Rules: DEF FN Functions►</b>   <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>   <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>DEF FN Functions</b>
+
+The DEF FN is an exception to the BASIC scope rules. Every variable in a
+DEF FN function that isn&apos;t in its parameter list is part of the module-
+level code. In order to make a variable local to a DEF FN, you must declare
+the variable in a STATIC statement. The STATIC statement in the following
+DEF FN function makes the variable I local:
+
+  CONST NO = 0, YES = NOT NO
+  DEF FNIsThereAZ (A$)
+  STATIC I
+    FOR I = 1 TO LEN(A$)
+     IF UCASE$(MID$(A$, I, 1)) = &quot;Z&quot; THEN
+        FNIsThereAZ = YES
+        EXIT DEF
+      END IF
+    NEXT I
+    FNIsThereAZ = NO
+  END DEF
+
+Remember, as a general rule, a FUNCTION is preferred over a DEF FN because
+of its improved portability, increased modularity, and more structured
+programming style.</pre>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>CDBL Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T001E.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T008D.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CDBL Programming Example</b>
+
+The following example demonstrates how the precision of the numeric
+expression affects the result of using CDBL:
+
+X = 7/9
+X# = 7/9
+PRINT X
+&apos;Both X# and CDBL(X) will be accurate to only 7 decimal
+&apos;places, because 7/9 is evaluated in single precision.
+PRINT X#
+PRINT CDBL(X)
+&apos;Accurate to 15 decimal places.
+PRINT 7#/9#
+
+<b>Sample Output</b>
+
+ .7777778
+ .7777777910232544
+ .7777777910232544
+ .7777777777777778
+</pre>
+  </body>
+</html>

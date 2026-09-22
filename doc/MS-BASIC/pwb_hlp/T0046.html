@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>More Info</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0045.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /AL
+
+     The large-model option allows multiple segments for both code and
+     data, as needed. No individual data item can exceed 64K.
+
+     This memory model is useful for large programs that require a
+     large amount of data storage.
+
+     The defaults in large-model programs are far code addressing and
+     far data addressing. You can override the defaults with the _near
+     keyword for code and the _near or _huge keyword for data.
+
+     To maximize efficiency, the compiler tries to allocate static and
+     initialized global data in DGROUP. The compiler allocates data
+     items larger in size than the DGROUP threshold (set with /Gt) in
+     segments outside of DGROUP. There are two types of data in a
+     large-model program: items smaller than the threshold and items
+     larger than the threshold. The sum of all the items smaller than
+     the threshold must be less than 64K.
+
+     See also: <i>◄</i><a href="?cl.hlp!/Gt">Data Size Threshold (/Gt)</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

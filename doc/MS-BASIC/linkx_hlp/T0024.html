@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>Pack .EXE Files (/E)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Pack .EXE Files (/E)───────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /E[XEPACK]
+
+     This option directs LINK to remove sequences of repeated bytes
+     (typically null characters). For DOS programs, this option also
+     optimizes the load-time relocation table before creating the
+     executable file. (The &quot;load-time relocation table&quot; is a table of
+     references relative to the start of the program. Each reference
+     changes when the executable image is loaded into memory and an
+     actual address for the entry point is assigned.)
+
+     The /E option may reduce file sizes and program load times.
+     However, it also strips debugger information. Thus, you cannot use
+     CodeView to debug a program linked with this option. In unusual
+     cases, this option may actually increase file size. LINK returns
+     an error message when this is the case.
+
+     This option should not be used with the /INC option.
+     See: <i>◄</i><a href="T0028.html">Prepare for ILINK (/INC)</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

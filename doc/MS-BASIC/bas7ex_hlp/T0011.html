@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title>EOF and INPUT # Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the INPUT # statement to read a series of test scores
+&apos;from a sequential file, then calculates and displays the average score.
+&apos;The program uses the EOF function to determine when the last score has
+&apos;been read from the file.
+
+DEFINT A-Z
+DIM Total AS LONG
+CLS
+
+&apos;Create the required input file.
+OPEN &quot;class.dat&quot; FOR OUTPUT AS #1
+PRINT #1, 98, 84, 63, 89, 100
+CLOSE #1
+
+
+&apos;Open the input file just created.
+OPEN &quot;class.dat&quot; FOR INPUT AS #1
+
+DO WHILE NOT EOF(1)    &apos;Do as long as the end-of-file hasn&apos;t been reached.
+    Count = Count + 1
+    INPUT #1, Score    &apos;Get a score from file #1.
+    Total = Total + Score
+    PRINT Count; Score
+LOOP
+PRINT
+PRINT &quot;Total students:&quot;; Count; &quot; Average score:&quot;; Total / Count
+END
+
+&apos;Sample Output
+&apos;
+&apos; 1  98
+&apos; 2  84
+&apos; 3  63
+&apos; 4  89
+&apos; 5  100
+&apos;
+&apos;Total students: 5  Average score: 86.8</pre>
+  </body>
+</html>

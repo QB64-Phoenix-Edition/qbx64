@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>TEXTCOMP Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;The following example uses TEXTCOMP to compare titles in a table named
+&apos;BookStock and then prints each title that begins with the word QuickBASIC.
+&apos;Because the comparison performed by TEXTCOMP is not case-sensitive, all
+&apos;variations of titles whose first word is QuickBASIC will be printed.
+
+&apos;Note: To run this program, you must load the ISAM TSR program PROISAM.EXE.
+&apos;Also, this program assumes files called BOOKS.MDB and BOOKLOOK.BI exist in
+&apos;the current directory. BOOKS.MDB is a sample ISAM file that SETUP copies
+&apos;to your disk.
+
+&apos;$INCLUDE: &apos;booklook.bi&apos;                          &apos;RecStruct structure.
+
+DIM BigRec AS RecStruct                           &apos;Define record variable.
+OPEN &quot;books.mdb&quot; FOR ISAM Books &quot;BookStock&quot; AS 1  &apos;Open the ISAM file.
+SETINDEX 1, &quot;TitleIndexBS&quot;                        &apos;Set the index.
+
+&apos;Make first record with &quot;quickbasic&quot; as first word of title current.
+SEEKGE 1, &quot;quickbasic&quot;
+IF NOT EOF(1) THEN                                &apos;Quit if no match.
+   DO
+      IF EOF(1) THEN END                          &apos;Quit if end of table.
+      RETRIEVE 1, BigRec.Inventory                &apos;Fetch record into BigRec.
+      &apos;Compare retrieved record to &quot;quickbasic&quot; in same way comparisons
+      &apos;are done by ISAM. If they don&apos;t compare equal, Quit program.
+      IF TEXTCOMP(LEFT$(BigRec.Inventory.Title, 10), &quot;quickbasic&quot;) &lt;&gt; 0 THEN
+         END
+      END IF
+      LPRINT BigRec.Inventory.Title               &apos;Print valid titles to
+                                                  &apos;the line printer.
+      MOVENEXT 1                                  &apos;Make next record current.
+   LOOP
+ELSE
+   PRINT &quot;Sorry, SEEK for &apos;quickbasic&apos; failed in BOOKS.MDB&quot;
+END IF</pre>
+  </body>
+</html>

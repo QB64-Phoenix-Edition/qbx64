@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>SHARED Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0126.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0073.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The SHARED statement gives a SUB or FUNCTION procedure access to variables
+declared at the module level without passing them as parameters.
+
+<b>SHARED variable[()] [AS type] [,variable[()] [AS type]]...</b>
+    ■ <b>AS type</b> declares the type of the variable. The type may be
+      INTEGER, LONG, SINGLE, DOUBLE, STRING (for variable-length strings),
+      STRING * length (for fixed-length strings), CURRENCY, or a user-
+      defined type.
+
+Usage Notes
+    ■ By using either the SHARED statement in a SUB or FUNCTION
+      procedure, or the SHARED attribute with COMMON or DIM in the
+      module-level code, you can use variables in a procedure without
+      passing them as parameters.
+    ■ The SHARED attribute used with COMMON or DIM shares variables
+      among all procedures in a module, while the SHARED statement shares
+      variables between a single procedure and the module-level code.
+
+Important
+    ■ The SHARED statement shares variables only within a single compiled
+      module. It does not share variables with programs in the Quick
+      library or with procedures compiled separately and linked to the
+      program. The SHARED statement shares variables only between the
+      module-level code and a SUB or FUNCTION procedure in the same module.
+    ■ The SHARED statement can appear only in a SUB or FUNCTION procedure.</pre>
+  </body>
+</html>

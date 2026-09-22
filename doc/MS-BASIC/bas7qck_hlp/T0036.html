@@ -1,0 +1,20 @@
+﻿<html>
+  <head>
+    <title>Far String descriptor format</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T002E.html">10 Questions</a><i>►</i>                                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Why does a CALL to my assembly routines or other non-BASIC language</b>
+<b>routines hang at runtime when I LINK them with programs compiled with</b>
+<b>/Fs or run them in a QLB from QBX?</b>
+
+Your CALL to these routines hangs because Microsoft BASIC now supports
+far variable-length strings. Programs that are compiled with /Fs or
+that run in QBX require modification of their routines to use the
+new Far String descriptor format. The StringLength and StringAddress
+routines must be used. See Chapter 13, &quot;Mixed-Language Programming with
+Far Strings&quot; in the Programmer&apos;s Guide.</pre>
+  </body>
+</html>

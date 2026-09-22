@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>CALL ABSOLUTE Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T001C.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T01F8.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CALL ABSOLUTE Statement Programming Example</b>
+
+The following example uses CALL ABSOLUTE to execute a machine-language
+program stored in an array:
+
+CONST nASMBYTES=14
+&apos; This program prints a message indicating whether or not
+&apos; a math coprocessor is installed.
+&apos; It uses a machine-language program stored in an array
+&apos; to get the information from the operating system.
+&apos;AsmBytes is a label; nASMBYTES is a symbolic constant.
+DEFINT A-Z
+DIM AsmProg(1 TO (nASMBYTES/2))
+
+&apos; The machine-language program stored as data to read into
+&apos; the array.
+AsmBytes:
+DATA &amp;H55              :&apos;PUSH BP        Save base pointer.
+DATA &amp;H8B, &amp;HEC        :&apos;MOV  BP,SP     Get our own.
+DATA &amp;HCD, &amp;H11        :&apos;INT  11H       Make the ROM-BIOS call.
+DATA &amp;H8B, &amp;H5E, &amp;H06  :&apos;MOV  BX,[BP+6] Get argument address.
+DATA &amp;H89, &amp;H07        :&apos;MOV  [BX],AX   Save list in argument.
+DATA &amp;H5D              :&apos;POP  BP        Restore base pointer.
+DATA &amp;HCA, &amp;H02, &amp;H00  :&apos;RET  2         Pop argument off stack
+                        &apos;               and make far return.
+&apos; Get the starting offset of the array.
+P=VARPTR(AsmProg(1))
+&apos; Poke the machine-language program into the array.
+DEF SEG=VARSEG(AsmProg(1)) &apos; Change the segment.
+Restore AsmBytes
+FOR I=0 TO nASMBYTES-1
+   READ J
+   POKE(P+I),J
+NEXT I
+
+&apos; Execute the program. The program expects a single integer argument.
+CALL ABSOLUTE(X%,VARPTR(AsmProg(1)))
+DEF SEG   &apos; Restore the segment.
+&apos; X% now contains bit-encoded equipment list returned by DOS.
+&apos; Mask off all but the coprocessor bit (bit 2).
+CoProcessor=X% AND &amp;H2
+&apos; Print the appropriate message.
+IF CoProcessor=2 THEN
+  PRINT &quot;Math coprocessor present.&quot;
+ELSE
+  PRINT &quot;No math coprocessor.&quot;
+END IF
+END
+</pre>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title>Interrupt, InterruptX Routines</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Syntax►</b>  <i>◄</i><a href="../bas7advr_hlp/T00BB.html">Details</a><i>►</i>  <i>◄</i><a href="../bas7ex_hlp/T007A.html">Example</a><i>►</i>                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>CALL Interrupt (interruptnum%, inregs, outregs)</b>
+<b>CALL InterruptX (interruptnum%, inregs, outregs)</b>
+
+    ■ <b>interruptnum%</b>   A DOS interrupt number between 0 and 255, inclusive.
+    ■ <b>inregs</b>          The register values before the interrupt is
+                      performed; inregs is declared as type RegType (for
+                      Interrupt) or type RegTypeX (for InterruptX). See
+                      Details.
+    ■ <b>outregs</b>         The register values after the interrupt is
+                      performed; outregs is declared as type RegType (for
+                      Interrupt) or type RegTypeX (for InterruptX). See
+                      Details.
+
+    ■ The Interrupt and InterruptX routines are not available in OS/2
+      protected mode.</pre>
+  </body>
+</html>

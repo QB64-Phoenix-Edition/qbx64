@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title>LINK&apos;s Output File</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0002.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────LINK&apos;s Output File─────────────────────────────────────────────────────
+
+     <b>LINK Can Produce Three Types of Output Files</b>
+
+       1. A .EXE file that runs in real mode under DOS or in the OS/2
+          compatibility box.
+
+          LINK produces a real-mode program when you do NOT specify an
+          import library or module-definition file (or when you specify
+          these files but do NOT resolve an external reference in your
+          object files).
+
+       2. A .EXE file that runs under OS/2 protected mode or under
+          Windows.
+
+          LINK produces an OS/2 or Windows program whenever you specify
+          a module-definition file or import library. A module-
+          definition file should not have a LIBRARY statement;
+          otherwise, a dynamic-link library is produced (see below).
+          See: <i>◄</i><a href="T0040.html">Linking for OS/2 and Windows</a><i>►</i>
+
+       3. An OS/2 or Windows dynamic-link library (.DLL) file.
+
+          A dynamic-link library is produced whenever you specify a
+          module-definition file containing a LIBRARY statement.
+          See: <i>◄</i><a href="T0040.html">Linking for OS/2 and Windows</a><i>►</i>
+
+     NOTE: A standard library (.LIB file)──produced by the LIB
+           utility──is not the same as a dynamic-link library (.DLL
+           file).
+           See: <i>◄</i><a href="../lib_hlp/T0002.html">What Is LIB?</a><i>►</i> (in LIB Help)
+
+     <b>Binding an OS/2 Program</b>
+
+     Some OS/2 protected-mode programs can be bound to run the same
+     executable file under both DOS and OS/2.
+     See: <i>◄</i><a href="../bind_hlp/T0002.html">What Is BIND?</a><i>►</i> (in BIND Help)
+                                    -♦-</pre>
+  </body>
+</html>

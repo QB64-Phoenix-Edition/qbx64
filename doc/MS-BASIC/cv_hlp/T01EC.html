@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>CodeView error</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">     CodeView needed additional conventional memory, but insufficient
+     memory was available.
+
+     Possible solutions include the following:
+
+        ■ Run CVPACK on the executable file to reduce the demand on
+          memory for symbolic information.
+
+        ■ Recompile without symbolic information in some of the
+          modules. CodeView requires memory to hold information about
+          the program being debugged. Compile some modules with the
+          /Zd option instead of /Zi, or use neither option.
+
+        ■ Compile with optimizations enabled to reduce the demand on
+          memory made by the program being debugged.
+
+        ■ Remove other programs or drivers running in the system which
+          could be consuming significant amounts of memory.
+
+        ■ Free some memory by removing terminate-and-stay-resident
+          software.
+
+        ■ Remove unneeded watches or breakpoints.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>PRINT USING Statement QuickSCREEN</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄QuickSCREEN►</b>      <i>◄</i><a href="T016D.html">Details</a><i>►</i>      <i>◄</i><a href="T016E.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PRINT USING</b> - a device I/O statement that prints strings or numbers
+              using a specified format
+<b>Syntax</b>
+  PRINT USING formatstring; expressionlist[{,|;}]
+    ■ formatstring, a string-expression, specifies the format. Characters in
+      formatstring have the following meaning:
+───────────────────Characters Used to Format a Numeric Expression─────────────
+ #    Digit position                     │ -     Placed after digit positions,
+ .    Decimal point position             │       prints trailing sign for
+ ,    Placed left of the decimal point,  │       negative numbers only
+      prints a comma every third digit   │ $$    Prints leading $
+ +    Position of number&apos;s sign          │ **    Fills leading spaces with *
+^^^^  Prints number in exponential format│ **$   Combines ** and $
+────────────────────Characters Used to Format a String Expression─────────────
+ &amp;    Prints entire string               │ \  \  Prints first &apos;n&apos; characters,
+ !    Prints only the first character    │       where n is the number of
+      of the string                      │       blanks between slashes + 2
+───────────Characters Used to Print Literal Characters from formatstring──────
+ _    Prints the following formatting    │       Any character not in this
+      character as a literal             │       table is printed as a literal
+
+    ■ expressionlist contains the items to be printed
+    ■ optional &quot;,&quot; or &quot;;&quot; at the end of the expressionlist are cursor
+      control <i>◄</i><a href="T016D.html">Details</a><i>►</i></pre>
+  </body>
+</html>

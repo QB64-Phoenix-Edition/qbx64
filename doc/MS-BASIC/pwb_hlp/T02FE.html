@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>Helpfiles Switch</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0174.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     The Helpfiles switch specifies the list of help files to be
+     searched by PWB when you request on-line help.
+
+     Argument type: Text
+
+     Default value: $PATH:PWB.HLP
+
+     This switch can list each help file individually, in which case
+     PWB searches these files in order of appearance. Alternatively,
+     this switch can give the path in which the help files reside; in
+     this case, PWB searches help files in their order of appearance
+     within the directory.
+
+     You can use an environment-variable specifier (for example,
+     &apos;$PATH:&apos;) to represent a path with either of these methods.
+     See: <i>◄</i><a href="T0186.html">Environment-Variable Specifiers</a><i>►</i>
+
+     PWB can search different help files depending on the extension of
+     the file being edited. To search a help file for a given file
+     extension, prefix the extension of the file name. For example, to
+     search CLANG.HLP when a file with a &quot;.c&quot; extension is loaded, set
+     Helpfiles as shown:
+
+          helpfiles:.c:clang.hlp
+
+     To add or remove individual help files from the list, use the
+     Sethelp function.
+     See: <i>◄</i><a href="T012C.html">Sethelp Function</a><i>►</i>
+
+     See: <i>◄</i><a href="T0300.html">How PWB Uses Help Files</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

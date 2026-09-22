@@ -1,0 +1,84 @@
+﻿<html>
+  <head>
+    <title>Directives</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0033.html">Example</a><i>►</i>                                   <i>◄</i><a href="T001B.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Directives─────────────────────────────────────────────────────────────
+
+     Using directives, you can construct description files similar to
+     batch files. NMAKE provides directives that
+
+        ■ Conditionally execute commands
+
+        ■ Display error messages
+
+        ■ Include the contents of other files
+
+        ■ Turn some NMAKE options on or off
+
+     Each directive begins with an exclamation point (!) in the first
+     column of the description file. Spaces can be placed between the
+     exclamation point and the directive.
+
+     The list below describes the directives:
+
+     <b>Directive</b>                 <b>Description</b>
+
+     !IF &lt;expression&gt;          Executes the statements between the !IF
+                               directive and the next !ELSE or !ENDIF
+                               directive if &lt;expression&gt; evaluates to a
+                               nonzero value.
+                               See: <i>◄</i><a href="T0034.html">Expressions in !IF Directives</a><i>►</i>
+
+     !ELSE                     Executes the statements between the
+                               !ELSE and !ENDIF directives if the
+                               statements preceding the !ELSE directive
+                               were not executed.
+
+     !ENDIF                    Marks the end of the !IF, !IFDEF, or
+                               !IFNDEF block of statements.
+
+     !IFDEF &lt;macroname&gt;        Executes the statements between the
+                               !IFDEF directive and the next !ELSE or
+                               !ENDIF directive if &lt;macroname&gt; is
+                               defined in the description file. If a
+                               macro value is null, it is still
+                               defined.
+
+     !IFNDEF &lt;macroname&gt;       Executes the statements between the
+                               !IFNDEF directive and the next !ELSE or
+                               !ENDIF directive if &lt;macroname&gt; is not
+                               defined in the description file.
+
+     !UNDEF &lt;macroname&gt;        Undefines a previously defined macro.
+
+     !ERROR &lt;text&gt;             Prints &lt;text&gt; and stops execution.
+
+     !INCLUDE &lt;filename&gt;       Reads and evaluates the file &lt;filename&gt;
+                               before continuing with the current
+                               description file. If &lt;filename&gt; is
+                               enclosed in angle brackets (&lt;&gt;), NMAKE
+                               searches for the file in the directories
+                               specified by the INCLUDE macro;
+                               otherwise, it looks only in the current
+                               directory.
+
+                               The INCLUDE macro is initially set to
+                               the value of the INCLUDE environment
+                               variable.
+
+     !CMDSWITCHES {+|-}&lt;opt&gt;   Toggles one of four NMAKE options: /D,
+                               /I, /N, and /S. If no options are
+                               specified, the options are reset to the
+                               values they had when NMAKE was started.
+
+                               To turn an option on, precede it with a
+                               plus sign (+); to turn it off, precede
+                               it with a minus sign (-). This directive
+                               updates the MAKEFLAGS macro.
+                               See: <i>◄</i><a href="T0028.html">Special Macros</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

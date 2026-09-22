@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>DEF SEG Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0037.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T00A2.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>DEF SEG Statement Details</b>
+
+<b>Syntax</b>
+  DEF SEG [=address]
+
+For BLOAD, BSAVE, CALL ABSOLUTE, PEEK, and POKE, address is used as
+the segment. The address is a numeric expression returning an unsigned
+integer in the range 0-65,535. A value outside this range produces the
+error message &quot;Illegal function call.&quot; The previous segment is
+retained if an error occurs. If you omit address, the BASIC data
+segment is used.
+
+Be sure to separate DEF and SEG with a space. Otherwise, BASIC
+interprets the statement to mean &quot;assign a value to the variable
+DEFSEG.&quot;
+
+<b>Differences from BASICA</b>
+
+In QuickBASIC, the CALL and CALLS statements do not use the segment
+address set by DEF SEG.
+</pre>
+  </body>
+</html>

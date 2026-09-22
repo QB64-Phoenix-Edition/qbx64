@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>LINE INPUT Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0046.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0104.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>LINE INPUT Statement Programming Example</b>
+
+The following program enables the user to enter text in a notes file.
+The LINE INPUT statement allows you to enter any characters, including
+those (such as a comma) that are delimiters in a regular INPUT statement.
+
+&apos;Opens and writes lines to a notes file until you
+&apos;enter a blank line.
+DO
+    CLS
+    PRINT &quot;Enter text. To stop, press &lt;RETURN&gt; without &quot;;
+    PRINT &quot;entering any new text.&quot; : PRINT
+    OPEN &quot;NOTES.TXT&quot; FOR OUTPUT AS #1
+
+    &apos; Take lines until a blank line is entered.
+    DO
+        LINE INPUT &quot;-&gt;&quot;;Inline$
+        IF Inline$ &lt;&gt; &quot;&quot; THEN PRINT #1, Inline$
+    LOOP WHILE Inline$ &lt;&gt; &quot;&quot;
+    CLS : CLOSE #1
+
+&apos; Echo the notes back and see if they are correct.
+    OPEN &quot;NOTES.TXT&quot; FOR INPUT AS #1
+    PRINT &quot;You entered: &quot; : PRINT
+    DO WHILE NOT EOF(1)
+        LINE INPUT #1, Inline$
+        PRINT Inline$
+    LOOP
+    CLOSE #1
+    PRINT : INPUT &quot;Is this correct (Y/N)&quot;; R$
+
+LOOP WHILE UCASE$(R$)=&quot;N&quot;
+END
+</pre>
+  </body>
+</html>

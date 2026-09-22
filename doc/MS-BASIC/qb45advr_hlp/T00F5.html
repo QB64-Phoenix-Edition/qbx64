@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>KEY(n) Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0045.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T00F4.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>KEY(n) Statement Programming Example</b>
+
+This example traps the DOWN direction key and CTRL+S (control key and
+lowercase &quot;s&quot;). To trap the combination of the CTRL key and uppercase
+&quot;s&quot;, trap CTRL+SHIFT and CTRL+CAPS-LOCK+s.
+
+     Note: Do not run this example with the NumLock key depressed.
+
+I = 0
+CLS    &apos; Clear screen
+PRINT &quot;Press DOWN direction key to end.&quot;
+KEY 15, CHR$(&amp;H04) + CHR$(&amp;H1f)
+KEY(15) ON              &apos;Trap CTRL+s.
+KEY(14) ON              &apos;Trap DOWN direction key.
+ON KEY(15) GOSUB Keytrap
+ON KEY(14) GOSUB Endprog
+Idle: GOTO Idle        &apos;Endless loop
+
+Keytrap:   &apos;Counts the number of times CTRL+s pressed.
+    I = I + 1
+RETURN
+
+Endprog:
+    PRINT &quot;CTRL+s trapped&quot;; I; &quot;times&quot;
+    END
+RETURN
+</pre>
+  </body>
+</html>

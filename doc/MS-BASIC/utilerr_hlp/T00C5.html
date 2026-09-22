@@ -1,0 +1,24 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="?link.hlp!link.contents">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     LINK error L2010
+
+     too many fix-ups in LIDATA record
+
+     The number of far relocations (pointer- or base-type) in an LIDATA
+     record exceeds the limit imposed by the linker.
+
+     This is typically produced by the DUP statement in a .ASM file.
+     The limit is dynamic: a 1,024-byte buffer is shared by relocations
+     and the contents of the LIDATA record; there are eight bytes per
+     relocation.
+
+     Reduce the number of far relocations in the DUP statement.</pre>
+  </body>
+</html>

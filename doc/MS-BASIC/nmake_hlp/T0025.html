@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>Using a Defined Macro</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T001E.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Using a Defined Macro──────────────────────────────────────────────────
+
+     After you have defined a macro, you can use it anywhere in your
+     description file with the following syntax:
+
+          $(macroname)
+
+     The parentheses are not required if the macro name is only one
+     character long. To use a literal dollar sign ($), enter two dollar
+     signs ($$), or use the caret (^) before the dollar sign as an
+     escape character.
+     See: <i>◄</i><a href="T003D.html">Escape Characters</a><i>►</i>
+
+     NMAKE replaces all occurrences of $(macroname) with the defined
+     macro string. If the macro is undefined, the substitution is
+     empty. Once a macro is defined, you can cancel it with the !UNDEF
+     directive.
+     See: <i>◄</i><a href="T0032.html">Directives</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

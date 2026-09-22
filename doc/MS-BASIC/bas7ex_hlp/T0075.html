@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>SWAP Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the SWAP statement to exchange array elements that are
+&apos;out of order. The program sorts a string array in descending order using
+&apos;a shell sort.
+
+Num% = 4
+Array$(1) = &quot;New York&quot;
+Array$(2) = &quot;Boston&quot;
+Array$(3) = &quot;Chicago&quot;
+Array$(4) = &quot;Seattle&quot;
+Span% = Num% \ 2
+DO WHILE Span% &gt; 0
+    FOR I% = Span% TO Num% - 1
+        J% = I% - Span% + 1
+        FOR J% = (I% - Span% + 1) TO 1 STEP -Span%
+            IF Array$(J%) &lt;= Array$(J% + Span%) THEN EXIT FOR
+
+            &apos; Swap array elements that are out of order.
+            SWAP Array$(J%), Array$(J% + Span%)
+
+        NEXT J%
+    NEXT I%
+    Span% = Span% \ 2
+LOOP
+CLS
+FOR I% = 1 TO Num%
+    PRINT Array$(I%)
+NEXT I%
+END</pre>
+  </body>
+</html>

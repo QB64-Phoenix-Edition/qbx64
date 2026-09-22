@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>PUT (Graphics) Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0052.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0175.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>PUT (Graphics) Statement Programming Example</b>
+
+This example creates a moving white ball that ricochets off the sides
+of the screen until you press a key.
+
+DEFINT A-Z
+DIM Ball(84)     &apos;Dimension integer array large enough
+                 &apos;to hold ball.
+SCREEN 2         &apos;640 pixels by 200 pixels screen resolution.
+
+INPUT &quot;Press any key to end; press &lt;ENTER&gt; to start&quot;, Test$
+CLS
+CIRCLE (16, 16), 14       &apos;Draw and paint ball.
+PAINT (16, 16), 1
+GET (0, 0)-(32, 32), Ball
+X = 0 : Y = 0
+Xdelta = 2 : Ydelta = 1
+
+DO
+   &apos;Continue moving in same direction as long as ball is within
+   &apos;the boundaries of the screen - (0,0) to (640,200).
+   X = X + Xdelta : Y = Y + Ydelta
+   IF INKEY$ &lt;&gt; &quot;&quot; THEN END  &apos; Test for key press.
+   &apos;Change X direction if ball hits left or right edge.
+   IF (X &lt; 1 OR X &gt; 600) THEN
+      Xdelta = -Xdelta
+      BEEP
+   END IF
+   &apos;Change Y direction if ball hits top or bottom edge.
+   IF (Y &lt; 1 OR Y &gt; 160) THEN
+      Ydelta = -Ydelta
+      BEEP
+   END IF
+   &apos;Put new image on screen, simultaneously erasing old image.
+   PUT (X, Y), Ball, PSET
+LOOP
+END
+</pre>
+  </body>
+</html>

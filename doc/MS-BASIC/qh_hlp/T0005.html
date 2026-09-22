@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <b>.context</b> <i>topic-name</i>
+
+The <b>.context</b> command is used to separate portions of the database into
+topics. The topic is referenced by the name specified in the <b>.context</b>
+command. All text from a <b>.context</b> command through the next <b>.context</b> command
+(or the end of the file) becomes part of the topic. Any number of <b>.context</b>
+commands can precede the first occurrence of text. Any of these topic names
+can be used to access the same text.
+
+<b>Example</b>
+
+In the following example, you can use either &quot;printf&quot; or &quot;Printing&quot; to
+access the text that follows the <b>.context</b> commands.
+
+    .context printf
+    .context Printing
+    This topic describes the \bprintf\p function...
+
+The topic name can contain any alphanumeric character, underscore (_),
+hyphen, period, or pound sign (#). (A period is acceptable only if it
+appears within the topic name; trailing periods are ignored.) Uppercase and
+lowercase are not significant when QuickHelp searches for a topic name,
+though the topic name will be displayed in the QuickHelp history list
+exactly as it appears in the <b>.context</b> command. The topic name can contain
+more than one word. You should avoid using topic names that contain the same
+name as a shorter topic name. For example, if you have a &quot;file&quot; topic and a
+&quot;file output&quot; topic, QuickHelp will display the &quot;file&quot; topic when the user
+searches for &quot;File Output.&quot;
+
+Helpmake will warn you if you have more than one identical topic in the same
+database. However, the user will be able to get to all identical topics
+either in the same database or multiple databases by using the Continue
+Search or Duplicate Search commands.
+
+The topic name &quot;List Categories&quot; has a special meaning to QuickHelp. This
+topic should contain a list of categories that are to be placed into
+QuickHelp&apos;s Categories menu. When QuickHelp opens a database, it searches
+for the &quot;List Categories&quot; topic name. If found, then each line will be
+merged with any existing Category names up to a maximum of 23 categories. If
+there are too many categories, QuickHelp will display a warning box with the
+message &quot;Too many categories&quot;. Typically, a &quot;List Categories&quot; topic will
+contain one or two topics which point to lists of topics.
+
+<b>See Also</b>
+
+<b>.category</b>, <b>.freeze</b>, <b>.list</b>, <b>.paste</b>, <b>.popup</b>, <b>.ref</b>, <b>.topic</b></pre>
+  </body>
+</html>

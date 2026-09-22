@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>Defining Error Messages</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T02E3.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  build: message pattern [file [line [col]] | [token]]
+
+     Each message switch specifies the format of an error message from
+     a build tool──a compiler or a linker, for example. The switch
+     provides a pattern by which PWB can recognize and highlight error
+     messages in the Compile Results window. PWB parses each message to
+     extract information about the error, such as the source file in
+     which the error is located, the error&apos;s position, or the token
+     that caused the error.
+
+     You can browse through the Compile Results window with the Nextmsg
+     command or with the Next Error, Previous Error, and Set Error
+     commands from the Search Menu.
+     See: <i>◄</i><a href="T010E.html">Nextmsg Function</a><i>►</i>  <i>◄</i><a href="T02B5.html">Search Menu</a><i>►</i>
+
+     The &lt;pattern&gt; specifies the format of the error message. The
+     format of the &lt;pattern&gt; is a UNIX tagged regular expression.
+     See: <i>◄</i><a href="T018C.html">UNIX Tagged Expressions</a><i>►</i>  <i>◄</i><a href="T0188.html">Regular Expressions</a><i>►</i>
+
+     To construct a &lt;pattern&gt; string, you can use one, two, or three
+     tagged expressions. The tagged expressions are interpreted based
+     on the optional arguments that follow:
+
+     <b>Argument</b>    <b>Description</b>
+
+     file        Indicates that the first tag of the pattern is the
+                 name of the file that caused the error. If &apos;file&apos; is
+                 not specified, PWB displays only the error message on
+                 the status line; if &apos;file&apos; is specified, PWB also
+                 displays the file in the active window.
+
+     token       Indicates that the second tag of the pattern is the
+                 token that caused the error. If &apos;token&apos; is specified,
+                 PWB scans the source file, highlights all occurrences
+                 of the token in error and sets the cursor to the first
+                 occurrence.
+
+     line col    Indicate that the second and third tags of the pattern
+                 are the line and column where the error appeared. If
+                 these numbers are specified, PWB moves the cursor to
+                 the given line and column in the source file. The
+                 &apos;col&apos; argument and the corresponding tag are optional.
+                                    -♦-</pre>
+  </body>
+</html>

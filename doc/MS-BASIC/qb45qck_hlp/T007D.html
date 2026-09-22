@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>OPEN (File I/O) Statement QuickSCREEN</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄QuickSCREEN►</b>      <i>◄</i><a href="../qb45advr_hlp/T0143.html">Details</a><i>►</i>      <i>◄</i><a href="../qb45advr_hlp/T0144.html">Example</a><i>►</i>      <i>◄</i><a href="T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>OPEN</b> - a file I/O statement that enables I/O to a file or device
+<b>Syntax</b>
+  OPEN file [FOR mode] [ACCESS access] [lock] AS [#]filenum [LEN=reclen]
+    ■ file is a string expression that specifies an optional device name,
+      followed by a file name or path name
+    ■ mode is one of the following keywords:
+
+RANDOM   Read or write from a random- │ INPUT   Read only from sequential file
+         access file (the default)    │ OUTPUT  Write to a sequential file
+BINARY   Read or write from a binary  │ APPEND  Write to the end of a
+         file                         │         sequential file
+
+    ■ access and lock are <i>◄</i><a href="../qb45advr_hlp/T0143.html">Details</a><i>►</i> used only in a networking environment
+    ■ filenum is an integer expression whose value is between 1 and 255
+    ■ reclen defaults to 128 for random-access files, to 512 for sequential
+      files, and is not needed at all for binary files
+<b>See Also</b>  <i>◄</i><a href="T004E.html">FREEFILE</a><i>►</i>
+<b>Other Uses of the OPEN Keyword</b>
+  OPEN mode,[#]filenum,file[,reclen] - an alternate syntax (see <i>◄</i><a href="../qb45advr_hlp/T0143.html">Details</a><i>►</i>)
+  <i>◄</i><a href="../qb45advr_hlp/T004C.html">OPEN COM</a><i>►</i> - to open a communications channel</pre>
+  </body>
+</html>

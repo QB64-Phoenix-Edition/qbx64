@@ -1,0 +1,50 @@
+﻿<html>
+  <head>
+    <title>Order Segments (/DO)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Order Segments (/DO)───────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /DO[SSEG]
+
+     This option is automatically enabled by a special object-module
+     record in Microsoft language libraries. If you are linking to one
+     of these libraries, you do not need to specify this option.
+
+     The /DO option is also enabled by assembly modules that use the
+     Microsoft Macro Assembler directive .DOSSEG.
+
+     This option forces segments to be ordered as follows (first to
+     last):
+
+       1. All code segments
+
+       2. Far data segments
+
+       3. Near data (DGROUP) segments, in the following order:
+
+            a. Any segments of class BEGDATA (this class name
+               reserved for Microsoft use)
+            b. Any segments not of class BEGDATA, BSS, or STACK
+            c. Segments of class BSS
+            d. Segments of class STACK
+
+     In addition, the /DO option causes LINK to do the following:
+
+        ■ Initialize two special variables:
+
+               _edata = DGROUP : BSS
+               _end = DGROUP : STACK
+
+          The variables _edata and _end have special meanings for the
+          Microsoft C and FORTRAN compilers; avoid using these names
+          in your programs. Assembly programs can reference these
+          variables but should not change them.
+
+        ■ Insert 16 null bytes at the beginning of the _TEXT segment
+          (if this segment is defined).
+                                    -♦-</pre>
+  </body>
+</html>

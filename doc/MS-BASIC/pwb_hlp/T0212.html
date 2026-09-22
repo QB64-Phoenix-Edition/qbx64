@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>PWB Error</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">     PWB ran out of virtual memory space, for one of the following
+     reasons:
+
+        ■ Under DOS or in the OS/2 DOS session, PWB ran out of disk
+          space for its swap file, because the drive pointed to by the
+          environment variable TMP was full.
+
+        ■ Under OS/2 (protected mode) with swapping on, PWB ran out of
+          disk space for its swap file, because the drive pointed to by
+          the SWAPPATH command in CONFIG.SYS is full.
+
+        ■ Under OS/2 (protected mode) with swapping off, PWB ran out of
+          memory. Enabling swapping may help. Put the following
+          commands into CONFIG.SYS:
+
+              MEMMAN=SWAP,MOVE
+              SWAPPATH=&lt;drive&gt;:[&lt;path&gt;]
+
+     The editor recommends aborting the session and is requesting
+     confirmation.
+
+     Enter Y (yes) to abort now, N (no) to attempt to continue.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+﻿<html>
+  <head>
+    <title>LINE INPUT # and WRITE # Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the WRITE # statement to write customer information
+&apos;to a data file. The LINE INPUT # statement is then used to read the
+&apos;records from the file.
+
+OPEN &quot;LIST&quot; FOR OUTPUT AS #1
+PRINT &quot;CUSTOMER INFORMATION:&quot;
+&apos;Get customer information.
+DO
+    PRINT
+    INPUT &quot;   LAST NAME:  &quot;, LName$
+    INPUT &quot;   FIRST NAME: &quot;, FrName$
+    INPUT &quot;   AGE:        &quot;, Age$
+    INPUT &quot;   SEX:        &quot;, Sex$
+    Sex$ = UCASE$(Sex$)
+    WRITE #1, LName$, FrName$, Age$, Sex$
+    INPUT &quot;Add another&quot;; R$
+LOOP WHILE UCASE$(R$) = &quot;Y&quot;
+CLOSE #1
+
+&apos;Echo the file back.
+OPEN &quot;LIST&quot; FOR INPUT AS #1
+CLS
+PRINT &quot;Records in file:&quot;: PRINT
+DO WHILE NOT EOF(1)
+    LINE INPUT #1, REC$   &apos;Read records from file.
+    PRINT REC$            &apos;Print the records on the screen.
+LOOP
+
+&apos;Remove file from disk.
+CLOSE #1
+KILL &quot;LIST&quot;
+
+&apos;Sample Output
+&apos;
+&apos;CUSTOMER INFORMATION:
+&apos;
+&apos;
+&apos;   LAST NAME:  Saintsbury
+&apos;   FIRST NAME: Aloysius
+&apos;   AGE:        35
+&apos;   SEX:        m
+&apos;Add another? y
+&apos;
+&apos;   LAST NAME:  Frangio
+&apos;   FIRST NAME: Louisa
+&apos;   AGE:        27
+&apos;   SEX:        f
+&apos;Add another? n
+&apos;
+&apos;Records in file:
+&apos;
+&apos;&quot;Saintsbury&quot;,&quot;Aloysius&quot;,&quot;35&quot;,&quot;M&quot;
+&apos;&quot;Frangio&quot;,&quot;Louisa&quot;,&quot;27&quot;,&quot;F&quot;</pre>
+  </body>
+</html>

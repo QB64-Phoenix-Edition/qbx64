@@ -1,0 +1,23 @@
+﻿<html>
+  <head>
+    <title>RESTORE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T012E.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0007.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+RESTORE allows DATA statements to be reread from a specified line.
+
+<b>RESTORE [{linelabel | linenumber}]</b>
+
+Usage Notes
+    ■ After executing a RESTORE statement without a linelabel or
+      linenumber, the next READ statement gets the first item in the first
+      DATA statement in the program.
+    ■ If linenumber or linelabel is specified, the next READ statement gets
+      the first item in the specified DATA statement. If a line is
+      specified, the line label must be in the module-level code. (Note
+      that in the QBX environment, DATA statements are automatically moved
+      to the module-level code.)</pre>
+  </body>
+</html>

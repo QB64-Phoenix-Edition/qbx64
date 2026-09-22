@@ -1,0 +1,121 @@
+﻿<html>
+  <head>
+    <title>Building a QuickHelp Database</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>Building a QuickHelp Database</b>
+
+This section describes how to build a database for use with MS OS/2
+QuickHelp. The first section describes how to use the <b>helpmake</b> program to
+compress the database so that it can be accessed by QuickHelp. The second
+section describes the commands used to change the color of the text
+displayed by QuickHelp. The third section describes the dot commands that
+are recognized by QuickHelp. If you have the <i>utils.hlp</i> database loaded,
+you can get additional information by searching for the <b>helpmake</b> topic.
+
+Databases consist of ASCII text divided into topics. A topic consists of the
+text between <b>.context</b> commands (which specify topic names), or a <b>.context</b>
+command and the end of the file. A topic is displayed when the user searches
+for a topic name that points to that topic (several topic names can point to
+the same topic). No topic should exceed 62K in length. All databases should
+include a topic named <b>h.default</b>; this is the default topic that is displayed
+when the database is opened.
+
+<b>Building the Database</b>
+
+The <b>helpmake</b> program is used to build the database after you have added dot
+commands and any color changes to the source files. The syntax of the
+<b>helpmake</b> command is as follows:
+
+    helpmake /e15 /t /a: /ofilename file file ...
+
+<b>Option  Description</b>
+────────────────────────────────────────────────────────────────────────────
+<i>/e15</i>    Specifies full compression. If you want to check the database before
+        using full compression, use <i>/e0</i> instead of <i>/e15</i>. Using <i>/e0</i> will
+        create a database with no compression. The <b>helpmake</b> program builds a
+        non-compressed database considerably faster than a fully compressed
+        database.
+
+<i>/t</i>      Specifies that the dot commands are to be compressed into a more
+        terse format that is understood by QuickHelp and other Microsoft
+        products.
+
+<i>/a:</i>     Specifies that the database uses colon commands. This is a
+        requirement for any database that is created specifically for use by
+        QuickHelp.
+
+<i>/o</i>      Specifies the output filename. The output filename must immediately
+        follow the parameter (no intervening spaces). You should give the
+        filename an extension of <i>.hlp</i>.
+
+<i>file</i>    Specifies the source files. You may include any number of filenames.
+        Filenames may include wildcards.
+
+<b>Color Changes</b>
+
+You can add emphasis to the text in your database by displaying selected
+text in green, high-intensity white, or pale red. The MS OS/2 databases that
+come with QuickHelp display italic words in green and bold words in
+high-intensity white.
+
+To change a section of text to green, type a backslash and an <i>i</i> (<b>\i</b>) in
+front of the text. Type a backslash and a <i>p</i> (<b>\p</b>) to return to the regular
+display color. All text from the <b>\i</b> to the <b>\p</b> will be displayed in green.
+The <b>\p</b> does not need to be on the same line as the <b>\i</b>.
+
+To change a section of text to high-intensity white, type a backslash and a
+<i>b</i> (<b>\b</b>) in front of the text. Type a backslash and a <i>p</i> (<b>\p</b>) to return to the
+regular display color. All text from the <b>\i</b> to the <b>\p</b> will be displayed in
+high-intensity white. The <b>\p</b> does not need to be on the same line as the
+<b>\b</b>.
+
+To change a section of text to pale red, type a backslash and a <i>u</i> (<b>\u</b>) in
+front of the text. Type a backslash and a <i>p</i> (<b>\p</b>) to return to the regular
+display color. All text from the <b>\i</b> to the <b>\p</b> will be displayed in pale red.
+The <b>\p</b> does not need to be on the same line as the <b>\u</b>.
+
+<b>Dot Commands</b>
+
+Dot commands are unique to QuickHelp. Only the <b>.context</b> command is
+guaranteed to be recognized by any other Microsoft products that use the
+database. Other Microsoft products may ignore the dot commands.
+
+When building the database, you must specify the <b>/t</b> switch to translate the
+dot commands into the more terse form that QuickHelp (and other Microsoft
+products) will understand.
+
+All dot commands must be in lowercase letters and must be preceded by a dot
+(period). Each dot command is on its own line, and the dot must be the first
+character on the line.
+
+The following dot commands may be used:
+
+    <b>.category</b>
+    <b>.context</b>
+    <b>.freeze</b>
+    <b>.list</b>
+    <b>.paste</b>
+    <b>.popup</b>
+    <b>.ref</b>
+    <b>.topic</b>
+
+QuickHelp recognizes three different types of topics. There is a popup topic
+that QuickHelp displays within a popup window. There is a list topic that
+normally contains a list of topic names that the user can select. There is a
+normal topic that can contain up to 62K of text. The <b>.popup</b> command
+specifies a popup topic. The <b>.list</b> command specifies a list topic.
+
+Dot commands are also used to specify what goes into the menus. The <b>.paste</b>
+command places paste names into the Paste menu, and the <b>.ref</b> command places
+reference topic names into the Reference menu. A special topic name &quot;List
+categories&quot; is used to place the name of list topics into the Categories
+menu.
+
+<b>See Also</b>
+
+<b>.category</b>, <b>.context</b>, <b>.freeze</b>, <b>.list</b>, <b>.paste</b>, <b>.popup</b>, <b>.ref</b>, <b>.topic</b>,
+<b>helpmake.exe</b></pre>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title>MKDIR Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0073.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T011E.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>MKDIR Statement Programming Example</b>
+
+This example creates a subdirectory and creates or copies a file
+in that directory:
+
+CLS                     &apos; Clear screen
+PRINT &quot;This program creates a subdirectory named MONTHS,&quot;
+PRINT &quot;then creates or copies a file in that directory.&quot;
+PRINT
+MKDIR &quot;MONTHS&quot;
+INPUT &quot;Filename&quot;; File$
+IF File$ = &quot;&quot; THEN END
+OPEN &quot;MONTHS\&quot; + File$ FOR OUTPUT AS #1
+PRINT &quot;You have created &quot;; File$; &quot; in directory MONTHS.&quot;
+CLOSE #1</pre>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>UCASE$ Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+&apos;This example contains a FUNCTION procedure, YesQues, that returns a Boolean
+&apos;value depending on how the user responds. The procedure uses the UCASE$
+&apos;function to make a non-case-sensitive test of the user&apos;s response.
+
+DEFINT A-Z
+
+DO
+LOOP WHILE NOT YesQues(&quot;Do you know the frequency?&quot;,12,5)
+
+
+FUNCTION YesQues(Prompt$,Row,Col) STATIC
+   OldRow=CSRLIN
+   OldCol=POS(0)
+   &apos;Print prompt at Row, Col.
+   LOCATE Row,Col : PRINT Prompt$ &quot;(Y/N):&quot;;
+   DO
+      &apos;Get the user to press a key.
+      DO
+         Resp$=INKEY$
+      LOOP WHILE Resp$=&quot;&quot;
+      Resp$=UCASE$(Resp$)
+      &apos;Test to see if it&apos;s yes or no.
+      IF Resp$=&quot;Y&quot; OR Resp$=&quot;N&quot; THEN
+         EXIT DO
+      ELSE
+         BEEP
+      END IF
+   LOOP
+   &apos;Print the response on the line.
+   PRINT Resp$;
+   &apos;Move the cursor back to the old position.
+   LOCATE OldRow,OldCol
+   &apos;Return a Boolean value by returning the result of a test.
+   YesQues=(Resp$=&quot;Y&quot;)
+END FUNCTION</pre>
+  </body>
+</html>

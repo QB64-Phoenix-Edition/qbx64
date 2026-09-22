@@ -1,0 +1,24 @@
+﻿<html>
+  <head>
+    <title>Adding Routines to a Quick Library</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T002E.html">10 Questions</a><i>►</i>                                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>How do I add routines to an existing Quick library (QLB)?</b>
+
+To add routines to an existing Quick library, you must rebuild the Quick
+library with all of the desired routines, including the new one(s). All
+files built into the QLB must first be compiled. Here&apos;s an example
+of compiling the NEW.BAS module and then rebuilding a Quick library
+to include the new module and all of the routines it contains:
+
+     BC new.bas /O /FS;
+     LINK /Q new.obj old.lib, new.qlb,,qbxqlb.lib;
+     LIB new.lib + new.obj + old.lib
+
+For complete details about creating Quick libraries, see Chapter 19.
+&quot;Creating and Using Quick Libraries&quot; in the Programmer&apos;s Guide.</pre>
+  </body>
+</html>

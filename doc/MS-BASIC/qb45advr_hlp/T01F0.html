@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>WINDOW Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T00C6.html">QuickSCREEN</a><i>►</i>      <b>◄Details►</b>      <i>◄</i><a href="T01F1.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>WINDOW Statement Details</b>
+
+<b>Syntax</b>
+  WINDOW [[SCREEN] (x1,y1)-(x2,y2)]
+
+The WINDOW statement allows the user to create a customized coordinate
+system to draw lines, graphs, or objects without being constrained by the
+screen&apos;s physical coordinates (the dimensions of the screen). This is
+done by redefining the screen-border coordinates with the &quot;view coordinates&quot;
+(x1, y1) and (x2, y2). These view coordinates are single-precision numbers.
+
+WINDOW defines the section of the view coordinate system that is mapped to
+the physical coordinates of the screen. All subsequent graphics statements
+use these new view coordinates and are displayed within the current
+viewport. (The size of the viewport can be changed with the VIEW statement.)
+
+The RUN statement, or WINDOW with no arguments, disables the window
+transformation.
+
+The WINDOW SCREEN variant inverts the normal Cartesian direction of the
+y coordinate, so y values go from negative to positive from top to bottom.</pre>
+  </body>
+</html>

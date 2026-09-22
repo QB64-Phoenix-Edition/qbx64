@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>Common Variables</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T002E.html">10 Questions</a><i>►</i>                                 <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Why aren&apos;t my variables passed through COMMON after I have moved</b>
+<b>some of my SUB procedures to another module?</b>
+
+This is most likely due to an improperly placed or non-existent
+COMMON SHARED statement in the second module. The many different
+combinations of COMMON, SHARED, and COMMON SHARED can be confusing.
+
+One method that works correctly in most multi-module situations is to
+insert a COMMON SHARED statement at the beginning of the main program:
+
+     COMMON SHARED A, B, C, D
+
+Then insert a duplicate COMMON SHARED statement at the module level of all
+other SUB procedure modules. Edit these modules by selecting the SUBS command
+from the View menu (press F2), then choosing the name of the module you wish
+to edit.</pre>
+  </body>
+</html>

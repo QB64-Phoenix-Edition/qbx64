@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>ASC Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0012.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0061.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ASC Function Programming Example</b>
+
+The following example uses ASC to calculate a hash value--an index
+value for a table or file--from a string:
+
+CONST HASHTABSIZE = 101
+CLS                             &apos;Clear the screen
+INPUT &quot;Enter a name: &quot;,Nm$      &apos;Prompt for input
+TmpVal = 0
+FOR I=1 TO LEN(Nm$)
+    &apos; Convert the string to a number by summing the values
+    &apos; of individual letters.
+    TmpVal = TmpVal + ASC(MID$(Nm$,I,1))
+NEXT I
+    &apos; Divide the sum by the size of the table.
+    HashValue = TmpVal MOD HASHTABSIZE
+PRINT &quot;The hash value is &quot;; HashValue
+
+<b>Sample Output</b>
+
+Enter a name: Bafflegab
+The hash value is  66</pre>
+  </body>
+</html>

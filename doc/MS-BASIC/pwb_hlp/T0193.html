@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>Justifying Tagged Expressions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0188.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     To justify a tagged expression to the left or right, use the
+     UNIX expression
+
+         \(w,n)
+
+     or the non-UNIX expression
+
+         $(w,n)
+
+     in which &lt;w&gt; is a field length that can be positive or negative.
+     A negative number indicates left justification.
+
+     If &lt;w&gt; is greater than the length of the tagged expression, PWB
+     right justifies the tagged expression within the field and pads
+     the field with leading spaces. If &lt;w&gt; is greater than the length
+     of the expression but is preceded by a negative sign, PWB left
+     justifies the expression and pads the field with trailing spaces.
+     If &lt;w&gt; is less than or equal to the length of the expression, PWB
+     prints the whole expression but does not pad the field with
+     spaces.
+                                    -♦-</pre>
+  </body>
+</html>

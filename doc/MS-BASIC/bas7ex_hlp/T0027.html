@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>KILL Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the KILL statement to delete files.
+
+&apos;Note: This example will not run unless the specified files are found.
+
+KILL &quot;DATA1?.DAT&quot;    &apos;Deletes files with a six-character base name
+                     &apos;starting with DATA1 and having the extension .DAT.
+
+KILL &quot;DATA1.*&quot;       &apos;Deletes files with the base name DATA1 and any
+                     &apos;extension.
+
+KILL &quot;\GREG\*.DAT&quot; &apos;Deletes files with the extension .DAT in a
+                     &apos;directory called GREG.
+
+
+&apos;The following example deletes the file specified on the command line.
+
+&apos;Note: To run this example, select Full Menus from the Options menu, then
+&apos;select Modify COMMAND$ from the Run menu to specify a file to delete.
+DEFINT A-Z
+ON ERROR GOTO Errorhandle &apos;Set up error handling.
+FileName$ = COMMAND$      &apos;Get file name.
+KILL FileName$
+PRINT FileName$ &quot; deleted&quot;
+END
+
+Errorhandle:
+    Number = ERR
+    IF Number = 53 THEN
+       PRINT &quot;Couldn&apos;t delete &quot; FileName$ ;
+       PRINT &quot;; file does not exist in current directory&quot;
+    ELSE
+       PRINT &quot;Unrecoverable error:&quot;;Number
+       ON ERROR GOTO 0   &apos;Aborts program.
+    END IF
+RESUME NEXT</pre>
+  </body>
+</html>

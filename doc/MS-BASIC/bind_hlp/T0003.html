@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>BIND Internal Operation</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0002.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────BIND Internal Operation────────────────────────────────────────────────
+
+     BIND performs three major steps:
+
+       1. For imported functions, BIND reads the dynamic-link entry
+          points from the OS/2 executable file. For each function, BIND
+          writes an EXTDEF object record to a temporary object file.
+          Each EXTDEF record is associated with an external reference
+          that the linker must resolve.
+
+       2. BIND uses LINK to link the executable file, the temporary
+          object file, the API.LIB file, and any other libraries
+          specified on the BIND command line.
+
+          The API.LIB library file supplies a stub loader module. This
+          module loads the OS/2 executable file in a DOS environment
+          and simulates the OS/2 startup conditions. API.LIB also
+          supplies code that emulates the OS/2 Family API (Family
+          Application Program Interface) in a DOS environment.
+
+       3. BIND merges the protected-mode and real-mode executable files
+          into a single file that runs in either mode.
+
+     See: <i>◄</i><a href="T0004.html">Internal Layout of a Bound Program</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

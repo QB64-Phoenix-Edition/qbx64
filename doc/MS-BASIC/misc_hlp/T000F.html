@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>EXEHDR Output</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0010.html">Example</a><i>►</i>                                   <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────EXEHDR Output──────────────────────────────────────────────────────────
+
+     EXEHDR lists the file header and information about each segment in
+     the file. To redirect this output to a printer or disk file, use
+     the operating system redirection operator.
+
+     The output is in two parts: a header listing with the contents of
+     the file header; and a segment listing with the attributes of all
+     segments in the file. If the /VERBOSE option is specified, extra
+     information is included.
+     See: <i>◄</i><a href="T000E.html">Display in Verbose Mode (/VERBOSE)</a><i>►</i>
+          <i>◄</i><a href="T0017.html">Output Using Verbose Option</a><i>►</i>
+
+     <b>Header Listing</b>
+
+     Field               Purpose
+
+     &lt;Module&gt;            <i>◄</i><a href="T0011.html">Name of Application</a><i>►</i>
+     &lt;Description&gt;       <i>◄</i><a href="T0012.html">Description of Application</a><i>►</i>
+     &lt;Data&gt;              <i>◄</i><a href="T0013.html">Type of Automatic Data Segment</a><i>►</i>
+     &lt;Initial CS:IP&gt;     <i>◄</i><a href="T0014.html">Program Starting Address</a><i>►</i>
+     &lt;Initial SS:SP&gt;     <i>◄</i><a href="T0015.html">Initial Stack Pointer</a><i>►</i>
+     &lt;DGROUP&gt;            <i>◄</i><a href="T0016.html">Automatic-Data-Segment Number</a><i>►</i>
+
+     <b>Segment Listing</b>
+
+     Column    Meaning
+
+     no.       Decimal Segment index number, starting with 1.
+
+     type      Identification of the segment as a code or data segment.
+               A code segment is any segment with a class name ending
+               in &apos;CODE&apos;. All other segments are data segments.
+
+     address   Location within the file of the contents of the segment.
+
+     file      Size of the segment in bytes, as contained in the file.
+
+     mem       Size of the segment in bytes, as it is in memory. If the
+               value is greater than the value of &lt;file&gt;, the operating
+               system pads the additional space with zero values at
+               load time.
+
+     flags     Segment attributes. If the /VERBOSE option is not used,
+               only nondefault attributes are listed. Attributes are
+               given in the form specified in the module-definition
+               file. Attributes meaningful to Windows but not to OS/2
+               are displayed in lowercase and in parentheses, for
+               example, (movable).
+                                    -♦-</pre>
+  </body>
+</html>

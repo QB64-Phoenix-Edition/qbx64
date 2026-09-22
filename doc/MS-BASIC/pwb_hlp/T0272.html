@@ -1,0 +1,101 @@
+﻿<html>
+  <head>
+    <title>Starting PWB</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0269.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>PWB Command-Line Syntax</b>
+
+     Use the following command line to start up PWB:
+
+     PWB  [&lt;options&gt;]  [&lt;files&gt;]
+
+     <b>[&lt;options&gt;]</b>
+
+          [/D[S|T|A]...]       Disable CURRENT.STS, TOOLS.INI, Autoload
+          [/P{P|F} &lt;file&gt;]     Set PWB or Foreign Program List
+          [/PL]                Set Last Program List
+          [/e &lt;cmd-string&gt;]    Execute commands
+          [/m &lt;mark&gt;]          Start at Mark
+          [/r]                 Read-only mode
+
+     <b>[&lt;files&gt;]</b>
+
+          [[/t] &lt;file&gt;]...     (Temporary) file to open
+
+     All options are case sensitive. If no options are specified, PWB
+     returns to the last visited file and cursor position but does not
+     set a program list.
+
+     <b>Command-Line Options</b>
+
+     <b>Option</b>             <b>Description</b>
+
+     /D[S|T|A]...       Disables PWB loading the initialization file(s)
+                        or extensions as indicated by the following
+                        letter(s):
+
+                        S   Disable reading the status file CURRENT.STS
+                        T   Disable reading <a href="T0274.html">TOOLS.INI</a>
+                        A   Disable extension autoload
+
+                        The /D option alone disables loading all the
+                        extension and initialization files.
+
+                        NOTE: If you start PWB with the /DT switch,
+                              this also means that key assignments
+                              or editor settings changed during the
+                              current session are not saved.
+
+     /P{P|F} &lt;file&gt;     Sets a PWB (&apos;/PP&apos;) or foreign (&apos;/PF&apos;) program
+                        list at startup. See: <i>◄</i><a href="T026F.html">Types of Makefiles</a><i>►</i>
+
+     /PL                Resets the last program list. Use this option
+                        to start PWB in the same state you last left it.
+
+                        NOTE: Only one program list (&apos;/P...&apos;) option
+                              can be specified.
+
+     /e &lt;cmd-string&gt;    Tells PWB to execute the given command or
+                        sequence of commands upon startup. If &lt;cmdstr&gt;
+                        contains a space, &lt;cmdstr&gt; should be enclosed
+                        in double quotes. A single command need not be
+                        quoted.
+
+                        If &lt;cmdstr&gt; includes literal quotes, place a
+                        backslash before each literal quotation mark.
+                        To use a backslash in the command string,
+                        precede it with another backslash.
+
+                        See: <i>◄</i><a href="T015F.html">PWB Macros</a><i>►</i>
+
+     /r                 Specifies that PWB start in read-only mode. You
+                        cannot modify files.
+
+     /m mark            Specifies that PWB start at the specified mark
+                        rather than at the last known file and
+                        position.
+                        See: <i>◄</i><a href="T0158.html">Go to Mark Operations</a><i>►</i>
+
+     [/t] file          Tells PWB to load the given files on startup.
+                        If you specify a single file, PWB attempts to
+                        load it. If you specify multiple files, PWB
+                        loads the first file; then when you exit PWB,
+                        PWB saves that file and loads the next file in
+                        the list.
+
+                        If a /t precedes a file name or wildcard, PWB
+                        loads each file as a temporary file. PWB does
+                        not include temporary files in the file history
+                        listed on the File menu.
+                        See: <i>◄</i><a href="T00DB.html">Files on File Menu</a><i>►</i>
+
+                        NOTE: No other options can follow /t on the PWB
+                        command line. You must specify /t for each file
+                        you want to be temporary.
+                                    -♦-</pre>
+  </body>
+</html>

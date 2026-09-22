@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>More Info</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T007D.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /Op
+
+     Without the /Op option, the compiler normally uses coprocessor
+     registers to hold the intermediate results of floating-point
+     calculations. Such optimization increases program speed and
+     decreases program size.
+
+     The coprocessor has 80 bit registers; the memory representation
+     can be 32, 64, or 80 bits. Therefore, the degree of precision
+     retained for the intermediate results can be higher than for data
+     retrieved from memory.
+
+     When you use the /Op option, the compiler loads data from memory
+     prior to each floating-point operation and writes results back to
+     memory upon completion. Loading the data prior to each operation
+     guarantees that the data does not retain any significance greater
+     than the capacity of its type.
+
+     A program compiled with /Op may be slower and larger.
+
+     This option is primarily used for improving the consistency of
+     tests for equality and inequality.
+                                    -♦-</pre>
+  </body>
+</html>

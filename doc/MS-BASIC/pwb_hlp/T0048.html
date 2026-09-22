@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>More Info</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0047.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b>  /AH
+
+     The huge-model option is similar to the large-model option. But
+     with the huge model, the restrictions on the size of individual
+     data items for arrays are relaxed.
+
+     <b>Array</b>               <b>Data Item</b>
+     <b>(Size in Bytes)</b>     <b>(Size in Bytes)</b>
+
+     ≤64K                ≤64K
+     &gt;64K; ≤128K         ≤64K
+     &gt;128K               ≤64K (and a power of 2)
+
+     Some size restrictions apply to elements of a huge array if the
+     array is larger than 64K. So that efficient addressing occurs,
+     array elements are not permitted to cross segment boundaries.
+     Therefore, no array element can be larger than 64K.
+
+     For any array larger than 128K, all elements must have a size in
+     bytes equal to a power of 2. However, if the array is 128K or
+     smaller, its elements can be any size──up to and including 64K.
+
+     In huge-model programs, be careful when you use the sizeof
+     operator or when you subtract pointers. The C language defines the
+     value returned by the sizeof operator to be an unsigned int value.
+     But the size in bytes of a huge array can be an unsigned long
+     value. Similarly, ptrdiff_t, the type returned by subtracting two
+     pointers, is defined as an unsigned int. With huge arrays, the
+     difference can exceed the capacity of ptrdiff_t.
+
+     The defaults in huge-model programs are far code addressing and
+     far data addressing. You can modify these defaults with the _near
+     keyword for code and the _near or _far keyword for data.
+                                    -♦-</pre>
+  </body>
+</html>

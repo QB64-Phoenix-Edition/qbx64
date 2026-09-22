@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>IF...THEN Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;These examples use single-line and block IF...THEN...ELSE
+&apos;statements to determine how many digits are in a number.
+
+&apos;Here is the single-line form:
+
+CLS    &apos;Clear screen.
+DO
+   INPUT &quot;Enter a number greater than 0 and less than 10,000:&quot;, X
+   IF X &gt;= 0 AND X &lt; 10000 THEN EXIT DO ELSE PRINT X; &quot;out of range&quot;
+LOOP
+IF X&lt;10 THEN Y=1 ELSE IF X&lt;100 THEN Y=2 ELSE IF X&lt;1000 THEN Y=3 ELSE Y=4
+PRINT &quot;The number has&quot;; Y; &quot;digits&quot;
+
+
+&apos;Here is the block form, which is easier to read and more powerful:
+
+CLS    &apos;Clear screen.
+DO
+   INPUT &quot;Enter a number greater than 0 and less than 100,000:&quot;, X
+   IF X &gt;= 0 AND X &lt; 100000 THEN
+      EXIT DO
+   ELSE
+      PRINT X; &quot;out of range&quot;
+   END IF
+LOOP
+
+IF X &lt; 10 THEN
+   Y = 1
+ELSEIF X &lt; 100 THEN
+   Y = 2
+ELSEIF X &lt; 1000 THEN
+   Y = 3
+ELSEIF X &lt; 10000 THEN
+   Y = 4
+ELSE
+   Y = 5
+END IF
+PRINT &quot;The number has&quot;; Y; &quot;digits&quot;</pre>
+  </body>
+</html>

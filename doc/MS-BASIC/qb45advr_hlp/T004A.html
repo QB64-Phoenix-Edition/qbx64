@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>ON...GOSUB, ON...GOTO Statements QuickSCREEN</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄QuickSCREEN►</b>      <i>◄</i><a href="T0128.html">Details</a><i>►</i>      <i>◄</i><a href="T0129.html">Example</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>ON...GOSUB</b> and <b>ON...GOTO</b> - control flow statements that branches to
+                           one of several specified lines, depending on
+                           the value of an expression
+<b>Syntax 1</b>
+  ON expression GOSUB line-label-list
+<b>Syntax 2</b>
+  ON expression GOTO line-label-list
+    ■ expression, which will be rounded to an integer if necessary, is an
+      index into the list of line labels and line numbers. See <i>◄</i><a href="T0128.html">Details</a><i>►</i> for
+      what happens if the integer value is greater than the number of items
+      in the list.
+    ■ line-label-list is a set of program line labels and line numbers,
+      separated by commas, that identify the branches to be taken. Line
+      labels and line numbers can be used in the same list.
+<b>See Also</b>  <i>◄</i><a href="../qb45qck_hlp/T009F.html">SELECT CASE</a><i>►</i> - to see a more versatile way to code this type of
+                          control flow structure</pre>
+  </body>
+</html>

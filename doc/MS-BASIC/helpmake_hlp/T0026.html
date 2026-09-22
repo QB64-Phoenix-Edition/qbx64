@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>QuickHelp Format: Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0025.html">QuickHelp Format</a><i>►</i>                          <i>◄</i><a href="T001B.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────QuickHelp Format: Example──────────────────────────────────────────────
+
+     .context open
+     :l13
+     \bInclude:\p    &lt;fcntl.h&gt;, &lt;io.h&gt;, &lt;sys\\types.h&gt;, &lt;sys\\stat.h&gt;
+
+     \bPrototype:\p  int open(char *path, int flag[, int mode]);
+            flag:  O_APPEND O_BINARY O_CREAT O_EXCL O_RDONLY
+                   O_RDWR    O_TEXT    O_TRUNC  O_WRONLY
+                   (can be joined by |)
+            mode:  S_IWRITE  S_IREAD   S_IREAD | S_IWRITE
+
+     \bReturns:\p    a handle if successful, or -1 if not.
+                 errno:  EACCES, EEXIST, EMFILE, ENOENT
+
+     \bSee also:\p   \uExample\p\vopen.ex\v,
+     \uTemplate\p\vopen.tp\v,
+                        access, chmod, close, creat, dup, dup2, fopen,
+     sopen, umask
+                                    -♦-</pre>
+  </body>
+</html>

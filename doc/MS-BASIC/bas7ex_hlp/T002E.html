@@ -1,0 +1,20 @@
+﻿<html>
+  <head>
+    <title>SOUND Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the SOUND statement to produce rising and descending
+&apos;glissando.
+
+CLS
+FOR I = 440 TO 1000 STEP 5
+   SOUND I, I/1000
+NEXT
+FOR I = 1000 TO 440 STEP -5
+  SOUND I, I/1000
+NEXT</pre>
+  </body>
+</html>

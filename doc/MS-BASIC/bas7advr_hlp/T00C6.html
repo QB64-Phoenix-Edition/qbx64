@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>EXIT Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0141.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0082.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+The EXIT statement exits a DEF FN function, DO...LOOP, FOR...NEXT loop, or
+a FUNCTION or SUB procedure.
+
+<b>EXIT {DEF | DO | FOR | FUNCTION | SUB}</b>
+    ■ EXIT DEF causes an immediate exit from the executing DEF FN
+      function. Program execution continues where the DEF FN function was
+      invoked.
+    ■ EXIT DO provides an alternative exit from a DO...LOOP. Can be
+      used only inside a DO...LOOP statement; EXIT DO transfers control
+      to the statement following the LOOP statement. When used within
+      nested DO...LOOP statements, transfers out of the immediately
+      enclosing loop.
+    ■ EXIT FOR provides another way to exit a FOR...NEXT loop. can
+      appear only in a FOR...NEXT loop; transfers control to the
+      statement following the NEXT statement. When used within nested
+      FOR...NEXT loops, transfers out of the immediately enclosing loop.
+    ■ EXIT FUNCTION causes an immediate exit from a FUNCTION procedure.
+      Program execution continues where the FUNCTION was invoked. Can
+      be used only in a FUNCTION procedure.
+    ■ EXIT SUB immediately exits a SUB procedure. Program execution
+      continues with the statement after the CALL statement. Can be used
+      only in a SUB procedure.
+
+Usage Notes
+    ■ None of the EXIT statements defines the end of the structure in which
+      it is used. EXIT statements provide only an alternative exit from
+      the structure.</pre>
+  </body>
+</html>

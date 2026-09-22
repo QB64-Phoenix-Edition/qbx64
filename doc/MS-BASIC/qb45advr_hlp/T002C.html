@@ -1,0 +1,61 @@
+﻿<html>
+  <head>
+    <title>BASIC Logical Operators</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0028.html">Expressions and Operators</a><i>►</i>   <b>◄Logical Operators►</b>   <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>   <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Logical Operators</b>
+
+Logical operators perform tests on multiple relations, bit manipulations, or
+Boolean operations and return a true (nonzero) or false (zero) value to be
+used in making a decision.
+
+Examples
+
+  IF D &lt; 200 AND F &lt; 4 THEN 80
+  WHILE I &gt; 10 OR K &lt; 0
+  .
+  .
+  .
+  WEND
+  IF NOT P THEN PRINT &quot;Name not found&quot;
+
+The six logical operators in BASIC, listed in order of precedence, are:
+
+  <b>Operator              Meaning</b>
+  NOT                   Logical complement
+  AND                   Conjunction
+  OR                    Disjunction (inclusive &quot;or&quot;)
+  XOR                   Exclusive &quot;or&quot;
+  EQV                   Equivalence
+  IMP                   Implication
+
+Each operator returns results as indicated below. A &quot;T&quot; indicates a true
+value and an &quot;F&quot; indicates a false value. Operators are listed in order of
+operator precedence.
+
+
+Values of      Value Returned by Logical Operator
+                      X    X    X     X     X
+                NOT  AND  OR   XOR   EQV   IMP
+X     Y          X    Y    Y    Y     Y     Y
+─────────────────────────────────────────────────
+T     T          F    T    T    F     T     T
+
+T     F          F    F    T    T     F     F
+
+F     T          T    F    T    T     F     T
+
+F     F          T    F    F    F     T     T
+
+In an expression, logical operations (also known as Boolean operations) are
+performed after arithmetic and relational operations. The operands of
+logical operators must be in the range -2,147,483,648 to +2,147,483,647.
+Operands are converted to integers (or, if necessary, long integers) before
+the logical operation is done. (If the operands are not in this range, an
+error results.) If the operands are either 0 or -1, logical operators
+return 0 or -1 as the result.</pre>
+  </body>
+</html>

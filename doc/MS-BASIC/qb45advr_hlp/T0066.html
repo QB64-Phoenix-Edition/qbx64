@@ -1,0 +1,22 @@
+﻿<html>
+  <head>
+    <title>BEEP Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qb45qck_hlp/T0014.html">QuickSCREEN</a><i>►</i>      <i>◄</i><a href="T0065.html">Details</a><i>►</i>     <b>◄Example►</b>      <i>◄</i><a href="../qb45qck_hlp/T0006.html">Contents</a><i>►</i>      <i>◄</i><a href="../qb45qck_hlp/T0007.html">Index</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>BEEP Statement Programming Example</b>
+
+The following example uses BEEP to indicate an error in the response:
+
+CLS                &apos; Clear the screen
+DO
+   INPUT &quot;Hear a beep (Y or N)&quot;; Response$
+   R$ = UCASE$ (MID$ (Response$,1,1))
+   IF R$ &lt;&gt; &quot;Y&quot; OR R$ = &quot;N&quot; THEN EXIT DO
+   BEEP
+LOOP
+</pre>
+  </body>
+</html>

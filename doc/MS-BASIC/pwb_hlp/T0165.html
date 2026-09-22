@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>Using Prompts in Macros</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T0166.html">Example</a><i>►</i>                                   <i>◄</i><a href="T015F.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Some commands prompt the user for confirmation. By default, macros
+     assume an answer of yes. Use the following operators to control
+     the answers to prompts within macros, each of which applies to the
+     immediately preceding function:
+
+     <b>Operator</b>   <b>Description</b>
+
+     &lt;          Asks the user for confirmation. If not followed
+                by another &lt; character, prompts the user for any
+                further questions.
+     &lt;y         Assumes yes as an answer.
+     &lt;n         Assumes no as an answer.
+
+     If the last prompt character that appears is &apos;&lt;&apos;, PWB prompts the
+     user directly for all remaining yes/no questions.
+
+     You can use the Prompt function in macros to prompt the user for
+     other types of arguments.
+     See: <i>◄</i><a href="T0116.html">Prompt Function</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+﻿<html>
+  <head>
+    <title>LINE Statement Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the LINE statement to display a series of screens
+&apos;with different line graphics.
+
+&apos;Note: To run this example, your screen must be 320 pixels wide by 200
+&apos;pixels high and support CGA screen mode.
+
+SCREEN 1                   &apos;Sets up the screen mode.
+
+LINE -(X2, Y2)             &apos;Draws a line (in the foreground color) from
+                           &apos;the most recent point to X2,Y2.
+DO
+LOOP WHILE INKEY$ = &quot;&quot;     &apos;Press any key to continue.
+
+CLS    &apos;Clear screen.
+LINE(0, 0)-(319, 199)      &apos;Draws a diagonal line across the screen.
+DO
+LOOP WHILE INKEY$ = &quot;&quot;     &apos;Press any key to continue.
+
+CLS    &apos;Clear screen.
+LINE(0, 100)-(319, 100)    &apos;Draws a horizontal line across the screen.
+DO
+LOOP WHILE INKEY$ = &quot;&quot;     &apos;Press any key to continue.
+
+CLS    &apos;Clear screen.
+LINE(10, 10)-(20, 20), 2   &apos;Draws a line in color 2.
+DO
+LOOP WHILE INKEY$ = &quot;&quot;     &apos;Press any key to continue.
+
+CLS    &apos;Clear screen.
+FOR X = 0 to 319           &apos;Draws an alternating pattern (line on/line off).
+    LINE(X, 0)-(X, 199), X AND 1
+NEXT
+DO
+LOOP WHILE INKEY$ = &quot;&quot;     &apos;Press any key to continue.
+
+CLS    &apos;Clear screen.
+LINE (0, 0)-(100, 100),, B         &apos;Draws a box in the foreground color.
+DO
+LOOP WHILE INKEY$ = &quot;&quot;     &apos;Press any key to continue.
+
+CLS    &apos;Clear screen.
+LINE STEP(0,0)-STEP(200,200),2,BF  &apos;Draws a filled box in color 2
+                                   &apos;(coordinates are given as
+                                   &apos;offsets with the STEP option).
+DO
+LOOP WHILE INKEY$ = &quot;&quot;     &apos;Press any key to continue.
+
+CLS    &apos;Clear screen.
+LINE(0,0)-(160,100),3,,&amp;HFF00      &apos;Draws a dashed line from the upper
+                                   &apos;lefthand corner to the center of
+                                   &apos;the screen in color 3.
+
+</pre>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="?link.hlp!link.contents">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Fatal LINK error L1071
+
+     segment _TEXT larger than 65520 bytes
+
+     This error is likely to occur only in small-model C programs, but
+     it can occur when any program with a segment named _TEXT is linked
+     using the /DOSSEG option of the LINK command.
+
+     Small-model C programs must reserve code addresses 0 and 1; this
+     range is increased to 16 for alignment purposes.
+
+     Try compiling and linking using the medium or large model. If the
+     program is in C, use the /NT option or the #pragma alloc_text to
+     build smaller segments.</pre>
+  </body>
+</html>

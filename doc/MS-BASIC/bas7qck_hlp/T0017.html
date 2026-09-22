@@ -1,0 +1,71 @@
+﻿<html>
+  <head>
+    <title>Managing Memory</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="T0011.html">Programming Tasks</a><i>►</i>                            <i>◄</i><a href="T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+<b>Statements and Functions Used for Managing Memory</b>
+
+                        Statement or
+Task                    function          Action
+═════════════════════   ═══════════════   ═════════════════════════════════
+Locating addresses      <a href="T0158.html">SADD</a>              Returns the address (offset)
+of strings                                only) of string data of a string
+                                          variable.
+
+                        <a href="T0150.html">SSEG</a>              Returns the address (segment)
+                                          only) of a string variable.
+                                          SSEG is typically used in
+                                          mixed-language programming
+                                          (along with SADD) to obtain far
+                                          addresses before passing far
+                                          strings to non-BASIC
+                                          procedures.
+
+                        <a href="T0151.html">SSEGADD</a>           Returns the address (both
+                                          segment and offset) of a
+                                          string variable. SSEG is
+                                          typically used in mixed-
+                                          languages to obtain far
+                                          addresses before passing
+                                          far strings to non-
+                                          BASIC procedures.
+
+Locating addresses      <a href="T0159.html">VARPTR</a>            Returns the offset address of a
+of variables                              numeric variable or the offset
+                                          address of a string descriptor.
+
+                        <a href="T0159.html">VARSEG</a>            Returns the segment address of a
+                                          numeric variable or the segment
+                                          address of a string descriptor.
+
+                        <a href="T015A.html">VARPTR$</a>           Returns a string representation
+                                          of a variable&apos;s address for use
+                                          in DRAW and PLAY statements.
+
+Controlling the         <a href="T014E.html">STACK Statement</a>   Resets the size of the stack.
+stack and heap
+                        <a href="T014F.html">STACK Function</a>    Returns the maximum stack size
+                                          that can be allocated.
+
+                        <a href="T0162.html">CLEAR</a>             Reinitializes all program
+                                          variables, closes any open
+                                          files, and optionally sets the
+                                          stack size.
+
+                        <a href="T015B.html">SETMEM</a>            Sets the amount of memory used
+                                          by the far heap and returns
+                                          information on the size of the
+                                          far heap.
+
+Returning information   <a href="T0154.html">FRE</a>               Returns information on
+                                          remaining space in near memory,
+                                          far memory, expanded memory, and
+                                          in the stack.
+
+Setting segment         <a href="T0153.html">DEF SEG</a>           Sets the current segment address.
+address</pre>
+  </body>
+</html>

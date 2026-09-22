@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>CCUR Function Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the CCUR function to convert a double-precision,
+&apos;floating-point value to currency data type. The program performs an
+&apos;interest calculation in double precision, but displays the result as
+&apos;a currency value. The SetFormatCC routine is used with the FormatC$
+&apos;function to display the currency amount in the formats of the United
+&apos;States and West Germany.
+
+&apos;Note: To run this example you must use a Quick library that includes the
+&apos;procedures contained in the date/time/format library files. The following
+&apos;include file must also be present.
+
+&apos;$INCLUDE: &apos;FORMAT.BI&apos;
+
+DECLARE FUNCTION GetSalesTax@ (Amount#, percent!)
+CONST percent! = 8.1
+CLS
+INPUT &quot;What is the taxable currency amount &quot;; Amount#
+PRINT
+USCurFmt$ = FormatC$(GetSalesTax@(Amount#, percent!), &quot;$#,###,###,##0.00&quot;)
+SetFormatCC (49)   &apos;West Germany.
+WGCurFmt$ = FormatC$(GetSalesTax@(Amount#, percent!), &quot;#.###.###.##0,00&quot;)
+WGCurFmt$ = WGCurFmt$ + &quot; DM&quot;
+
+PRINT &quot;In the United States, currency is displayed with commas as&quot;
+PRINT &quot;numerical separators and a period serves to separate whole from&quot;
+PRINT &quot;fractional currency amounts. In some European countries, the &quot;
+PRINT &quot;numerical separator is a period, and the comma serves to&quot;
+PRINT &quot;separate whole from fractional currency amounts.&quot;
+PRINT
+PRINT &quot;In the US, the tax on $&quot;; Amount#; &quot;at&quot;; percent!; &quot;percent is &quot;
+PRINT &quot;displayed as &quot;; USCurFmt$
+PRINT
+PRINT &quot;In West Germany, the tax on&quot;; Amount#; &quot;DM at&quot;; percent!; &quot;percent is&quot;
+PRINT &quot;displayed as &quot;; WGCurFmt$
+END
+
+FUNCTION GetSalesTax@ (Amount#, percent!)
+    GetSalesTax@ = CCUR(Amount# * (percent! * .01))
+END FUNCTION</pre>
+  </body>
+</html>

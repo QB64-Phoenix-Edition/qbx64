@@ -1,0 +1,56 @@
+﻿<html>
+  <head>
+    <title>StringAddress and StringLength Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the StringAddress routine to pass a BASIC string to
+&apos;an assembly-language program. The StringLength routine is used to
+&apos;determine the length of the string.
+
+&apos;Note: To use this program, you must compile the following code and link
+&apos;it with the assembled MASM program (shown below in remarks) and the
+&apos;appropriate runtime library (BCL71ENR.LIB).
+
+DEFINT A-Z
+&apos;Create a variable-length string.
+Message1$ = &quot;This string was sent to MASM for printing.&quot;
+&apos;Pass it to MASM to be printed.
+CALL PrintMessage1(Message1$)
+
+
+&apos;; *************************PrintMessage1************************
+&apos;;   This MASM procedure prints a string passed to it by BASIC.
+&apos;
+&apos;            .model      medium, basic       ;Use same model as BASIC
+&apos;;Define external (BASIC library) procedures
+&apos;            extrn   StringAddress: far
+&apos;            extrn   StringLength: far
+&apos;
+&apos;            .code
+&apos;;Define procedure with one word argument
+&apos;PrintMessage1  proc     uses ds,  descriptor
+&apos;
+&apos;            mov     ax, descriptor          ;Find length of string.
+&apos;            push        ax
+&apos;            call        StringLength
+&apos;            push        ax                  ;Save length on stack.
+&apos;
+&apos;            mov         ax, descriptor      ;Go find out the
+&apos;            push    ax                      ;address of the string
+&apos;            CALL    StringAddress           ;data.
+&apos;
+&apos;            mov         ds, dx              ;Address of string.l.
+&apos;            mov         dx, ax
+&apos;            mov     bx, 01                  ;Handle of printer.
+&apos;            pop     cx                      ;Length of string.
+&apos;            mov     ah, 40h                 ;Have DOS print it.
+&apos;            int         21h
+&apos;            ret
+&apos;PrintMessage1   endp
+&apos;
+&apos;            end</pre>
+  </body>
+</html>

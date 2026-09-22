@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="?link.hlp!link.contents">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Fatal LINK error L1127
+
+     far segment references not allowed with /TINY
+
+     The /TINY option (causing the linker to produce a .COM file) was
+     used with modules that have a far segment reference.
+
+     Far segment references are not compatible with the .COM file
+     format. High-level-language modules cause this error (unless the
+     language supports the tiny memory model). Assembly code
+     referencing a segment address also produces this error.
+
+     For example:
+
+          mov     ax, seg mydata</pre>
+  </body>
+</html>

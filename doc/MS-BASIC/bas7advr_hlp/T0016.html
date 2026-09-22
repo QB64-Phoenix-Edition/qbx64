@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>INPUT$ Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T008B.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0012.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+INPUT$ returns a string of characters read from the specified file.
+
+<b>INPUT$(n[,[#]filenumber%])</b>
+    ■ If the file is opened for random access, the argument n must be less
+      than or equal to the record length set by the LEN clause in the OPEN
+      statement (or less than or equal to 128 if the record length is not
+      set). If the given file is opened for binary or sequential access,
+      n must be less than or equal to 32,767.
+
+Usage Notes
+    ■ If the filenumber% is not specified, the characters are read from the
+      standard input device. (If input has not been redirected, the keyboard
+      is the standard input device).
+    ■ You can use the DOS redirection symbols (&lt;, &gt;, or &gt;&gt;) or the pipe
+      symbol (|) to redefine the standard input or standard output for an
+      executable file created with BASIC. (See your operating system
+      manual for a complete discussion of redirection and pipes.)
+    ■ Unlike the INPUT # statement, INPUT$ returns all characters it reads.
+</pre>
+  </body>
+</html>

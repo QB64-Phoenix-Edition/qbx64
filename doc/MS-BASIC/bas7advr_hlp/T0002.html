@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>CURDIR$ Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T0070.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T0001.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+CURDIR$ returns the path currently in use for the specified drive.
+
+<b>CURDIR$[(drive$)]</b>
+    ■ The argument drive$ must be in the range A to lastdrive, where
+      lastdrive is the maximum drive letter you set in your CONFIG.SYS file.
+    ■ If no drive is specified or if drive$ is a null string, CURDIR$ returns
+      the path for the currently selected drive. This is similar to using
+      the CHDIR command at the system prompt without specifying a path.
+
+Usage Notes
+    ■ BASIC generates an error if the first character in the argument
+      drive$ lies outside the range A to lastdrive, unless you are
+      working in a networked environment.
+    ■ BASIC also generates an error if the first character in the argument
+      drive$ corresponds to a drive that does not exist, or if the first
+      letter in the argument drive$ is not a letter.
+    ■ CURDIR$ is not case sensitive. &quot;C&quot; is the same as &quot;c.&quot;</pre>
+  </body>
+</html>

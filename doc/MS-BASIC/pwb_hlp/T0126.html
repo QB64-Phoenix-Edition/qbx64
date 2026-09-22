@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>Sdelete Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0146.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Sdelete («sdelete»)
+
+          Deletes the character under the cursor, excluding line
+          breaks. The Sdelete function does not place the deleted
+          character into the &lt;CLIPBOARD&gt; pseudofile.
+          See: <i>◄</i><a href="T0157.html">PWB Pseudofiles</a><i>►</i>
+               <i>◄</i><a href="T0197.html">Using PWB Functions</a><i>►</i>
+
+          NOTE: Sdelete may delete more than one character, depending
+                on the current mode.
+                See: <i>◄</i><a href="T012A.html">Selmode Function</a><i>►</i>
+
+     Arg Sdelete («arg» «sdelete»)
+
+          Deletes the current line, beginning at the cursor position.
+          This command has the effect of joining lines. The deleted
+          text (including the line break) is placed into the
+          clipboard.
+
+     Arg streamarg Sdelete («arg» streamarg «sdelete»)
+
+          Deletes the stream of text specified by &lt;streamarg&gt; and
+          places it into the clipboard, regardless of the current mode
+          specified.
+
+     Meta Sdelete («Meta» «Sdelete»)
+
+          Discards the deleted text. The contents of the clipboard
+          are unchanged.
+
+     <b>Macro Return Values for Sdelete</b>
+          TRUE : Always
+          FALSE: Never
+                                    -♦-</pre>
+  </body>
+</html>

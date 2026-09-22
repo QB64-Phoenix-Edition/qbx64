@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>In-Line Files</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content"> <i>◄</i><a href="T003C.html">Example</a><i>►</i>                                   <i>◄</i><a href="T001B.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────In-Line Files──────────────────────────────────────────────────────────
+
+     You may need to issue a command in the description file with a
+     list of arguments exceeding the operating system&apos;s command-line
+     limit. Just as NMAKE supports the use of response files, it can
+     also generate in-line files which are read as response files by
+     other programs.
+
+     To generate an in-line file, use the following syntax for your
+     description block:
+
+          target : dependents
+            command @&lt;&lt;[filename]
+          in-line file text
+          &lt;&lt; [KEEP | NOKEEP]
+
+     All of the text between the two sets of double brackets (&lt;&lt;) is
+     placed in an in-line file and given the name &lt;filename&gt;. You can
+     refer to the in-line file at a later time by using &lt;filename&gt;. If
+     &lt;filename&gt; is not given, NMAKE gives the file a unique name in the
+     directory specified by the TMP environment variable if it is
+     defined. Otherwise, NMAKE creates a unique filename in the
+     current directory.
+
+     The in-line file can be temporary or permanent. If you don&apos;t
+     specify otherwise, or if you specify the keyword NOKEEP, the
+     in-line file is temporary. Specify KEEP to retain the file.
+
+     NOTE: The at sign (@) is not part of the NMAKE syntax but is the
+           typical character used by utilities (such as LIB and LINK)
+           to designate a file as a response file.
+                                    -♦-</pre>
+  </body>
+</html>

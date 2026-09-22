@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>Quick Compile</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T005F.html">Up</a><i>►</i> <i>◄</i><a href="T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+────────────────────────────────────────────────────────────────────────────
+
+     Select the Quick Compile option to compile source files with
+     limited optimization. These programs are slower and larger but can
+     be compiled much faster.
+
+     The command-line equivalent for this option is /qc.
+
+     The following options are related to the Quick Compile option:
+
+     <b>Option</b>                <b>Description</b>
+
+     Check Null Pointers   Available only when Quick Compile is
+                           selected. This option checks for null
+                           pointers and out-of-range far pointers
+                           at run time. The command-line equivalent
+                           is /Zr.
+
+     Incremental Compile   When selected with Quick Compile, this
+                           option results in an incremental compile of
+                           only those functions that have changed. It
+                           also invokes the incremental linker to
+                           create the executable file.
+
+                           When selected without Quick Compile, this
+                           option does not result in an incremental
+                           compile. However, it does pad object-file
+                           records to 40-byte boundaries for
+                           incremental linking and invokes the
+                           incremental linker.
+
+                           The command-line equivalent for the
+                           Incremental Compile option is /Gi. If you
+                           use this option, the /Li (Incremental
+                           Link) option is automatically implied.
+
+     See also: <i>◄</i><a href="T006E.html">Illegal Source-Code Techniques</a><i>►</i>
+               <i>◄</i><a href="T006F.html">Incompatible Options</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

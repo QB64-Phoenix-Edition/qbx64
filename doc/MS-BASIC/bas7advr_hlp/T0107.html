@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>UPDATE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../bas7qck_hlp/T018B.html">Syntax</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../bas7ex_hlp/T00A6.html">Example</a><i>►</i>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+UPDATE adds an updated record to an ISAM table, overwriting the current
+record.
+
+<b>UPDATE [#]filenumber%,recordvariable</b>
+    ■ The argument filenumber% is the number used in the OPEN statement
+      to open the table.
+    ■ The argument recordvariable is a variable of the user-defined type
+      corresponding to the table. It is the record that will overwrite
+      the current record.
+
+Usage Notes
+    ■ UPDATE replaces the current record with recordvariable. It remains
+      the current record.
+    ■ Use RETRIEVE to fetch the current record and place its data into
+      recordvariable. You can change the data in recordvariable, then use
+      the UPDATE statement to update the current record with the changes
+      you&apos;ve made.
+    ■ Use INSERT to add a record to a table without overwriting the
+      current record.
+    ■ If the values passed to recordvariable do not match the record
+      structure in the user-defined type, BASIC generates the error
+      message, &quot;Type mismatch.&quot; The record structure includes the names and
+      types of columns or fields.
+    ■ BASIC removes trailing spaces from strings used in an update.</pre>
+  </body>
+</html>

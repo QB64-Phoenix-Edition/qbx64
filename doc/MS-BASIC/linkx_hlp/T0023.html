@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>Control Data Loading (/DS)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0017.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Control Data Loading (/DS)─────────────────────────────────────────────
+
+     <b>Syntax:</b>  /DS[ALLOCATE]
+
+     By default, LINK loads all data starting at the low end of the
+     data segment. At run time, the DS (data segment) register is set
+     to the lowest possible address to allow the entire data segment to
+     be used.
+
+     Use the /DS option to tell LINK to load all data starting at the
+     high end of the data segment instead of the low end. In this case,
+     the DS register is set at run time to the lowest data-segment
+     address that contains program data.
+
+     The /DS option is typically used with the /HI option to take
+     advantage of unused memory within the data segment.
+     See: <i>◄</i><a href="T0027.html">Control Exe-File Loading (/HI)</a><i>►</i>
+
+     This option is valid only when linking real-mode programs written
+     in assembly language.
+                                    -♦-</pre>
+  </body>
+</html>

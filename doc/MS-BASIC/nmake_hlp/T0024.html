@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Inherited Macros</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T001E.html">Up</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BD.html">Contents</a><i>►</i> <i>◄</i><a href="../pwb_hlp/T01BE.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────Inherited Macros───────────────────────────────────────────────────────
+
+     NMAKE &quot;inherits&quot; all environment variables as macros. For example,
+     if you have a PATH environment variable defined as
+
+          PATH = C:\TOOLS\BIN
+
+     the string C:\TOOLS\BIN is substituted when you use $(PATH) in
+     the description file.
+
+     You can redefine inherited macros by including a line such as the
+     example above in a description file. While NMAKE is executing, the
+     macro takes on the redefined definition. When NMAKE terminates,
+     the environment variable resumes its original value.
+
+     The only restriction on inherited macros is that, in a recursive
+     call to NMAKE, the only macros that are preserved are those
+     defined on the command line or in the environment variable. Macros
+     defined in the makefile are not inherited when NMAKE is invoked
+     recursively.
+
+     The /E option disables inherited macro redefinition. If you use
+     this option, NMAKE ignores any attempt to redefine an inherited
+     macro.
+     See: <i>◄</i><a href="T000D.html">Override Environment Variables (/E)</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

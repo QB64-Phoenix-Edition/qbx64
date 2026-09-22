@@ -1,0 +1,22 @@
+﻿<html>
+  <head>
+    <title>CALL and SUB Programming Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                       <b>◄Example►</b>                 <i>◄</i><a href="../bas7qck_hlp/T0001.html">Contents</a><i>►</i>  <i>◄</i><a href="../bas7qck_hlp/T0194.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos;This example uses the CALL statement to call a SUB procedure that
+&apos;prints a message on the 25th line of the display.
+
+CLS
+message$ = &quot;The quick brown fox jumped over the lazy yellow dog.&quot;
+CALL PrintMessage(message$)
+END
+
+SUB PrintMessage (message$)
+    LOCATE 24, 1
+    PRINT message$;
+END SUB</pre>
+  </body>
+</html>
