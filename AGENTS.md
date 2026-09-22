@@ -242,10 +242,14 @@ Emitted C++ must preserve BASIC identifier uniqueness:
 - Functions — `FUNC_MyFunction`
 - Subroutines — `SUB_MySub`
 - Types/structs — `TYPE_MyStruct`
+- TYPE fields — `mbr_FieldName` (emitted by `CodeGenerator::MangleField`; prevents collisions with C++ keywords and runtime/system header names)
+- ENUM members — `val_MemberName` (emitted by `CodeGenerator::MangleEnumMember`; same rationale)
 - Labels — `LABEL_MyLabel` (emitted by `CodeGenerator::MangleLabel`)
 - Variables — `VAR_<CPPTYPE>_name` (e.g. `VAR_INT32_i`, `VAR_STRING_s`, `VAR_FLOAT64_result`)
 
 This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
+
+> [!NOTE] `MangleField` is only applied to user-defined BASIC `TYPE` struct members. Runtime-internal types (`_MEM`, etc.) have C++ struct fields defined in the runtime headers with exact names and must not be prefixed.
 
 ### Tooling
 

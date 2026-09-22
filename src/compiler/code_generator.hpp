@@ -289,6 +289,11 @@ namespace QBC {
         [[nodiscard]] std::string MangleFunction(std::string_view name, const TypeRef &returnType) const;
         [[nodiscard]] std::string MangleType(std::string_view name) const;
         [[nodiscard]] std::string MangleLabel(std::string_view name) const;
+        // Mangles a TYPE field name so it cannot collide with C++ reserved words or
+        // names introduced by runtime/system headers (e.g. 'class', 'type', 'min').
+        [[nodiscard]] static std::string MangleField(std::string_view name);
+        // Mangles an ENUM member name for the same reason.
+        [[nodiscard]] static std::string MangleEnumMember(std::string_view name);
         [[nodiscard]] std::string ResolveConstInlineValue(std::string_view name) const;
         [[nodiscard]] std::string EmitParamType(const TypeRef &type, bool isArray, bool byVal, bool isConst = false) const;
         [[nodiscard]] std::string ByRefTempType(const TypeRef &type, bool isArray, bool isConst = false) const;
@@ -566,7 +571,7 @@ namespace QBC {
                             } else {
                                 valStr = std::to_string(m.value) + "LL";
                             }
-                            EmitLine("constexpr " + cppType + " " + m.name + " = static_cast<" + cppType + ">(" + valStr + ");");
+                            EmitLine("constexpr " + cppType + " " + MangleEnumMember(m.name) + " = static_cast<" + cppType + ">(" + valStr + ");");
                         }
                     } else {
                         for (const auto &m : enumDef->members) {
@@ -576,7 +581,7 @@ namespace QBC {
                             } else {
                                 valStr = std::to_string(m.evaluatedValue) + "LL";
                             }
-                            EmitLine("constexpr " + cppType + " " + m.name + " = static_cast<" + cppType + ">(" + valStr + ");");
+                            EmitLine("constexpr " + cppType + " " + MangleEnumMember(m.name) + " = static_cast<" + cppType + ">(" + valStr + ");");
                         }
                     }
                 }
@@ -604,9 +609,10 @@ namespace QBC {
                         }
                         const TypeRef &resolvedType = fieldType ? *fieldType : field.type;
                         if (resolvedType.IsArray() && resolvedType.dynamicArray && !resolvedType.dimensions.empty()) {
-                            EmitLine(resolvedType.CppTypeName() + " " + field.name + " = " + DArrayInitExpr(resolvedType) + ";");
+                            EmitLine(resolvedType.CppTypeName() + " " + MangleField(field.name) + " = " +
+                                     DArrayInitExpr(resolvedType) + ";");
                         } else {
-                            EmitLine(resolvedType.CppTypeName() + " " + field.name + "{};");
+                            EmitLine(resolvedType.CppTypeName() + " " + MangleField(field.name) + "{};");
                         }
                     }
                 }
@@ -5281,8 +5287,9 @@ namespace QBC {
                     }
                 }
 
-                // Normalize member name via the type system (case-insensitive).
-                std::string resolvedMember = item.member;
+                // Normalize member name via the type system (case-insensitive),
+                // then mangle it to match the mangled struct field name.
+                std::string resolvedMember = MangleField(item.member);
                 if (item.memberObject->type) {
                     const TypeRef *parentType = item.memberObject->type.get();
                     if (parentType->IsArray() && parentType->elementType) {
@@ -5292,7 +5299,7 @@ namespace QBC {
                         const UserTypeInfo *udti = types.FindUserType(parentType->userTypeName);
                         if (udti) {
                             if (const UserTypeField *fld = udti->FindField(item.member)) {
-                                resolvedMember = fld->name;
+                                resolvedMember = MangleField(fld->name);
                             }
                         }
                     }
@@ -5318,7 +5325,9 @@ namespace QBC {
                 }
 
                 // Look up the field type to determine the correct zero initializer.
+                // Mangle the field name to match the emitted struct member name.
                 std::string memberTypeName;
+                std::string mangledMember = MangleField(item.member);
                 const TypeRef *elemType = arrType.IsArray() && arrType.elementType ? arrType.elementType.get() : &arrType;
                 if (elemType->IsUserType()) {
                     const UserTypeInfo *udti = types.FindUserType(elemType->userTypeName);
@@ -5328,11 +5337,12 @@ namespace QBC {
                             if (fldType) {
                                 memberTypeName = fldType->CppTypeName();
                             }
+                            mangledMember = MangleField(fld->name);
                         }
                     }
                 }
                 if (memberTypeName.empty()) {
-                    memberTypeName = "std::decay_t<decltype(" + varName + "." + item.member + ")>";
+                    memberTypeName = "std::decay_t<decltype(" + varName + "." + mangledMember + ")>";
                 }
 
                 if (item.index && arrType.IsArray()) {
@@ -5347,13 +5357,13 @@ namespace QBC {
                         accessExpr += " - " + std::to_string(lower);
                     }
                     accessExpr += "]";
-                    EmitLine(accessExpr + "." + item.member + " = " + memberTypeName + "{};");
+                    EmitLine(accessExpr + "." + mangledMember + " = " + memberTypeName + "{};");
                 } else if (arrType.IsArray()) {
                     // No index: erase member across all elements.
-                    EmitLine("for (auto &__erase_elem : " + varName + ") { __erase_elem." + item.member + " = " + memberTypeName + "{}; }");
+                    EmitLine("for (auto &__erase_elem : " + varName + ") { __erase_elem." + mangledMember + " = " + memberTypeName + "{}; }");
                 } else {
                     // Scalar UDT: fill the member array.
-                    EmitLine(varName + "." + item.member + " = " + memberTypeName + "{};");
+                    EmitLine(varName + "." + mangledMember + " = " + memberTypeName + "{};");
                 }
                 continue;
             }
@@ -8160,9 +8170,9 @@ namespace QBC {
             std::string upper = QBX::String::ToUpper(baseVar->name);
             if (const EnumInfo *enumInfo = types.FindEnum(upper)) {
                 if (const EnumMemberInfo *mInfo = enumInfo->FindMember(mem.member)) {
-                    return "ENUM_" + QBX::String::ToUpperIdentifier(enumInfo->name) + "::" + mInfo->name;
+                    return "ENUM_" + QBX::String::ToUpperIdentifier(enumInfo->name) + "::" + MangleEnumMember(mInfo->name);
                 }
-                return "ENUM_" + QBX::String::ToUpperIdentifier(enumInfo->name) + "::" + mem.member;
+                return "ENUM_" + QBX::String::ToUpperIdentifier(enumInfo->name) + "::" + MangleEnumMember(mem.member);
             }
         }
         std::string fullName = "." + mem.member;
@@ -8190,7 +8200,11 @@ namespace QBC {
                 return MangleVar(fullName, type);
             }
         }
-        return GenExpr(*mem.object) + "." + mem.member;
+        // Only mangle the field name when the object is a user-defined BASIC TYPE.
+        // Runtime-internal structs (e.g. QBX::type_mem_block for _MEM) have exact C++
+        // member names defined in runtime headers and must not be prefixed.
+        const bool isUserTypeMember = mem.object && mem.object->type && mem.object->type->IsUserType();
+        return GenExpr(*mem.object) + "." + (isUserTypeMember ? MangleField(mem.member) : mem.member);
     }
 
     inline std::string CodeGenerator::GenCast(const CastExpr &cast) {
@@ -8499,6 +8513,14 @@ namespace QBC {
 
     inline std::string CodeGenerator::MangleType(std::string_view name) const {
         return "TYPE_" + QBX::String::ToUpperIdentifier(name);
+    }
+
+    inline std::string CodeGenerator::MangleField(std::string_view name) {
+        return "mbr_" + QBX::String::ToUpperIdentifier(name);
+    }
+
+    inline std::string CodeGenerator::MangleEnumMember(std::string_view name) {
+        return "val_" + QBX::String::ToUpperIdentifier(name);
     }
 
     inline std::string CodeGenerator::EmitParamType(const TypeRef &type, bool isArray, bool byVal, bool isConst) const {
