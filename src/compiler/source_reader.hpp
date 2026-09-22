@@ -50,7 +50,7 @@ namespace QBC {
             std::string quickText;
             quickText.clear();
             if (!LoadFile(bytes)) {
-                out.error = "QuickBASIC/QB4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
+                out.error = "QuickBASIC 4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
                 out.format = SourceFormat::QuickBinary;
                 return false;
             }
@@ -99,7 +99,7 @@ namespace QBC {
             }
 
             if (!emitted) {
-                out.error = "QuickBASIC/QB4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
+                out.error = "QuickBASIC 4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
                 out.format = SourceFormat::QuickBinary;
                 return false;
             }
@@ -262,7 +262,7 @@ namespace QBC {
                     procName.push_back(QBX::String::ToUpper(static_cast<char>(bytes[modulePos + i])));
                 }
                 modulePos += procNameLen;
-                
+
                 const bool isStatic = (bytes[modulePos + 2] & 0x80) != 0;
                 modulePos += 3; // junk bytes
 
@@ -1035,8 +1035,7 @@ namespace QBC {
                 // QuickBASIC/PDS canonical output uses 8-column tab stops.
                 const int32_t nTabs = nSpaces / 8;
                 const int32_t nExtra = nSpaces % 8;
-                return std::string(static_cast<std::size_t>(nTabs), '\t') +
-                       std::string(static_cast<std::size_t>(nExtra), ' ');
+                return std::string(static_cast<std::size_t>(nTabs), '\t') + std::string(static_cast<std::size_t>(nExtra), ' ');
             }
             if (lower == "newline") {
                 return std::string("\r\x01");
@@ -1400,9 +1399,14 @@ namespace QBC {
         std::string SubstLine() {
             const int32_t flags = FetchIntAsLong(0) & 3;
             std::string bf;
-            if (flags == 1) { bf = "B"; } else if (flags == 2) { bf = "BF"; }
+            if (flags == 1) {
+                bf = "B";
+            } else if (flags == 2) {
+                bf = "BF";
+            }
 
-            if (stack.size() <= 1) return "";
+            if (stack.size() <= 1)
+                return "";
 
             int32_t numArgs = 0;
             if (stack.back().first == 0x083 || stack.back().first == 0x084) {
@@ -1411,7 +1415,8 @@ namespace QBC {
                 numArgs = 3; // [1st-coord or nularg], [2nd-coord], [color]
             }
             numArgs = std::min(numArgs, static_cast<int32_t>(stack.size()) - 1);
-            if (numArgs <= 0) return "";
+            if (numArgs <= 0)
+                return "";
 
             std::size_t firstCoordIdx = stack.size() - numArgs;
             bool has1stCoord = (stack[firstCoordIdx].first == GetSymbolId("1st-coord"));
@@ -3377,7 +3382,7 @@ namespace QBC {
                     text += "!"; // GW-BASIC/QB tokenize single literals without fractional part with ! to keep them single
                 }
             }
-            
+
             return text;
         }
 

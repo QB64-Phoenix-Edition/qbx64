@@ -96,4 +96,4 @@ Documentation dump: `doc/QB64-PE/`
 ## Reference Documentation
 
 - `doc/QB64-PE/`: Contains the latest QB64-PE keyword reference documentation.
-- `doc/VBDOS/`: Contains the Microsoft PDS 7.1 and VBDOS 1.0 reference documentation.
+- `doc/MS-BASIC/`: Contains the Microsoft QuickBASIC 4.5, PDS 7.1 and VBDOS 1.0 reference documentation.
