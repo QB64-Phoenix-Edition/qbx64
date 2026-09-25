@@ -1486,13 +1486,11 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseDefSeg() {
-        if (Match(TokenKind::Eq)) {
-            // Optional segment address; ignored in flat-memory environments.
-            ExprPtr addr = ParseExpr();
-            (void)addr;
-        }
         auto stmt = std::make_unique<DefSegStmt>();
         stmt->location = previous.location;
+        if (Match(TokenKind::Eq) || (!IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof))) {
+            stmt->segment = ParseExpr();
+        }
         return stmt;
     }
 

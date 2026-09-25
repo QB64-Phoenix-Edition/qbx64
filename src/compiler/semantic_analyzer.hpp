@@ -904,8 +904,10 @@ namespace QBC {
             AnalyzeDefType(*def);
         } else if (auto *define = dynamic_cast<DefineStmt *>(&stmt)) {
             AnalyzeDefine(*define);
-        } else if (dynamic_cast<DefSegStmt *>(&stmt)) {
-            // DEF SEG is a no-op in flat-memory environments.
+        } else if (auto *defSeg = dynamic_cast<DefSegStmt *>(&stmt)) {
+            if (defSeg->segment) {
+                AnalyzeExpr(*defSeg->segment);
+            }
         } else if (auto *draw = dynamic_cast<DrawStmt *>(&stmt)) {
             AnalyzeDraw(*draw);
 

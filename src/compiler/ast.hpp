@@ -1068,9 +1068,11 @@ namespace QBC {
         }
     };
 
-    // ── DEF SEG statement (no-op in flat-memory environments) ────────────────────
+    // ── DEF SEG statement ────────────────────────────────────────────────────────
 
     struct DefSegStmt final : Stmt {
+        ExprPtr segment;
+
         [[nodiscard]] std::string_view NodeKind() const override {
             return "DefSeg";
         }

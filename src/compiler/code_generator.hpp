@@ -513,6 +513,7 @@ namespace QBC {
 
     inline void CodeGenerator::EmitPreamble(const TranslationUnit &tu) {
         EmitLine("#include \"qbx.hpp\"");
+        EmitLine("#include \"qbx_memory.hpp\"");
         EmitLine("#include \"qbx_codegen_macros.hpp\"");
         EmitLine("#include <array>");
         EmitLine("#include <cstddef>");
@@ -1838,7 +1839,7 @@ namespace QBC {
         const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
                                        dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt) ||
                                        dynamic_cast<const EnumDefStmt *>(&stmt) || dynamic_cast<const DataStmt *>(&stmt) ||
-                                       dynamic_cast<const DefTypeStmt *>(&stmt) || dynamic_cast<const DefSegStmt *>(&stmt) ||
+                                       dynamic_cast<const DefTypeStmt *>(&stmt) ||
                                        dynamic_cast<const SharedStmt *>(&stmt) || dynamic_cast<const CommonStmt *>(&stmt);
         const bool isAssertNoop = dynamic_cast<const AssertStmt *>(&stmt) != nullptr && (!opts.metadata || !opts.metadata->assertsEnabled);
         const bool checkingEnabled = opts.metadata ? opts.metadata->CheckingAt(EffectiveLocation(stmt.location)) : true;
@@ -1951,8 +1952,11 @@ namespace QBC {
                 (void)defType; // compile-time only
             } else if (dynamic_cast<const EnumDefStmt *>(&stmt)) {
                 // _ENUM is compile-time only; emitted in emitTypes.
-            } else if (dynamic_cast<const DefSegStmt *>(&stmt)) {
-                // DEF SEG is a no-op in flat-memory environments.
+            } else if (auto *defSeg = dynamic_cast<const DefSegStmt *>(&stmt)) {
+                if (defSeg->segment) {
+                    EmitLine("static_cast<void>(" + GenExpr(*defSeg->segment) + ");");
+                }
+                EmitLine("QBX::Error::Raise(QBX::Error::Code::FeatureRemoved);");
             } else if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
                 GenConst(*cst);
             } else if (auto *draw = dynamic_cast<const DrawStmt *>(&stmt)) {
@@ -4021,6 +4025,12 @@ namespace QBC {
                 }
             }
             EmitLine("QBX::Error::Raise(QBX::Error::Code::FeatureRemoved);");
+            return;
+        }
+        case BuiltinId::Poke: {
+            if (call.args.size() >= 2 && call.args[0] && call.args[1]) {
+                EmitLine("QBX::Memory::Poke(static_cast<uintptr_t>(" + GenExpr(*call.args[0]) + "), static_cast<uint8_t>(" + GenExpr(*call.args[1]) + "));");
+            }
             return;
         }
         case BuiltinId::Chain: {
@@ -7002,22 +7012,61 @@ namespace QBC {
             return "static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&(" + GenExpr(*call.args[0]) + ")))";
         }
         if (call.builtinId == BuiltinId::Sadd && !call.args.empty()) {
-            // SADD(stringExpr) returns the address of the string's data as a LONG.
-            return "static_cast<int64_t>(reinterpret_cast<intptr_t>(" + GenExpr(*call.args[0]) + ".Data()))";
+            return "static_cast<intptr_t>(reinterpret_cast<uintptr_t>(" + GenExpr(*call.args[0]) + ".Data()))";
         }
 
         if (call.builtinId == BuiltinId::VarptrDollar && !call.args.empty()) {
-            return "QBX::DString::Str(static_cast<double>(reinterpret_cast<intptr_t>(&(" + GenExpr(*call.args[0]) + "))))";
+            const Expr &arg = *call.args[0];
+            char typeCode = 'I';
+            if (arg.type) {
+                switch (arg.type->kind) {
+                case TypeRef::Kind::Integer:
+                case TypeRef::Kind::UnsignedInteger:
+                    typeCode = 'I';
+                    break;
+                case TypeRef::Kind::Long:
+                case TypeRef::Kind::UnsignedLong:
+                    typeCode = 'L';
+                    break;
+                case TypeRef::Kind::Integer64:
+                case TypeRef::Kind::UnsignedInteger64:
+                case TypeRef::Kind::Offset:
+                case TypeRef::Kind::UnsignedOffset:
+                    typeCode = 'Q';
+                    break;
+                case TypeRef::Kind::Single:
+                    typeCode = 'S';
+                    break;
+                case TypeRef::Kind::Double:
+                case TypeRef::Kind::Float:
+                    typeCode = 'D';
+                    break;
+                case TypeRef::Kind::Byte:
+                case TypeRef::Kind::UnsignedByte:
+                    typeCode = 'B';
+                    break;
+                case TypeRef::Kind::String:
+                    typeCode = 'T';
+                    break;
+                default:
+                    typeCode = 'I';
+                    break;
+                }
+            }
+            return "QBX::Memory::VarPtrString(&(" + GenExpr(arg) + "), '" + typeCode + "')";
         }
         if ((call.builtinId == BuiltinId::Stick || call.builtinId == BuiltinId::Strig) && !call.args.empty()) {
             return "static_cast<int32_t>(0)";
         }
-        if ((call.builtinId == BuiltinId::Varptr || call.builtinId == BuiltinId::Varseg) && !call.args.empty()) {
-            // VARPTR returns the address of a variable; VARSEG is meaningless in a flat address space.
-            if (call.builtinId == BuiltinId::Varptr) {
-                return "static_cast<int64_t>(reinterpret_cast<intptr_t>(&(" + GenExpr(*call.args[0]) + ")))";
+        if (call.builtinId == BuiltinId::Varptr && !call.args.empty()) {
+            return "static_cast<intptr_t>(reinterpret_cast<uintptr_t>(&(" + GenExpr(*call.args[0]) + ")))";
+        }
+        if (call.builtinId == BuiltinId::Varseg) {
+            std::string evalArg;
+            if (!call.args.empty() && call.args[0]) {
+                evalArg = "static_cast<void>(" + GenExpr(*call.args[0]) + "); ";
             }
-            return "static_cast<int64_t>(0)";
+            return "([&]() -> intptr_t { " + evalArg + "QBX::Error::Raise(QBX::Error::Code::FeatureRemoved); return 0; }())";
         }
         if (call.builtinId == BuiltinId::Mem && !call.args.empty()) {
             // _MEM(expr) — create a type_mem_block descriptor for a variable or array.
@@ -7956,8 +8005,8 @@ namespace QBC {
             return "QBX::Error::File()";
         }
 
-        if (call.builtinId == BuiltinId::Peek) {
-            return "static_cast<int32_t>(0)";
+        if (call.builtinId == BuiltinId::Peek && !call.args.empty()) {
+            return "static_cast<int16_t>(QBX::Memory::Peek(static_cast<uintptr_t>(" + GenExpr(*call.args[0]) + ")))";
         }
 
         if (call.builtinId == BuiltinId::Lpos) {
@@ -7966,9 +8015,6 @@ namespace QBC {
 
         if (call.builtinId == BuiltinId::Inp) {
             return "static_cast<int16_t>(0)";
-        }
-        if (call.builtinId == BuiltinId::Peek) {
-            return "static_cast<int64_t>(0)";
         }
 
         if (auto localArrayType = FindLocalArrayType(call.name)) {

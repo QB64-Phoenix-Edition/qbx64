@@ -1,4 +1,5 @@
 #include "qbx_audio.hpp"
+#include "qbx_memory.hpp"
 
 #include "audio_backend.hpp"
 #include "sample.hpp"
@@ -402,7 +403,23 @@ namespace QBX {
                 }
 
                 int32_t ParseNumber(const char *&p, const char *end, int32_t defaultValue) {
-                    if (p >= end || !std::isdigit(static_cast<unsigned char>(*p))) {
+                    if (p >= end) {
+                        return defaultValue;
+                    }
+                    if (*p == '=') {
+                        size_t pos = 0;
+                        std::string_view sv(p + 1, static_cast<size_t>(end - (p + 1)));
+                        double num = 0.0;
+                        const DString *str = nullptr;
+                        if (Memory::TryUnpackVarPtr(sv, pos, num, str)) {
+                            p += 1 + pos;
+                            if (p < end && *p == ';') {
+                                ++p;
+                            }
+                            return static_cast<int32_t>(std::round(num));
+                        }
+                    }
+                    if (!std::isdigit(static_cast<unsigned char>(*p))) {
                         return defaultValue;
                     }
                     int32_t value = 0;
@@ -428,7 +445,7 @@ namespace QBX {
                 }
 
                 // Returns total seconds consumed by note/rest events in this MML string.
-                double ParseMmlString(const DString &mml, Voice &voice, std::vector<PsgEvent> &events) {
+                double ParseMmlString(const DString &mml, Voice &voice, std::vector<PsgEvent> &events, int recursionDepth = 0) {
                     const char *p = mml.Data();
                     const char *end = p + mml.Length();
                     double totalSeconds = 0.0;
@@ -441,6 +458,30 @@ namespace QBX {
                         }
 
                         if (c == ' ' || c == '\t') {
+                            continue;
+                        }
+
+                        if (c == 'X') {
+                            size_t pos = 0;
+                            std::string_view sv(p, static_cast<size_t>(end - p));
+                            double num = 0.0;
+                            const DString *str = nullptr;
+                            if (Memory::TryUnpackVarPtr(sv, pos, num, str) && str != nullptr) {
+                                p += pos;
+                                if (p < end && *p == ';') {
+                                    ++p;
+                                }
+                                if (recursionDepth < 16) {
+                                    totalSeconds += ParseMmlString(*str, voice, events, recursionDepth + 1);
+                                }
+                            } else {
+                                while (p < end && *p != ';') {
+                                    ++p;
+                                }
+                                if (p < end && *p == ';') {
+                                    ++p;
+                                }
+                            }
                             continue;
                         }
 

@@ -1,6 +1,7 @@
 #include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
+#include "qbx_memory.hpp"
 #include "qbx_string.hpp"
 
 #include <cctype>
@@ -49,9 +50,37 @@ namespace QBX {
             return negative ? -val : val;
         };
 
+        static thread_local int32_t s_drawDepth = 0;
+
         auto readNumberOrVar = [&]() -> int32_t {
             skipSpaces();
+            if (i < cmd.length() && (cmd[i] == '+' || cmd[i] == '-')) {
+                if (i + 1 < cmd.length() && cmd[i + 1] == '=') {
+                    bool negative = (cmd[i] == '-');
+                    i += 2; // skip '+' or '-' and '='
+                    skipSpaces();
+                    double num = 0.0;
+                    const DString *str = nullptr;
+                    if (Memory::TryUnpackVarPtr(cmd, i, num, str)) {
+                        if (i < cmd.length() && cmd[i] == ';') {
+                            i++;
+                        }
+                        int32_t val = static_cast<int32_t>(std::round(num));
+                        return negative ? -val : val;
+                    }
+                }
+            }
             if (i < cmd.length() && cmd[i] == '=') {
+                i++; // skip '='
+                skipSpaces();
+                double num = 0.0;
+                const DString *str = nullptr;
+                if (Memory::TryUnpackVarPtr(cmd, i, num, str)) {
+                    if (i < cmd.length() && cmd[i] == ';') {
+                        i++;
+                    }
+                    return static_cast<int32_t>(std::round(num));
+                }
                 // unsupported '=' variable assignment in DRAW
                 while (i < cmd.length() && cmd[i] != ';')
                     i++;
@@ -196,7 +225,20 @@ namespace QBX {
                 break;
             }
             case 'X': {
-                // unsupported
+                skipSpaces();
+                double num = 0.0;
+                const DString *str = nullptr;
+                if (Memory::TryUnpackVarPtr(cmd, i, num, str) && str != nullptr) {
+                    if (i < cmd.length() && cmd[i] == ';') {
+                        i++;
+                    }
+                    if (s_drawDepth < 16) {
+                        s_drawDepth++;
+                        ExecuteDrawCommand(std::string_view(*str));
+                        s_drawDepth--;
+                    }
+                    break;
+                }
                 while (i < cmd.length() && cmd[i] != ';')
                     i++;
                 if (i < cmd.length() && cmd[i] == ';')

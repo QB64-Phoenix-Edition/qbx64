@@ -1,7 +1,12 @@
 #include "qbx_memory.hpp"
+#include "qbx_error.hpp"
 
+#include <cinttypes>
+#include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string_view>
 
 namespace QBX {
     namespace Memory {
@@ -27,6 +32,87 @@ namespace QBX {
             if (m.type == 1 && m.offset != 0) {
                 std::free(reinterpret_cast<void *>(m.offset));
             }
+        }
+
+        uint8_t Peek(uintptr_t address) {
+            if (address < 0x10000) {
+                Error::Raise(Error::Code::FeatureRemoved);
+                return 0;
+            }
+            return *reinterpret_cast<const uint8_t *>(address);
+        }
+
+        void Poke(uintptr_t address, uint8_t value) {
+            if (address < 0x10000) {
+                Error::Raise(Error::Code::FeatureRemoved);
+                return;
+            }
+            *reinterpret_cast<uint8_t *>(address) = value;
+        }
+
+        DString VarPtrString(const void *ptr, char typeCode) {
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "\x01VAR:%c:%016" PRIxPTR ";", typeCode, reinterpret_cast<uintptr_t>(ptr));
+            return DString(buf);
+        }
+
+        bool TryUnpackVarPtr(std::string_view sv, size_t &pos, double &outNum, const DString *&outStr) {
+            outNum = 0.0;
+            outStr = nullptr;
+            // Expected format: \x01VAR:<type>:<16-hex>; (24 chars)
+            if (pos + 24 > sv.size()) {
+                return false;
+            }
+            if (sv[pos] != '\x01' || sv.substr(pos + 1, 4) != "VAR:" || sv[pos + 6] != ':' || sv[pos + 23] != ';') {
+                return false;
+            }
+            char typeCode = sv[pos + 5];
+            uintptr_t ptrVal = 0;
+            for (size_t k = 0; k < 16; ++k) {
+                char ch = sv[pos + 7 + k];
+                uintptr_t digit = 0;
+                if (ch >= '0' && ch <= '9') {
+                    digit = static_cast<uintptr_t>(ch - '0');
+                } else if (ch >= 'a' && ch <= 'f') {
+                    digit = static_cast<uintptr_t>(ch - 'a' + 10);
+                } else if (ch >= 'A' && ch <= 'F') {
+                    digit = static_cast<uintptr_t>(ch - 'A' + 10);
+                } else {
+                    return false;
+                }
+                ptrVal = (ptrVal << 4) | digit;
+            }
+            if (ptrVal < 0x10000) {
+                return false;
+            }
+            const void *rawPtr = reinterpret_cast<const void *>(ptrVal);
+            switch (typeCode) {
+            case 'I':
+                outNum = static_cast<double>(*reinterpret_cast<const int16_t *>(rawPtr));
+                break;
+            case 'L':
+                outNum = static_cast<double>(*reinterpret_cast<const int32_t *>(rawPtr));
+                break;
+            case 'Q':
+                outNum = static_cast<double>(*reinterpret_cast<const int64_t *>(rawPtr));
+                break;
+            case 'S':
+                outNum = static_cast<double>(*reinterpret_cast<const float *>(rawPtr));
+                break;
+            case 'D':
+                outNum = *reinterpret_cast<const double *>(rawPtr);
+                break;
+            case 'B':
+                outNum = static_cast<double>(*reinterpret_cast<const int8_t *>(rawPtr));
+                break;
+            case 'T':
+                outStr = reinterpret_cast<const DString *>(rawPtr);
+                break;
+            default:
+                return false;
+            }
+            pos += 24;
+            return true;
         }
 
     } // namespace Memory

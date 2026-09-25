@@ -193,11 +193,11 @@ namespace QBC {
             Add(Keyword::K__SMOOTH, BuiltinId::Smooth, BuiltinType::Long());
             Add(Keyword::K_LBOUND, BuiltinId::Lbound, BuiltinType::Long());
             Add(Keyword::K_UBOUND, BuiltinId::Ubound, BuiltinType::Long());
-            Add(Keyword::K_SADD, BuiltinId::Sadd, BuiltinType::Long());
-            Add(Keyword::K_VARPTR, BuiltinId::Varptr, BuiltinType::Long());
+            Add(Keyword::K_SADD, BuiltinId::Sadd, BuiltinType::Offset());
+            Add(Keyword::K_VARPTR, BuiltinId::Varptr, BuiltinType::Offset());
             AddString(Keyword::K_VARPTR_DOLLAR, BuiltinId::VarptrDollar);
             Add(Keyword::K_WAIT, BuiltinId::Wait, nullptr);
-            Add(Keyword::K_VARSEG, BuiltinId::Varseg, BuiltinType::Long());
+            Add(Keyword::K_VARSEG, BuiltinId::Varseg, BuiltinType::Offset());
             Add(Keyword::K_INP, BuiltinId::Inp, BuiltinType::Integer());
             Add(Keyword::K__OFFSET, BuiltinId::Offset, BuiltinType::UnsignedInt64());
             Add(Keyword::K__MEM, BuiltinId::Mem, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
@@ -375,7 +375,7 @@ namespace QBC {
             AddLong(Keyword::K__PIXELSIZE, BuiltinId::PixelSize);
             AddLong(Keyword::K_POINT, BuiltinId::Point);
             AddSingle(Keyword::K_PMAP, BuiltinId::PMap);
-            AddLong(Keyword::K_PEEK, BuiltinId::Peek);
+            AddInteger(Keyword::K_PEEK, BuiltinId::Peek);
             Add(Keyword::K_POKE, BuiltinId::Poke, nullptr);
             Add(Keyword::K_RUN, BuiltinId::Run, nullptr);
             AddLong(Keyword::K_STICK, BuiltinId::Stick);

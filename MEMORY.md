@@ -27,6 +27,11 @@ Short-term context and actionable items for the QBX64 project.
   - `_LOCAL` has been dropped in favor of the standard QBasic/QB4.5/PDS 7.1 reserved keyword `LOCAL`.
   - `LOCAL` is now a first-class core keyword, supporting `ON LOCAL ERROR GOTO <label>`, `ON LOCAL ERROR RESUME NEXT`, and `ON LOCAL ERROR GOTO 0`.
   - `LOCAL`, `BYVAL`, and `CDECL` are strictly treated as reserved keywords and prohibited from being used as identifiers (variable names, assignments, procedure names, parameter names, type names, or enum members).
+- **Legacy Memory Operations Overhaul (`DEF SEG`, `VARSEG`, `VARPTR`, `SADD`, `VARPTR$`, `PEEK`, `POKE`)**:
+  - `DEF SEG [= address]` and `VARSEG(var)` now evaluate arguments for side-effects and raise runtime error 80 (`FeatureRemoved`), reflecting the lack of 16-bit segmented memory in 64-bit flat addressing.
+  - `VARPTR(var)` and `SADD(str$)` are now first-class 64-bit address functions returning `_OFFSET` (`intptr_t`), aligning them with `_OFFSET(var)` and preventing pointer truncation on 64-bit OSes.
+  - `PEEK(addr)` and `POKE addr, val` operate on flat 64-bit memory addresses, protected by a safety guard: addresses `< 0x10000` (64 KB, including legacy DOS BIOS/hardware addresses like `&H417` or `&HA000`) raise runtime error 80 (`FeatureRemoved`) rather than causing fatal hardware access violations/segfaults.
+  - `VARPTR$(var)` returns a self-delimiting string token with an unprintable sentinel marker (`"\x01VAR:<type>:<hex_address>;"`), and `DRAW` and `PLAY` unpack this token for command substrings (`X`) and dynamic numeric parameters (`=`).
 
 
 ## QB64-PE v4.7.0 Compatibility Support
