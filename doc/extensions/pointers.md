@@ -34,6 +34,7 @@ strPtr%& = SADD(stringVariable$)
    - If the string is empty, returns `0` (or the address of a null terminator).
 
 ### C FFI and Interoperability
+
 Because `VARPTR` and `SADD` return `_OFFSET`, their return values can be passed directly to external libraries without manual truncation or casting:
 
 ```basic
@@ -53,8 +54,7 @@ OutputDebugStringA SADD(msg$)
 
 - **QuickBASIC 4.5**: `VARPTR$` returned a 3-byte binary string containing raw null bytes (`\0`) and a 16-bit segment-relative pointer for use with `DRAW` and `PLAY`.
 - **QB64-PE**: `VARPTR$` returned an internal representation designed for its graphics/audio interpreter.
-- **QBX64**: `VARPTR$` returns a portable, safe 24-character string token:
-  $$\texttt{"\textbackslash{}x01VAR:<type>:<hex_address>;"}$$
+- **QBX64**: `VARPTR$` returns a portable, safe 24-character string token: `\x01VAR:<type>:<hex_ptr>;`
 
 ### Token Format
 
@@ -67,7 +67,8 @@ OutputDebugStringA SADD(msg$)
 | `<hex_address>` | 16 bytes | Zero-padded 16-digit hexadecimal string representing the 64-bit memory address (`%016llx`). |
 | `;` | 1 byte | Record terminator. |
 
-### Key Advantages:
+### Key Advantages
+
 1. **Null-Byte Free**: Contains no null bytes (`\0`), making it completely safe for C-string manipulation, logging, concatenation, and slicing.
 2. **Type-Safe Dynamic Dereferencing**: Encodes the underlying variable type so that `DRAW` and `PLAY` can safely unpack and cast different integer and floating-point sizes.
 3. **Flat 64-Bit Compatibility**: Encodes the full 64-bit virtual memory address space.
@@ -79,6 +80,7 @@ OutputDebugStringA SADD(msg$)
 Both the `DRAW` and `PLAY` runtime engines natively detect and unpack `VARPTR$` tokens:
 
 ### A. Substring Execution (`X` Command)
+
 The `X` command executes another command string at the address returned by `VARPTR$`:
 
 ```basic
@@ -92,6 +94,7 @@ DRAW "X" + VARPTR$(box$)
 - Includes a recursion depth guard (maximum depth 16) to prevent stack overflows on self-referential or cyclic substrings.
 
 ### B. Dynamic Numeric Parameters (`=` Command)
+
 Numeric parameters in `DRAW` and `PLAY` can reference live variables using the `=` syntax:
 
 ```basic

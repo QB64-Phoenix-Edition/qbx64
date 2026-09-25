@@ -25,11 +25,13 @@ When executed, these statements and functions evaluate their arguments for side-
 ## 2. Hardware I/O Ports: `INP`, `OUT`, and `WAIT`
 
 ### Background
+
 In real-mode MS-DOS on Intel x86 processors, `INP` and `OUT` executed the x86 `IN` and `OUT` assembly instructions, transferring raw bytes to and from the CPU's 16-bit hardware port address space. `WAIT` repeatedly polled a port in a busy loop until a masked bit condition was met.
 
 On modern 64-bit operating systems (Windows NT, Linux, macOS), user-mode code executes in CPU Ring 3 (IOPL=0), where raw `IN` and `OUT` machine instructions trigger an immediate CPU General Protection Fault (`EXCEPTION_PRIVILEGED_INSTRUCTION` or `SIGSEGV`). Furthermore, modern cross-platform targets such as **ARM64** have no hardware port address space or I/O port instructions whatsoever.
 
 ### Modern Equivalents
+
 Most legacy uses of `INP`, `OUT`, and `WAIT` were workarounds for missing features in classic QuickBASIC:
 
 | Legacy Operation | Classic DOS Code | Modern QBX64 Replacement |
@@ -48,6 +50,7 @@ Most legacy uses of `INP`, `OUT`, and `WAIT` were workarounds for missing featur
 In 16-bit real-mode MS-DOS, memory was addressed via 16-bit segment registers and 16-bit offsets (`segment * 16 + offset`).
 
 In QBX64:
+
 - All memory pointers are flat 64-bit virtual memory addresses (`intptr_t` / `uintptr_t`).
 - **`VARPTR(v)`** and **`SADD(s$)`** return flat 64-bit addresses as `_OFFSET` (`intptr_t`), compatible with `_OFFSET(v)`.
 - **`VARSEG(v)`** and **`DEF SEG`** are obsolete in a flat address space; they evaluate their arguments and raise **Error 80 (`Feature removed`)**.
