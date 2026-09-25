@@ -54,6 +54,8 @@ In QBX64:
 - **`VARPTR$(v)`** returns a portable 24-character token descriptor (`\x01VAR:<type>:<hex_ptr>;`) encoding the flat pointer address. This is natively decoded and dereferenced by `DRAW` and `PLAY` for variable commands (e.g. `DRAW "X" + VARPTR$(cmd$)` or `PLAY "T=" + VARPTR$(tempo%)`).
 - **`PEEK`** and **`POKE`** accept flat 64-bit memory addresses. To protect against invalid 16-bit segment/offset assumptions and null pointer dereferences, accessing addresses below 64 KB (`< 0x10000`) raises Error 80.
 
+For full details on 64-bit pointer semantics, C FFI integration, and the `VARPTR$` dynamic token format with `DRAW` and `PLAY`, see [pointers.md](pointers.md).
+
 ---
 
 ## 4. Software Interrupts and Machine Code: `INTERRUPT`, `INTERRUPTX`, `ABSOLUTE`
