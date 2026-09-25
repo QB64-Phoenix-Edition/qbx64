@@ -21,9 +21,8 @@ namespace QBX {
             Random,
         };
 
-
         void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen = -1);
-        void OpenLegacyMode(int64_t fileNum, std::string_view path, const DString& modeStr);
+        void OpenLegacyMode(int64_t fileNum, std::string_view path, const DString &modeStr);
         void Lock(int64_t fileNum, int64_t start, int64_t end);
         void Unlock(int64_t fileNum, int64_t start, int64_t end);
         void Close(int64_t fileNum);
@@ -33,6 +32,9 @@ namespace QBX {
         QBBool Eof(int64_t fileNum);
         int64_t Lof(int64_t fileNum);
         int64_t Loc(int64_t fileNum);
+        void Seek(int64_t fileNum, int64_t position);
+        int64_t Seek(int64_t fileNum);
+        DString InputString(int64_t count, int64_t fileNum);
 
         DString GetString(int64_t fileNum, int64_t record = -1);
         void GetBytes(int64_t fileNum, void *buffer, std::size_t size, int64_t record = -1);

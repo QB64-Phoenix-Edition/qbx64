@@ -232,6 +232,8 @@ namespace QBC {
         void AnalyzeData(DataStmt &data);
         void AnalyzeField(FieldStmt &stmt);
         void AnalyzeLSet(LSetStmt &stmt);
+        void AnalyzeMidStmt(MidStmt &stmt);
+        void AnalyzeAscStmt(AscStmt &stmt);
         void AnalyzeRead(ReadStmt &read);
         void AnalyzeCommon(CommonStmt &common);
         void AnalyzeSwap(SwapStmt &sw);
@@ -1013,6 +1015,14 @@ namespace QBC {
             if (sysStmt->exitCode.has_value() && sysStmt->exitCode.value()) {
                 AnalyzeExpr(*sysStmt->exitCode.value());
             }
+        } else if (auto *field = dynamic_cast<FieldStmt *>(&stmt)) {
+            AnalyzeField(*field);
+        } else if (auto *lset = dynamic_cast<LSetStmt *>(&stmt)) {
+            AnalyzeLSet(*lset);
+        } else if (auto *mid = dynamic_cast<MidStmt *>(&stmt)) {
+            AnalyzeMidStmt(*mid);
+        } else if (auto *asc = dynamic_cast<AscStmt *>(&stmt)) {
+            AnalyzeAscStmt(*asc);
         }
     }
 
@@ -2254,10 +2264,13 @@ namespace QBC {
                            loc);
                 return false;
             }
-            if (dst.isArray && dst.arrayDimensions != src.arrayDimensions) {
+            if (dst.isArray && dst.arrayDimensions != 0 && src.arrayDimensions != 0 && dst.arrayDimensions != src.arrayDimensions) {
                 sink.Error(
                     "Array parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' has different number of dimensions in two declarations", loc);
                 return false;
+            }
+            if (dst.isArray && dst.arrayDimensions == 0) {
+                dst.arrayDimensions = src.arrayDimensions;
             }
 
             if (!dst.type || !src.type) {
@@ -2842,6 +2855,19 @@ namespace QBC {
                     }
                 }
             }
+
+            if (call.builtinId == BuiltinId::Seek) {
+                if (call.args.size() != 2 || !call.args[0] || !call.args[1]) {
+                    sink.Error("SEEK statement requires exactly 2 arguments: file number and position", call.location);
+                } else {
+                    if (call.args[0]->type && !call.args[0]->type->IsNumeric()) {
+                        sink.Error("Type mismatch: file number in SEEK statement must be numeric", call.args[0]->location);
+                    }
+                    if (call.args[1]->type && !call.args[1]->type->IsNumeric()) {
+                        sink.Error("Type mismatch: position in SEEK statement must be numeric", call.args[1]->location);
+                    }
+                }
+            }
         }
 
         if (!symbol) {
@@ -3030,6 +3056,117 @@ namespace QBC {
             AnalyzeExpr(*assertStmt.message);
             if (!assertStmt.message->type || !assertStmt.message->type->IsString()) {
                 sink.Error("_ASSERT message must be a string expression", assertStmt.message->location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeField(FieldStmt &stmt) {
+        if (stmt.fileNum) {
+            AnalyzeExpr(*stmt.fileNum);
+            if (stmt.fileNum->type && !stmt.fileNum->type->IsNumeric() && stmt.fileNum->type->kind != TypeRef::Kind::Offset &&
+                stmt.fileNum->type->kind != TypeRef::Kind::UnsignedOffset) {
+                sink.Error("Type mismatch: file number in FIELD must be numeric", stmt.fileNum->location);
+            }
+        }
+        for (auto &item : stmt.fields) {
+            if (item.width) {
+                AnalyzeExpr(*item.width);
+                if (item.width->type && !item.width->type->IsNumeric()) {
+                    sink.Error("Type mismatch: width in FIELD must be numeric", item.width->location);
+                }
+            }
+            if (!item.varName.empty()) {
+                Symbol *sym = symbols.Lookup(item.varName);
+                if (!sym) {
+                    if (requireExplicitVariables) {
+                        sink.Error("Variable '" + item.varName + "' must be declared (OPTION _EXPLICIT)", stmt.location);
+                    } else {
+                        auto vType = ResolveDefaultType(item.varName);
+                        Symbol implicit(SymbolKind::Variable, item.varName, vType, stmt.location);
+                        symbols.Declare(std::move(implicit));
+                        sym = symbols.Lookup(item.varName);
+                    }
+                }
+                if (sym && sym->type && !sym->type->IsString()) {
+                    sink.Error("Type mismatch: FIELD variable '" + item.varName + "' must be STRING", stmt.location);
+                }
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeLSet(LSetStmt &stmt) {
+        if (stmt.target) {
+            AnalyzeExpr(*stmt.target);
+            if (stmt.target->type && !stmt.target->type->IsString()) {
+                sink.Error("Type mismatch: target variable in " + std::string(stmt.isRset ? "RSET" : "LSET") + " must be STRING", stmt.target->location);
+            }
+        }
+        if (stmt.value) {
+            AnalyzeExpr(*stmt.value);
+            if (stmt.value->type && !stmt.value->type->IsString()) {
+                sink.Error("Type mismatch: value in " + std::string(stmt.isRset ? "RSET" : "LSET") + " must be STRING", stmt.value->location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeMidStmt(MidStmt &stmt) {
+        if (stmt.target) {
+            AnalyzeExpr(*stmt.target);
+            if (!CheckLvalue(*stmt.target)) {
+                std::string targetName = ExpressionName(*stmt.target);
+                if (targetName.empty()) {
+                    sink.Error("Expected assignable expression in MID$ statement", stmt.location);
+                } else {
+                    sink.Error("'" + targetName + "' is not an assignable expression in MID$ statement", stmt.location);
+                }
+            } else if (stmt.target->type && !stmt.target->type->IsString()) {
+                sink.Error("Type mismatch: expected STRING in MID$ statement", stmt.target->location);
+            }
+        }
+        if (stmt.start) {
+            AnalyzeExpr(*stmt.start);
+            if (stmt.start->type && !stmt.start->type->IsNumeric()) {
+                sink.Error("Type mismatch: start position in MID$ statement must be numeric", stmt.start->location);
+            }
+        }
+        if (stmt.length) {
+            AnalyzeExpr(*stmt.length);
+            if (stmt.length->type && !stmt.length->type->IsNumeric()) {
+                sink.Error("Type mismatch: length in MID$ statement must be numeric", stmt.length->location);
+            }
+        }
+        if (stmt.value) {
+            AnalyzeExpr(*stmt.value);
+            if (stmt.value->type && !stmt.value->type->IsString()) {
+                sink.Error("Type mismatch: replacement value in MID$ statement must be STRING", stmt.value->location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeAscStmt(AscStmt &stmt) {
+        if (stmt.target) {
+            AnalyzeExpr(*stmt.target);
+            if (!CheckLvalue(*stmt.target)) {
+                std::string targetName = ExpressionName(*stmt.target);
+                if (targetName.empty()) {
+                    sink.Error("Expected assignable expression in ASC statement", stmt.location);
+                } else {
+                    sink.Error("'" + targetName + "' is not an assignable expression in ASC statement", stmt.location);
+                }
+            } else if (stmt.target->type && !stmt.target->type->IsString()) {
+                sink.Error("Type mismatch: expected STRING in ASC statement", stmt.target->location);
+            }
+        }
+        if (stmt.position) {
+            AnalyzeExpr(*stmt.position);
+            if (stmt.position->type && !stmt.position->type->IsNumeric()) {
+                sink.Error("Type mismatch: position in ASC statement must be numeric", stmt.position->location);
+            }
+        }
+        if (stmt.value) {
+            AnalyzeExpr(*stmt.value);
+            if (stmt.value->type && !stmt.value->type->IsNumeric()) {
+                sink.Error("Type mismatch: replacement code in ASC statement must be numeric", stmt.value->location);
             }
         }
     }
@@ -4891,6 +5028,70 @@ namespace QBC {
                     }
                 }
                 call.type = BuiltinType::Integer();
+                return;
+            }
+            case BuiltinId::Seek: {
+                analyzeArgs();
+                if (call.args.size() != 1) {
+                    sink.Error("SEEK function expects 1 argument", call.location);
+                } else if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric() && call.args[0]->type->kind != TypeRef::Kind::Offset &&
+                           call.args[0]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                    sink.Error("Type mismatch: file number in SEEK function must be numeric", call.args[0]->location);
+                }
+                call.type = BuiltinType::Integer64();
+                return;
+            }
+            case BuiltinId::Loc: {
+                analyzeArgs();
+                if (call.args.size() != 1) {
+                    sink.Error("LOC function expects 1 argument", call.location);
+                } else if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric() && call.args[0]->type->kind != TypeRef::Kind::Offset &&
+                           call.args[0]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                    sink.Error("Type mismatch: file number in LOC function must be numeric", call.args[0]->location);
+                }
+                call.type = BuiltinType::Integer64();
+                return;
+            }
+            case BuiltinId::Lof: {
+                analyzeArgs();
+                if (call.args.size() != 1) {
+                    sink.Error("LOF function expects 1 argument", call.location);
+                } else if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric() && call.args[0]->type->kind != TypeRef::Kind::Offset &&
+                           call.args[0]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                    sink.Error("Type mismatch: file number in LOF function must be numeric", call.args[0]->location);
+                }
+                call.type = BuiltinType::Integer64();
+                return;
+            }
+            case BuiltinId::InputDollar: {
+                analyzeArgs();
+                if (call.args.empty() || call.args.size() > 2) {
+                    sink.Error("INPUT$ function accepts 1 or 2 arguments", call.location);
+                } else {
+                    if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric()) {
+                        sink.Error("Type mismatch: count in INPUT$ must be numeric", call.args[0]->location);
+                    }
+                    if (call.args.size() == 2 && call.args[1] && call.args[1]->type && !call.args[1]->type->IsNumeric() &&
+                        call.args[1]->type->kind != TypeRef::Kind::Offset && call.args[1]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                        sink.Error("Type mismatch: file number in INPUT$ must be numeric", call.args[1]->location);
+                    }
+                }
+                call.type = BuiltinType::String();
+                return;
+            }
+            case BuiltinId::Asc: {
+                analyzeArgs();
+                if (call.args.empty() || call.args.size() > 2) {
+                    sink.Error("ASC function accepts 1 or 2 arguments", call.location);
+                } else {
+                    if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsString()) {
+                        sink.Error("Type mismatch: expected STRING for first argument to ASC", call.args[0]->location);
+                    }
+                    if (call.args.size() == 2 && call.args[1] && call.args[1]->type && !call.args[1]->type->IsNumeric()) {
+                        sink.Error("Type mismatch: position in ASC function must be numeric", call.args[1]->location);
+                    }
+                }
+                call.type = BuiltinType::Long();
                 return;
             }
             default: {

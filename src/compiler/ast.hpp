@@ -618,12 +618,33 @@ namespace QBC {
     // ── OPEN / CLOSE ─────────────────────────────────────────────────────────────
 
     struct LSetStmt final : Stmt {
-        std::string targetName;
+        ExprPtr target;
         ExprPtr value;
         bool isRset = false;
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return isRset ? "RSet" : "LSet";
+        }
+    };
+
+    struct MidStmt final : Stmt {
+        ExprPtr target;
+        ExprPtr start;
+        ExprPtr length; // optional, nullptr if omitted
+        ExprPtr value;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Mid";
+        }
+    };
+
+    struct AscStmt final : Stmt {
+        ExprPtr target;
+        ExprPtr position; // optional, nullptr if omitted (defaults to 1)
+        ExprPtr value;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Asc";
         }
     };
 

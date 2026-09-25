@@ -140,6 +140,8 @@ namespace QBC {
         StmtPtr ParseData();
         StmtPtr ParseField();
         StmtPtr ParseLSet(bool isRset);
+        StmtPtr ParseMidStmt();
+        StmtPtr ParseAscStmt(SourceLocation loc);
         StmtPtr ParseRead();
         StmtPtr ParseRestore();
         StmtPtr ParseErase();
@@ -557,7 +559,7 @@ namespace QBC {
         case TokenKind::KwRset:
             return ParseLSet(true);
         case TokenKind::KwMid:
-            return ParseOpaqueStmt(Keyword::K_MID_DOLLAR);
+            return ParseMidStmt();
         case TokenKind::KwExtPutImage:
             Advance();
             return ParsePutImage();
@@ -566,6 +568,9 @@ namespace QBC {
         case TokenKind::Rol:
         case TokenKind::Ror:
         case TokenKind::KwExtBuiltin: {
+            if (Peek().builtinId == BuiltinId::Mid) {
+                return ParseMidStmt();
+            }
             if (Peek().builtinId == BuiltinId::Timer) {
                 return ParseTimer();
             }
@@ -2064,21 +2069,16 @@ namespace QBC {
         stmt->location = start.location;
         stmt->name = KeywordName(TokenKind::KwSeek);
         stmt->kind = start.kind;
-        stmt->builtinId = start.builtinId;
+        stmt->builtinId = BuiltinId::Seek;
 
-        if (Match(TokenKind::Hash)) {
-            stmt->args.push_back(ParseExpr());
-            if (!Match(TokenKind::Comma)) {
-                sink.Error("expected ',' after SEEK file number", Peek().location);
-            }
-            if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
-                stmt->args.push_back(ParseExpr());
-            }
-        } else if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
-            // SEEK can also be a function call; accept a single expression argument.
+        Match(TokenKind::Hash);
+        stmt->args.push_back(ParseExpr());
+        if (!Match(TokenKind::Comma)) {
+            sink.Error("expected ',' after SEEK file number", Peek().location);
+        }
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             stmt->args.push_back(ParseExpr());
         }
-
         return stmt;
     }
 
@@ -2996,16 +2996,43 @@ namespace QBC {
         stmt->location = start.location;
         stmt->isRset = isRset;
 
-        Token targetTok = Peek();
-        if (IsNameToken(targetTok)) {
-            stmt->targetName = ParseDottedName(Advance());
-        } else {
-            sink.Error("expected string variable name in LSET/RSET", targetTok.location);
-        }
+        stmt->target = ParsePrimary();
 
         Expect(TokenKind::Eq, "expected '=' in LSET/RSET");
         stmt->value = ParseExpr();
 
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseMidStmt() {
+        Token start = Advance(); // consume KwMid
+        auto stmt = std::make_unique<MidStmt>();
+        stmt->location = start.location;
+
+        Expect(TokenKind::LParen, "expected '(' after MID$");
+        stmt->target = ParseExpr();
+        Expect(TokenKind::Comma, "expected ',' after string variable in MID$ statement");
+        stmt->start = ParseExpr();
+        if (Match(TokenKind::Comma)) {
+            stmt->length = ParseExpr();
+        }
+        Expect(TokenKind::RParen, "expected ')' after arguments in MID$ statement");
+        Expect(TokenKind::Eq, "expected '=' in MID$ statement");
+        stmt->value = ParseExpr();
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseAscStmt(SourceLocation loc) {
+        Expect(TokenKind::LParen, "expected '(' after ASC");
+        auto stmt = std::make_unique<AscStmt>();
+        stmt->location = loc;
+        stmt->target = ParseExpr();
+        if (Match(TokenKind::Comma)) {
+            stmt->position = ParseExpr();
+        }
+        Expect(TokenKind::RParen, "expected ')' after arguments in ASC statement");
+        Expect(TokenKind::Eq, "expected '=' in ASC statement");
+        stmt->value = ParseExpr();
         return stmt;
     }
 
@@ -3388,12 +3415,18 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseAssignOrCall() {
+        if (Check(TokenKind::KwMid) || Peek().builtinId == BuiltinId::Mid) {
+            return ParseMidStmt();
+        }
         if (!IsNameToken(Peek())) {
             sink.Error("expected statement", Peek().location);
             return nullptr;
         }
 
         Token id = Advance();
+        if (id.builtinId == BuiltinId::Asc && Check(TokenKind::LParen)) {
+            return ParseAscStmt(id.location);
+        }
 
         auto isExprStart = [](TokenKind kind) {
             if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||

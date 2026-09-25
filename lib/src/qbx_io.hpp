@@ -1,6 +1,8 @@
 #pragma once
 
 #include "qbx_boolean.hpp"
+#include "qbx_console.hpp"
+#include "qbx_error.hpp"
 #include "qbx_fileio.hpp"
 #include "qbx_network.hpp"
 #include "qbx_string.hpp"
@@ -35,6 +37,34 @@ namespace QBX {
             return FileIO::Loc(handle);
         }
 
+        [[nodiscard]] inline int64_t Seek(int64_t handle) {
+            if (handle <= 0) {
+                return 0;
+            }
+            return FileIO::Seek(handle);
+        }
+
+        inline void Seek(int64_t handle, int64_t position) {
+            if (handle > 0) {
+                FileIO::Seek(handle, position);
+            }
+        }
+
+        [[nodiscard]] inline DString InputString(int64_t count, int64_t handle) {
+            if (handle == 0) {
+                return Console::InputString(count, 0);
+            }
+            if (handle < 0) {
+                if (count <= 0) {
+                    Error::Raise(Error::Code::IllegalFunctionCall);
+                    return DString("");
+                }
+                std::string buf(static_cast<std::size_t>(count), '\0');
+                Network::GetBytes(handle, buf.data(), static_cast<std::size_t>(count));
+                return DString(buf);
+            }
+            return FileIO::InputString(count, handle);
+        }
 
         inline void Lock(int64_t handle, int64_t start, int64_t end) {
             if (handle >= 0) {

@@ -284,6 +284,10 @@ namespace QBX {
             return *this;
         }
 
+        [[nodiscard]] constexpr int64_t Length() const noexcept {
+            return static_cast<int64_t>(N);
+        }
+
         [[nodiscard]] std::string_view View() const noexcept {
             return std::string_view(data.data(), N);
         }
@@ -502,10 +506,9 @@ namespace QBX {
             }
         }
 
-        static inline void LSet(DString &dest, const DString &src) {
+        template <typename T> static inline void LSet(T &dest, std::string_view srcView) {
             char *destPtr = dest.Data();
             std::size_t destLen = dest.Length();
-            auto srcView = std::string_view(src);
             std::size_t copyLen = std::min(destLen, srcView.size());
             if (copyLen > 0) {
                 std::memcpy(destPtr, srcView.data(), copyLen);
@@ -515,10 +518,9 @@ namespace QBX {
             }
         }
 
-        static inline void RSet(DString &dest, const DString &src) {
+        template <typename T> static inline void RSet(T &dest, std::string_view srcView) {
             char *destPtr = dest.Data();
             std::size_t destLen = dest.Length();
-            auto srcView = std::string_view(src);
             std::size_t copyLen = std::min(destLen, srcView.size());
             if (copyLen < destLen) {
                 std::memset(destPtr, ' ', destLen - copyLen);
@@ -530,6 +532,58 @@ namespace QBX {
                     std::memcpy(destPtr, srcView.data(), copyLen);
                 }
             }
+        }
+
+        inline void MidStatement(char *targetData, int64_t targetLen, int64_t start, int64_t length, std::string_view replacement) {
+            if (start <= 0 || start > targetLen) {
+                RaiseIllegalFunctionCall();
+                return;
+            }
+            if (length < -1) {
+                RaiseIllegalFunctionCall();
+                return;
+            }
+            int64_t remLen = static_cast<int64_t>(replacement.size());
+            int64_t copyLen = (length >= 0 && length < remLen) ? length : remLen;
+            int64_t space = targetLen - (start - 1);
+            if (copyLen > space) {
+                copyLen = space;
+            }
+            if (copyLen <= 0 || !targetData) {
+                return;
+            }
+            std::memcpy(targetData + (start - 1), replacement.data(), static_cast<std::size_t>(copyLen));
+        }
+
+        inline void MidStatement(DString &target, int64_t start, int64_t length, std::string_view replacement) {
+            MidStatement(target.Data(), target.Length(), start, length, replacement);
+        }
+
+        template <std::size_t N> inline void MidStatement(FString<N> &target, int64_t start, int64_t length, std::string_view replacement) {
+            MidStatement(target.Data(), static_cast<int64_t>(N), start, length, replacement);
+        }
+
+        inline void AscStatement(char *targetData, int64_t targetLen, int64_t position, int64_t code) {
+            if (position <= 0 || position > targetLen) {
+                RaiseIllegalFunctionCall();
+                return;
+            }
+            if (code < 0 || code > 255) {
+                RaiseIllegalFunctionCall();
+                return;
+            }
+            if (!targetData) {
+                return;
+            }
+            targetData[position - 1] = static_cast<char>(static_cast<uint8_t>(code));
+        }
+
+        inline void AscStatement(DString &target, int64_t position, int64_t code) {
+            AscStatement(target.Data(), target.Length(), position, code);
+        }
+
+        template <std::size_t N> inline void AscStatement(FString<N> &target, int64_t position, int64_t code) {
+            AscStatement(target.Data(), static_cast<int64_t>(N), position, code);
         }
     } // namespace String
 } // namespace QBX

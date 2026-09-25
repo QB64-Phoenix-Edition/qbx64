@@ -1,0 +1,15 @@
+LOF: 26 
+LOF#: 26 
+Initial SEEK: 1 
+Initial LOC: 0 
+Chunk 1:ABCDE
+After Read LOC: 5 
+After Read SEEK: 6 
+Chunk 2:FGHIJ
+SEEK to 15: 15 
+Read from 15:OPQ
+SEEK to 1: 1 
+Read from 1:ABCD
+Random LOC: 2 
+Random SEEK: 3 
+Random SEEK after seek to 2: 2 

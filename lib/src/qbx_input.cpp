@@ -1,7 +1,13 @@
 #include "qbx_console.hpp"
+#include "qbx_error.hpp"
+#include "qbx_graphics.hpp"
+#include "qbx_input_state.hpp"
+#include "qbx_io.hpp"
 
+#include <chrono>
 #include <iostream>
 #include <string>
+#include <thread>
 
 namespace QBX {
 
@@ -22,11 +28,39 @@ namespace QBX {
     }
 
     DString Console::InputString(int64_t count, int64_t fileNum) {
-        (void)fileNum;
+        if (fileNum != 0) {
+            return IO::InputString(count, fileNum);
+        }
         if (count <= 0) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
             return DString("");
         }
-        return DString(std::string(static_cast<std::size_t>(count), ' '));
+
+        std::string result;
+        result.reserve(static_cast<std::size_t>(count));
+        while (static_cast<int64_t>(result.size()) < count) {
+            int32_t ch = ReadChar();
+            if (ch > 0 && ch <= 255) {
+                result.push_back(static_cast<char>(ch));
+                continue;
+            }
+            ch = InputState::CharPressed();
+            if (ch > 0 && ch <= 255) {
+                result.push_back(static_cast<char>(ch));
+                continue;
+            }
+            if (!IsActive() && !Graphics::IsActive()) {
+                int c = std::cin.get();
+                if (c == EOF) {
+                    break;
+                }
+                result.push_back(static_cast<char>(c));
+                continue;
+            }
+            Poll();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        return DString(result.data(), static_cast<int64_t>(result.size()));
     }
 
 } // namespace QBX

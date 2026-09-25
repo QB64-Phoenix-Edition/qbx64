@@ -1,0 +1,10 @@
+MID start 0 Err: 5 
+MID start 10 Err: 5 
+ASC pos 0 Err: 5 
+ASC pos 10 Err: 5 
+ASC code 300 Err: 5 
+SEEK pos 0 Err: 5 
+INPUT$ count 0 Err: 5 
+INPUT$ past EOF Err: 62 
+INPUT$ closed Err: 52 
+SEEK closed Err: 52 
