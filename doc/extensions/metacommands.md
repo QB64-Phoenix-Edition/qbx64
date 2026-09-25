@@ -88,7 +88,7 @@ Notes:
 
 - `$ALIGN:ON` / `$ALIGN:OFF` controls the default memory layout for `TYPE` definitions that appear after it in the same source file. `$ALIGN:ON` makes unqualified `TYPE` declarations use natural alignment (`_ALIGNED`); `$ALIGN:OFF` restores the default packed layout (`_PACKED`). Explicit `TYPE _ALIGNED` and `TYPE _PACKED` always override the current `$ALIGN` setting. It also sets the `_ALIGN_` preprocessor flag to `1`/`0` for use in `$IF` blocks. See `doc/extensions/udt-packing.md` for details.
 - `$CHECKING:ON` / `$CHECKING:OFF`, `$RESIZE:ON` / `$RESIZE:OFF` / `$RESIZE:STRETCH` / `$RESIZE:SMOOTH`, `$COLOR:0` / `$COLOR:32`, and `$FORMAT:ON` / `$FORMAT:OFF` require an explicit argument; a bare metacommand is a syntax error.
-- `$COLOR:0` and `$COLOR:32` auto-include the matching support files from `inc/internal/`.
+- `$COLOR:0` and `$COLOR:32` auto-include the matching support files from `inc/`.
 - `$DEBUG` sets the `_DEBUG_` preprocessor flag and requests debug-info emission (`-g`) in the compiled binary. Unlike QB64-PE, QBX64 does not define `_SOCKETS_` for `$DEBUG`; the debugger will be an external tool such as lldb.
 - `$ERROR` emits a compiler diagnostic during preprocessing.
 - `$ERRORLOCATION` enables per-statement source-line tracking; it also defines `_ERRORLOCATION_` for use in `$IF` blocks. The code generator emits `QBX::Error::SetLineInfo` before each runtime statement, so `_ERRORLINE` reflects the current line even when an error is raised in the middle of a statement.

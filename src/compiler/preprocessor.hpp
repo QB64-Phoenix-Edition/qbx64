@@ -1161,7 +1161,7 @@ namespace QBC {
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaColor)) {
                 if (upperValue == "0" || upperValue == "32") {
                     const std::filesystem::path colorFile = ResolveWorkspaceRelativePath(
-                        upperValue == "0" ? std::filesystem::path("inc/internal/color0.bi") : std::filesystem::path("inc/internal/color32.bi"), filename);
+                        upperValue == "0" ? std::filesystem::path("inc/color0.bi") : std::filesystem::path("inc/color32.bi"), filename);
                     if (colorFile.empty()) {
                         errAt("support include file not found for $COLOR:" + upperValue);
                         return;

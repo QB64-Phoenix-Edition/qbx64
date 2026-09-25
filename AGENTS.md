@@ -31,7 +31,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `src/compiler/*.hpp` | Header-only C++20 compiler pipeline. |
 | `src/ide/*.bi` | BASIC IDE modules. |
 | `lib/src/*.cpp` / `lib/src/<subsystem>/*.cpp` | Runtime source compiled into `lib/libqbx64.a`. Files are grouped by subsystem (`audio`, `network`, `window`, `graphics`, `console`, etc.). |
-| `inc/` | BASIC headers (`.bi`), including `inc/internal/`. |
+| `inc/` | BASIC headers (`.bi`). |
 | `tests/compile_tests/` | Feature/regression tests. |
 | `tests/qbasic_testcases/` | Legacy BASIC smoke tests. |
 
