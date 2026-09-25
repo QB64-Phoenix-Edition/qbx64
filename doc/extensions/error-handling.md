@@ -1,6 +1,6 @@
 # Error Handling Extensions and Error Location Tracking
 
-QBX64 extends QuickBASIC and QB64-PE structured and unstructured error handling with `RESUME NEXT` support, procedure-scoped local error handling (`ON _LOCAL ERROR`), and comprehensive error-location tracking functions (`_ERRORFILE$`).
+QBX64 extends QuickBASIC and QB64-PE structured and unstructured error handling with `RESUME NEXT` support, procedure-scoped local error handling (`ON LOCAL ERROR`), and comprehensive error-location tracking functions (`_ERRORFILE$`).
 
 ---
 
@@ -26,29 +26,29 @@ PRINT "survived, err="; ERR   ' prints: survived, err= 5
 
 ---
 
-## 2. Procedure-Scoped Error Handlers (`ON _LOCAL ERROR`)
+## 2. Procedure-Scoped Error Handlers (`ON LOCAL ERROR`)
 
 ### Extended Syntax
 
-Inspired by Microsoft PDS 7.1 and VBDOS 1.0 `ON LOCAL ERROR`, but prefixed with an underscore (`_LOCAL`) in accordance with QB64 extension conventions:
+In accordance with Microsoft PDS 7.1 and VBDOS 1.0, `LOCAL` is a first-class language keyword:
 
 ```basic
 SUB | FUNCTION ...
-    ON _LOCAL ERROR GOTO <label>
-    ON _LOCAL ERROR RESUME NEXT
-    ON _LOCAL ERROR GOTO 0
+    ON LOCAL ERROR GOTO <label>
+    ON LOCAL ERROR RESUME NEXT
+    ON LOCAL ERROR GOTO 0
 END SUB | END FUNCTION
 ```
 
 - **Procedure Scope**: The handler is active only while the enclosing `SUB` or `FUNCTION` is running.
 - **Local Target Labels**: The target handler label may be defined inside the procedure itself.
 - **Automatic Cleanup**: When the procedure exits (via `EXIT SUB`, `EXIT FUNCTION`, or normal return), the previous outer or module-level error handler is automatically restored.
-- **Local Disable**: `ON _LOCAL ERROR GOTO 0` disables local handling for the rest of that procedure without clearing the global handler history stack.
-- **Compile-Time Validation**: Attempting to use `ON _LOCAL ERROR` at module scope is rejected at compile time.
+- **Local Disable**: `ON LOCAL ERROR GOTO 0` disables local handling for the rest of that procedure without clearing the global handler history stack.
+- **Compile-Time Validation**: Attempting to use `ON LOCAL ERROR` at module scope is rejected at compile time.
 
 ```basic
 SUB Demo
-    ON _LOCAL ERROR GOTO myHandler
+    ON LOCAL ERROR GOTO myHandler
     ERROR 9
     PRINT "err="; ERR
     EXIT SUB

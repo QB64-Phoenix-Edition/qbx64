@@ -2511,13 +2511,13 @@ namespace QBC {
     inline StmtPtr Parser::ParseOn() {
         Token start = Advance(); // consume ON
 
-        // ON _LOCAL ERROR ... — QBX64 extension (PDS 7.1 compatibility).
-        // _LOCAL scopes the handler to the current procedure and allows the label to be
+        // ON LOCAL ERROR ... — PDS 7.1 compatibility.
+        // LOCAL scopes the handler to the current procedure and allows the label to be
         // inside the same SUB/FUNCTION. The handler is automatically restored on procedure exit.
-        // Use 2-token lookahead so that a variable named _LOCAL in ON expr GOTO is not misidentified.
+        // Use 2-token lookahead so that ON expr GOTO is not misidentified.
         bool consumedLocal = false;
         if (Check(TokenKind::KwLocal) && Peek2().kind == TokenKind::KwError) {
-            Match(TokenKind::KwLocal); // consume _LOCAL
+            Match(TokenKind::KwLocal); // consume LOCAL
             consumedLocal = true;
         }
 
@@ -4985,10 +4985,12 @@ namespace QBC {
         case TokenKind::KwAs:
         case TokenKind::KwByRef:
         case TokenKind::KwByVal:
+        case TokenKind::KwCdecl:
         case TokenKind::KwConst:
         case TokenKind::KwEqv:
         case TokenKind::KwImp:
         case TokenKind::KwIs:
+        case TokenKind::KwLocal:
         case TokenKind::KwMod:
         case TokenKind::KwNot:
         case TokenKind::KwOr:
@@ -5064,10 +5066,10 @@ namespace QBC {
             }
         }
 
-        bool isNonParamToken = Check(TokenKind::LParen) || Check(TokenKind::RParen) || Check(TokenKind::Comma) || Check(TokenKind::KwAs) ||
-                               Check(TokenKind::KwByRef) || Check(TokenKind::KwByVal) || Check(TokenKind::KwConst) || Check(TokenKind::Eq) ||
-                               Check(TokenKind::KwTo) || Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon) ||
-                               Check(TokenKind::Semicolon) || Check(TokenKind::Hash);
+        bool isNonParamToken = !IsNameToken(Peek()) || Check(TokenKind::LParen) || Check(TokenKind::RParen) || Check(TokenKind::Comma) ||
+                               Check(TokenKind::KwAs) || Check(TokenKind::KwByRef) || Check(TokenKind::KwByVal) || Check(TokenKind::KwConst) ||
+                               Check(TokenKind::Eq) || Check(TokenKind::KwTo) || Check(TokenKind::Eof) || Check(TokenKind::Newline) ||
+                               Check(TokenKind::Colon) || Check(TokenKind::Semicolon) || Check(TokenKind::Hash);
         if (!isNonParamToken) {
             p.name = Advance().text;
         } else {

@@ -15,7 +15,7 @@ This directory documents language features and deviations supported by **QBX64**
 | [def-fn.md](def-fn.md) | Procedures | Legacy QuickBASIC single-line and multi-line `DEF FN` functions with recursion and parameter modes. |
 | [echo.md](echo.md) | Console & I/O | Universal standard output stream (`_ECHO`) with full `PRINT` statement syntax, expression lists, and formatting parity. |
 | [enum.md](enum.md) | Types & Data | Scoped `_ENUM .. END _ENUM` types with qualified access, custom underlying integer storage, and auto-incrementing values. |
-| [error-handling.md](error-handling.md) | Error Handling | `ON ERROR RESUME NEXT`, procedure-scoped `ON _LOCAL ERROR`, and error-location tracking (`_ERRORFILE$`, `$ERRORLOCATION`). |
+| [error-handling.md](error-handling.md) | Error Handling | `ON ERROR RESUME NEXT`, procedure-scoped `ON LOCAL ERROR`, and error-location tracking (`_ERRORFILE$`, `$ERRORLOCATION`). |
 | [hash-functions.md](hash-functions.md) | Cryptography & Codec | Built-in hashing intrinsics: `_ADLER32`, `_CRC32`, `_MD5$`, `_SHA1$`, and `_SHA256$`. |
 | [identifier-length.md](identifier-length.md) | Syntax & Identifiers | Removal of the legacy 40-character identifier length limit and support for multiple leading underscores (`__foo`). |
 | [inline-initialization.md](inline-initialization.md) | Variables & Data | Inline initializers on `DIM` for scalar primitives (`DIM x = 10`) and brace aggregate initialization (`{ ... }`) for arrays and UDTs. |

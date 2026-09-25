@@ -62,6 +62,7 @@ namespace QBC {
     X(TokenKind::KwIs, K_IS, "IS")                                                                                                                             \
     X(TokenKind::KwLet, K_LET, "LET")                                                                                                                          \
     X(TokenKind::KwLine, K_LINE, "LINE")                                                                                                                       \
+    X(TokenKind::KwLocal, K_LOCAL, "LOCAL")                                                                                                                    \
     X(TokenKind::KwLong, K_LONG, "LONG")                                                                                                                       \
     X(TokenKind::KwLoop, K_LOOP, "LOOP")                                                                                                                       \
     X(TokenKind::KwMod, K_MOD, "MOD")                                                                                                                          \
@@ -455,7 +456,6 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__LOGMINLEVEL, "_LOGMINLEVEL")                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__LOGTRACE, "_LOGTRACE")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K__LOGWARN, "_LOGWARN")                                                                                                         \
-    X(TokenKind::KwLocal, K__LOCAL, "_LOCAL")                                                                                                                  \
     X(TokenKind::KwExtBuiltin, K__MAPTRIANGLE, "_MAPTRIANGLE")                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__MAPUNICODE, "_MAPUNICODE")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K__MAX, "_MAX")                                                                                                                 \

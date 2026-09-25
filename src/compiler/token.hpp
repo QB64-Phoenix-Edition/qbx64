@@ -120,6 +120,7 @@ namespace QBC {
         KwLine,
         KwLocate,
         KwLock,
+        KwLocal,
         KwLong,
         KwLoop,
         KwLset,
@@ -237,7 +238,6 @@ namespace QBC {
         KwShow,        // _SHOW
         KwLastHandler, // _LASTHANDLER
         KwLibrary,     // LIBRARY
-        KwLocal,       // _LOCAL
         KwNewHandler,  // _NEWHANDLER
         KwPreserve,    // PRESERVE
         KwSeg,         // SEG

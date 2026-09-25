@@ -105,7 +105,7 @@ namespace QBC {
         bool inErrorHandlerThunk = false;
         bool inTimerHandlerThunk = false;
         std::vector<std::string> timerLabels;
-        // Tracks which handler IDs came from ON _LOCAL ERROR (vs plain ON ERROR).
+        // Tracks which handler IDs came from ON LOCAL ERROR (vs plain ON ERROR).
         std::unordered_set<int64_t> localHandlerIds;
         // Per-procedure flag: true once we have emitted a LocalErrorScope guard in the current
         // SUB/FUNCTION body. Reset at the start of each GenSubDef / GenFunctionDef call.
@@ -5661,7 +5661,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenOnError(const OnErrorStmt &oe) {
-        // ON _LOCAL ERROR semantics (PDS 7.1): the guard is only meaningful inside a procedure.
+        // ON LOCAL ERROR semantics (PDS 7.1): the guard is only meaningful inside a procedure.
         // At module level it behaves like plain ON ERROR (no RAII auto-restore).
         // The guard itself is emitted proactively at the procedure entry by GenSubDef/GenFunctionDef
         // (via ProcBodyHasLocalError pre-scan), so the lambda below is a no-op in the common path.
@@ -5679,7 +5679,7 @@ namespace QBC {
             emitLocalGuard();
             EmitLine("QBX::Error::SetGotoLine(0);");
             // For plain ON ERROR GOTO 0 also clear the handler history stack.
-            // For ON _LOCAL ERROR GOTO 0 inside a procedure we do NOT clear the stack.
+            // For ON LOCAL ERROR GOTO 0 inside a procedure we do NOT clear the stack.
             if (!oe.isLocal || !inProc) {
                 EmitLine("QBX::Error::ClearHandlerHistory();");
             }

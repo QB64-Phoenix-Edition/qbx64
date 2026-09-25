@@ -1,6 +1,6 @@
 $CONSOLE:ONLY
 
-' Verify ON _LOCAL ERROR semantics: the handler is automatically restored
+' Verify ON LOCAL ERROR semantics: the handler is automatically restored
 ' when the procedure that installed it returns.
 ' After TestSub returns, the module-level ON ERROR handler must be active again.
 
@@ -21,7 +21,7 @@ _ECHO "moduleHandler caught err="; ERR
 RESUME NEXT
 
 SUB TestSub
-    ON _LOCAL ERROR GOTO localHandler
+    ON LOCAL ERROR GOTO localHandler
     _ECHO "inside TestSub before error"
     ERROR 7
     _ECHO "inside TestSub after error, err="; ERR

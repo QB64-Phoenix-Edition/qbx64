@@ -12,7 +12,7 @@ Short-term context and actionable items for the QBX64 project.
 - **Unstructured Control Flow (Error/Timer Handlers)**: Completely re-architected cross-procedure `ON ERROR GOTO` and `ON TIMER(n) GOSUB` handling via AST cloning (the "thunk" architecture).
   - Global dispatch thunks (`QBC_GlobalErrorDispatch` and `__qbc_timer_handler_...`) now duplicate the entire main-module AST.
   - This solves crashes with `RESUME <label>`, `RESUME NEXT`, and allows `GOSUB` inside legacy game handlers (like `aklabeth.bas`) without corrupting the C++ stack.
-  - `ON _LOCAL ERROR` seamlessly integrates via local C++ `try...catch` blocks unwinding specific labels correctly.
+  - `ON LOCAL ERROR` seamlessly integrates via local C++ `try...catch` blocks unwinding specific labels correctly.
 - **macOS environ linkage issues**: Fixed! POSIX fallback in `lib/src/system/qbx_environ.cpp` using `extern "C" char **__environ;` is now correctly isolated away from Apple platforms, substituting `_NSGetEnviron()` from `<crt_externs.h>`.
 - **Continuous Integration**: CI pipelines via GitHub Actions are actively validating platform runners across Linux, macOS, and Windows for both x86-64 and ARM64.
 - **COMMON and Multi-TU Support**: Implemented PDS 7.1 style `COMMON [SHARED] [/blockname/]` variables and Multi-Translation-Unit compilation. The CLI compiler now supports multiple source files in a single invocation. The C++ code generator correctly isolates non-main modules from executable generation, and utilizes C++17 `inline` namespaced variables for seamless global state sharing across linked modules.
@@ -23,6 +23,10 @@ Short-term context and actionable items for the QBX64 project.
   - `ABSOLUTE` is retained as a built-in statement supporting the extended syntax `[CALL] ABSOLUTE([argumentlist,] integervariable)`. In QBX64, `ABSOLUTE` evaluates arguments for side-effects and throws runtime error 80 (`FeatureRemoved`), which can be trapped via `ON ERROR`.
   - `INTERRUPT` and `INTERRUPTX`, along with `RegType` and `RegTypeX`, are no longer keywords or built-ins. They are declared in `inc/qb.bi` and implemented in the runtime library (`lib/src/system/qbx_legacy.cpp`) with mangled names (`SUB_INTERRUPT` and `SUB_INTERRUPTX`), throwing runtime error 80 (`FeatureRemoved`).
   - Preprocessor include path resolution now defaults to searching `inc/` for header files when resolving `$INCLUDE: '...'`, allowing `$INCLUDE: 'qb.bi'` and `$INCLUDE: 'qbx.bi'` to resolve without requiring `inc/` prefixes.
+- **First-Class Core Keywords `LOCAL`, `BYVAL`, and `CDECL`**:
+  - `_LOCAL` has been dropped in favor of the standard QBasic/QB4.5/PDS 7.1 reserved keyword `LOCAL`.
+  - `LOCAL` is now a first-class core keyword, supporting `ON LOCAL ERROR GOTO <label>`, `ON LOCAL ERROR RESUME NEXT`, and `ON LOCAL ERROR GOTO 0`.
+  - `LOCAL`, `BYVAL`, and `CDECL` are strictly treated as reserved keywords and prohibited from being used as identifiers (variable names, assignments, procedure names, parameter names, type names, or enum members).
 
 
 ## QB64-PE v4.7.0 Compatibility Support

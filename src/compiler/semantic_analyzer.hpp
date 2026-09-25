@@ -2971,7 +2971,7 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeOnError(OnErrorStmt &onError) {
         if (onError.isLocal && !inSub && !inFunction) {
-            sink.Error("ON _LOCAL ERROR is only valid inside a SUB or FUNCTION", onError.location);
+            sink.Error("ON LOCAL ERROR is only valid inside a SUB or FUNCTION", onError.location);
         }
 
         if ((onError.mode == OnErrorStmt::Mode::GotoLabel || onError.mode == OnErrorStmt::Mode::NewHandler) && onError.label.has_value()) {

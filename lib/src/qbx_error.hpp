@@ -595,10 +595,11 @@ namespace QBX {
 
     struct ResumeException : public std::exception {
         int64_t labelId;
+
         explicit ResumeException(int64_t id) : labelId(id) {}
     };
 
-    /// @brief RAII guard used by ON _LOCAL ERROR codegen.
+    /// @brief RAII guard used by ON LOCAL ERROR codegen.
     /// Saves the active error handler ID on construction; restores it on destruction (procedure exit).
     /// This implements the PDS 7.1 "local error handler" scoping rule: the handler is automatically
     /// disabled when the procedure that installed it returns.
@@ -624,4 +625,3 @@ namespace QBX {
     // so the target label belongs to the same stack frame.  This is the
     // portable replacement for the previous x86-only inline assembly jump.
 } // namespace QBX
-
