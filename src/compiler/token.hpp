@@ -782,6 +782,7 @@ namespace QBC {
     // this integer value instead of doing repeated string comparisons.
     enum class BuiltinId : uint32_t {
         None,
+        Absolute,
         ACos,
         ACosh,
         ASin,

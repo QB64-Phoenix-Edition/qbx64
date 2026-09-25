@@ -2810,6 +2810,15 @@ namespace QBC {
                 sink.Error("Built-in statement '" + call.name + "' accepts at most " + std::to_string(maxArgs) + " argument(s)", call.location);
                 return;
             }
+
+            if (call.builtinId == BuiltinId::Absolute) {
+                if (!call.args.empty() && call.args.back() && call.args.back()->type) {
+                    const TypeRef &lastType = *call.args.back()->type;
+                    if (!lastType.IsNumeric() && lastType.kind != TypeRef::Kind::Offset && lastType.kind != TypeRef::Kind::UnsignedOffset) {
+                        sink.Error("Type mismatch: offset in ABSOLUTE statement must be numeric", call.args.back()->location);
+                    }
+                }
+            }
         }
 
         if (!symbol) {

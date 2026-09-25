@@ -457,7 +457,7 @@ namespace QBC {
             }
 
             std::filesystem::path includePath(includeName);
-            if (includePath.is_absolute()) {
+            if (includePath.is_absolute() || includePath.has_root_directory()) {
                 return includePath.lexically_normal();
             }
 
@@ -479,6 +479,14 @@ namespace QBC {
             std::filesystem::path workspaceCandidate = ResolveWorkspaceRelativePath(includePath, fromFile);
             if (!workspaceCandidate.empty()) {
                 return workspaceCandidate;
+            }
+
+            if (!includePath.is_absolute() && !includePath.has_root_directory()) {
+                // Default compiler include location is 'inc/'
+                std::filesystem::path incCandidate = ResolveWorkspaceRelativePath(std::filesystem::path("inc") / includePath, fromFile);
+                if (!incCandidate.empty()) {
+                    return incCandidate;
+                }
             }
 
             return candidate;

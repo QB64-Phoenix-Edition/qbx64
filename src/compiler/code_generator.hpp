@@ -609,8 +609,7 @@ namespace QBC {
                         }
                         const TypeRef &resolvedType = fieldType ? *fieldType : field.type;
                         if (resolvedType.IsArray() && resolvedType.dynamicArray && !resolvedType.dimensions.empty()) {
-                            EmitLine(resolvedType.CppTypeName() + " " + MangleField(field.name) + " = " +
-                                     DArrayInitExpr(resolvedType) + ";");
+                            EmitLine(resolvedType.CppTypeName() + " " + MangleField(field.name) + " = " + DArrayInitExpr(resolvedType) + ";");
                         } else {
                             EmitLine(resolvedType.CppTypeName() + " " + MangleField(field.name) + "{};");
                         }
@@ -4015,6 +4014,15 @@ namespace QBC {
 
     inline void CodeGenerator::GenCallStmt(const CallStmt &call) {
         switch (call.builtinId) {
+        case BuiltinId::Absolute: {
+            for (const auto &arg : call.args) {
+                if (arg) {
+                    EmitLine("static_cast<void>(" + GenExpr(*arg) + ");");
+                }
+            }
+            EmitLine("QBX::Error::Raise(QBX::Error::Code::FeatureRemoved);");
+            return;
+        }
         case BuiltinId::Chain: {
             EmitLine("QBX::System::Chain(" + (call.args.size() > 0 && call.args[0] ? GenExpr(*call.args[0]) : "QBX::DString(\"\")") + ");");
             break;

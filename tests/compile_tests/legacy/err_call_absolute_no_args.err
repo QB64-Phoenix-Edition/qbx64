@@ -1,0 +1,1 @@
+err_call_absolute_no_args.bas:2:1: error: Built-in statement 'ABSOLUTE' requires at least 1 argument(s)
