@@ -1,0 +1,1 @@
+err_ioctl_numeric_cmd.bas:2:10: error: Type mismatch: command in IOCTL statement must be a string

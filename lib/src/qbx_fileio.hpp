@@ -35,6 +35,8 @@ namespace QBX {
         void Seek(int64_t fileNum, int64_t position);
         int64_t Seek(int64_t fileNum);
         DString InputString(int64_t count, int64_t fileNum);
+        void Ioctl(int64_t fileNum, const DString &cmd);
+        DString IoctlString(int64_t fileNum);
 
         DString GetString(int64_t fileNum, int64_t record = -1);
         void GetBytes(int64_t fileNum, void *buffer, std::size_t size, int64_t record = -1);

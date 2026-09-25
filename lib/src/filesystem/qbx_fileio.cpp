@@ -301,6 +301,26 @@ namespace QBX {
             return DString(result.data(), static_cast<int64_t>(result.size()));
         }
 
+        void Ioctl(int64_t fileNum, const DString &cmd) {
+            (void)cmd;
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->stream || !state->stream->is_open()) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return;
+            }
+            Error::Raise(Error::Code::FeatureRemoved);
+        }
+
+        DString IoctlString(int64_t fileNum) {
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->stream || !state->stream->is_open()) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return DString("");
+            }
+            Error::Raise(Error::Code::FeatureRemoved);
+            return DString("");
+        }
+
         namespace {
             void SeekIfRecord(FileState *state, int64_t record, bool forWrite) {
                 (void)forWrite;

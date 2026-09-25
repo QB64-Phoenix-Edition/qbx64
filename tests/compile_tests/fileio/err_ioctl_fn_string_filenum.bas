@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+s$ = IOCTL$("bad")
+SYSTEM

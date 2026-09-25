@@ -111,6 +111,7 @@ namespace QBC {
         KwIf,
         KwImp,
         KwInput,
+        KwIoctl,
         KwInteger,
         KwKey,
         KwIs,
@@ -457,6 +458,8 @@ namespace QBC {
             return "KwImp";
         case TokenKind::KwInput:
             return "KwInput";
+        case TokenKind::KwIoctl:
+            return "KwIoctl";
         case TokenKind::KwInteger:
             return "KwInteger";
         case TokenKind::KwKey:
@@ -924,6 +927,8 @@ namespace QBC {
         Inp,
         InputBox,
         InputDollar,
+        Ioctl,
+        IoctlDollar,
         Instr,
         InstrRev,
         Int,

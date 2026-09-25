@@ -223,7 +223,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K_INPUT_DOLLAR, "INPUT$")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K_INSTR, "INSTR")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K_INT, "INT")                                                                                                                   \
-    X(TokenKind::KwExtBuiltin, K_IOCTL, "IOCTL")                                                                                                               \
+    X(TokenKind::KwIoctl, K_IOCTL, "IOCTL")                                                                                                                    \
     X(TokenKind::KwExtBuiltin, K_IOCTL_DOLLAR, "IOCTL$")                                                                                                       \
     X(TokenKind::KwKey, K_KEY, "KEY")                                                                                                                          \
     X(TokenKind::KwKill, K_KILL, "KILL")                                                                                                                       \

@@ -4051,6 +4051,14 @@ namespace QBC {
             }
             return;
         }
+        case BuiltinId::Ioctl: {
+            if (call.args.size() >= 2 && call.args[0] && call.args[1]) {
+                std::string fileNum = "static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")";
+                std::string cmd = GenExpr(*call.args[1]);
+                EmitLine("QBX::IO::Ioctl(" + fileNum + ", " + cmd + ");");
+            }
+            return;
+        }
         case BuiltinId::Chain: {
             EmitLine("QBX::System::Chain(" + (call.args.size() > 0 && call.args[0] ? GenExpr(*call.args[0]) : "QBX::DString(\"\")") + ");");
             break;
@@ -7813,6 +7821,9 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::Seek && !call.args.empty()) {
             return "QBX::IO::Seek(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::IoctlDollar && !call.args.empty() && call.args[0]) {
+            return "QBX::IO::IoctlString(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::LTrim && !call.args.empty()) {
             return "QBX::DString::LTrim(" + GenExpr(*call.args[0]) + ")";

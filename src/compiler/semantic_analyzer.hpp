@@ -2868,6 +2868,20 @@ namespace QBC {
                     }
                 }
             }
+
+            if (call.builtinId == BuiltinId::Ioctl) {
+                if (call.args.size() != 2 || !call.args[0] || !call.args[1]) {
+                    sink.Error("IOCTL statement requires exactly 2 arguments: file number and command string", call.location);
+                } else {
+                    if (call.args[0]->type && !call.args[0]->type->IsNumeric() && call.args[0]->type->kind != TypeRef::Kind::Offset &&
+                        call.args[0]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                        sink.Error("Type mismatch: file number in IOCTL statement must be numeric", call.args[0]->location);
+                    }
+                    if (call.args[1]->type && !call.args[1]->type->IsString()) {
+                        sink.Error("Type mismatch: command in IOCTL statement must be a string", call.args[1]->location);
+                    }
+                }
+            }
         }
 
         if (!symbol) {
@@ -5039,6 +5053,17 @@ namespace QBC {
                     sink.Error("Type mismatch: file number in SEEK function must be numeric", call.args[0]->location);
                 }
                 call.type = BuiltinType::Integer64();
+                return;
+            }
+            case BuiltinId::IoctlDollar: {
+                analyzeArgs();
+                if (call.args.size() != 1 || !call.args[0]) {
+                    sink.Error("IOCTL$ function expects 1 argument", call.location);
+                } else if (call.args[0]->type && !call.args[0]->type->IsNumeric() && call.args[0]->type->kind != TypeRef::Kind::Offset &&
+                           call.args[0]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                    sink.Error("Type mismatch: file number in IOCTL$ function must be numeric", call.args[0]->location);
+                }
+                call.type = BuiltinType::String();
                 return;
             }
             case BuiltinId::Loc: {

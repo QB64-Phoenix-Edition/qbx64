@@ -1,0 +1,1 @@
+err_ioctl_string_filenum.bas:2:7: error: Type mismatch: file number in IOCTL statement must be numeric

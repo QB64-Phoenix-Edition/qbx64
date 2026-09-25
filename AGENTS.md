@@ -228,7 +228,7 @@ Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err
 | ------ | ------------ | --------- |
 | Types | `CamelCase` | `CodeGenerator`, `AstNode` |
 | Functions | `CamelCase` | `ProcessFile()`, `Match()` |
-| Variables | `camelCase` | `current`, `tok` |
+| Variables | `camelBack` | `currentId`, `tok` |
 | `constexpr` constants | `CamelCase` | `MaxDepth` |
 | Non-`constexpr` `const` locals | `camelBack` | `maxRetries` |
 | Global non-static constants | `camelBack` with `g_` | `g_maxDepth` |

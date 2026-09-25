@@ -19,6 +19,8 @@ When executed, these statements and functions evaluate their arguments for side-
 | **`OUT`** | `OUT port, data` | Evaluates arguments; raises Error 80 | See Modern Equivalents below |
 | **`WAIT`** | `WAIT port, andMask [, xorMask]` | Evaluates arguments; raises Error 80 | `_DISPLAY`, `_LIMIT` |
 | **`PEEK` / `POKE`** | `PEEK(addr)`, `POKE addr, data` | Allows flat 64-bit virtual addresses; raises Error 80 if address $< \text{64 KB}$ (`0x10000`) | Native memory access, `_MEMGET`, `_MEMPUT` |
+| **`IOCTL`** | `IOCTL [#]fileNumber, string` | Evaluates arguments; raises Error 80 (Error 52 if closed) | OS APIs via `DECLARE LIBRARY` |
+| **`IOCTL$`** | `var$ = IOCTL$([#]fileNumber)` | Evaluates argument; raises Error 80 (Error 52 if closed); returns `""` | OS APIs via `DECLARE LIBRARY` |
 
 ---
 
@@ -65,3 +67,19 @@ For full details on 64-bit pointer semantics, C FFI integration, and the `VARPTR
 
 - **`INTERRUPT` / `INTERRUPTX`**: In QuickBASIC 4.5, these procedures were not built into the compiler; they required linking `qb.lib` / `qbx.lib` and including `qb.bi` / `qbx.bi`. QBX64 follows this exact model: `INTERRUPT` and `INTERRUPTX` are defined in `inc/qb.bi` and `inc/qbx.bi` and implemented in the runtime library. When called, they raise **Error 80 (`Feature removed`)**. Modern OS interaction should be performed through C functions declared with `DECLARE LIBRARY`.
 - **`ABSOLUTE`**: In QuickBASIC, `CALL ABSOLUTE [args,] offset` jumped directly into 16-bit x86 machine code in memory. In QBX64, `ABSOLUTE` is a built-in statement that checks that all arguments are numeric, evaluates them for side-effects, and raises **Error 80 (`Feature removed`)**.
+ 
+---
+
+## 5. Character Device Control: `IOCTL` and `IOCTL$`
+
+### Background
+
+In 16-bit real-mode MS-DOS, `IOCTL` and `IOCTL$` interfaced with DOS Interrupt `21h`, Function `44h` (Subfunctions `03h` Write and `02h` Read) to exchange string commands (up to 32,767 bytes) directly with installed character device drivers (such as specialized industrial controllers or memory drivers). Regular files and standard devices (`COM1`, `LPT1`, disk drives) were explicitly not supported.
+
+### Behavior in QBX64
+
+Modern 64-bit operating systems do not support 16-bit real-mode MS-DOS device drivers.
+- The compiler fully recognizes `IOCTL [#]fileNumber, command$` and `IOCTL$([#]fileNumber)` so vintage source code parses and compiles cleanly.
+- At runtime, if `fileNumber` does not refer to an open file, QBX64 raises **Runtime Error 52 (`Bad file name or number`)**, matching standard DOS behavior.
+- If the file is open, QBX64 evaluates all arguments for side-effects and raises **Runtime Error 80 (`Feature removed`)**. If trapped with `ON ERROR`, `IOCTL$` returns an empty string `""`.
+- For interacting with modern OS devices or making kernel `ioctl()` / `DeviceIoControl()` calls, developers should use `DECLARE LIBRARY` bindings.

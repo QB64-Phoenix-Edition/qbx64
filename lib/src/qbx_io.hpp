@@ -66,6 +66,22 @@ namespace QBX {
             return FileIO::InputString(count, handle);
         }
 
+        inline void Ioctl(int64_t handle, const DString &cmd) {
+            if (handle <= 0) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return;
+            }
+            FileIO::Ioctl(handle, cmd);
+        }
+
+        [[nodiscard]] inline DString IoctlString(int64_t handle) {
+            if (handle <= 0) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return DString("");
+            }
+            return FileIO::IoctlString(handle);
+        }
+
         inline void Lock(int64_t handle, int64_t start, int64_t end) {
             if (handle >= 0) {
                 FileIO::Lock(handle, start, end);

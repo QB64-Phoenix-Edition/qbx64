@@ -1,5 +1,11 @@
+$CONSOLE:ONLY
+OPEN "environ_test.tmp" FOR OUTPUT AS #1
+CLOSE #1
+OPEN "environ_test.tmp" FOR INPUT AS #1
 ENVIRON "FOO=BAR"
 _ECHO ENVIRON$("FOO")
 _ECHO EOF(1)
 _ECHO (1 EQV 2)
+CLOSE #1
+KILL "environ_test.tmp"
 SYSTEM

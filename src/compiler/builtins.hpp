@@ -209,6 +209,8 @@ namespace QBC {
             Add(Keyword::K_LOF, BuiltinId::Lof, BuiltinType::Integer64());
             Add(Keyword::K_LOC, BuiltinId::Loc, BuiltinType::Integer64());
             Add(Keyword::K_SEEK, BuiltinId::Seek, BuiltinType::Integer64());
+            Add(Keyword::K_IOCTL, BuiltinId::Ioctl, nullptr);
+            Add(Keyword::K_IOCTL_DOLLAR, BuiltinId::IoctlDollar, BuiltinType::String());
             Add(Keyword::K_LINE, BuiltinId::Line, BuiltinType::Integer());
             Add(Keyword::K__NEWIMAGE, BuiltinId::NewImage, BuiltinType::Long());
             Add(Keyword::K__COPYIMAGE, BuiltinId::CopyImage, BuiltinType::Long());
@@ -631,6 +633,7 @@ namespace QBC {
                 BuiltinId::Shell,          BuiltinId::ShellHide,
                 BuiltinId::Source,         BuiltinId::Title,
                 BuiltinId::WriteFile,      BuiltinId::Seek,
+                BuiltinId::Ioctl,
             });
 
             // OpenGL immediate-mode commands are statements.
@@ -713,6 +716,8 @@ namespace QBC {
             SetArgRange(BuiltinId::Lpos, 1, 1);
             SetArgRange(BuiltinId::Loc, 1, 1);
             SetArgRange(BuiltinId::Seek, 1, 2);
+            SetArgRange(BuiltinId::Ioctl, 2, 2);
+            SetArgRange(BuiltinId::IoctlDollar, 1, 1);
             SetArgRange(BuiltinId::FileExists, 1, 1);
             SetArgRange(BuiltinId::Dir, 1, 1);
             SetArgRange(BuiltinId::FullPath, 1, 1);

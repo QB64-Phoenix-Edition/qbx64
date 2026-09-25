@@ -115,6 +115,7 @@ namespace QBC {
         StmtPtr ParseDraw();
         StmtPtr ParseWrite();
         StmtPtr ParseSeek();
+        StmtPtr ParseIoctl();
         StmtPtr ParseOut();
         StmtPtr ParseInput();
         StmtPtr ParseOpen();
@@ -521,6 +522,8 @@ namespace QBC {
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwStop));
         case TokenKind::KwSeek:
             return ParseSeek();
+        case TokenKind::KwIoctl:
+            return ParseIoctl();
         case TokenKind::KwEnviron:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwEnviron));
         case TokenKind::KwField:
@@ -2075,6 +2078,25 @@ namespace QBC {
         stmt->args.push_back(ParseExpr());
         if (!Match(TokenKind::Comma)) {
             sink.Error("expected ',' after SEEK file number", Peek().location);
+        }
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+            stmt->args.push_back(ParseExpr());
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseIoctl() {
+        Token start = Advance();
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = KeywordName(TokenKind::KwIoctl);
+        stmt->kind = start.kind;
+        stmt->builtinId = BuiltinId::Ioctl;
+
+        Match(TokenKind::Hash);
+        stmt->args.push_back(ParseExpr());
+        if (!Match(TokenKind::Comma)) {
+            sink.Error("expected ',' after IOCTL file number", Peek().location);
         }
         if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             stmt->args.push_back(ParseExpr());
