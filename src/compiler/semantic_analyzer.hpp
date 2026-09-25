@@ -1893,10 +1893,20 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeOut(OutStmt &out) {
-        if (out.port)
+        if (out.port) {
             AnalyzeExpr(*out.port);
-        if (out.data)
+            if (out.port->type && !out.port->type->IsNumeric() && out.port->type->kind != TypeRef::Kind::Offset &&
+                out.port->type->kind != TypeRef::Kind::UnsignedOffset) {
+                sink.Error("Type mismatch: port in OUT statement must be numeric", out.port->location);
+            }
+        }
+        if (out.data) {
             AnalyzeExpr(*out.data);
+            if (out.data->type && !out.data->type->IsNumeric() && out.data->type->kind != TypeRef::Kind::Offset &&
+                out.data->type->kind != TypeRef::Kind::UnsignedOffset) {
+                sink.Error("Type mismatch: data in OUT statement must be numeric", out.data->location);
+            }
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeInput(InputStmt &input) {
@@ -2818,6 +2828,17 @@ namespace QBC {
                     const TypeRef &lastType = *call.args.back()->type;
                     if (!lastType.IsNumeric() && lastType.kind != TypeRef::Kind::Offset && lastType.kind != TypeRef::Kind::UnsignedOffset) {
                         sink.Error("Type mismatch: offset in ABSOLUTE statement must be numeric", call.args.back()->location);
+                    }
+                }
+            }
+
+            if (call.builtinId == BuiltinId::Wait) {
+                for (size_t i = 0; i < call.args.size(); ++i) {
+                    if (call.args[i] && call.args[i]->type) {
+                        const TypeRef &argType = *call.args[i]->type;
+                        if (!argType.IsNumeric() && argType.kind != TypeRef::Kind::Offset && argType.kind != TypeRef::Kind::UnsignedOffset) {
+                            sink.Error("Type mismatch: argument " + std::to_string(i + 1) + " in WAIT statement must be numeric", call.args[i]->location);
+                        }
                     }
                 }
             }
@@ -4859,6 +4880,17 @@ namespace QBC {
                     return;
                 }
                 call.type = typeLit->type ? typeLit->type : types.Intern(typeLit->typeValue);
+                return;
+            }
+            case BuiltinId::Inp: {
+                analyzeArgs();
+                if (!call.args.empty() && call.args[0] && call.args[0]->type) {
+                    const TypeRef &argType = *call.args[0]->type;
+                    if (!argType.IsNumeric() && argType.kind != TypeRef::Kind::Offset && argType.kind != TypeRef::Kind::UnsignedOffset) {
+                        sink.Error("Type mismatch: port in INP function must be numeric", call.args[0]->location);
+                    }
+                }
+                call.type = BuiltinType::Integer();
                 return;
             }
             default: {

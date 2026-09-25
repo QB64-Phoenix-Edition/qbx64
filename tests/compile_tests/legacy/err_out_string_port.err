@@ -1,0 +1,1 @@
+err_out_string_port.bas:2:5: error: Type mismatch: port in OUT statement must be numeric

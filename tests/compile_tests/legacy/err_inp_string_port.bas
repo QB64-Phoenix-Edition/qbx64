@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+x% = INP("bad")
+SYSTEM

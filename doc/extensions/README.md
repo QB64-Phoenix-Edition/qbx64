@@ -19,6 +19,7 @@ This directory documents language features and deviations supported by **QBX64**
 | [hash-functions.md](hash-functions.md) | Cryptography & Codec | Built-in hashing intrinsics: `_ADLER32`, `_CRC32`, `_MD5$`, `_SHA1$`, and `_SHA256$`. |
 | [identifier-length.md](identifier-length.md) | Syntax & Identifiers | Removal of the legacy 40-character identifier length limit and support for multiple leading underscores (`__foo`). |
 | [inline-initialization.md](inline-initialization.md) | Variables & Data | Inline initializers on `DIM` for scalar primitives (`DIM x = 10`) and brace aggregate initialization (`{ ... }`) for arrays and UDTs. |
+| [legacy-dos.md](legacy-dos.md) | Legacy MS-DOS Compatibility | Deprecation policy, Error 80 behavior, and modern equivalents for `ABSOLUTE`, `INTERRUPT`, `DEF SEG`, `VARSEG`, `INP`, `OUT`, and `WAIT`. |
 | [len-sizeof.md](len-sizeof.md) | Introspection | Using `LEN` directly on data type names (e.g. `LEN(LONG)`, `LEN(MyUDT)`, `LEN(STRING * 10)`). |
 | [metacommands.md](metacommands.md) | Preprocessor | Metacommand directives (`$DYNAMIC`, `$STATIC`, `$ALIGN`, `$PRINT`, `$WARNING`, `$USELIBRARY`, `$FORMAT`, `$ERRORLOCATION`, etc.). |
 | [nesting.md](nesting.md) | Scoping & Grammar | Statement nesting restrictions and procedure-local `TYPE` definition scoping. |

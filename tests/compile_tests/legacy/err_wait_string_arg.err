@@ -1,0 +1,1 @@
+err_wait_string_arg.bas:2:6: error: Type mismatch: argument 1 in WAIT statement must be numeric

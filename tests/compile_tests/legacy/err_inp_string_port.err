@@ -1,0 +1,1 @@
+err_inp_string_port.bas:2:10: error: Type mismatch: port in INP function must be numeric

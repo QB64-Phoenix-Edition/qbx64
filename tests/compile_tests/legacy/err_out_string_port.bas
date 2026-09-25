@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+OUT "bad", 1
+SYSTEM

@@ -1836,11 +1836,10 @@ namespace QBC {
         // included header files.
         // BlockStmt is also excluded from line directives: it is a purely structural container
         // and each child handles its own #line through recursive GenStmt calls.
-        const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
-                                       dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt) ||
-                                       dynamic_cast<const EnumDefStmt *>(&stmt) || dynamic_cast<const DataStmt *>(&stmt) ||
-                                       dynamic_cast<const DefTypeStmt *>(&stmt) ||
-                                       dynamic_cast<const SharedStmt *>(&stmt) || dynamic_cast<const CommonStmt *>(&stmt);
+        const bool isCompileTimeOnly =
+            dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) || dynamic_cast<const OptionBaseStmt *>(&stmt) ||
+            dynamic_cast<const TypeDefStmt *>(&stmt) || dynamic_cast<const EnumDefStmt *>(&stmt) || dynamic_cast<const DataStmt *>(&stmt) ||
+            dynamic_cast<const DefTypeStmt *>(&stmt) || dynamic_cast<const SharedStmt *>(&stmt) || dynamic_cast<const CommonStmt *>(&stmt);
         const bool isAssertNoop = dynamic_cast<const AssertStmt *>(&stmt) != nullptr && (!opts.metadata || !opts.metadata->assertsEnabled);
         const bool checkingEnabled = opts.metadata ? opts.metadata->CheckingAt(EffectiveLocation(stmt.location)) : true;
         const bool suppressLineDirective = isCompileTimeOnly || isAssertNoop || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
@@ -3869,11 +3868,11 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenOut(const OutStmt &out) {
-        // OUT is a no-op, just evaluate the expressions for side-effects
         if (out.port)
             EmitLine("static_cast<void>(" + GenExpr(*out.port) + ");");
         if (out.data)
             EmitLine("static_cast<void>(" + GenExpr(*out.data) + ");");
+        EmitLine("QBX::Error::Raise(QBX::Error::Code::FeatureRemoved);");
     }
 
     inline void CodeGenerator::GenInput(const InputStmt &input) {
@@ -4019,6 +4018,15 @@ namespace QBC {
     inline void CodeGenerator::GenCallStmt(const CallStmt &call) {
         switch (call.builtinId) {
         case BuiltinId::Absolute: {
+            for (const auto &arg : call.args) {
+                if (arg) {
+                    EmitLine("static_cast<void>(" + GenExpr(*arg) + ");");
+                }
+            }
+            EmitLine("QBX::Error::Raise(QBX::Error::Code::FeatureRemoved);");
+            return;
+        }
+        case BuiltinId::Wait: {
             for (const auto &arg : call.args) {
                 if (arg) {
                     EmitLine("static_cast<void>(" + GenExpr(*arg) + ");");
@@ -8014,7 +8022,11 @@ namespace QBC {
         }
 
         if (call.builtinId == BuiltinId::Inp) {
-            return "static_cast<int16_t>(0)";
+            std::string evalArg;
+            if (!call.args.empty() && call.args[0]) {
+                evalArg = "static_cast<void>(" + GenExpr(*call.args[0]) + "); ";
+            }
+            return "([&]() -> int16_t { " + evalArg + "QBX::Error::Raise(QBX::Error::Code::FeatureRemoved); return 0; }())";
         }
 
         if (auto localArrayType = FindLocalArrayType(call.name)) {

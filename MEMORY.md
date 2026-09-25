@@ -32,6 +32,12 @@ Short-term context and actionable items for the QBX64 project.
   - `VARPTR(var)` and `SADD(str$)` are now first-class 64-bit address functions returning `_OFFSET` (`intptr_t`), aligning them with `_OFFSET(var)` and preventing pointer truncation on 64-bit OSes.
   - `PEEK(addr)` and `POKE addr, val` operate on flat 64-bit memory addresses, protected by a safety guard: addresses `< 0x10000` (64 KB, including legacy DOS BIOS/hardware addresses like `&H417` or `&HA000`) raise runtime error 80 (`FeatureRemoved`) rather than causing fatal hardware access violations/segfaults.
   - `VARPTR$(var)` returns a self-delimiting string token with an unprintable sentinel marker (`"\x01VAR:<type>:<hex_address>;"`), and `DRAW` and `PLAY` unpack this token for command substrings (`X`) and dynamic numeric parameters (`=`).
+- **Legacy Hardware Port Operations Deprecation (`INP`, `OUT`, `WAIT`)**:
+  - `OUT port, data`: Evaluates both arguments for side-effects, checks numeric types at compile time, and raises runtime error 80 (`FeatureRemoved`).
+  - `INP(port)`: Evaluates argument for side-effects, checks numeric type at compile time, raises runtime error 80 (`FeatureRemoved`), and returns 0.
+  - `WAIT port, andMask [, xorMask]`: Evaluates all arguments for side-effects, checks numeric types at compile time, and raises runtime error 80 (`FeatureRemoved`).
+  - Documented in `doc/extensions/legacy-dos.md` along with modern equivalents (`_PALETTECOLOR`, `_DISPLAY`, `_LIMIT`, `_KEYDOWN`, `_KEYHIT`). Error tests added in `tests/compile_tests/legacy/` and `tests/compile_tests/system/`.
+
 
 
 ## QB64-PE v4.7.0 Compatibility Support

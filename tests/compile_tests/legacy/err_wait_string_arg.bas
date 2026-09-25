@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+WAIT "bad", 1
+SYSTEM
