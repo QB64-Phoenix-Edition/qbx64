@@ -62,7 +62,7 @@ jobs:
           Copy-Item "inc" -Destination "$dist/inc" -Recurse
           Copy-Item "src" -Destination "$dist/src" -Recurse
           Copy-Item "tests" -Destination "$dist/tests" -Recurse
-          Copy-Item "README.md", "AGENTS.md", "MEMORY.md", "Makefile" -Destination $dist
+          Copy-Item "README.md", "LICENSE.txt", "Makefile" -Destination $dist
 
           if ($IsWindows) {
               Copy-Item "qbc.exe", "qbx64.exe" -Destination $dist

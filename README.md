@@ -66,8 +66,7 @@ make format
 
 ## **Documentation**
 
-- [AGENTS.md](AGENTS.md) — architecture, conventions, build/test commands, and the agent workflow.
-- [MEMORY.md](MEMORY.md) — current session state, recent fixes, and active blockers.
+- [AGENTS.md](AGENTS.md) — architecture, conventions, build/test commands, project state, and key learnings.
 - [doc/extensions/](doc/extensions) — QBX64-specific language extensions and deviations from the QB64-PE baseline.
 
 ---
