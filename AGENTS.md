@@ -13,9 +13,9 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 
 ## Strategic Goals
 
-- **Primary compatibility target:** latest QB64-PE release (v4.7.0).
-- **Secondary target:** PDS 7.1 / VBDOS 1.0 features supported (`ON LOCAL ERROR`, `LOCAL` core keyword, `_`-prefixed extensions).
-- **Legacy baseline:** QBasic 1.1 / QuickBASIC 4.5 semantics preserved where non-conflicting.
+- **Primary compatibility target:** QuickBASIC 4.5; not limited by what QB64-PE supports.
+- **Baseline:** latest QB64-PE release (v4.7.0).
+- **Secondary target:** PDS 7.1 / VBDOS 1.0 features supported (`ON LOCAL ERROR`, `LOCAL` core keyword, `CALLS`, `_`-prefixed extensions).
 - **Toolchains:** Clang hard requirement (LLVM-MinGW for Windows, Apple Clang for macOS, standard Clang for Linux); `gnu++20` minimum.
 - **Platforms:** Windows, macOS, Linux; x86-64 and ARM64.
 - **Runtime foundation:** C++20 standard library, C standard library, common POSIX APIs, compiler intrinsics, and OS APIs only as last resort. Self-contained runtime without third-party link dependencies.
