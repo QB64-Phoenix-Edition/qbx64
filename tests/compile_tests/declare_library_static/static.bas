@@ -5,7 +5,7 @@ $IF WIN THEN
     $IF 32BIT THEN
 
         DECLARE STATIC LIBRARY "./lib-windows32"
-            FUNCTION add_values&(BYVAL v1 AS LONG, BYVAL v2 as LONG)
+            FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
         END DECLARE
 
     $ELSE
@@ -13,13 +13,13 @@ $IF WIN THEN
         $IF _ARM_ THEN
 
             DECLARE STATIC LIBRARY "./lib-windowsarm64"
-                FUNCTION add_values& (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
+                FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
             END DECLARE
 
         $ELSE
 
             DECLARE STATIC LIBRARY "./lib-windows"
-                FUNCTION add_values& (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
+                FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
             END DECLARE
 
         $END IF
@@ -29,13 +29,13 @@ $IF WIN THEN
 $ELSEIF MAC THEN
 
     DECLARE STATIC LIBRARY "./lib-osx"
-        FUNCTION add_values&(BYVAL v1 AS LONG, BYVAL v2 as LONG)
+        FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
     END DECLARE
 
 $ELSEIF LINUX THEN
 
     DECLARE STATIC LIBRARY "./lib-linux"
-        FUNCTION add_values&(BYVAL v1 AS LONG, BYVAL v2 as LONG)
+        FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
     END DECLARE
 
 $END IF

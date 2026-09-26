@@ -10,6 +10,7 @@ This directory documents language features and deviations supported by **QBX64**
 | :--- | :--- | :--- |
 | [arrays.md](arrays.md) | Arrays | Prefix & postfix `_DYNAMIC`/`_STATIC` qualifiers, non-zero dynamic array bounds (`QBX::DArray`), and open array views (`ArrayView`). |
 | [as-type-cast.md](as-type-cast.md) | Types & Expressions | Postfix `value AS <type>` expression-level type cast operator (e.g. `300.5 AS INTEGER`). |
+| [cdecl.md](cdecl.md) | Procedures & Linkage | `CDECL` keyword for explicit C language linkage (`extern "C"`) and C++ linkage for non-`CDECL` external declarations. |
 | [common.md](common.md) | Multi-File & Scope | Blank and named `COMMON [SHARED] [/blockname/]` blocks and Multi-Translation-Unit (Multi-TU) CLI compilation. |
 | [constants.md](constants.md) | Constants | Explicitly typed `CONST [AS <type>]` definitions and pointer-sized `_OFFSET` / `_UNSIGNED _OFFSET` constants (`%&`, `~%&`). |
 | [def-fn.md](def-fn.md) | Procedures | Legacy QuickBASIC single-line and multi-line `DEF FN` functions with recursion and parameter modes. |

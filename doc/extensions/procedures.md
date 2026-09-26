@@ -131,12 +131,17 @@ DECLARE SUB CCall CDECL ALIAS "c_func" (BYVAL x AS LONG)
 - Parameters may specify `BYVAL`/`BYREF` and default argument values matching the implementation.
 - `ALIAS "external_symbol"` specifies the external symbol name in the generated code.
 - `LIBRARY "libname"` attaches the declaration to an external library.
-- `CDECL` specifies C calling conventions.
+- `CDECL` specifies C language linkage (`extern "C"`), while omitting `CDECL` on external declarations produces C++ linkage (see [cdecl.md](cdecl.md) for details).
 - Declarations may appear anywhere (including inside routines or control blocks) and are collected at module scope.
 
 ---
 
 ## Related Tests
+
+- `tests/compile_tests/procedures/cdecl_c_linkage.bas`
+- `tests/compile_tests/procedures/cdecl_mixed.bas`
+- `tests/compile_tests/procedures/cdecl_standalone_cpp.bas`
+- `tests/compile_tests/procedures/cdecl_attr_order.bas`
 
 - `tests/compile_tests/procedures/function_sub_extensions.bas`
 - `tests/compile_tests/procedures/static_procedures_prefix.bas`

@@ -1600,12 +1600,13 @@ namespace QBC {
                 return nullptr;
             }
 
-            if (Match(TokenKind::KwCdecl)) {
-                proc->isCdecl = true;
-            }
-
             bool parsingAttrs = true;
             while (parsingAttrs) {
+                if (Match(TokenKind::KwCdecl)) {
+                    proc->isCdecl = true;
+                    continue;
+                }
+
                 if (Match(TokenKind::KwAlias)) {
                     if (Check(TokenKind::StringLiteral)) {
                         proc->alias = Advance().text;

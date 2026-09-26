@@ -1158,8 +1158,15 @@ namespace QBC {
                 bool directCall = hasHeader || symbol->libName.empty() || wantsStatic;
 
                 if (directCall) {
-                    if (!hasHeader && !symbol->libName.empty()) {
-                        EmitLine("extern \"C\" void " + cSymbolName + "(" + types.str() + ");");
+                    if (!hasHeader) {
+                        const bool hasCppScope = (cSymbolName.find("::") != std::string::npos || cSymbolName.find('<') != std::string::npos);
+                        if (!hasCppScope) {
+                            if (symbol->isCdecl) {
+                                EmitLine("extern \"C\" void " + cSymbolName + "(" + types.str() + ");");
+                            } else if (!symbol->libName.empty() || (!symbol->isLibraryBlock && !symbol->aliasName.empty())) {
+                                EmitLine("void " + cSymbolName + "(" + types.str() + ");");
+                            }
+                        }
                     }
                     EmitLine("void " + MangleSub(symbol->name) + "(" + sig.str() + ") {");
                     ++indentLevel;
@@ -1271,8 +1278,15 @@ namespace QBC {
                 bool directCall = hasHeader || symbol->libName.empty() || wantsStatic;
 
                 if (directCall) {
-                    if (!hasHeader && !symbol->libName.empty()) {
-                        EmitLine("extern \"C\" " + cReturnType + " " + cSymbolName + "(" + types.str() + ");");
+                    if (!hasHeader) {
+                        const bool hasCppScope = (cSymbolName.find("::") != std::string::npos || cSymbolName.find('<') != std::string::npos);
+                        if (!hasCppScope) {
+                            if (symbol->isCdecl) {
+                                EmitLine("extern \"C\" " + cReturnType + " " + cSymbolName + "(" + types.str() + ");");
+                            } else if (!symbol->libName.empty() || (!symbol->isLibraryBlock && !symbol->aliasName.empty())) {
+                                EmitLine(cReturnType + " " + cSymbolName + "(" + types.str() + ");");
+                            }
+                        }
                     }
                     EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
                     ++indentLevel;
