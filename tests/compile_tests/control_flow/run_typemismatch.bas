@@ -1,0 +1,3 @@
+x% = 123
+RUN x%
+SYSTEM

@@ -168,7 +168,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K_BSAVE, "BSAVE")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K_CALLS, "CALLS")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K_CDBL, "CDBL")                                                                                                                 \
-    X(TokenKind::KwExtBuiltin, K_CHAIN, "CHAIN")                                                                                                               \
+    X(TokenKind::KwChain, K_CHAIN, "CHAIN")                                                                                                                    \
     X(TokenKind::KwChdir, K_CHDIR, "CHDIR")                                                                                                                    \
     X(TokenKind::KwExtBuiltin, K_CHR_DOLLAR, "CHR$")                                                                                                           \
     X(TokenKind::KwExtBuiltin, K_CINT, "CINT")                                                                                                                 \

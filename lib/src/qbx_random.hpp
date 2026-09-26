@@ -21,6 +21,9 @@ namespace QBX {
         // Resets the generator to the start of the sequence for the given seed.
         void RandomizeUsing(double seed);
 
+        // Resets the generator to the initial default sequence (InitialSeed).
+        void Reset();
+
     } // namespace Random
 
 } // namespace QBX

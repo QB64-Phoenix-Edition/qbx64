@@ -1,0 +1,22 @@
+c$ = ENVIRON$("QBX_RUN_TEST_UNWIND")
+IF c$ = "" THEN
+    ENVIRON "QBX_RUN_TEST_UNWIND=1"
+    _ECHO "START"
+    SubA 5
+    _ECHO "AFTER SUBA"
+END IF
+
+200 _ECHO "RESTARTED AT LINE 200"
+ENVIRON "QBX_RUN_TEST_UNWIND="
+SYSTEM
+
+SUB SubA (depth)
+    _ECHO "SUBA: depth="; depth
+    IF depth > 1 THEN
+        SubA depth - 1
+    ELSE
+        _ECHO "INVOKING RUN 200"
+        RUN 200
+        _ECHO "SHOULD NEVER PRINT"
+    END IF
+END SUB

@@ -537,6 +537,23 @@ namespace QBX {
             }
         }
 
+        static void Reset() noexcept {
+            auto &inst = Instance();
+            inst.newError = Code::NoError;
+            inst.occurred = Code::NoError;
+            inst.gotoLine = 0;
+            inst.isHandling = 0;
+            inst.err = Code::NoError;
+            inst.retry = 0;
+            inst.errorLine = 0;
+            inst.includeErrorLine = 0;
+            inst.errorFile = {};
+            inst.includeErrorFile = {};
+            while (!inst.handlerHistory.empty()) {
+                inst.handlerHistory.pop();
+            }
+        }
+
         // BASIC-language builtins.
         static void Raise(Code code = Code::IllegalFunctionCall) noexcept {
             SetCode(code);

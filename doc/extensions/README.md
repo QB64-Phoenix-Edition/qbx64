@@ -27,5 +27,6 @@ This directory documents language features and deviations supported by **QBX64**
 | [pointers.md](pointers.md) | Memory & Addresses | 64-bit flat virtual addresses for `VARPTR` and `SADD` (`_OFFSET`), and dynamic token protocol for `VARPTR$` with `DRAW` and `PLAY`. |
 | [preprocessor-defines.md](preprocessor-defines.md) | Preprocessor | Host-exclusive OS symbols (`WIN`, `LINUX`, `MAC`), architecture flags (`32BIT`, `64BIT`, `_ARM_`), and runtime defines. |
 | [procedures.md](procedures.md) | Procedures | Parameter modifiers (`BYVAL`/`BYREF`), defaults (`= expr`), `CONST` parameters, `FUNCTION ... AS <type>`, prefix `STATIC`, and return discarding (`CALL`). |
+| [run-chain.md](run-chain.md) | Program Control & Execution | In-process execution restart with variable/state reset (`RUN [line_number]`), external application handoff (`RUN filespec$`), and process launching (`CHAIN moduleName$`). |
 | [shift-operators.md](shift-operators.md) | Operators | Infix binary operator syntax for bitwise shifts and rotates (`_SHL`, `_SHR`, `_ROL`, `_ROR`). |
 | [udt-packing.md](udt-packing.md) | Memory & UDTs | Memory layout control via `TYPE _ALIGNED`, `TYPE _PACKED`, and the `$ALIGN:ON`/`$ALIGN:OFF` metacommand. |

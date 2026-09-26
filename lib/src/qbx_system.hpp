@@ -18,6 +18,15 @@ namespace QBX {
             explicit EndException(int32_t code = 0) : exitCode(code) {}
         };
 
+        // Thrown by RUN (bare or with line number) to unwind the procedure call stack
+        // back to qbx_main() without leaking stack frames or resources.
+        class RunRestartException {
+          public:
+            int32_t targetLabelId = 0; // 0 = first statement of main module; >0 = label ID
+
+            explicit RunRestartException(int32_t labelId = 0) : targetLabelId(labelId) {}
+        };
+
         void End(int32_t exitCode = 0);
         void System(int32_t exitCode = 0);
         int64_t CommandCount();
@@ -33,7 +42,8 @@ namespace QBX {
         std::string GetEnv(const std::string &name);
         void SetEnv(const std::string &expr);
         int64_t EnvironmentCount();
-        void Chain(const DString &program);
+        void RunProgram(const DString &filespec, const DString &params = DString(""));
+        void Chain(const DString &moduleName, const DString &params = DString(""));
         int64_t Exit();
         bool CheckExit();
 

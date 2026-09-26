@@ -203,6 +203,8 @@ namespace QBC {
         void AnalyzePrint(PrintStmt &print);
         void AnalyzeDraw(DrawStmt &draw);
         void AnalyzeOut(OutStmt &out);
+        void AnalyzeRun(RunStmt &run);
+        void AnalyzeChain(ChainStmt &chain);
         void AnalyzeInput(InputStmt &input);
         void AnalyzeErase(EraseStmt &eraseStmt);
         void AnalyzeLabel(LabelStmt &label);
@@ -959,6 +961,10 @@ namespace QBC {
             AnalyzeEnumDef(*enumDef);
         } else if (auto *outStmt = dynamic_cast<OutStmt *>(&stmt)) {
             AnalyzeOut(*outStmt);
+        } else if (auto *runStmt = dynamic_cast<RunStmt *>(&stmt)) {
+            AnalyzeRun(*runStmt);
+        } else if (auto *chainStmt = dynamic_cast<ChainStmt *>(&stmt)) {
+            AnalyzeChain(*chainStmt);
         } else if (auto *input = dynamic_cast<InputStmt *>(&stmt)) {
             AnalyzeInput(*input);
         } else if (auto *open = dynamic_cast<OpenStmt *>(&stmt)) {
@@ -1915,6 +1921,44 @@ namespace QBC {
             if (out.data->type && !out.data->type->IsNumeric() && out.data->type->kind != TypeRef::Kind::Offset &&
                 out.data->type->kind != TypeRef::Kind::UnsignedOffset) {
                 sink.Error("Type mismatch: data in OUT statement must be numeric", out.data->location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeRun(RunStmt &run) {
+        if (run.lineNumber.has_value()) {
+            if (!labelContexts.empty()) {
+                std::string canonical = CanonicalLabel(run.lineNumber.value());
+                if (!canonical.empty()) {
+                    labelContexts.front().referenced.emplace_back(canonical, run.location);
+                }
+            }
+        }
+        if (run.filespec) {
+            AnalyzeExpr(*run.filespec);
+            if (run.filespec->type && run.filespec->type->kind != TypeRef::Kind::String) {
+                sink.Error("Type mismatch: expected STRING for program file name in RUN", run.filespec->location);
+            }
+        }
+        if (run.commandParams) {
+            AnalyzeExpr(*run.commandParams);
+            if (run.commandParams->type && run.commandParams->type->kind != TypeRef::Kind::String) {
+                sink.Error("Type mismatch: expected STRING for command parameters in RUN", run.commandParams->location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeChain(ChainStmt &chain) {
+        if (chain.moduleName) {
+            AnalyzeExpr(*chain.moduleName);
+            if (chain.moduleName->type && chain.moduleName->type->kind != TypeRef::Kind::String) {
+                sink.Error("Type mismatch: expected STRING for module name in CHAIN", chain.moduleName->location);
+            }
+        }
+        if (chain.commandParams) {
+            AnalyzeExpr(*chain.commandParams);
+            if (chain.commandParams->type && chain.commandParams->type->kind != TypeRef::Kind::String) {
+                sink.Error("Type mismatch: expected STRING for command parameters in CHAIN", chain.commandParams->location);
             }
         }
     }

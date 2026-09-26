@@ -74,6 +74,7 @@ namespace QBC {
         KwCall,
         KwCase,
         KwCdecl,
+        KwChain,
         KwChdir,
         KwCircle,
         KwClear,
@@ -384,6 +385,8 @@ namespace QBC {
             return "KwCase";
         case TokenKind::KwCdecl:
             return "KwCdecl";
+        case TokenKind::KwChain:
+            return "KwChain";
         case TokenKind::KwChdir:
             return "KwChdir";
         case TokenKind::KwCircle:

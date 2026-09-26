@@ -117,6 +117,8 @@ namespace QBC {
         StmtPtr ParseSeek();
         StmtPtr ParseIoctl();
         StmtPtr ParseOut();
+        StmtPtr ParseRun();
+        StmtPtr ParseChain();
         StmtPtr ParseInput();
         StmtPtr ParseOpen();
         StmtPtr ParseClose();
@@ -513,7 +515,9 @@ namespace QBC {
         case TokenKind::KwOut:
             return ParseOut();
         case TokenKind::KwRun:
-            return ParseKeywordCallStmt(KeywordName(TokenKind::KwRun));
+            return ParseRun();
+        case TokenKind::KwChain:
+            return ParseChain();
         case TokenKind::KwPlay:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwPlay));
         case TokenKind::KwWrite:
@@ -2115,6 +2119,46 @@ namespace QBC {
         } else {
             sink.Error("expected comma in OUT", Peek().location);
         }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseRun() {
+        Token start = Advance(); // consume RUN
+        auto stmt = std::make_unique<RunStmt>();
+        stmt->location = start.location;
+
+        if (Check(TokenKind::Eof) || IsStatementEnd(Peek().kind)) {
+            return stmt; // Bare RUN
+        }
+
+        if (Check(TokenKind::IntegerLiteral)) {
+            // Line number: e.g. RUN 100
+            stmt->lineNumber = Advance().text;
+            if (Match(TokenKind::Comma)) {
+                sink.Error("Command parameters not allowed with line number in RUN", Peek().location);
+            }
+            return stmt;
+        }
+
+        // Program filespec
+        stmt->filespec = ParseExpr();
+        if (Match(TokenKind::Comma) || (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind))) {
+            stmt->commandParams = ParseExpr();
+        }
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseChain() {
+        Token start = Advance(); // consume CHAIN
+        auto stmt = std::make_unique<ChainStmt>();
+        stmt->location = start.location;
+
+        stmt->moduleName = ParseExpr();
+        if (Match(TokenKind::Comma) || (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind))) {
+            stmt->commandParams = ParseExpr();
+        }
+
         return stmt;
     }
 

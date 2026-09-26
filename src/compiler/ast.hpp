@@ -509,6 +509,29 @@ namespace QBC {
         }
     };
 
+    // ── RUN statement ─────────────────────────────────────────────────────────────
+
+    struct RunStmt final : Stmt {
+        std::optional<std::string> lineNumber; // e.g. "100" for RUN 100
+        ExprPtr filespec;                      // Expression for RUN filespec$
+        ExprPtr commandParams;                 // Expression for RUN filespec$, params$
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Run";
+        }
+    };
+
+    // ── CHAIN statement ───────────────────────────────────────────────────────────
+
+    struct ChainStmt final : Stmt {
+        ExprPtr moduleName;    // Expression for CHAIN moduleName$
+        ExprPtr commandParams; // Expression for CHAIN moduleName$, params$
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Chain";
+        }
+    };
+
     // ── CALL / SUB invocation ─────────────────────────────────────────────────────
 
     struct CallStmt final : Stmt {

@@ -77,6 +77,10 @@ namespace QBX {
             Seed() = ((m & 0xFFFFu) << 8u) | (InitialSeed & 0xFFu);
         }
 
+        void Reset() {
+            Seed() = InitialSeed;
+        }
+
     } // namespace Random
 
 } // namespace QBX

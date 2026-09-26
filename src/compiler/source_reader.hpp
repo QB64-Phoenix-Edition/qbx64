@@ -3629,7 +3629,7 @@ namespace QBC {
             case 0xFE8B:
                 return KeywordName(TokenKind::KwCommon);
             case 0xFE8C:
-                return "CHAIN";
+                return KeywordName(TokenKind::KwChain);
             case 0xFE8D:
                 return "DATE$";
             case 0xFE8E:

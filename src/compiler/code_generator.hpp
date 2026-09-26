@@ -145,7 +145,8 @@ namespace QBC {
         void IndexProcedures(const TranslationUnit &tu);
         void EmitMainWrapper();
         void EmitEpilogue();
-        void EmitResumeDispatch(int64_t maxStmtId);
+        void EmitClearVariables();
+        void EmitResumeDispatch(int64_t maxStmtId, bool isMainModule = false);
 
         int64_t EnsureErrorHandlerId(std::string_view label);
         void CollectErrorHandlerIds(const TranslationUnit &tu);
@@ -176,6 +177,8 @@ namespace QBC {
         void GenPrint(const PrintStmt &print);
         void GenDraw(const DrawStmt &draw);
         void GenOut(const OutStmt &out);
+        void GenRun(const RunStmt &run);
+        void GenChain(const ChainStmt &chain);
         void GenInput(const InputStmt &input);
         void GenOpen(const OpenStmt &open);
         void GenClose(const CloseStmt &close);
@@ -1365,6 +1368,28 @@ namespace QBC {
         }
     }
 
+    inline void CodeGenerator::EmitClearVariables() {
+        for (const auto &info : functionLocalVariables) {
+            if (info.isParam || info.isStatic) {
+                continue;
+            }
+            EmitLine(info.name + " = {};");
+        }
+        if (symbols.RootScope()) {
+            for (const Symbol *sym : symbols.RootScope()->AllSymbols()) {
+                if (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Array) {
+                    if (sym->type) {
+                        std::string varName = MangleVar(sym->name, *sym->type);
+                        if (!sym->commonBlock.empty()) {
+                            varName = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + varName;
+                        }
+                        EmitLine(varName + " = {};");
+                    }
+                }
+            }
+        }
+    }
+
     inline void CodeGenerator::EmitMainWrapper() {
 
         EmitLine("void qbx_main() {");
@@ -1382,12 +1407,19 @@ namespace QBC {
         EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtIdCounter + 1) + ");");
         EmitLine("QBX::System::End();");
         EmitLine("break;");
-        EmitResumeDispatch(stmtIdCounter + 1);
+        EmitResumeDispatch(stmtIdCounter + 1, true);
         --indentLevel;
         EmitLine("}");
     }
 
-    inline void CodeGenerator::EmitResumeDispatch(int64_t maxStmtId) {
+    inline void CodeGenerator::EmitResumeDispatch(int64_t maxStmtId, bool isMainModule) {
+        std::vector<std::pair<int32_t, std::string>> handlers;
+        handlers.reserve(errorHandlerIds.size());
+        for (const auto &entry : errorHandlerIds) {
+            handlers.push_back(std::make_pair(entry.second, entry.first));
+        }
+        std::sort(handlers.begin(), handlers.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+
         EmitLine("__qbc_resume_dispatch: ;");
         EmitLine("switch (__qbc_resume_stmt) {");
         {
@@ -1395,12 +1427,6 @@ namespace QBC {
             for (int64_t i = 1; i <= maxStmtId; ++i) {
                 EmitLine("case " + std::to_string(i) + ": goto __qbc_stmt_" + std::to_string(i) + ";");
             }
-            std::vector<std::pair<int32_t, std::string>> handlers;
-            handlers.reserve(errorHandlerIds.size());
-            for (const auto &entry : errorHandlerIds) {
-                handlers.push_back(std::make_pair(entry.second, entry.first));
-            }
-            std::sort(handlers.begin(), handlers.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
             for (const auto &entry : handlers) {
                 if (currentProcLabels.find(entry.second) != currentProcLabels.end()) {
                     EmitLine("case -" + std::to_string(entry.first) + ": goto " + MangleLabel(entry.second) + ";");
@@ -1422,7 +1448,25 @@ namespace QBC {
         EmitLine("default: throw;");
         EmitLine("}");
         --indentLevel;
-        EmitLine("}");
+        if (isMainModule) {
+            EmitLine("} catch (const QBX::System::RunRestartException& __qbc_run_e) {");
+            ++indentLevel;
+            EmitLine("QBX::IO::CloseAll();");
+            EmitLine("QBX::DataStore::Restore(0);");
+            EmitLine("QBX::Error::Reset();");
+            EmitLine("QBX::Random::Reset();");
+            EmitClearVariables();
+            EmitLine("if (__qbc_run_e.targetLabelId == 0) {");
+            EmitLine("    __qbc_resume_stmt = 0;");
+            EmitLine("} else {");
+            EmitLine("    __qbc_resume_stmt = -__qbc_run_e.targetLabelId;");
+            EmitLine("}");
+            EmitLine("continue;");
+            --indentLevel;
+            EmitLine("}");
+        } else {
+            EmitLine("}");
+        }
         --indentLevel;
         EmitLine("}");
     }
@@ -1451,6 +1495,18 @@ namespace QBC {
             if ((oe->mode == OnErrorStmt::Mode::GotoLabel || oe->mode == OnErrorStmt::Mode::NewHandler) && oe->label.has_value()) {
                 EnsureErrorHandlerId(oe->label.value());
             }
+            return;
+        }
+
+        if (auto *run = dynamic_cast<const RunStmt *>(&stmt)) {
+            if (run->lineNumber.has_value()) {
+                EnsureErrorHandlerId(run->lineNumber.value());
+            }
+            return;
+        }
+
+        if (auto *lbl = dynamic_cast<const LabelStmt *>(&stmt)) {
+            EnsureErrorHandlerId(lbl->label);
             return;
         }
 
@@ -1977,6 +2033,10 @@ namespace QBC {
                 GenClose(*close);
             } else if (auto *outStmt = dynamic_cast<const OutStmt *>(&stmt)) {
                 GenOut(*outStmt);
+            } else if (auto *runStmt = dynamic_cast<const RunStmt *>(&stmt)) {
+                GenRun(*runStmt);
+            } else if (auto *chainStmt = dynamic_cast<const ChainStmt *>(&stmt)) {
+                GenChain(*chainStmt);
             } else if (auto *input = dynamic_cast<const InputStmt *>(&stmt)) {
                 GenInput(*input);
             } else if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
@@ -2070,7 +2130,8 @@ namespace QBC {
             }
         }
 
-        if (!inTimerHandlerThunk && !inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !dynamic_cast<const OnErrorStmt *>(&stmt) &&
+        const bool isRunRestart = dynamic_cast<const RunStmt *>(&stmt) && !dynamic_cast<const RunStmt *>(&stmt)->filespec;
+        if (!inTimerHandlerThunk && !inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !isRunRestart && !dynamic_cast<const OnErrorStmt *>(&stmt) &&
             !dynamic_cast<const ResumeStmt *>(&stmt) && !dynamic_cast<const ForStmt *>(&stmt) && !dynamic_cast<const ContinueStmt *>(&stmt) &&
             !dynamic_cast<const ReturnStmt *>(&stmt)) {
             std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
@@ -3384,6 +3445,18 @@ namespace QBC {
             return;
         }
 
+        if (auto *runStmt = dynamic_cast<const RunStmt *>(&stmt)) {
+            collectExpr(runStmt->filespec);
+            collectExpr(runStmt->commandParams);
+            return;
+        }
+
+        if (auto *chainStmt = dynamic_cast<const ChainStmt *>(&stmt)) {
+            collectExpr(chainStmt->moduleName);
+            collectExpr(chainStmt->commandParams);
+            return;
+        }
+
         if (auto *errStmt = dynamic_cast<const ErrorStmt *>(&stmt)) {
             collectExpr(errStmt->code);
             return;
@@ -3877,6 +3950,27 @@ namespace QBC {
         EmitLine("QBX::Error::Raise(QBX::Error::Code::FeatureRemoved);");
     }
 
+    inline void CodeGenerator::GenRun(const RunStmt &run) {
+        if (run.lineNumber.has_value()) {
+            int32_t labelId = static_cast<int32_t>(EnsureErrorHandlerId(run.lineNumber.value()));
+            EmitLine("throw QBX::System::RunRestartException(" + std::to_string(labelId) + ");");
+            return;
+        }
+        if (run.filespec) {
+            std::string fileExpr = GenExpr(*run.filespec);
+            std::string paramExpr = run.commandParams ? GenExpr(*run.commandParams) : "QBX::DString(\"\")";
+            EmitLine("QBX::System::RunProgram(" + fileExpr + ", " + paramExpr + ");");
+            return;
+        }
+        EmitLine("throw QBX::System::RunRestartException(0);");
+    }
+
+    inline void CodeGenerator::GenChain(const ChainStmt &chain) {
+        std::string modExpr = chain.moduleName ? GenExpr(*chain.moduleName) : "QBX::DString(\"\")";
+        std::string paramExpr = chain.commandParams ? GenExpr(*chain.commandParams) : "QBX::DString(\"\")";
+        EmitLine("QBX::System::Chain(" + modExpr + ", " + paramExpr + ");");
+    }
+
     inline void CodeGenerator::GenInput(const InputStmt &input) {
         if (input.targets.empty()) {
             return;
@@ -4060,30 +4154,14 @@ namespace QBC {
             return;
         }
         case BuiltinId::Chain: {
-            EmitLine("QBX::System::Chain(" + (call.args.size() > 0 && call.args[0] ? GenExpr(*call.args[0]) : "QBX::DString(\"\")") + ");");
+            std::string mod = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString(\"\")";
+            std::string params = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString(\"\")";
+            EmitLine("QBX::System::Chain(" + mod + ", " + params + ");");
             break;
         }
         case BuiltinId::Clear: {
             EmitLine("QBX::IO::CloseAll();");
-            for (const auto &info : functionLocalVariables) {
-                if (info.isParam || info.isStatic) {
-                    continue;
-                }
-                EmitLine(info.name + " = {};");
-            }
-            if (symbols.RootScope()) {
-                for (const Symbol *sym : symbols.RootScope()->AllSymbols()) {
-                    if (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Array) {
-                        if (sym->type) {
-                            std::string varName = MangleVar(sym->name, *sym->type);
-                            if (!sym->commonBlock.empty()) {
-                                varName = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + varName;
-                            }
-                            EmitLine(varName + " = {};");
-                        }
-                    }
-                }
-            }
+            EmitClearVariables();
             break;
         }
         case BuiltinId::SetAlpha: {
