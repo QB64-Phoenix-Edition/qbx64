@@ -211,6 +211,7 @@ namespace QBC {
             Add(Keyword::K_SEEK, BuiltinId::Seek, BuiltinType::Integer64());
             Add(Keyword::K_IOCTL, BuiltinId::Ioctl, nullptr);
             Add(Keyword::K_IOCTL_DOLLAR, BuiltinId::IoctlDollar, BuiltinType::String());
+            Add(Keyword::K_FILEATTR, BuiltinId::FileAttr, BuiltinType::Integer64());
             Add(Keyword::K_LINE, BuiltinId::Line, BuiltinType::Integer());
             Add(Keyword::K__NEWIMAGE, BuiltinId::NewImage, BuiltinType::Long());
             Add(Keyword::K__COPYIMAGE, BuiltinId::CopyImage, BuiltinType::Long());
@@ -718,6 +719,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Seek, 1, 2);
             SetArgRange(BuiltinId::Ioctl, 2, 2);
             SetArgRange(BuiltinId::IoctlDollar, 1, 1);
+            SetArgRange(BuiltinId::FileAttr, 2, 2);
             SetArgRange(BuiltinId::FileExists, 1, 1);
             SetArgRange(BuiltinId::Dir, 1, 1);
             SetArgRange(BuiltinId::FullPath, 1, 1);

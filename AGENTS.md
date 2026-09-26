@@ -265,6 +265,7 @@ Test files live in `tests/compile_tests/<category>/`. Error tests use `.err`; fl
 
 - **Pipeline:** Header-only C++20 compiler (`src/compiler/*.hpp`) and self-contained runtime (`lib/libqbx64.a`).
 - **Target Parity:** Full QB64-PE v4.7.0 compatibility achieved (precision promotions on input builtins, `_UPTIME#`, `_DESKTOPREFRESHRATE&`, `_MOUSEDISABLED%%`, `_MOUSEHIDE _DISABLE`, `_WINDOWHANDLE`, `_WINDOWSIZELIMIT`, `_MOUSECURSOR`, cross-platform lock key functions). All legacy `TODO.txt` backlog items completed.
+- **File I/O Modernization:** `FILEATTR([#]fileNumber, attribute)` implemented (attribute 1 = mode 1/2/4/8/32, attribute 2 = `fileno()`, returning `_INTEGER64`). `qbx_fileio.cpp` standardized on C standard library `FILE*` with full 64-bit positioning/sizing (`_fseeki64`/`fseeko`, `_ftelli64`/`ftello`, `_filelengthi64`/`fstat`).
 - **Active Blockers:** None currently.
 - **CI Status:** 100% test pass across Linux, macOS, and Windows on both x86-64 and ARM64.
 
@@ -275,4 +276,4 @@ Test files live in `tests/compile_tests/<category>/`. Error tests use `.err`; fl
 - **SHARED Array Scoping**: Global arrays declared `SHARED` in subroutines must alias root-scope symbols in C++ codegen to avoid emitting invalid assignments like `static_cast<int64_t>(0) = ...`.
 - **CI Test Harness Rules**: Test cases must output via `_ECHO` (never `PRINT`) and terminate with `SYSTEM` (never `END`) to avoid hanging automated CI runners on interactive keypress prompts.
 - **Parser Edge Cases**: `ParseData()` must not treat `ELSE` as a statement terminator within data items. Bare `PALETTE` emits `ResetPalette()`, and `PALETTE USING` skips `-1` color elements. `VARPTR$(var)` returns `"\x01VAR:<type>:<hex_address>;"`, unpacked by `DRAW`/`PLAY`.
-- **Living Project Memory**: `AGENTS.md` is the sole living project reference. Always record new architectural decisions, runtime quirks, and pitfalls here immediately. Never recreate `MEMORY.md`.
+- **Living Project Memory**: `AGENTS.md` is the sole living project reference. Always record new architectural decisions, runtime quirks, and pitfalls here immediately.

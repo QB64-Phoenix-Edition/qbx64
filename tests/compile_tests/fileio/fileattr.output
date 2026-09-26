@@ -1,0 +1,17 @@
+OUTPUT mode: 2 
+OUTPUT mode #: 2 
+INPUT mode: 1 
+INPUT mode #: 1 
+APPEND mode: 8 
+BINARY mode: 32 
+RANDOM mode: 4 
+INTEGER assignment: 2 
+LONG assignment: 32 
+_INTEGER64 assignment: 4 
+FD Output: valid
+FD Input: valid
+Closed file Error 52: OK
+Invalid attr 99 Error 5: OK
+Invalid attr 0 Error 5: OK
+Invalid attr -1 Error 5: OK
+ALL FILEATTR TESTS PASSED

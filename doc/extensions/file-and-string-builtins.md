@@ -1,4 +1,4 @@
-# 64-Bit File I/O and String Mutation Statements: `SEEK`, `LOC`, `LOF`, `INPUT$`, `MID$`, `ASC`, `LSET`, `RSET`
+# 64-Bit File I/O and String Mutation Statements: `SEEK`, `LOC`, `LOF`, `FILEATTR`, `INPUT$`, `MID$`, `ASC`, `LSET`, `RSET`
 
 QBX64 modernizes Microsoft QuickBASIC and QB64-PE file I/O operations and string mutation statements to provide full 64-bit file positioning, strict error compliance, and zero-allocation in-place string mutation.
 
@@ -49,6 +49,29 @@ size&& = LOF([#]fileNumber)
 - Returns the total length of the open file in bytes as a 64-bit integer (`int64_t`).
 - Supports the optional `#` prefix: `LOF(#1)`.
 - If `fileNumber` is not open, raises Error 52 (`BadFileNameOrNumber`).
+
+### D. `FILEATTR` Function
+
+#### Syntax
+
+```basic
+attr&& = FILEATTR([#]fileNumber, attribute)
+```
+
+- Returns file information for the open file specified by `fileNumber`.
+- Returns a 64-bit integer (`_INTEGER64` / `int64_t`).
+- Supports the optional `#` prefix: `FILEATTR(#1, 1)`.
+- **Supported Attributes**:
+  - `attribute = 1`: Returns the file mode bitmask:
+    - `1`: `INPUT`
+    - `2`: `OUTPUT`
+    - `4`: `RANDOM`
+    - `8`: `APPEND`
+    - `32`: `BINARY`
+  - `attribute = 2`: Returns the C runtime / POSIX file descriptor via `fileno()` (`_fileno` on Windows, `fileno` on Linux/macOS).
+- **Error Handling**:
+  - If `fileNumber` is not open: Raises Error 52 (`BadFileNameOrNumber`).
+  - If `attribute` is not `1` or `2`: Raises Error 5 (`IllegalFunctionCall`).
 
 ---
 

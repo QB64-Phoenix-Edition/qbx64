@@ -894,6 +894,7 @@ namespace QBC {
         Exit,
         Exp,
         FileExists,
+        FileAttr,
         Files,
         FillBackground,
         FinishDrop,

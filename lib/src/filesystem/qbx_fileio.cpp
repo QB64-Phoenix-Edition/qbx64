@@ -2,13 +2,21 @@
 #include "../qbx_error.hpp"
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
-#include <fstream>
-#include <ios>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
+
+#ifdef _WIN32
+#    include <io.h>
+#else
+#    include <sys/stat.h>
+#    include <unistd.h>
+#endif
 
 namespace QBX {
 
@@ -17,33 +25,95 @@ namespace QBX {
         namespace {
 
             struct FileState {
-                std::unique_ptr<std::fstream> stream;
-                Mode mode;
-                int64_t recordLen;
+                FILE *file = nullptr;
+                Mode mode = Mode::Input;
+                int64_t recordLen = -1;
                 std::vector<char> fieldBuffer;
                 std::vector<std::pair<int64_t, DString *>> fields;
+
+                ~FileState() {
+                    if (file) {
+                        std::fclose(file);
+                        file = nullptr;
+                    }
+                }
+
+                [[nodiscard]] int GetFileDescriptor() const {
+                    if (!file) {
+                        return -1;
+                    }
+#ifdef _WIN32
+                    return _fileno(file);
+#else
+                    return fileno(file);
+#endif
+                }
+
+                [[nodiscard]] int64_t Tell() const {
+                    if (!file) {
+                        return -1;
+                    }
+#ifdef _WIN32
+                    return _ftelli64(file);
+#else
+                    return ftello(file);
+#endif
+                }
+
+                bool Seek(int64_t offset, int origin) {
+                    if (!file) {
+                        return false;
+                    }
+#ifdef _WIN32
+                    return _fseeki64(file, offset, origin) == 0;
+#else
+                    return fseeko(file, offset, origin) == 0;
+#endif
+                }
+
+                [[nodiscard]] int64_t GetLength() const {
+                    if (!file) {
+                        return 0;
+                    }
+                    int fd = GetFileDescriptor();
+#ifdef _WIN32
+                    if (fd >= 0) {
+                        int64_t len = _filelengthi64(fd);
+                        if (len >= 0) {
+                            return len;
+                        }
+                    }
+#else
+                    if (fd >= 0) {
+                        struct stat st;
+                        if (fstat(fd, &st) == 0) {
+                            return static_cast<int64_t>(st.st_size);
+                        }
+                    }
+#endif
+                    int64_t cur = Tell();
+                    if (const_cast<FileState *>(this)->Seek(0, SEEK_END)) {
+                        int64_t endPos = Tell();
+                        if (cur >= 0) {
+                            const_cast<FileState *>(this)->Seek(cur, SEEK_SET);
+                        }
+                        return endPos >= 0 ? endPos : 0;
+                    }
+                    return 0;
+                }
             };
 
             std::unordered_map<int64_t, std::unique_ptr<FileState>> openFiles;
 
-            std::ios::openmode ToOpenMode(Mode mode) {
-                switch (mode) {
-                case Mode::Output:
-                    return std::ios::out | std::ios::trunc;
-                case Mode::Append:
-                    return std::ios::out | std::ios::app;
-                case Mode::Binary:
-                case Mode::Random:
-                    return std::ios::in | std::ios::out | std::ios::binary;
-                case Mode::Input:
-                default:
-                    return std::ios::in;
-                }
-            }
-
-            std::fstream *FindStream(int64_t fileNum) {
-                auto it = openFiles.find(fileNum);
-                return (it != openFiles.end() && it->second && it->second->stream) ? it->second->stream.get() : nullptr;
+            FILE *OpenFile(std::string_view path, const char *mode) {
+#ifdef _WIN32
+                std::filesystem::path p(reinterpret_cast<const char8_t *>(path.data()), reinterpret_cast<const char8_t *>(path.data() + path.size()));
+                std::wstring wmode(mode, mode + std::strlen(mode));
+                return _wfopen(p.c_str(), wmode.c_str());
+#else
+                std::string pathStr(path);
+                return std::fopen(pathStr.c_str(), mode);
+#endif
             }
 
             FileState *FindFileState(int64_t fileNum) {
@@ -75,19 +145,30 @@ namespace QBX {
 
         void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen) {
             auto state = std::make_unique<FileState>();
-            auto openmode = ToOpenMode(mode);
-            std::string pathStr(path);
-            state->stream = std::make_unique<std::fstream>(pathStr, openmode);
-            if (!state->stream->is_open() && (mode == Mode::Binary || mode == Mode::Random)) {
-                // In BASIC, opening in BINARY or RANDOM mode creates the file if it does not exist.
-                std::ofstream create(pathStr, std::ios::out | std::ios::binary | std::ios::app);
-                create.close();
-                state->stream = std::make_unique<std::fstream>(pathStr, openmode);
+            FILE *fp = nullptr;
+            switch (mode) {
+            case Mode::Input:
+                fp = OpenFile(path, "rb");
+                break;
+            case Mode::Output:
+                fp = OpenFile(path, "wb+");
+                break;
+            case Mode::Append:
+                fp = OpenFile(path, "ab+");
+                break;
+            case Mode::Binary:
+            case Mode::Random:
+                fp = OpenFile(path, "r+b");
+                if (!fp) {
+                    fp = OpenFile(path, "w+b");
+                }
+                break;
             }
-            if (!state->stream->is_open()) {
+            if (!fp) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return;
             }
+            state->file = fp;
             state->mode = mode;
             state->recordLen = (recordLen <= 0 && mode == Mode::Random) ? 128 : recordLen;
             if (state->recordLen > 0) {
@@ -111,103 +192,85 @@ namespace QBX {
         void Close(int64_t fileNum) {
             auto it = openFiles.find(fileNum);
             if (it != openFiles.end()) {
-                if (it->second && it->second->stream) {
-                    it->second->stream->close();
-                }
                 openFiles.erase(it);
             }
         }
 
         void CloseAll() {
-            for (auto &pair : openFiles) {
-                if (pair.second && pair.second->stream) {
-                    pair.second->stream->close();
-                }
-            }
             openFiles.clear();
         }
 
         void Print(int64_t fileNum, const DString &text, bool newline) {
-            std::fstream *stream = FindStream(fileNum);
-            if (!stream) {
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->file) {
                 return;
             }
-            *stream << text.Data();
+            if (text.Length() > 0) {
+                std::fwrite(text.Data(), 1, static_cast<std::size_t>(text.Length()), state->file);
+            }
             if (newline) {
-                *stream << std::endl;
+#ifdef _WIN32
+                std::fputs("\r\n", state->file);
+#else
+                std::fputc('\n', state->file);
+#endif
             }
-            stream->flush();
-            auto pos = stream->tellp();
-            if (pos != std::streampos(-1)) {
-                stream->seekg(pos);
-            }
+            std::fflush(state->file);
         }
 
         DString ReadLine(int64_t fileNum) {
-            std::fstream *stream = FindStream(fileNum);
-            if (!stream) {
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->file) {
                 return DString("");
             }
             std::string line;
-            if (std::getline(*stream, line)) {
-                auto pos = stream->tellg();
-                if (pos != std::streampos(-1)) {
-                    stream->seekp(pos);
+            int c;
+            while ((c = std::fgetc(state->file)) != EOF) {
+                if (c == '\n') {
+                    break;
                 }
-                return DString(line);
+                line.push_back(static_cast<char>(c));
             }
-            return DString("");
+            if (!line.empty() && line.back() == '\r') {
+                line.pop_back();
+            }
+            return DString(line);
         }
 
         QBBool Eof(int64_t fileNum) {
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || !state->stream->is_open()) {
+            if (!state || !state->file) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return QBTrue;
             }
-            std::fstream *stream = state->stream.get();
-            return ToQBBool(stream->peek() == std::char_traits<char>::eof());
+            int c = std::fgetc(state->file);
+            if (c == EOF) {
+                return QBTrue;
+            }
+            std::ungetc(c, state->file);
+            return QBFalse;
         }
 
         int64_t Lof(int64_t fileNum) {
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || !state->stream->is_open()) {
+            if (!state || !state->file) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return 0;
             }
-            std::fstream *stream = state->stream.get();
-            stream->flush();
-            auto stateFlags = stream->rdstate();
-            stream->clear();
-            std::streampos curG = stream->tellg();
-            std::streampos curP = stream->tellp();
-            stream->seekg(0, std::ios::end);
-            std::streampos endPos = stream->tellg();
-            if (curG != std::streampos(-1)) {
-                stream->seekg(curG);
-            }
-            if (curP != std::streampos(-1)) {
-                stream->seekp(curP);
-            }
-            stream->setstate(stateFlags);
-            return endPos == std::streampos(-1) ? 0 : static_cast<int64_t>(endPos);
+            std::fflush(state->file);
+            return state->GetLength();
         }
 
         int64_t Loc(int64_t fileNum) {
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || !state->stream->is_open()) {
+            if (!state || !state->file) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return 0;
             }
-            std::fstream *stream = state->stream.get();
-            std::streampos pos = stream->tellg();
-            if (pos == std::streampos(-1)) {
-                pos = stream->tellp();
-            }
-            if (pos == std::streampos(-1)) {
+            int64_t byteOffset = state->Tell();
+            if (byteOffset < 0) {
                 return 0;
             }
-            int64_t byteOffset = static_cast<int64_t>(pos);
             if (state->mode == Mode::Random) {
                 if (state->recordLen <= 0) {
                     return 0;
@@ -219,7 +282,7 @@ namespace QBX {
 
         void Seek(int64_t fileNum, int64_t position) {
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || !state->stream->is_open()) {
+            if (!state || !state->file) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return;
             }
@@ -227,35 +290,28 @@ namespace QBX {
                 Error::Raise(Error::Code::IllegalFunctionCall);
                 return;
             }
-            std::streamoff offset = 0;
+            int64_t offset = 0;
             if (state->mode == Mode::Random) {
-                offset = static_cast<std::streamoff>((position - 1) * state->recordLen);
+                offset = (position - 1) * state->recordLen;
             } else {
-                offset = static_cast<std::streamoff>(position - 1);
+                offset = position - 1;
             }
             if (offset < 0) {
                 offset = 0;
             }
-            state->stream->clear();
-            state->stream->seekg(offset);
-            state->stream->seekp(offset);
+            state->Seek(offset, SEEK_SET);
         }
 
         int64_t Seek(int64_t fileNum) {
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || !state->stream->is_open()) {
+            if (!state || !state->file) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return 0;
             }
-            std::fstream *stream = state->stream.get();
-            std::streampos pos = stream->tellg();
-            if (pos == std::streampos(-1)) {
-                pos = stream->tellp();
-            }
-            if (pos == std::streampos(-1)) {
+            int64_t byteOffset = state->Tell();
+            if (byteOffset < 0) {
                 return 1;
             }
-            int64_t byteOffset = static_cast<int64_t>(pos);
             if (state->mode == Mode::Random) {
                 if (state->recordLen <= 0) {
                     return 1;
@@ -267,7 +323,7 @@ namespace QBX {
 
         DString InputString(int64_t count, int64_t fileNum) {
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || !state->stream->is_open()) {
+            if (!state || !state->file) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return DString("");
             }
@@ -280,22 +336,17 @@ namespace QBX {
                 return DString("");
             }
 
-            std::fstream *stream = state->stream.get();
-            if (stream->peek() == std::char_traits<char>::eof() || !stream->good()) {
+            int c = std::fgetc(state->file);
+            if (c == EOF) {
                 Error::Raise(Error::Code::InputPastEndOfFile);
                 return DString("");
             }
+            std::ungetc(c, state->file);
 
             std::string result(static_cast<std::size_t>(count), '\0');
-            stream->read(result.data(), static_cast<std::streamsize>(count));
-            std::streamsize bytesRead = stream->gcount();
-            auto pos = stream->tellg();
-            if (pos != std::streampos(-1)) {
-                stream->seekp(pos);
-            }
-            if (bytesRead < static_cast<std::streamsize>(count)) {
-                result.resize(static_cast<std::size_t>(bytesRead));
-                stream->clear();
+            std::size_t bytesRead = std::fread(result.data(), 1, static_cast<std::size_t>(count), state->file);
+            if (bytesRead < static_cast<std::size_t>(count)) {
+                result.resize(bytesRead);
                 Error::Raise(Error::Code::InputPastEndOfFile);
             }
             return DString(result.data(), static_cast<int64_t>(result.size()));
@@ -304,7 +355,7 @@ namespace QBX {
         void Ioctl(int64_t fileNum, const DString &cmd) {
             (void)cmd;
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || !state->stream->is_open()) {
+            if (!state || !state->file) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return;
             }
@@ -313,7 +364,7 @@ namespace QBX {
 
         DString IoctlString(int64_t fileNum) {
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || !state->stream->is_open()) {
+            if (!state || !state->file) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return DString("");
             }
@@ -321,50 +372,72 @@ namespace QBX {
             return DString("");
         }
 
+        int64_t FileAttr(int64_t fileNum, int64_t attribute) {
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->file) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return 0;
+            }
+            if (attribute == 1) {
+                switch (state->mode) {
+                case Mode::Input:
+                    return 1;
+                case Mode::Output:
+                    return 2;
+                case Mode::Random:
+                    return 4;
+                case Mode::Append:
+                    return 8;
+                case Mode::Binary:
+                    return 32;
+                }
+                return 0;
+            }
+            if (attribute == 2) {
+                int fd = state->GetFileDescriptor();
+                return static_cast<int64_t>(fd);
+            }
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return 0;
+        }
+
         namespace {
             void SeekIfRecord(FileState *state, int64_t record, bool forWrite) {
                 (void)forWrite;
-                if (!state || !state->stream || record < 0)
+                if (!state || !state->file || record < 0)
                     return;
 
-                std::streamoff offset = 0;
+                int64_t offset = 0;
                 if (state->mode == Mode::Random) {
-                    offset = static_cast<std::streamoff>((record - 1) * state->recordLen);
+                    offset = (record - 1) * state->recordLen;
                 } else {
-                    offset = static_cast<std::streamoff>(record - 1);
+                    offset = record - 1;
                 }
 
                 if (offset < 0)
                     offset = 0;
-                state->stream->clear();
-                state->stream->seekg(offset);
-                state->stream->seekp(offset);
+                state->Seek(offset, SEEK_SET);
             }
         } // namespace
 
         DString GetString(int64_t fileNum, int64_t record) {
-            std::fstream *stream = FindStream(fileNum);
-            if (!stream) {
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->file) {
                 return DString("");
             }
-            SeekIfRecord(FindFileState(fileNum), record, false);
+            SeekIfRecord(state, record, false);
 
             std::string data;
             constexpr std::size_t BufSize = 4096;
             char buffer[BufSize];
-            while (stream->good()) {
-                stream->read(buffer, static_cast<std::streamsize>(BufSize));
-                std::streamsize count = stream->gcount();
+            while (true) {
+                std::size_t count = std::fread(buffer, 1, BufSize, state->file);
                 if (count > 0) {
-                    data.append(buffer, static_cast<std::size_t>(count));
+                    data.append(buffer, count);
                 }
-                if (!stream->good())
+                if (count < BufSize) {
                     break;
-            }
-            stream->clear(); // clear EOF flag so later operations can proceed
-            auto pos = stream->tellg();
-            if (pos != std::streampos(-1)) {
-                stream->seekp(pos);
+                }
             }
             return DString(data.data(), static_cast<int64_t>(data.size()));
         }
@@ -373,16 +446,11 @@ namespace QBX {
             if (!buffer || size == 0)
                 return;
             std::memset(buffer, 0, size);
-            std::fstream *stream = FindStream(fileNum);
-            if (!stream) {
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->file)
                 return;
-            }
-            SeekIfRecord(FindFileState(fileNum), record, false);
-            stream->read(static_cast<char *>(buffer), static_cast<std::streamsize>(size));
-            auto pos = stream->tellg();
-            if (pos != std::streampos(-1)) {
-                stream->seekp(pos);
-            }
+            SeekIfRecord(state, record, false);
+            std::fread(buffer, 1, size, state->file);
         }
 
         void PutString(int64_t fileNum, const DString &text, int64_t record) {
@@ -392,17 +460,12 @@ namespace QBX {
         void PutBytes(int64_t fileNum, const void *data, std::size_t size, int64_t record) {
             if (!data || size == 0)
                 return;
-            std::fstream *stream = FindStream(fileNum);
-            if (!stream) {
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->file)
                 return;
-            }
-            SeekIfRecord(FindFileState(fileNum), record, true);
-            stream->write(static_cast<const char *>(data), static_cast<std::streamsize>(size));
-            stream->flush();
-            auto pos = stream->tellp();
-            if (pos != std::streampos(-1)) {
-                stream->seekg(pos);
-            }
+            SeekIfRecord(state, record, true);
+            std::fwrite(data, 1, size, state->file);
+            std::fflush(state->file);
         }
 
         void Field(int64_t fileNum, const std::vector<std::pair<int64_t, DString *>> &fields) {
@@ -423,30 +486,24 @@ namespace QBX {
 
         void GetField(int64_t fileNum, int64_t record) {
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || state->fieldBuffer.empty())
+            if (!state || !state->file || state->fieldBuffer.empty())
                 return;
 
             SeekIfRecord(state, record, false);
             std::memset(state->fieldBuffer.data(), 0, state->fieldBuffer.size());
-            state->stream->read(state->fieldBuffer.data(), state->recordLen > 0 ? state->recordLen : state->fieldBuffer.size());
-            auto pos = state->stream->tellg();
-            if (pos != std::streampos(-1)) {
-                state->stream->seekp(pos);
-            }
+            std::size_t toRead = state->recordLen > 0 ? static_cast<std::size_t>(state->recordLen) : state->fieldBuffer.size();
+            std::fread(state->fieldBuffer.data(), 1, toRead, state->file);
         }
 
         void PutField(int64_t fileNum, int64_t record) {
             FileState *state = FindFileState(fileNum);
-            if (!state || !state->stream || state->fieldBuffer.empty())
+            if (!state || !state->file || state->fieldBuffer.empty())
                 return;
 
             SeekIfRecord(state, record, true);
-            state->stream->write(state->fieldBuffer.data(), state->recordLen > 0 ? state->recordLen : state->fieldBuffer.size());
-            state->stream->flush();
-            auto pos = state->stream->tellp();
-            if (pos != std::streampos(-1)) {
-                state->stream->seekg(pos);
-            }
+            std::size_t toWrite = state->recordLen > 0 ? static_cast<std::size_t>(state->recordLen) : state->fieldBuffer.size();
+            std::fwrite(state->fieldBuffer.data(), 1, toWrite, state->file);
+            std::fflush(state->file);
         }
     } // namespace FileIO
 

@@ -82,6 +82,10 @@ namespace QBX {
             return FileIO::IoctlString(handle);
         }
 
+        [[nodiscard]] inline int64_t FileAttr(int64_t handle, int64_t attr) {
+            return FileIO::FileAttr(handle, attr);
+        }
+
         inline void Lock(int64_t handle, int64_t start, int64_t end) {
             if (handle >= 0) {
                 FileIO::Lock(handle, start, end);

@@ -5066,6 +5066,23 @@ namespace QBC {
                 call.type = BuiltinType::String();
                 return;
             }
+            case BuiltinId::FileAttr: {
+                analyzeArgs();
+                if (call.args.size() != 2 || !call.args[0] || !call.args[1]) {
+                    sink.Error("FILEATTR function expects 2 arguments", call.location);
+                } else {
+                    if (call.args[0]->type && !call.args[0]->type->IsNumeric() && call.args[0]->type->kind != TypeRef::Kind::Offset &&
+                        call.args[0]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                        sink.Error("Type mismatch: file number in FILEATTR function must be numeric", call.args[0]->location);
+                    }
+                    if (call.args[1]->type && !call.args[1]->type->IsNumeric() && call.args[1]->type->kind != TypeRef::Kind::Offset &&
+                        call.args[1]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                        sink.Error("Type mismatch: attribute in FILEATTR function must be numeric", call.args[1]->location);
+                    }
+                }
+                call.type = BuiltinType::Integer64();
+                return;
+            }
             case BuiltinId::Loc: {
                 analyzeArgs();
                 if (call.args.size() != 1) {

@@ -7825,6 +7825,9 @@ namespace QBC {
         if (call.builtinId == BuiltinId::IoctlDollar && !call.args.empty() && call.args[0]) {
             return "QBX::IO::IoctlString(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
+        if (call.builtinId == BuiltinId::FileAttr && call.args.size() == 2 && call.args[0] && call.args[1]) {
+            return "QBX::IO::FileAttr(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "), static_cast<int64_t>(" + GenExpr(*call.args[1]) + "))";
+        }
         if (call.builtinId == BuiltinId::LTrim && !call.args.empty()) {
             return "QBX::DString::LTrim(" + GenExpr(*call.args[0]) + ")";
         }

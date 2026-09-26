@@ -1,0 +1,1 @@
+err_fileattr_string_attr.bas:3:17: error: Type mismatch: attribute in FILEATTR function must be numeric
