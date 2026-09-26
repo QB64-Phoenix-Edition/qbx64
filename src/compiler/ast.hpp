@@ -540,7 +540,8 @@ namespace QBC {
         TokenKind kind = TokenKind::Identifier;
         BuiltinId builtinId = BuiltinId::None;
         uint32_t flags = 0;          // statement-specific flags (e.g. SHELL _DONTWAIT / _HIDE)
-        bool isExplicitCall = false; // true when the CALL keyword was used; false for bare statement-level invocations
+        bool isExplicitCall = false; // true when the CALL or CALLS keyword was used; false for bare statement-level invocations
+        bool isCalls = false;        // true when the CALLS keyword was used; false for CALL or bare invocations
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "CallStmt";

@@ -1,0 +1,8 @@
+$CONSOLE:ONLY
+
+SUB MySub
+    _ECHO "HELLO"
+END SUB
+
+CALLS MySub()
+SYSTEM

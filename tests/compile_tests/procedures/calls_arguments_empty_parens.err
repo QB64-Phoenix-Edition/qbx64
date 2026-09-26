@@ -1,0 +1,1 @@
+calls_arguments_empty_parens.bas:7:13: error: CALLS with parentheses requires at least one argument; use CALLS name for no-argument procedures

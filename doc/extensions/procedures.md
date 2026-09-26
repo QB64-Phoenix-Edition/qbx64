@@ -83,11 +83,20 @@ Both prefix and postfix forms are semantically identical. In a `STATIC` procedur
 
 ---
 
-## 4. `CALL` with `FUNCTION` / `DEF FN` (Discard Return Value)
+## 4. `CALL` and `CALLS` Procedure Invocation & Return Discarding
 
 ### Extended Syntax
 
-QB64-PE requires `CALL` to target `SUB`s only. In QBX64, `CALL` may be used with user-defined `FUNCTION` and `DEF FN` procedures when the procedure is executed solely for its side effects and the return value is intentionally discarded:
+In QuickBASIC 4.5, BASIC 7.1 PDS, and VBDOS, `CALLS` was a companion statement to `CALL`. Originally used in 16-bit real mode to invoke far/non-BASIC routines with segmented (`SEG`) addresses, in modern 64-bit flat memory architectures all addresses and references are flat 64-bit pointers. In QBX64, `CALLS` and `CALL` are interchangeable statements for procedure dispatch:
+
+```basic
+CALL name[(argumentlist)]
+CALLS name[(argumentlist)]
+```
+
+- **Parentheses Requirement**: Both `CALL` and `CALLS` strictly require parentheses when arguments are passed (`CALL MySub(a, b)` and `CALLS MySub(a, b)`). Calling with arguments without parentheses (e.g. `CALLS MySub 5`) emits a compile-time error.
+- **No-Argument Invocation**: When no arguments are passed, both forms omit parentheses (`CALL MySub` and `CALLS MySub`). Empty parentheses (`CALLS MySub()`) are rejected at compile time.
+- **`FUNCTION` / `DEF FN` Return Discarding**: QB64-PE requires `CALL` to target `SUB`s only. In QBX64, both `CALL` and `CALLS` may be used with user-defined `FUNCTION` and `DEF FN` procedures when the procedure is executed solely for its side effects and the return value is intentionally discarded:
 
 ```basic
 FUNCTION Tick (BYVAL n AS INTEGER) AS INTEGER
@@ -98,10 +107,11 @@ END FUNCTION
 
 DIM counter AS INTEGER
 CALL Tick(5)       ' Executes Tick; return value discarded
-PRINT counter      ' 1
+CALLS Tick(5)      ' Executes Tick; return value discarded
+PRINT counter      ' 2
 ```
 
-> **Note**: A bare function call at the statement level without `CALL` (e.g., `Tick(5)`) is rejected with a compiler error, preventing accidental loss of return values.
+> **Note**: A bare function call at the statement level without `CALL` or `CALLS` (e.g., `Tick(5)`) is rejected with a compiler error, preventing accidental loss of return values.
 
 ---
 
@@ -131,6 +141,13 @@ DECLARE SUB CCall CDECL ALIAS "c_func" (BYVAL x AS LONG)
 - `tests/compile_tests/procedures/function_sub_extensions.bas`
 - `tests/compile_tests/procedures/static_procedures_prefix.bas`
 - `tests/compile_tests/procedures/call_function_discard_return.bas`
+- `tests/compile_tests/procedures/calls_sub_basic.bas`
+- `tests/compile_tests/procedures/calls_sub_no_args.bas`
+- `tests/compile_tests/procedures/calls_function_discard.bas`
+- `tests/compile_tests/procedures/calls_array_arg.bas`
+- `tests/compile_tests/procedures/calls_arguments_require_parens.bas`
+- `tests/compile_tests/procedures/calls_arguments_empty_parens.bas`
+- `tests/compile_tests/procedures/calls_target_required.bas`
 - `tests/compile_tests/procedures/byref_default_allowed.bas`
 - `tests/compile_tests/procedures/byref_literal_argument.bas`
 - `tests/compile_tests/procedures/byref_implicit_literal_argument.bas`

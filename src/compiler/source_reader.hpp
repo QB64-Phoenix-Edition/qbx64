@@ -3671,7 +3671,7 @@ namespace QBC {
             case 0xFEA0:
                 return "LCOPY";
             case 0xFEA1:
-                return "CALLS";
+                return KeywordName(TokenKind::KwCalls);
             case 0xFEA4:
                 return "NOISE";
             case 0xFEA5:

@@ -166,7 +166,7 @@ namespace QBC {
     X(TokenKind::KwBinary, K_BINARY, "BINARY")                                                                                                                 \
     X(TokenKind::KwExtBuiltin, K_BLOAD, "BLOAD")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K_BSAVE, "BSAVE")                                                                                                               \
-    X(TokenKind::KwExtBuiltin, K_CALLS, "CALLS")                                                                                                               \
+    X(TokenKind::KwCalls, K_CALLS, "CALLS")                                                                                                                    \
     X(TokenKind::KwExtBuiltin, K_CDBL, "CDBL")                                                                                                                 \
     X(TokenKind::KwChain, K_CHAIN, "CHAIN")                                                                                                                    \
     X(TokenKind::KwChdir, K_CHDIR, "CHDIR")                                                                                                                    \

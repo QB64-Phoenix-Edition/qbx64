@@ -466,6 +466,7 @@ namespace QBC {
         case TokenKind::KwPut:
             return ParseGetPut(false);
         case TokenKind::KwCall:
+        case TokenKind::KwCalls:
             return ParseCall();
         case TokenKind::KwScreen:
             return ParseScreen();
@@ -3383,13 +3384,17 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->isExplicitCall = true;
+        stmt->isCalls = (start.kind == TokenKind::KwCalls);
+        const std::string kwName = stmt->isCalls ? "CALLS" : "CALL";
+
         if (IsNameToken(Peek())) {
             Token target = Advance();
             stmt->name = ParseDottedName(target);
             stmt->kind = target.kind;
             stmt->builtinId = target.builtinId;
         } else {
-            sink.Error("expected CALL target", Peek().location);
+            sink.Error("expected " + kwName + " target", Peek().location);
+            return stmt;
         }
         if (Check(TokenKind::LParen)) {
             Advance(); // consume '('
@@ -3398,11 +3403,11 @@ namespace QBC {
                     stmt->args.push_back(ParseExpr());
                 } while (Match(TokenKind::Comma));
             } else {
-                sink.Error("CALL with parentheses requires at least one argument; use CALL name for no-argument procedures", Peek().location);
+                sink.Error(kwName + " with parentheses requires at least one argument; use " + kwName + " name for no-argument procedures", Peek().location);
             }
-            Expect(TokenKind::RParen, "expected ')' after CALL args");
-        } else if (!IsStatementSeparator(Peek().kind)) {
-            sink.Error("CALL requires arguments to be enclosed in parentheses", Peek().location);
+            Expect(TokenKind::RParen, "expected ')' after " + kwName + " args");
+        } else if (!IsStatementSeparator(Peek().kind) && !Check(TokenKind::Eof)) {
+            sink.Error(kwName + " requires arguments to be enclosed in parentheses", Peek().location);
         }
         return stmt;
     }

@@ -107,6 +107,7 @@ Unstructured control flow in legacy BASIC (`ON ERROR GOTO <label>`, `RESUME [NEX
 - **Array Qualifiers**: Prefix and postfix `_DYNAMIC` and `_STATIC` array qualifiers are supported across `TYPE`, `DIM [SHARED]`, `STATIC`, and `COMMON` declarations, with statement defaults and per-variable overrides.
 - **`_ENUM ... END _ENUM`**: Strongly-typed enumerations with exclusively qualified member access (`Enum.Member`), optional underlying integer storage (`AS <type>`), compile-time constant members, and implicit integer compatibility.
 - **First-Class Core Keywords**: `LOCAL`, `BYVAL`, and `CDECL` are reserved core keywords prohibited as user identifiers.
+- **`CALL` & `CALLS` Interoperability**: Microsoft QuickBASIC 4.5 / PDS 7.1 `CALLS` statement supported interchangeably with `CALL` across `SUB`s, external libraries, array passing, and discarding `FUNCTION`/`DEF FN` return values. Both statements strictly require parenthesized argument lists (`CALL[S] name(args)`) when arguments are present, while bare invocations (`CALL[S] name`) omit parentheses.
 
 ## Runtime Architecture
 
@@ -267,6 +268,7 @@ Test files live in `tests/compile_tests/<category>/`. Error tests use `.err`; fl
 - **Target Parity:** Full QB64-PE v4.7.0 compatibility achieved (precision promotions on input builtins, `_UPTIME#`, `_DESKTOPREFRESHRATE&`, `_MOUSEDISABLED%%`, `_MOUSEHIDE _DISABLE`, `_WINDOWHANDLE`, `_WINDOWSIZELIMIT`, `_MOUSECURSOR`, cross-platform lock key functions). All legacy `TODO.txt` backlog items completed.
 - **File I/O Modernization:** `FILEATTR([#]fileNumber, attribute)` implemented (attribute 1 = mode 1/2/4/8/32, attribute 2 = `fileno()`, returning `_INTEGER64`). `qbx_fileio.cpp` standardized on C standard library `FILE*` with full 64-bit positioning/sizing (`_fseeki64`/`fseeko`, `_ftelli64`/`ftello`, `_filelengthi64`/`fstat`).
 - **Program Control & Execution (`RUN` & `CHAIN`):** `RUN [line_number | filespec$][, command_parameters$]` and `CHAIN moduleName$[, command_parameters$]` implemented. In-process restart unwinds procedure frames via `RunRestartException`, resets all variables, closes files (`CloseAll()`), restores `DATA` (`DataStore::Restore(0)`), resets error state (`Error::Reset()`), and resets PRNG (`Random::Reset()`). Out-of-process handoff resolves executables across exact path, `.exe`, `_STARTDIR$`, and `PATH`, launches child asynchronously via `Process::Run(..., wait=false)`, and exits parent immediately via `EndException(0)`.
+- **Procedure Invocation (`CALLS`):** QuickBASIC 4.5 / PDS 7.1 `CALLS` statement implemented with full syntax and semantic parity to `CALL` (both requiring parentheses when arguments are provided), with flat 64-bit reference passing.
 - **Active Blockers:** None currently.
 - **CI Status:** 100% test pass across Linux, macOS, and Windows on both x86-64 and ARM64.
 
