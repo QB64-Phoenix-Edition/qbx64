@@ -317,6 +317,11 @@ int main(int argc, char *argv[]) {
                     std::fprintf(stderr, "error: native compile to object failed (%d)%s%s\n", rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
                     allOk = false;
                     totalErrorCount += 1;
+                    std::error_code ec;
+                    std::filesystem::remove(targetObj, ec);
+                    if (!opts.keepCpp) {
+                        std::filesystem::remove(result.cppPath, ec);
+                    }
                 } else {
                     if (!opts.keepCpp) {
                         std::error_code ec;
@@ -343,6 +348,8 @@ int main(int argc, char *argv[]) {
                 std::fprintf(stderr, "error: native compile to object failed (%d)%s%s\n", rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
                 allOk = false;
                 totalErrorCount += 1;
+                std::error_code ec;
+                std::filesystem::remove(targetObj, ec);
             } else if (!opts.quiet) {
                 std::printf("compiled: %s\n", targetObj.c_str());
             }
@@ -360,6 +367,8 @@ int main(int argc, char *argv[]) {
                 std::fprintf(stderr, "error: native compile to object failed (%d)%s%s\n", rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
                 allOk = false;
                 totalErrorCount += 1;
+                std::error_code ec;
+                std::filesystem::remove(targetObj, ec);
             } else if (!opts.quiet) {
                 std::printf("compiled: %s\n", targetObj.c_str());
             }
@@ -440,6 +449,8 @@ int main(int argc, char *argv[]) {
             std::fprintf(stderr, "error: native compile of '%s' failed (%d)%s%s\n", cPath.c_str(), rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
             allOk = false;
             totalErrorCount += 1;
+            std::error_code ec;
+            std::filesystem::remove(tempObj, ec);
         } else {
             tempObjectFiles.push_back(tempObj);
             objectInputs.push_back(tempObj);
@@ -459,24 +470,26 @@ int main(int argc, char *argv[]) {
             std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc, compileErr.empty() ? "" : ": ", compileErr.c_str());
             allOk = false;
             totalErrorCount += 1;
-        } else {
-            if (!opts.keepCpp) {
-                for (const auto &cppPath : generatedCppPaths) {
-                    std::error_code ec;
-                    std::filesystem::remove(cppPath, ec);
-                }
-            }
         }
     }
 
-    if (!opts.keepCpp) {
-        for (const auto &tmpObj : tempObjectFiles) {
+    if (!opts.keepCpp && !generateCppOnly) {
+        for (const auto &cppPath : generatedCppPaths) {
             std::error_code ec;
-            std::filesystem::remove(tmpObj, ec);
+            std::filesystem::remove(cppPath, ec);
         }
+    }
+
+    for (const auto &tmpObj : tempObjectFiles) {
+        std::error_code ec;
+        std::filesystem::remove(tmpObj, ec);
     }
 
     if (!allOk) {
+        if (!opts.syntaxCheckOnly && !generateCppOnly) {
+            std::error_code ec;
+            std::filesystem::remove(outputPath, ec);
+        }
         if (!opts.quiet) {
             std::fprintf(stderr, "compilation failed with %d error(s)\n", totalErrorCount);
         }

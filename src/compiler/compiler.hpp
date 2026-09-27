@@ -111,11 +111,13 @@ namespace QBC {
 
         int32_t exitCode = 0;
         int32_t rc = QBX::Process::RunShellCommand(command, true, true, &exitCode, nullptr);
-        if (rc == 0 && exitCode == 0 && std::filesystem::exists(tmp)) {
-            std::ifstream in(tmp);
-            std::string token;
-            while (in >> token) {
-                result.push_back(token);
+        if (std::filesystem::exists(tmp)) {
+            if (rc == 0 && exitCode == 0) {
+                std::ifstream in(tmp);
+                std::string token;
+                while (in >> token) {
+                    result.push_back(token);
+                }
             }
             std::error_code ec;
             std::filesystem::remove(tmp, ec);
@@ -146,11 +148,13 @@ namespace QBC {
 
         int32_t exitCode = 0;
         int32_t rc = QBX::Process::RunShellCommand(command, true, true, &exitCode, nullptr);
-        if (rc == 0 && exitCode == 0 && std::filesystem::exists(tmp)) {
-            std::ifstream in(tmp);
-            std::string token;
-            while (in >> token) {
-                result.push_back(token);
+        if (std::filesystem::exists(tmp)) {
+            if (rc == 0 && exitCode == 0) {
+                std::ifstream in(tmp);
+                std::string token;
+                while (in >> token) {
+                    result.push_back(token);
+                }
             }
             std::error_code ec;
             std::filesystem::remove(tmp, ec);
@@ -179,11 +183,13 @@ namespace QBC {
 
         int32_t exitCode = 0;
         int32_t rc = QBX::Process::RunShellCommand(command, true, true, &exitCode, nullptr);
-        if (rc == 0 && exitCode == 0 && std::filesystem::exists(tmp)) {
-            std::ifstream in(tmp);
-            std::string token;
-            while (in >> token) {
-                result.push_back(token);
+        if (std::filesystem::exists(tmp)) {
+            if (rc == 0 && exitCode == 0) {
+                std::ifstream in(tmp);
+                std::string token;
+                while (in >> token) {
+                    result.push_back(token);
+                }
             }
             std::error_code ec;
             std::filesystem::remove(tmp, ec);
@@ -356,6 +362,10 @@ namespace QBC {
             CodeGenerator gen(sink, symbols, types, codeGenOpts);
             if (!gen.Generate(parseRes.tu, out) || sink.HasErrors()) {
                 out.close();
+                if (!opts.keepCpp) {
+                    std::error_code ec;
+                    std::filesystem::remove(cppPath, ec);
+                }
                 flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
@@ -400,12 +410,32 @@ namespace QBC {
                 return 1;
             }
 
+            struct ResourceCleanup {
+                std::filesystem::path rcPath;
+                std::filesystem::path resObj;
+                bool keepRc = false;
+
+                ~ResourceCleanup() {
+                    std::error_code ec;
+                    if (!resObj.empty()) {
+                        std::filesystem::remove(resObj, ec);
+                    }
+                    if (!keepRc && !rcPath.empty()) {
+                        std::filesystem::remove(rcPath, ec);
+                    }
+                }
+            } resourceCleanup;
+
+            resourceCleanup.keepRc = opts.keepCpp;
+
             std::filesystem::path resourceObject;
 #ifdef _WIN32
             if (metadata.hasExeIcon || !metadata.versionInfo.empty()) {
                 const std::filesystem::path outputBase = std::filesystem::path(std::string(outputPath));
                 const std::filesystem::path rcPath = outputBase.string() + ".rc";
                 resourceObject = outputBase.string() + ".res.o";
+                resourceCleanup.rcPath = rcPath;
+                resourceCleanup.resObj = resourceObject;
                 std::ofstream rcOut(rcPath, std::ios::binary | std::ios::trunc);
                 if (!rcOut) {
                     if (errText) {
@@ -599,8 +629,12 @@ namespace QBC {
             args.push_back("-o");
             args.push_back(std::string(outputPath));
             int rc = QBC::Process::Run(args, errText);
-            if (rc != 0 && errText && errText->empty()) {
-                *errText = "native compile failed";
+            if (rc != 0) {
+                if (errText && errText->empty()) {
+                    *errText = "native compile failed";
+                }
+                std::error_code ec;
+                std::filesystem::remove(outputPath, ec);
             }
             return rc;
         }
@@ -638,8 +672,12 @@ namespace QBC {
             args.push_back("-o");
             args.push_back(std::string(outputPath));
             int rc = QBC::Process::Run(args, errText);
-            if (rc != 0 && errText && errText->empty()) {
-                *errText = "native compile to object failed";
+            if (rc != 0) {
+                if (errText && errText->empty()) {
+                    *errText = "native compile to object failed";
+                }
+                std::error_code ec;
+                std::filesystem::remove(outputPath, ec);
             }
             return rc;
         }
