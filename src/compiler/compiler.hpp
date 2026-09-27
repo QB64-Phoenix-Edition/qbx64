@@ -431,9 +431,20 @@ namespace QBC {
             std::filesystem::path resourceObject;
 #ifdef _WIN32
             if (metadata.hasExeIcon || !metadata.versionInfo.empty()) {
-                const std::filesystem::path outputBase = std::filesystem::path(std::string(outputPath));
-                const std::filesystem::path rcPath = outputBase.string() + ".rc";
-                resourceObject = outputBase.string() + ".res.o";
+                std::filesystem::path rcBase;
+                if (!cppPaths.empty()) {
+                    const std::filesystem::path mainCpp(cppPaths[0]);
+                    if (mainCpp.extension() == ".cpp") {
+                        rcBase = mainCpp.parent_path() / mainCpp.stem();
+                    } else {
+                        rcBase = mainCpp;
+                    }
+                } else {
+                    const std::filesystem::path outputBase = std::filesystem::path(std::string(outputPath));
+                    rcBase = outputBase.parent_path() / outputBase.stem();
+                }
+                const std::filesystem::path rcPath = rcBase.string() + ".rc";
+                resourceObject = rcBase.string() + ".res.o";
                 resourceCleanup.rcPath = rcPath;
                 resourceCleanup.resObj = resourceObject;
                 std::ofstream rcOut(rcPath, std::ios::binary | std::ios::trunc);
