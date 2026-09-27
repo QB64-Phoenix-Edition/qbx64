@@ -2992,6 +2992,25 @@ namespace QBC {
             stmt->blockName = "_BLANK";
         }
 
+        bool stmtExtDynamic = false;
+        bool stmtExtStatic = false;
+        while (true) {
+            if (Match(TokenKind::KwExtDynamic)) {
+                stmtExtDynamic = true;
+                continue;
+            }
+            if (Match(TokenKind::KwExtStatic)) {
+                stmtExtStatic = true;
+                continue;
+            }
+            break;
+        }
+
+        std::optional<TypeRef> sharedType;
+        if (Match(TokenKind::KwAs)) {
+            sharedType = ParseTypeRef();
+        }
+
         do {
             if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon))
                 break;
@@ -3001,6 +3020,17 @@ namespace QBC {
             }
             if (decl.initializer.has_value()) {
                 decl.initializer.reset();
+            }
+            if (decl.type.kind == TypeRef::Kind::Unknown && sharedType.has_value()) {
+                decl.type = sharedType.value();
+            }
+            if (!decl.forceDynamicArray && !decl.forceFixedArray) {
+                if (stmtExtDynamic) {
+                    decl.forceDynamicArray = true;
+                }
+                if (stmtExtStatic) {
+                    decl.forceFixedArray = true;
+                }
             }
             decl.isShared = isShared;
             stmt->vars.push_back(std::move(decl));
@@ -3013,7 +3043,26 @@ namespace QBC {
         auto stmt = std::make_unique<SharedStmt>();
         stmt->location = start.location;
 
-        // SHARED var1 [()][AS type], var2 ...
+        bool stmtExtDynamic = false;
+        bool stmtExtStatic = false;
+        while (true) {
+            if (Match(TokenKind::KwExtDynamic)) {
+                stmtExtDynamic = true;
+                continue;
+            }
+            if (Match(TokenKind::KwExtStatic)) {
+                stmtExtStatic = true;
+                continue;
+            }
+            break;
+        }
+
+        std::optional<TypeRef> sharedType;
+        if (Match(TokenKind::KwAs)) {
+            sharedType = ParseTypeRef();
+        }
+
+        // SHARED [AS type] var1 [()][AS type], var2 ...
         // Inside SUB/FUNCTION this makes module-level variables visible.
         do {
             DimDecl decl = ParseOneDimDecl(false);
@@ -3024,6 +3073,17 @@ namespace QBC {
             // SHARED does not allow initializer syntax; discard one if the parser picked it up.
             if (decl.initializer.has_value()) {
                 decl.initializer.reset();
+            }
+            if (decl.type.kind == TypeRef::Kind::Unknown && sharedType.has_value()) {
+                decl.type = sharedType.value();
+            }
+            if (!decl.forceDynamicArray && !decl.forceFixedArray) {
+                if (stmtExtDynamic) {
+                    decl.forceDynamicArray = true;
+                }
+                if (stmtExtStatic) {
+                    decl.forceFixedArray = true;
+                }
             }
             decl.isShared = true;
             stmt->vars.push_back(std::move(decl));

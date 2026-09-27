@@ -1,0 +1,1 @@
+err_shared_outside_proc.bas:2:1: error: SHARED not allowed outside of SUB/FUNCTION

@@ -2136,7 +2136,18 @@ namespace QBC {
             } else if (auto *restore = dynamic_cast<const RestoreStmt *>(&stmt)) {
                 GenRestore(*restore);
             } else if (auto *sharedStmt = dynamic_cast<const SharedStmt *>(&stmt)) {
-                (void)sharedStmt; // compile-time declaration only
+                for (const auto &decl : sharedStmt->vars) {
+                    SymbolKind declKind = decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array;
+                    Symbol *rootSym = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name, declKind) : nullptr;
+                    if (!rootSym && symbols.RootScope()) {
+                        rootSym = symbols.RootScope()->LookupLocal(decl.name);
+                    }
+                    if (rootSym) {
+                        Symbol alias = *rootSym;
+                        alias.isShared = true;
+                        symbols.Declare(std::move(alias));
+                    }
+                }
             } else if (auto *commonStmt = dynamic_cast<const CommonStmt *>(&stmt)) {
                 (void)commonStmt; // compile-time declaration only
             } else if (auto *swapStmt = dynamic_cast<const SwapStmt *>(&stmt)) {
@@ -2320,7 +2331,8 @@ namespace QBC {
             auto localIt =
                 std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == tempName; });
             bool isCollectedLocalVar = localIt != functionLocalVariables.end();
-            bool isGlobalVar = declSymbol && symbols.RootScope() && symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name), declKind) == declSymbol;
+            bool isGlobalVar = (declSymbol && declSymbol->isShared) ||
+                               (declSymbol && symbols.RootScope() && symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name), declKind) == declSymbol);
 
             if (!isCollectedLocalVar && !isGlobalVar) {
                 if (decl.dimensions.empty()) {
@@ -3191,11 +3203,9 @@ namespace QBC {
                 // Module-level DIM / DIM SHARED variables are declared in EmitPreamble as
                 // globals; do not collect them as main() locals.  SUB/FUNCTION locals are
                 // declared in child scopes and should still be collected.
-                if (declSymbol && symbols.RootScope()) {
-                    Symbol *rootSymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name), declKind);
-                    if (rootSymbol == declSymbol) {
-                        continue;
-                    }
+                if (declSymbol && (declSymbol->isShared ||
+                                   (symbols.RootScope() && symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name), declKind) == declSymbol))) {
+                    continue;
                 }
 
                 TypeRef storageType;

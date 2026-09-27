@@ -4332,10 +4332,24 @@ namespace QBC {
                 continue;
             }
 
+            ResolveTypeRef(decl.type);
+
             // Resolve the SHARED variable's type from suffix, AS, or DEF* table.
             std::shared_ptr<TypeRef> type;
             if (decl.type.kind != TypeRef::Kind::Unknown) {
-                type = types.Intern(decl.type);
+                if (decl.type.kind == TypeRef::Kind::UserType) {
+                    if (types.FindUserType(decl.type.userTypeName)) {
+                        type = types.Intern(decl.type);
+                    } else {
+                        sink.Error("Unknown type '" + decl.type.userTypeName + "'", common.location);
+                        type = BuiltinType::Single();
+                    }
+                } else if (decl.type.kind == TypeRef::Kind::Any) {
+                    sink.Error("Variable '" + decl.name + "' cannot have type 'ANY'", common.location);
+                    type = BuiltinType::Single();
+                } else {
+                    type = types.Intern(decl.type);
+                }
             } else if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(decl.name)) {
                 type = suffixType;
             } else {
@@ -4390,6 +4404,7 @@ namespace QBC {
                 const bool arrayDynamic = decl.forceDynamicArray || hasUnspecified || (!wantsStatic && defaultDynamic);
                 type = types.MakeArray(type, std::move(dims), arrayDynamic);
             }
+            decl.resolvedType = type;
 
             Symbol *existing = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name) : nullptr;
             if (existing) {
@@ -4419,6 +4434,11 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeShared(SharedStmt &shared) {
+        if (symbols.CurrentScope() == symbols.RootScope()) {
+            sink.Error("SHARED not allowed outside of SUB/FUNCTION", shared.location);
+            return;
+        }
+
         for (DimDecl &decl : shared.vars) {
             ValidateUserIdentifier(decl.name, shared.location, false);
             if (decl.memberObject) {
@@ -4427,10 +4447,24 @@ namespace QBC {
                 continue;
             }
 
+            ResolveTypeRef(decl.type);
+
             // Resolve the SHARED variable's type from suffix, AS, or DEF* table.
             std::shared_ptr<TypeRef> type;
             if (decl.type.kind != TypeRef::Kind::Unknown) {
-                type = types.Intern(decl.type);
+                if (decl.type.kind == TypeRef::Kind::UserType) {
+                    if (types.FindUserType(decl.type.userTypeName)) {
+                        type = types.Intern(decl.type);
+                    } else {
+                        sink.Error("Unknown type '" + decl.type.userTypeName + "'", shared.location);
+                        type = BuiltinType::Single();
+                    }
+                } else if (decl.type.kind == TypeRef::Kind::Any) {
+                    sink.Error("Variable '" + decl.name + "' cannot have type 'ANY'", shared.location);
+                    type = BuiltinType::Single();
+                } else {
+                    type = types.Intern(decl.type);
+                }
             } else if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(decl.name)) {
                 type = suffixType;
             } else {
@@ -4485,23 +4519,35 @@ namespace QBC {
                 const bool arrayDynamic = decl.forceDynamicArray || hasUnspecified || (!wantsStatic && defaultDynamic);
                 type = types.MakeArray(type, std::move(dims), arrayDynamic);
             }
+            decl.resolvedType = type;
 
             // SHARED references a module-level variable. If it is already declared
             // at the root scope, alias it in the current scope.
             // Otherwise, declare it at root so later references resolve consistently,
             // and also alias it locally.
-            Symbol *existing = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name) : nullptr;
+            SymbolKind declKind = decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array;
+            Symbol *existing = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name, declKind) : nullptr;
+            if (!existing && symbols.RootScope()) {
+                existing = symbols.RootScope()->LookupLocal(decl.name);
+            }
             if (existing) {
                 // Verify array vs variable if explicitly requested
                 if (!decl.dimensions.empty() && existing->kind != SymbolKind::Array) {
                     sink.Error("Variable '" + decl.name + "' is already defined as a non-array", shared.location);
+                } else if (decl.dimensions.empty() && existing->kind == SymbolKind::Array) {
+                    sink.Error("Variable '" + decl.name + "' is already defined as an array", shared.location);
                 }
+                decl.resolvedType = existing->type;
                 Symbol alias = *existing;
                 alias.isShared = true;
                 symbols.CurrentScope()->Declare(std::move(alias));
             } else {
                 Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, shared.location);
                 symbol.isShared = false;
+                if (symbol.kind == SymbolKind::Array && type && type->IsArray()) {
+                    symbol.isDynamic = type->dynamicArray;
+                    symbol.isStatic = !type->dynamicArray;
+                }
                 symbols.RootScope()->Declare(symbol);
 
                 symbol.isShared = true;
