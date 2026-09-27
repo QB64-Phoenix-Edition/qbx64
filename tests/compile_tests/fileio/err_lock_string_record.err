@@ -1,0 +1,1 @@
+err_lock_string_record.bas:2:10: error: Type mismatch: record number in LOCK statement must be numeric

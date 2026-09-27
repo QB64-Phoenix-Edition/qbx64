@@ -1,6 +1,7 @@
 #include "../qbx_fileio.hpp"
 #include "../qbx_error.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -12,8 +13,13 @@
 #include <vector>
 
 #ifdef _WIN32
+#    define WIN32_LEAN_AND_MEAN
+#    define NOMINMAX
 #    include <io.h>
+#    include <windows.h>
 #else
+#    include <cerrno>
+#    include <fcntl.h>
 #    include <sys/stat.h>
 #    include <unistd.h>
 #endif
@@ -24,15 +30,87 @@ namespace QBX {
 
         namespace {
 
+            struct LockRange {
+                int64_t start = 0;
+                int64_t end = 0;
+                uint64_t byteOffset = 0;
+                uint64_t byteCount = 0;
+            };
+
+            bool RawUnlock(int fd, uint64_t byteOffset, uint64_t byteCount) {
+                if (fd < 0) {
+                    return false;
+                }
+#ifdef _WIN32
+                HANDLE hFile = reinterpret_cast<HANDLE>(_get_osfhandle(fd));
+                if (hFile == INVALID_HANDLE_VALUE) {
+                    return false;
+                }
+                DWORD offsetLow = static_cast<DWORD>(byteOffset & 0xFFFFFFFF);
+                DWORD offsetHigh = static_cast<DWORD>((byteOffset >> 32) & 0xFFFFFFFF);
+                DWORD countLow = static_cast<DWORD>(byteCount & 0xFFFFFFFF);
+                DWORD countHigh = static_cast<DWORD>((byteCount >> 32) & 0xFFFFFFFF);
+                return UnlockFile(hFile, offsetLow, offsetHigh, countLow, countHigh) != 0;
+#else
+                struct flock fl = {};
+                fl.l_type = F_UNLCK;
+                fl.l_whence = SEEK_SET;
+                fl.l_start = static_cast<off_t>(byteOffset);
+                fl.l_len = static_cast<off_t>(byteCount);
+                return fcntl(fd, F_SETLK, &fl) != -1;
+#endif
+            }
+
+            bool RawLock(int fd, uint64_t byteOffset, uint64_t byteCount, int &outErr) {
+                outErr = 0;
+                if (fd < 0) {
+                    return false;
+                }
+#ifdef _WIN32
+                HANDLE hFile = reinterpret_cast<HANDLE>(_get_osfhandle(fd));
+                if (hFile == INVALID_HANDLE_VALUE) {
+                    return false;
+                }
+                DWORD offsetLow = static_cast<DWORD>(byteOffset & 0xFFFFFFFF);
+                DWORD offsetHigh = static_cast<DWORD>((byteOffset >> 32) & 0xFFFFFFFF);
+                DWORD countLow = static_cast<DWORD>(byteCount & 0xFFFFFFFF);
+                DWORD countHigh = static_cast<DWORD>((byteCount >> 32) & 0xFFFFFFFF);
+                if (!LockFile(hFile, offsetLow, offsetHigh, countLow, countHigh)) {
+                    outErr = static_cast<int>(GetLastError());
+                    return false;
+                }
+                return true;
+#else
+                struct flock fl = {};
+                fl.l_type = F_WRLCK;
+                fl.l_whence = SEEK_SET;
+                fl.l_start = static_cast<off_t>(byteOffset);
+                fl.l_len = static_cast<off_t>(byteCount);
+                if (fcntl(fd, F_SETLK, &fl) == -1) {
+                    outErr = errno;
+                    return false;
+                }
+                return true;
+#endif
+            }
+
             struct FileState {
                 FILE *file = nullptr;
                 Mode mode = Mode::Input;
                 int64_t recordLen = -1;
                 std::vector<char> fieldBuffer;
                 std::vector<std::pair<int64_t, DString *>> fields;
+                std::vector<LockRange> activeLocks;
 
                 ~FileState() {
                     if (file) {
+                        int fd = GetFileDescriptor();
+                        if (fd >= 0) {
+                            for (const auto &lr : activeLocks) {
+                                RawUnlock(fd, lr.byteOffset, lr.byteCount);
+                            }
+                        }
+                        activeLocks.clear();
                         std::fclose(file);
                         file = nullptr;
                     }
@@ -178,15 +256,141 @@ namespace QBX {
         }
 
         void Lock(int64_t fileNum, int64_t start, int64_t end) {
-            (void)fileNum;
-            (void)start;
-            (void)end;
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->file) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return;
+            }
+
+            // If sequential file, LOCK affects the entire file regardless of range arguments
+            if (state->mode == Mode::Input || state->mode == Mode::Output || state->mode == Mode::Append) {
+                start = 0;
+                end = 0;
+            } else {
+                // Normalize unspecified bounds
+                if (start == 0 && end == 0) {
+                    // Whole file
+                } else if (start != 0 && end == 0) {
+                    // Single record
+                    end = start;
+                } else if (start == 0 && end != 0) {
+                    // 1 TO end
+                    start = 1;
+                }
+                // Validate record range
+                if (start != 0 || end != 0) {
+                    if (start < 1 || end < start) {
+                        Error::Raise(Error::Code::BadRecordNumber);
+                        return;
+                    }
+                }
+            }
+
+            // QuickBASIC check: duplicate lock on the same range for this handle
+            for (const auto &lr : state->activeLocks) {
+                if (lr.start == start && lr.end == end) {
+                    Error::Raise(Error::Code::PermissionDenied);
+                    return;
+                }
+            }
+
+            uint64_t byteOffset = 0;
+            uint64_t byteCount = 0;
+            if (start == 0 && end == 0) {
+                byteOffset = 0;
+#ifdef _WIN32
+                byteCount = 0xFFFFFFFFFFFFFFFFULL;
+#else
+                byteCount = 0;
+#endif
+            } else if (state->mode == Mode::Random) {
+                int64_t rLen = state->recordLen > 0 ? state->recordLen : 128;
+                byteOffset = static_cast<uint64_t>((start - 1) * rLen);
+                byteCount = static_cast<uint64_t>((end - start + 1) * rLen);
+            } else { // Binary
+                byteOffset = static_cast<uint64_t>(start - 1);
+                byteCount = static_cast<uint64_t>(end - start + 1);
+            }
+
+            int err = 0;
+            if (!RawLock(state->GetFileDescriptor(), byteOffset, byteCount, err)) {
+#ifdef _WIN32
+                if (err == ERROR_LOCK_VIOLATION || err == ERROR_ACCESS_DENIED || err == ERROR_SHARING_VIOLATION) {
+                    Error::Raise(Error::Code::PermissionDenied);
+                } else {
+                    Error::Raise(Error::Code::DeviceIoError);
+                }
+#else
+                if (err == EACCES || err == EAGAIN) {
+                    Error::Raise(Error::Code::PermissionDenied);
+                } else {
+                    Error::Raise(Error::Code::DeviceIoError);
+                }
+#endif
+                return;
+            }
+
+            state->activeLocks.push_back(LockRange{start, end, byteOffset, byteCount});
         }
 
         void Unlock(int64_t fileNum, int64_t start, int64_t end) {
-            (void)fileNum;
-            (void)start;
-            (void)end;
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->file) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return;
+            }
+
+            // If sequential file, UNLOCK affects the entire file regardless of range arguments
+            if (state->mode == Mode::Input || state->mode == Mode::Output || state->mode == Mode::Append) {
+                start = 0;
+                end = 0;
+            } else {
+                // Normalize unspecified bounds
+                if (start == 0 && end == 0) {
+                    // Whole file
+                } else if (start != 0 && end == 0) {
+                    // Single record
+                    end = start;
+                } else if (start == 0 && end != 0) {
+                    // 1 TO end
+                    start = 1;
+                }
+                // Validate record range
+                if (start != 0 || end != 0) {
+                    if (start < 1 || end < start) {
+                        Error::Raise(Error::Code::BadRecordNumber);
+                        return;
+                    }
+                }
+            }
+
+            // QuickBASIC exact-matching pairs rule
+            auto it =
+                std::find_if(state->activeLocks.begin(), state->activeLocks.end(), [&](const LockRange &lr) { return lr.start == start && lr.end == end; });
+            if (it == state->activeLocks.end()) {
+                Error::Raise(Error::Code::PermissionDenied);
+                return;
+            }
+
+            if (!RawUnlock(state->GetFileDescriptor(), it->byteOffset, it->byteCount)) {
+#ifdef _WIN32
+                DWORD err = GetLastError();
+                if (err == ERROR_NOT_LOCKED || err == ERROR_ACCESS_DENIED || err == ERROR_LOCK_VIOLATION) {
+                    Error::Raise(Error::Code::PermissionDenied);
+                } else {
+                    Error::Raise(Error::Code::DeviceIoError);
+                }
+#else
+                if (errno == EACCES || errno == EAGAIN) {
+                    Error::Raise(Error::Code::PermissionDenied);
+                } else {
+                    Error::Raise(Error::Code::DeviceIoError);
+                }
+#endif
+                return;
+            }
+
+            state->activeLocks.erase(it);
         }
 
         void Close(int64_t fileNum) {

@@ -1,0 +1,1 @@
+err_unlock_string_filenum.bas:2:8: error: Type mismatch: file number in UNLOCK statement must be numeric

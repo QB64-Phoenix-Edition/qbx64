@@ -1387,7 +1387,11 @@ namespace QBC {
             if (info.isParam || info.isStatic) {
                 continue;
             }
-            EmitLine(info.name + " = {};");
+            if (info.typeRef && info.typeRef->kind == TypeRef::Kind::FixedString) {
+                EmitLine(info.name + " = " + info.type + "{};");
+            } else {
+                EmitLine(info.name + " = {};");
+            }
         }
         if (symbols.RootScope()) {
             for (const Symbol *sym : symbols.RootScope()->AllSymbols()) {
@@ -1397,7 +1401,11 @@ namespace QBC {
                         if (!sym->commonBlock.empty()) {
                             varName = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + varName;
                         }
-                        EmitLine(varName + " = {};");
+                        if (sym->type->kind == TypeRef::Kind::FixedString) {
+                            EmitLine(varName + " = " + sym->type->CppTypeName() + "{};");
+                        } else {
+                            EmitLine(varName + " = {};");
+                        }
                     }
                 }
             }
@@ -1885,9 +1893,9 @@ namespace QBC {
         std::string start = stmt.startRecord ? GenExpr(*stmt.startRecord) : "0";
         std::string end = stmt.endRecord ? GenExpr(*stmt.endRecord) : "0";
         if (stmt.isUnlock) {
-            EmitLine("QBX::IO::Unlock(static_cast<int32_t>(" + handle + "), static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + end + "));");
+            EmitLine("QBX::IO::Unlock(static_cast<int64_t>(" + handle + "), static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + end + "));");
         } else {
-            EmitLine("QBX::IO::Lock(static_cast<int32_t>(" + handle + "), static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + end + "));");
+            EmitLine("QBX::IO::Lock(static_cast<int64_t>(" + handle + "), static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + end + "));");
         }
     }
 

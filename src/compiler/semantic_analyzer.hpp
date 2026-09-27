@@ -872,11 +872,30 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeLock(LockStmt &stmt) {
-        AnalyzeExpr(*stmt.fileNumber);
-        if (stmt.startRecord)
+        if (stmt.fileNumber) {
+            AnalyzeExpr(*stmt.fileNumber);
+            if (stmt.fileNumber->type && !stmt.fileNumber->type->IsNumeric() && stmt.fileNumber->type->kind != TypeRef::Kind::Offset &&
+                stmt.fileNumber->type->kind != TypeRef::Kind::UnsignedOffset) {
+                sink.Error(std::string("Type mismatch: file number in ") + (stmt.isUnlock ? "UNLOCK" : "LOCK") + " statement must be numeric",
+                           stmt.fileNumber->location);
+            }
+        }
+        if (stmt.startRecord) {
             AnalyzeExpr(*stmt.startRecord);
-        if (stmt.endRecord)
+            if (stmt.startRecord->type && !stmt.startRecord->type->IsNumeric() && stmt.startRecord->type->kind != TypeRef::Kind::Offset &&
+                stmt.startRecord->type->kind != TypeRef::Kind::UnsignedOffset) {
+                sink.Error(std::string("Type mismatch: record number in ") + (stmt.isUnlock ? "UNLOCK" : "LOCK") + " statement must be numeric",
+                           stmt.startRecord->location);
+            }
+        }
+        if (stmt.endRecord) {
             AnalyzeExpr(*stmt.endRecord);
+            if (stmt.endRecord->type && !stmt.endRecord->type->IsNumeric() && stmt.endRecord->type->kind != TypeRef::Kind::Offset &&
+                stmt.endRecord->type->kind != TypeRef::Kind::UnsignedOffset) {
+                sink.Error(std::string("Type mismatch: record number in ") + (stmt.isUnlock ? "UNLOCK" : "LOCK") + " statement must be numeric",
+                           stmt.endRecord->location);
+            }
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeKey(KeyStmt &stmt) {

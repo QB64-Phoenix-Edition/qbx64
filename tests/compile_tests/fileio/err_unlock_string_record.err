@@ -1,0 +1,1 @@
+err_unlock_string_record.bas:2:17: error: Type mismatch: record number in UNLOCK statement must be numeric

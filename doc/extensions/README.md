@@ -23,6 +23,7 @@ This directory documents language features and deviations supported by **QBX64**
 | [inline-initialization.md](inline-initialization.md) | Variables & Data | Inline initializers on `DIM` for scalar primitives (`DIM x = 10`) and brace aggregate initialization (`{ ... }`) for arrays and UDTs. |
 | [legacy-dos.md](legacy-dos.md) | Legacy MS-DOS Compatibility | Deprecation policy, Error 80 behavior, and modern equivalents for `ABSOLUTE`, `INTERRUPT`, `DEF SEG`, `VARSEG`, `INP`, `OUT`, and `WAIT`. |
 | [len-sizeof.md](len-sizeof.md) | Introspection | Using `LEN` directly on data type names (e.g. `LEN(LONG)`, `LEN(MyUDT)`, `LEN(STRING * 10)`). |
+| [lock-unlock.md](lock-unlock.md) | File I/O & Concurrency | Full cross-platform 64-bit record/byte file locking (`LOCK` and `UNLOCK`) across Windows (`LockFile`) and POSIX (`fcntl`). |
 | [metacommands.md](metacommands.md) | Preprocessor | Metacommand directives (`$DYNAMIC`, `$STATIC`, `$ALIGN`, `$PRINT`, `$WARNING`, `$USELIBRARY`, `$FORMAT`, `$ERRORLOCATION`, etc.). |
 | [nesting.md](nesting.md) | Scoping & Grammar | Statement nesting restrictions and procedure-local `TYPE` definition scoping. |
 | [pointers.md](pointers.md) | Memory & Addresses | 64-bit flat virtual addresses for `VARPTR` and `SADD` (`_OFFSET`), and dynamic token protocol for `VARPTR$` with `DRAW` and `PLAY`. |

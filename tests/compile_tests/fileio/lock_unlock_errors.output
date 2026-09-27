@@ -1,0 +1,8 @@
+PASS: Closed file handle raised Error 52
+PASS: Negative record number raised Error 63
+PASS: Inverted range raised Error 63
+PASS: Duplicate lock raised Error 70
+PASS: Mismatched unlock range raised Error 70
+PASS: Unlock of unlocked range raised Error 70
+PASS: Matching unlock succeeded
+ALL LOCK/UNLOCK RUNTIME ERROR TESTS PASSED

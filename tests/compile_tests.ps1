@@ -286,7 +286,7 @@ foreach ($testFile in $testFiles) {
         }
 
         # Compare error output
-        $expectedErr = Normalize-LineEndings (Get-Content (Join-Path (Split-Path $testFile -Parent) "$testName.err") -Raw)
+        $expectedErr = Normalize-LineEndings (Get-Content $errFile -Raw)
         $actualErr = Normalize-LineEndings (Get-Content $compileResultOutput -Raw)
 
         $TEST_COUNT++

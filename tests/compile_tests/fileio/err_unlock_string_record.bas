@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+UNLOCK #1, 1 TO "xyz"
+SYSTEM

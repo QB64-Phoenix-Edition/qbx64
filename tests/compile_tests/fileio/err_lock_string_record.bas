@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+LOCK #1, "abc"
+SYSTEM

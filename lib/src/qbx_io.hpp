@@ -87,15 +87,19 @@ namespace QBX {
         }
 
         inline void Lock(int64_t handle, int64_t start, int64_t end) {
-            if (handle >= 0) {
-                FileIO::Lock(handle, start, end);
+            if (handle <= 0) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return;
             }
+            FileIO::Lock(handle, start, end);
         }
 
         inline void Unlock(int64_t handle, int64_t start, int64_t end) {
-            if (handle >= 0) {
-                FileIO::Unlock(handle, start, end);
+            if (handle <= 0) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return;
             }
+            FileIO::Unlock(handle, start, end);
         }
 
         inline void Close(int64_t handle) {
