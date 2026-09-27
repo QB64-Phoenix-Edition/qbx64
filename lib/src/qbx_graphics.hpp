@@ -130,7 +130,8 @@ namespace QBX {
         static DString DroppedFile(int64_t index);
         static void FinishDrop();
 
-        static int64_t LoadImage(const char *filename, int32_t mode = 32);
+        static int64_t LoadImage(const DString &filename, int32_t mode = 32, const DString &requirements = DString());
+        static int64_t LoadImage(const char *filename, int32_t mode = 32, const char *requirements = "");
         static int64_t LoadFont(const DString &source, int64_t size, const char *style = "");
         static void FreeFont(int64_t handle);
         static void MapUnicode(int64_t unicode, int64_t asciiCode);

@@ -6079,6 +6079,8 @@ namespace QBC {
             return "static_cast<int32_t>(QBX::Timer::AllocateTimer())";
         case BuiltinId::NoneValue:
             return "static_cast<int64_t>(-1)";
+        case BuiltinId::PixelSize:
+            return "QBX::Graphics::GetPixelSize(-1)";
         default:
             break;
         }
@@ -6805,8 +6807,9 @@ namespace QBC {
             }
             return "QBX::Graphics::GetHeight(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (call.builtinId == BuiltinId::PixelSize && !call.args.empty()) {
-            return "QBX::Graphics::GetPixelSize(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        if (call.builtinId == BuiltinId::PixelSize) {
+            std::string handle = (call.args.empty() || !call.args[0]) ? "-1" : GenExpr(*call.args[0]);
+            return "QBX::Graphics::GetPixelSize(static_cast<int64_t>(" + handle + "))";
         }
         if (call.builtinId == BuiltinId::NewImage && !call.args.empty()) {
             std::string w = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";
@@ -6821,8 +6824,9 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::LoadImage && !call.args.empty()) {
             std::string filename = GenExpr(*call.args[0]);
-            std::string mode = call.args.size() > 1 ? GenExpr(*call.args[1]) : "32";
-            return "QBX::Graphics::LoadImage(" + filename + ".Data(), static_cast<int32_t>(" + mode + "))";
+            std::string mode = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "32";
+            std::string requirements = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "QBX::DString()";
+            return "QBX::Graphics::LoadImage(" + filename + ", static_cast<int32_t>(" + mode + "), " + requirements + ")";
         }
         if (call.builtinId == BuiltinId::LoadFont && !call.args.empty()) {
             std::string filename = GenExpr(*call.args[0]);
@@ -8518,6 +8522,7 @@ namespace QBC {
                 var->builtinId == BuiltinId::Timer || var->builtinId == BuiltinId::Time || var->builtinId == BuiltinId::Date ||
                 var->builtinId == BuiltinId::Uptime || var->builtinId == BuiltinId::EnvironCount || var->builtinId == BuiltinId::TotalDroppedFiles ||
                 var->builtinId == BuiltinId::DroppedFile || var->builtinId == BuiltinId::Width || var->builtinId == BuiltinId::Height ||
+                var->builtinId == BuiltinId::PixelSize ||
                 var->builtinId == BuiltinId::Cwd || var->builtinId == BuiltinId::StartDir || var->builtinId == BuiltinId::OperatingSystem ||
                 var->builtinId == BuiltinId::ScreenX || var->builtinId == BuiltinId::ScreenY || var->builtinId == BuiltinId::ScreenExists ||
                 var->builtinId == BuiltinId::ScreenIcon || var->builtinId == BuiltinId::DesktopWidth || var->builtinId == BuiltinId::DesktopHeight ||

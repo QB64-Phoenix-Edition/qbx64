@@ -815,11 +815,11 @@ namespace QBC {
             SetArgRange(BuiltinId::Hsba32, 4, 4);
             SetArgRange(BuiltinId::Point, 1, 2);
             SetArgRange(BuiltinId::PMap, 2, 2);
-            SetArgRange(BuiltinId::LoadImage, 1, 2);
+            SetArgRange(BuiltinId::LoadImage, 1, 3);
             SetArgRange(BuiltinId::LoadFont, 1, 3);
             SetArgRange(BuiltinId::NewImage, 0, 3);
             SetArgRange(BuiltinId::CopyImage, 1, 2);
-            SetArgRange(BuiltinId::PixelSize, 1, 1);
+            SetArgRange(BuiltinId::PixelSize, 0, 1);
             SetArgRange(BuiltinId::BackgroundColor, 0, 1);
             SetArgRange(BuiltinId::Width, 0, 1);
             SetArgRange(BuiltinId::Height, 0, 1);

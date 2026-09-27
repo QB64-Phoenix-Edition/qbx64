@@ -1722,7 +1722,7 @@ namespace QBC {
                     if (dim.isPreserve && existing->type && existing->type->IsArray()) {
                         const std::vector<TypeRef::Dimension> &oldDims = existing->type->dimensions;
                         const std::vector<TypeRef::Dimension> &newDims = type->dimensions;
-                        if (oldDims.size() != newDims.size()) {
+                        if (!oldDims.empty() && oldDims.size() != newDims.size()) {
                             if (dim.isRetain) {
                                 sink.Error("Cannot change the number of elements in array '" + decl.name + "'", dim.location);
                             } else {
@@ -2056,6 +2056,9 @@ namespace QBC {
         }
 
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (var->builtinId != BuiltinId::None) {
+                return false;
+            }
             if (symbols.Lookup(var->name, SymbolKind::Variable)) {
                 return true;
             }
