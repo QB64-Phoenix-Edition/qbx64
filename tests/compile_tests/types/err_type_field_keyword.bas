@@ -1,0 +1,3 @@
+TYPE Foo
+    val AS LONG
+END TYPE

@@ -91,6 +91,7 @@ namespace QBC {
         // Per-location $ALIGN changes produced by the preprocessor from $ALIGN:ON/OFF.
         std::vector<std::pair<SourceLocation, bool>> alignChanges;
         bool isMainModule = true;
+        bool showWarnings = false;
     };
 
     class SemanticAnalyzer {
@@ -115,6 +116,7 @@ namespace QBC {
         bool requireExplicitVariables = false;
         bool requireExplicitArrays = false;
         bool isMainModule = true;
+        bool showWarnings = false;
         std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
         std::vector<std::pair<SourceLocation, bool>> alignChanges;
 
@@ -332,10 +334,9 @@ namespace QBC {
         [[nodiscard]] static std::string SubRoutineKey(std::string_view name);
         [[nodiscard]] static std::string FunctionRoutineKey(std::string_view name, const TypeRef &returnType);
 
-        // Validate that a user-defined identifier does not start with a single leading underscore.
-        // When checkStringBuiltin is true, names that are the base of a string built-in
-        // (e.g. "CHR" for "CHR$") are also rejected so string builtins keep their '$' suffix.
-        bool ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin = true);
+        // Validate that a user-defined identifier does not start with a single leading underscore
+        // and is not a reserved keyword or built-in function name.
+        bool ValidateUserIdentifier(std::string_view name, const SourceLocation &location);
 
         // Validate a parameter declaration for BYVAL and type restrictions.
         void ValidateParamType(const ParamDecl &param, const SourceLocation &location, bool isExternal = false, bool isDeclaration = false);
@@ -437,7 +438,7 @@ namespace QBC {
     inline SemanticAnalyzer::SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts)
         : sink(sink), symbols(symbols), types(types), defaults(), optionBase(0), defaultArraysDynamic(opts.defaultArraysDynamic),
           requireExplicitVariables(opts.requireExplicitVariables), requireExplicitArrays(opts.requireExplicitArrays), isMainModule(opts.isMainModule),
-          arrayModeChanges(opts.arrayModeChanges), alignChanges(opts.alignChanges), returnType(nullptr) {}
+          showWarnings(opts.showWarnings), arrayModeChanges(opts.arrayModeChanges), alignChanges(opts.alignChanges), returnType(nullptr) {}
 
     inline bool SemanticAnalyzer::ArraysDynamicAt(const SourceLocation &loc) const {
         bool dynamic = defaultArraysDynamic;
@@ -1443,14 +1444,21 @@ namespace QBC {
         }
     }
 
-    inline bool SemanticAnalyzer::ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin) {
+    inline bool SemanticAnalyzer::ValidateUserIdentifier(std::string_view name, const SourceLocation &location) {
         if (IsSingleLeadingUnderscore(name)) {
             sink.Error("Identifier '" + std::string(name) + "' is reserved for internal use; user identifiers may not begin with a single underscore",
                        location);
             return false;
         }
-        if (checkStringBuiltin && IsStringBuiltinBase(name)) {
+        if (IsStringBuiltinBase(name)) {
             sink.Error("Identifier '" + std::string(name) + "' is reserved for a string built-in; use the trailing '$' suffix", location);
+            return false;
+        }
+
+        std::string stripped = std::string(StripTypeSuffix(name));
+        std::string upper = QBX::String::ToUpper(stripped);
+        if (Builtins::Get().Lookup(upper) != nullptr || Builtins::Get().Lookup(upper + "$") != nullptr || KeywordFromName(upper) != TokenKind::Identifier) {
+            sink.Error("Identifier '" + std::string(name) + "' is a reserved keyword", location);
             return false;
         }
         return true;
@@ -1803,7 +1811,7 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeConst(ConstStmt &cst) {
-        if (!ValidateUserIdentifier(cst.name, cst.location, false)) {
+        if (!ValidateUserIdentifier(cst.name, cst.location)) {
             return;
         }
 
@@ -2063,7 +2071,13 @@ namespace QBC {
                 return true;
             }
             if (Symbol *symbol = symbols.Lookup(var->name)) {
-                return symbol->kind != SymbolKind::Constant;
+                if (symbol->kind == SymbolKind::Constant) {
+                    return false;
+                }
+                if (symbol->kind == SymbolKind::Function) {
+                    return inFunction && QBX::String::ToUpper(currentRoutineName) == QBX::String::ToUpper(var->name);
+                }
+                return true;
             }
             return true;
         }
@@ -2374,6 +2388,10 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::WarnByRefTemporary(const Expr *arg, const ParamSpec &param, const SourceLocation &loc) {
+        if (!showWarnings) {
+            return;
+        }
+
         if (!arg || param.byVal || !param.type) {
             return;
         }
@@ -2802,6 +2820,9 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeCallStmt(CallStmt &call) {
         Symbol *symbol = symbols.LookupSubOrFunction(call.name, true);
+        if (symbol) {
+            symbol->isReferenced = true;
+        }
 
         if (symbol && symbol->kind == SymbolKind::Function && !call.isExplicitCall) {
             sink.Error("FUNCTION '" + call.name + "' cannot be called as a statement without using its return value; use CALL to discard it", call.location);
@@ -2962,7 +2983,7 @@ namespace QBC {
             ParamSpec &param = symbol->params[i];
             if (!param.byVal) {
                 if (param.hasDefault) {
-                    if (!param.defaultParenthesized && !param.isConst) {
+                    if (showWarnings && !param.defaultParenthesized && !param.isConst) {
                         sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
                     }
                 } else {
@@ -3273,7 +3294,7 @@ namespace QBC {
         std::vector<ParamSpec> builtParams;
         builtParams.reserve(sub.params.size());
         for (ParamDecl &param : sub.params) {
-            ValidateUserIdentifier(param.name, sub.location, false);
+            ValidateUserIdentifier(param.name, sub.location);
             if (param.type.kind == TypeRef::Kind::Unknown) {
                 param.type = *ResolveDefaultType(param.name);
             }
@@ -3334,7 +3355,7 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
-            if (!param.byVal && !param.isConst && param.defaultValue && !param.defaultValue->parenthesized) {
+            if (showWarnings && !param.byVal && !param.isConst && param.defaultValue && !param.defaultValue->parenthesized) {
                 sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", sub.location);
             }
             if (param.defaultValue) {
@@ -3386,7 +3407,7 @@ namespace QBC {
         ValidateUserIdentifier(fn.name, fn.location);
 
         for (ParamDecl &param : fn.params) {
-            ValidateUserIdentifier(param.name, fn.location, false);
+            ValidateUserIdentifier(param.name, fn.location);
         }
 
         std::string prevRoutineKey = currentRoutineKey;
@@ -3510,7 +3531,7 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
-            if (!param.byVal && !param.isConst && param.defaultValue && !param.defaultValue->parenthesized) {
+            if (showWarnings && !param.byVal && !param.isConst && param.defaultValue && !param.defaultValue->parenthesized) {
                 sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", fn.location);
             }
             if (param.defaultValue) {
@@ -3580,7 +3601,7 @@ namespace QBC {
         ValidateUserIdentifier(decl.name, decl.location);
 
         for (ParamDecl &param : decl.params) {
-            ValidateUserIdentifier(param.name, decl.location, false);
+            ValidateUserIdentifier(param.name, decl.location);
         }
 
         ResolveTypeRef(decl.returnType);
@@ -3749,7 +3770,7 @@ namespace QBC {
 
         for (size_t i = 0; i < td.fields.size(); ++i) {
             TypeField &field = td.fields[i];
-            ValidateUserIdentifier(field.name, td.location, false);
+            ValidateUserIdentifier(field.name, field.location.line ? field.location : td.location);
             if (field.type.kind == TypeRef::Kind::Unknown) {
                 sink.Error("Type field '" + field.name + "' is missing a type", td.location);
             }
@@ -3813,6 +3834,10 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeEnumDef(EnumDefStmt &stmt) {
+        if (!ValidateUserIdentifier(stmt.name, stmt.location)) {
+            return;
+        }
+
         std::string enumKey = QBX::String::ToUpper(stmt.name);
         const EnumInfo *existing = types.FindEnum(enumKey);
         if (!existing) {
@@ -3828,6 +3853,7 @@ namespace QBC {
 
         for (size_t i = 0; i < stmt.members.size(); ++i) {
             auto &member = stmt.members[i];
+            ValidateUserIdentifier(member.name, member.location);
             if (member.valueExpr) {
                 AnalyzeExpr(*member.valueExpr);
                 ConstValue val;
@@ -3892,7 +3918,7 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeFor(ForStmt &forStmt) {
-        ValidateUserIdentifier(forStmt.var, forStmt.location, false);
+        ValidateUserIdentifier(forStmt.var, forStmt.location);
 
         Symbol *loopVarSym = symbols.Lookup(forStmt.var, SymbolKind::Variable);
         if (!loopVarSym) {
@@ -4328,7 +4354,7 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeCommon(CommonStmt &common) {
         for (DimDecl &decl : common.vars) {
-            ValidateUserIdentifier(decl.name, common.location, false);
+            ValidateUserIdentifier(decl.name, common.location);
             if (decl.memberObject) {
                 // Member-array syntax is not meaningful in SHARED.
                 AnalyzeExpr(*decl.memberObject);
@@ -4443,7 +4469,7 @@ namespace QBC {
         }
 
         for (DimDecl &decl : shared.vars) {
-            ValidateUserIdentifier(decl.name, shared.location, false);
+            ValidateUserIdentifier(decl.name, shared.location);
             if (decl.memberObject) {
                 // Member-array syntax is not meaningful in SHARED.
                 AnalyzeExpr(*decl.memberObject);
@@ -4748,6 +4774,9 @@ namespace QBC {
             if (symbol->type && symbol->type->IsArray()) {
                 symbol = nullptr;
             } else {
+                if (symbol->kind == SymbolKind::Function || symbol->kind == SymbolKind::Sub) {
+                    symbol->isReferenced = true;
+                }
                 if (symbol->kind == SymbolKind::Function) {
                     // An unparenthesised function name is a zero-argument call. Emit the
                     // same default-argument warnings/errors as an explicit Foo() call,
@@ -4763,7 +4792,7 @@ namespace QBC {
                             ParamSpec &param = symbol->params[i];
                             if (!param.byVal) {
                                 if (param.hasDefault) {
-                                    if (!param.defaultParenthesized && !param.isConst) {
+                                    if (showWarnings && !param.defaultParenthesized && !param.isConst) {
                                         sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value",
                                                      var.location);
                                     }
@@ -4819,6 +4848,11 @@ namespace QBC {
         if (varUpper.size() >= 2 && varUpper.substr(0, 2) == Keyword::K_FN) {
             sink.Error("Function not defined: " + var.name, var.location);
             var.type = ResolveDefaultType(var.name);
+            return;
+        }
+
+        if (!ValidateUserIdentifier(var.name, var.location)) {
+            var.type = BuiltinType::Single();
             return;
         }
 
@@ -5266,6 +5300,9 @@ namespace QBC {
         }
 
         Symbol *symbol = symbols.LookupSubOrFunction(call.name);
+        if (symbol) {
+            symbol->isReferenced = true;
+        }
 
         for (size_t i = 0; i < call.args.size(); ++i) {
             ExprPtr &arg = call.args[i];
@@ -5370,7 +5407,7 @@ namespace QBC {
                 ParamSpec &param = symbol->params[i];
                 if (!param.byVal) {
                     if (param.hasDefault) {
-                        if (!param.defaultParenthesized && !param.isConst) {
+                        if (showWarnings && !param.defaultParenthesized && !param.isConst) {
                             sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
                         }
                     } else {

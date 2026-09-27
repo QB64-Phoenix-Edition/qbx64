@@ -1802,6 +1802,7 @@ namespace QBC {
                 std::optional<TypeRef> sharedType = ParseTypeRef();
                 do {
                     TypeField field;
+                    field.location = Peek().location;
                     parseFieldModifier(field);
                     if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin) && !Check(TokenKind::KwWidth)) {
                         sink.Error("expected TYPE field name after AS type", Peek().location);
@@ -1823,6 +1824,7 @@ namespace QBC {
             }
 
             TypeField field;
+            field.location = Peek().location;
             parseFieldModifier(field);
 
             if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin) && !Check(TokenKind::KwWidth)) {

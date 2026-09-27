@@ -950,7 +950,7 @@ namespace QBC {
         }
 
         for (const Symbol *symbol : symbols.RootScope()->AllSymbols()) {
-            if (!symbol || !symbol->isExternal) {
+            if (!symbol || !symbol->isExternal || !symbol->isReferenced) {
                 continue;
             }
 
@@ -8522,13 +8522,12 @@ namespace QBC {
                 var->builtinId == BuiltinId::Timer || var->builtinId == BuiltinId::Time || var->builtinId == BuiltinId::Date ||
                 var->builtinId == BuiltinId::Uptime || var->builtinId == BuiltinId::EnvironCount || var->builtinId == BuiltinId::TotalDroppedFiles ||
                 var->builtinId == BuiltinId::DroppedFile || var->builtinId == BuiltinId::Width || var->builtinId == BuiltinId::Height ||
-                var->builtinId == BuiltinId::PixelSize ||
-                var->builtinId == BuiltinId::Cwd || var->builtinId == BuiltinId::StartDir || var->builtinId == BuiltinId::OperatingSystem ||
-                var->builtinId == BuiltinId::ScreenX || var->builtinId == BuiltinId::ScreenY || var->builtinId == BuiltinId::ScreenExists ||
-                var->builtinId == BuiltinId::ScreenIcon || var->builtinId == BuiltinId::DesktopWidth || var->builtinId == BuiltinId::DesktopHeight ||
-                var->builtinId == BuiltinId::DesktopRefreshRate || var->builtinId == BuiltinId::WindowHandle || var->builtinId == BuiltinId::WindowHasFocus ||
-                var->builtinId == BuiltinId::TitleDollar || var->builtinId == BuiltinId::Console || var->builtinId == BuiltinId::PrintMode ||
-                var->builtinId == BuiltinId::Command) {
+                var->builtinId == BuiltinId::PixelSize || var->builtinId == BuiltinId::Cwd || var->builtinId == BuiltinId::StartDir ||
+                var->builtinId == BuiltinId::OperatingSystem || var->builtinId == BuiltinId::ScreenX || var->builtinId == BuiltinId::ScreenY ||
+                var->builtinId == BuiltinId::ScreenExists || var->builtinId == BuiltinId::ScreenIcon || var->builtinId == BuiltinId::DesktopWidth ||
+                var->builtinId == BuiltinId::DesktopHeight || var->builtinId == BuiltinId::DesktopRefreshRate || var->builtinId == BuiltinId::WindowHandle ||
+                var->builtinId == BuiltinId::WindowHasFocus || var->builtinId == BuiltinId::TitleDollar || var->builtinId == BuiltinId::Console ||
+                var->builtinId == BuiltinId::PrintMode || var->builtinId == BuiltinId::Command) {
                 return false;
             }
             return true;

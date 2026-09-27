@@ -905,6 +905,7 @@ namespace QBC {
     struct TypeField {
         std::string name;
         TypeRef type;
+        SourceLocation location;
 
         struct DimensionSpec {
             int64_t lower = 0;

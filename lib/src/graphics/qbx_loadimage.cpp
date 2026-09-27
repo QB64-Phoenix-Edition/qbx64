@@ -26,8 +26,8 @@ namespace QBX {
     namespace {
 
         bool IsWebpHeader(const uint8_t *data, std::size_t size) {
-            return size > 12 && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F' && data[8] == 'W' && data[9] == 'E' &&
-                   data[10] == 'B' && data[11] == 'P';
+            return size > 12 && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F' && data[8] == 'W' && data[9] == 'E' && data[10] == 'B' &&
+                   data[11] == 'P';
         }
 
         bool IsSvgHeader(const uint8_t *data, std::size_t size) {

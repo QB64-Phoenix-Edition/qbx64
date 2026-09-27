@@ -13,10 +13,10 @@ DIM sum AS LONG
 sum = c_add&(10, 20)
 _ECHO STR$(sum)
 
-DIM val AS LONG
-val = 7
-c_double val
-_ECHO STR$(val)
+DIM n AS LONG
+n = 7
+c_double n
+_ECHO STR$(n)
 
 DIM diff AS LONG
 diff = c_sub&(100, 42)

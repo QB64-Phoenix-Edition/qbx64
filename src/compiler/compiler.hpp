@@ -779,6 +779,7 @@ namespace QBC {
             semOpts.arrayModeChanges = metadata.arrayModeChanges;
             semOpts.alignChanges = metadata.alignChanges;
             semOpts.isMainModule = opts.isMainModule;
+            semOpts.showWarnings = opts.showWarnings;
             SemanticAnalyzer analyzer(sink, symbols, types, semOpts);
             return analyzer.Analyze(tu);
         }

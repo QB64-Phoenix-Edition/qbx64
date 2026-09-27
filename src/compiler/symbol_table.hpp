@@ -82,12 +82,13 @@ namespace QBC {
 
         // For Sub/Function
         std::vector<ParamSpec> params;
-        bool hasBody = false;     // true once the body is parsed
-        bool isPrototype = false; // true for hoisted SUB/FUNCTION placeholders before analysis
-        bool isDefFn = false;     // true if this Function symbol came from a DEF FN definition
-        bool isExternal = false;  // DECLARE LIBRARY
-        std::string libName;      // DECLARE LIBRARY "..."
-        std::string aliasName;    // DECLARE ... ALIAS "..."
+        bool hasBody = false;      // true once the body is parsed
+        bool isPrototype = false;  // true for hoisted SUB/FUNCTION placeholders before analysis
+        bool isDefFn = false;      // true if this Function symbol came from a DEF FN definition
+        bool isExternal = false;   // DECLARE LIBRARY
+        bool isReferenced = false; // procedure is called or referenced
+        std::string libName;       // DECLARE LIBRARY "..."
+        std::string aliasName;     // DECLARE ... ALIAS "..."
         bool isCdecl = false;
         bool isStaticLib = false;     // DECLARE STATIC LIBRARY
         bool isDynamicLib = false;    // DECLARE DYNAMIC LIBRARY
@@ -294,11 +295,8 @@ namespace QBC {
         if (parent) {
             Symbol *pSym = parent->Lookup(name);
             if (pSym) {
-                if (pSym->kind == SymbolKind::TypeName || 
-                    pSym->kind == SymbolKind::Constant || 
-                    pSym->kind == SymbolKind::Function || 
-                    pSym->kind == SymbolKind::Sub ||
-                    pSym->isShared) {
+                if (pSym->kind == SymbolKind::TypeName || pSym->kind == SymbolKind::Constant || pSym->kind == SymbolKind::Function ||
+                    pSym->kind == SymbolKind::Sub || pSym->isShared) {
                     return pSym;
                 }
             }
@@ -313,11 +311,8 @@ namespace QBC {
         if (parent) {
             Symbol *pSym = parent->Lookup(name, kind);
             if (pSym) {
-                if (pSym->kind == SymbolKind::TypeName || 
-                    pSym->kind == SymbolKind::Constant || 
-                    pSym->kind == SymbolKind::Function || 
-                    pSym->kind == SymbolKind::Sub ||
-                    pSym->isShared) {
+                if (pSym->kind == SymbolKind::TypeName || pSym->kind == SymbolKind::Constant || pSym->kind == SymbolKind::Function ||
+                    pSym->kind == SymbolKind::Sub || pSym->isShared) {
                     return pSym;
                 }
             }
@@ -332,11 +327,8 @@ namespace QBC {
         if (parent) {
             const Symbol *pSym = parent->Lookup(name);
             if (pSym) {
-                if (pSym->kind == SymbolKind::TypeName || 
-                    pSym->kind == SymbolKind::Constant || 
-                    pSym->kind == SymbolKind::Function || 
-                    pSym->kind == SymbolKind::Sub ||
-                    pSym->isShared) {
+                if (pSym->kind == SymbolKind::TypeName || pSym->kind == SymbolKind::Constant || pSym->kind == SymbolKind::Function ||
+                    pSym->kind == SymbolKind::Sub || pSym->isShared) {
                     return pSym;
                 }
             }
@@ -351,11 +343,8 @@ namespace QBC {
         if (parent) {
             const Symbol *pSym = parent->Lookup(name, kind);
             if (pSym) {
-                if (pSym->kind == SymbolKind::TypeName || 
-                    pSym->kind == SymbolKind::Constant || 
-                    pSym->kind == SymbolKind::Function || 
-                    pSym->kind == SymbolKind::Sub ||
-                    pSym->isShared) {
+                if (pSym->kind == SymbolKind::TypeName || pSym->kind == SymbolKind::Constant || pSym->kind == SymbolKind::Function ||
+                    pSym->kind == SymbolKind::Sub || pSym->isShared) {
                     return pSym;
                 }
             }

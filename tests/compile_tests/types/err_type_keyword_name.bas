@@ -1,0 +1,3 @@
+TYPE CLS
+    a AS LONG
+END TYPE
