@@ -1,0 +1,4 @@
+$CONSOLE:ONLY
+$COLOR:0
+_ECHO "RED="; Red~%%; "YELLOW="; Yellow~%%
+SYSTEM

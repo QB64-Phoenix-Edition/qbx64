@@ -22,6 +22,16 @@
 #include <utility>
 #include <vector>
 
+#if defined(_WIN32)
+struct HINSTANCE__;
+extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(struct HINSTANCE__ *hModule, char *lpFilename, unsigned long nSize);
+#elif defined(__APPLE__)
+#    include <mach-o/dyld.h>
+#elif defined(__linux__)
+#    include <limits.h>
+#    include <unistd.h>
+#endif
+
 namespace QBC {
 
     enum class FormatPolicy : uint8_t {
@@ -105,8 +115,68 @@ namespace QBC {
 
     class Preprocessor {
       public:
-        explicit Preprocessor(DiagnosticSink &sink) : sink(sink) {
+        static std::filesystem::path AutoDetectCompilerRoot(const std::filesystem::path &hintPath = {}) {
+            std::filesystem::path startPath = std::filesystem::current_path();
+#ifdef _WIN32
+            char buffer[1024];
+            if (GetModuleFileNameA(NULL, buffer, sizeof(buffer)) > 0) {
+                startPath = std::filesystem::path(buffer).parent_path();
+            }
+#elif defined(__APPLE__)
+            char buffer[1024];
+            uint32_t size = sizeof(buffer);
+            if (_NSGetExecutablePath(buffer, &size) == 0) {
+                startPath = std::filesystem::path(buffer).parent_path();
+            }
+#elif defined(__linux__)
+            char buffer[4096];
+            ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+            if (len > 0) {
+                buffer[len] = '\0';
+                startPath = std::filesystem::path(buffer).parent_path();
+            }
+#endif
+            if (!hintPath.empty()) {
+                std::error_code ec;
+                std::filesystem::path p = std::filesystem::absolute(hintPath, ec);
+                if (!ec && !std::filesystem::exists(p) && p.extension().empty()) {
+#ifdef _WIN32
+                    p += ".exe";
+#endif
+                }
+                if (!ec && std::filesystem::exists(p)) {
+                    startPath = std::filesystem::is_directory(p) ? p : p.parent_path();
+                }
+            }
+            std::filesystem::path cur = startPath;
+            for (int i = 0; i < 12; ++i) {
+                if (std::filesystem::exists(cur / "inc") &&
+                    (std::filesystem::exists(cur / "lib" / "src" / "qbx.hpp") || std::filesystem::exists(cur / "lib" / "libqbx64.a"))) {
+                    return cur;
+                }
+                if (!cur.has_parent_path())
+                    break;
+                std::filesystem::path parent = cur.parent_path();
+                if (parent == cur)
+                    break;
+                cur = parent;
+            }
+            return std::filesystem::current_path();
+        }
+
+        explicit Preprocessor(DiagnosticSink &sink, std::filesystem::path compilerRoot = {}) : sink(sink), compilerRoot_(std::move(compilerRoot)) {
+            if (compilerRoot_.empty()) {
+                compilerRoot_ = AutoDetectCompilerRoot();
+            }
             ResetDefines();
+        }
+
+        void SetCompilerRoot(std::filesystem::path compilerRoot) {
+            compilerRoot_ = std::move(compilerRoot);
+        }
+
+        [[nodiscard]] const std::filesystem::path &CompilerRoot() const noexcept {
+            return compilerRoot_;
         }
 
         PreprocessResult Process(std::string_view source, std::string_view filename) {
@@ -161,6 +231,7 @@ namespace QBC {
         std::vector<std::string> includeStack;
         std::vector<IfFrame> ifStack;
         PreprocessMetadata metadata;
+        std::filesystem::path compilerRoot_;
 
         void ResetDefines() {
             defines.clear();
@@ -522,7 +593,14 @@ namespace QBC {
             if (!fromCandidate.empty()) {
                 return fromCandidate;
             }
-            return searchFrom(std::filesystem::current_path());
+            std::filesystem::path cwdCandidate = searchFrom(std::filesystem::current_path());
+            if (!cwdCandidate.empty()) {
+                return cwdCandidate;
+            }
+            if (!compilerRoot_.empty()) {
+                return searchFrom(compilerRoot_);
+            }
+            return std::filesystem::path();
         }
 
         std::filesystem::path ResolveUseLibraryPath(const std::string &libraryName, const std::string &fromFile) const {

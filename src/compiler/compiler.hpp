@@ -228,46 +228,7 @@ namespace QBC {
         }
 
         std::filesystem::path FindRepoRoot() const {
-            std::filesystem::path startPath = std::filesystem::current_path();
-#ifdef _WIN32
-            char buffer[1024];
-            if (GetModuleFileNameA(NULL, buffer, sizeof(buffer)) > 0) {
-                startPath = std::filesystem::path(buffer).parent_path();
-            }
-#elif defined(__APPLE__)
-            char buffer[1024];
-            uint32_t size = sizeof(buffer);
-            if (_NSGetExecutablePath(buffer, &size) == 0) {
-                startPath = std::filesystem::path(buffer).parent_path();
-            }
-#elif defined(__linux__)
-            char buffer[4096];
-            ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
-            if (len > 0) {
-                buffer[len] = '\0';
-                startPath = std::filesystem::path(buffer).parent_path();
-            }
-#endif
-            if (!opts.compilerExePath.empty()) {
-                std::error_code ec;
-                std::filesystem::path p = std::filesystem::absolute(opts.compilerExePath, ec);
-                if (!ec && std::filesystem::exists(p)) {
-                    startPath = p.parent_path();
-                }
-            }
-            std::filesystem::path cur = startPath;
-            for (int i = 0; i < 12; ++i) {
-                if (std::filesystem::exists(cur / "lib" / "src" / "qbx.hpp") && std::filesystem::exists(cur / "inc")) {
-                    return cur;
-                }
-                if (!cur.has_parent_path())
-                    break;
-                std::filesystem::path parent = cur.parent_path();
-                if (parent == cur)
-                    break;
-                cur = parent;
-            }
-            return std::filesystem::current_path();
+            return Preprocessor::AutoDetectCompilerRoot(opts.compilerExePath);
         }
 
         explicit Compiler(CompilerOptions opts = {}) : opts(std::move(opts)) {}
@@ -314,7 +275,7 @@ namespace QBC {
                 }
             };
 
-            Preprocessor preprocessor(pipelineSink);
+            Preprocessor preprocessor(pipelineSink, FindRepoRoot());
             PreprocessResult ppRes = preprocessor.Process(sourceText, inputPath);
             forwardDiagnostics(pipelineSink);
             if (!ppRes.ok || sink.HasErrors()) {
@@ -411,7 +372,7 @@ namespace QBC {
 
         bool ShouldFormat(std::string_view source, std::string_view filename = "<stdin>") const {
             CollectingDiagnosticSink sink;
-            Preprocessor preprocessor(sink);
+            Preprocessor preprocessor(sink, FindRepoRoot());
             PreprocessResult result = preprocessor.Process(source, filename);
             if (!result.ok) {
                 return true;
@@ -688,7 +649,7 @@ namespace QBC {
             SyntaxCheckResult res;
             CollectingDiagnosticSink pipelineSink;
 
-            Preprocessor preprocessor(pipelineSink);
+            Preprocessor preprocessor(pipelineSink, FindRepoRoot());
             auto ppResult = preprocessor.Process(source, filename);
             if (!ppResult.ok) {
                 res.diagnostics = pipelineSink.Diagnostics();
