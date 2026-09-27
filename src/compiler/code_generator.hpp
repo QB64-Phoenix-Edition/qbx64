@@ -246,6 +246,7 @@ namespace QBC {
         // Returns pointer and remaining byte-size expressions for a GET/PUT graphics array argument.
         void GenGetPutArrayArg(const Expr &expr, bool isGet, std::string &ptrExpr, std::string &sizeExpr);
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
+        [[nodiscard]] Symbol *FindVariableOrConstSymbol(std::string_view name) const;
         bool IsArrayReference(const Expr &expr) const;
 
         // Returns true if the expression denotes a const variable/parameter or a member/index
@@ -359,6 +360,7 @@ namespace QBC {
         std::vector<std::string> dataItems;
         std::unordered_map<std::string, size_t> dataLabelOffsets;
         void CollectFileScopeData(const TranslationUnit &tu);
+        void CollectModuleConstants(const TranslationUnit &tu);
         void EmitDataArrays();
         void EmitFileScopeData();
     };
@@ -383,6 +385,7 @@ namespace QBC {
         CollectTimerLabels(tu);
         IndexProcedures(tu);
         CollectFileScopeData(tu);
+        CollectModuleConstants(tu);
         EmitPreamble(tu);
         EmitDataArrays();
         EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId);");
@@ -3080,6 +3083,49 @@ namespace QBC {
         for (const StmtPtr &stmt : tu.statements) {
             if (stmt) {
                 collect(*stmt);
+            }
+        }
+    }
+
+    inline void CodeGenerator::CollectModuleConstants(const TranslationUnit &tu) {
+        std::function<void(const Stmt &)> scan = [&](const Stmt &stmt) {
+            if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
+                GenConst(*cst);
+            } else if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
+                for (const auto &s : block->body) {
+                    if (s) {
+                        scan(*s);
+                    }
+                }
+            } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
+                for (const auto &branch : ifStmt->branches) {
+                    if (branch.body) {
+                        scan(*branch.body);
+                    }
+                }
+            } else if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
+                for (const auto &caseClause : sel->cases) {
+                    if (caseClause.body) {
+                        scan(*caseClause.body);
+                    }
+                }
+            } else if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
+                if (forStmt->body) {
+                    scan(*forStmt->body);
+                }
+            } else if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
+                if (doLoop->body) {
+                    scan(*doLoop->body);
+                }
+            } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
+                if (whileStmt->body) {
+                    scan(*whileStmt->body);
+                }
+            }
+        };
+        for (const auto &stmt : tu.statements) {
+            if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                scan(*stmt);
             }
         }
     }
@@ -6292,35 +6338,7 @@ namespace QBC {
             return varIt->name;
         }
 
-        Symbol *symbol = symbols.Lookup(var.name);
-        if (!symbol && symbols.RootScope()) {
-            symbol = symbols.RootScope()->LookupLocal(var.name);
-        }
-        if (!symbol) {
-            std::string baseName(StripTypeSuffix(var.name));
-            if (baseName != var.name) {
-                // The variable has an explicit type suffix. Only reuse the base
-                // name if it already exists with the same type as the suffix.
-                Symbol *baseSymbol = symbols.Lookup(baseName);
-                if (baseSymbol && baseSymbol->type) {
-                    TypeRef suffixType = TypeRefValueFromSuffix(var.name);
-                    if (baseSymbol->type->kind == suffixType.kind) {
-                        symbol = baseSymbol;
-                    } else if (baseSymbol->type->IsArray() && baseSymbol->type->elementType && baseSymbol->type->elementType->kind == suffixType.kind) {
-                        symbol = baseSymbol;
-                    }
-                }
-            }
-            if (!symbol) {
-                for (std::string_view suffix : kQbLookupSuffixes) {
-                    std::string candidate = baseName + std::string(suffix);
-                    symbol = symbols.Lookup(candidate);
-                    if (symbol) {
-                        break;
-                    }
-                }
-            }
-        }
+        Symbol *symbol = FindVariableOrConstSymbol(var.name);
 
         if (symbol && symbol->kind == SymbolKind::Constant) {
             const TypeRef &type = symbol->type ? *symbol->type : *BuiltinType::Single();
@@ -8484,6 +8502,54 @@ namespace QBC {
         return false;
     }
 
+    inline Symbol *CodeGenerator::FindVariableOrConstSymbol(std::string_view name) const {
+        Symbol *symbol = symbols.Lookup(name);
+        if (!symbol && symbols.RootScope()) {
+            symbol = symbols.RootScope()->LookupLocal(name);
+        }
+        if (symbol) {
+            return symbol;
+        }
+
+        std::string baseName(StripTypeSuffix(name));
+        if (baseName != name) {
+            Symbol *baseSymbol = symbols.Lookup(baseName);
+            if (!baseSymbol && symbols.RootScope()) {
+                baseSymbol = symbols.RootScope()->LookupLocal(baseName);
+            }
+            if (baseSymbol && baseSymbol->type) {
+                TypeRef suffixType = TypeRefValueFromSuffix(name);
+                if (baseSymbol->type->kind == suffixType.kind) {
+                    return baseSymbol;
+                }
+                if (baseSymbol->type->IsArray() && baseSymbol->type->elementType && baseSymbol->type->elementType->kind == suffixType.kind) {
+                    return baseSymbol;
+                }
+            }
+        }
+
+        for (std::string_view suffix : kQbLookupSuffixes) {
+            std::string candidate = baseName + std::string(suffix);
+            Symbol *candidateSymbol = symbols.Lookup(candidate);
+            if (!candidateSymbol && symbols.RootScope()) {
+                candidateSymbol = symbols.RootScope()->LookupLocal(candidate);
+            }
+            if (candidateSymbol) {
+                if (candidateSymbol->kind == SymbolKind::Constant || candidateSymbol->kind == SymbolKind::Function ||
+                    candidateSymbol->kind == SymbolKind::Sub) {
+                    return candidateSymbol;
+                }
+                TypeRef suffixType = TypeRefValueFromSuffix(candidate);
+                TypeRef expectedType = TypeRefValueFromSuffix(name);
+                if (expectedType.kind == TypeRef::Kind::Unknown || suffixType.kind == expectedType.kind) {
+                    return candidateSymbol;
+                }
+            }
+        }
+
+        return nullptr;
+    }
+
     inline bool CodeGenerator::IsAssignableExpr(const Expr &expr) const {
         // A parenthesized expression is a value, not a modifiable lvalue.
         if (expr.parenthesized) {
@@ -8494,13 +8560,10 @@ namespace QBC {
             if (!ResolveConstInlineValue(var->name).empty()) {
                 return false;
             }
-            if (symbols.Lookup(var->name, SymbolKind::Constant)) {
-                return false;
-            }
-            if (symbols.Lookup(var->name, SymbolKind::Variable)) {
-                return true;
-            }
-            if (Symbol *symbol = symbols.Lookup(var->name)) {
+            if (Symbol *symbol = FindVariableOrConstSymbol(var->name)) {
+                if (symbol->kind == SymbolKind::Constant || symbol->isConst) {
+                    return false;
+                }
                 if (symbol->kind == SymbolKind::Function) {
                     if (functionStack.empty()) {
                         return false;
@@ -8508,7 +8571,16 @@ namespace QBC {
                     const FunctionDefStmt &currentFn = *functionStack.back();
                     return QBX::String::ToUpper(currentFn.name) == QBX::String::ToUpper(var->name);
                 }
-                return symbol->kind != SymbolKind::Constant;
+                if (symbol->kind == SymbolKind::Sub) {
+                    return false;
+                }
+                return true;
+            }
+            if (symbols.Lookup(var->name, SymbolKind::Constant)) {
+                return false;
+            }
+            if (symbols.Lookup(var->name, SymbolKind::Variable)) {
+                return true;
             }
             if (var->builtinId == BuiltinId::MouseInput || var->builtinId == BuiltinId::MouseX || var->builtinId == BuiltinId::MouseY ||
                 var->builtinId == BuiltinId::MouseHidden || var->builtinId == BuiltinId::MouseMovementX || var->builtinId == BuiltinId::MouseMovementY ||
@@ -8564,8 +8636,11 @@ namespace QBC {
         }
 
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            Symbol *symbol = symbols.Lookup(var->name);
-            return symbol && symbol->isConst;
+            if (!ResolveConstInlineValue(var->name).empty()) {
+                return true;
+            }
+            Symbol *symbol = FindVariableOrConstSymbol(var->name);
+            return symbol && (symbol->isConst || symbol->kind == SymbolKind::Constant);
         }
 
         if (auto *idx = dynamic_cast<const IndexExpr *>(&expr)) {
