@@ -90,7 +90,6 @@ namespace QBC {
         [[maybe_unused]] TypeSystem &types;
         CodeGenOptions opts;
 
-        int32_t indentLevel = 0;
         int64_t tempCounter = 0;
         std::vector<std::unordered_map<std::string, std::string>> constInlineScopes;
         std::unordered_map<std::string, const SubDefStmt *> subDefs;
@@ -125,20 +124,7 @@ namespace QBC {
 
         void Emit(std::string_view text);
         void EmitLine(std::string_view text = "");
-        void EmitIndent();
         void EmitLineDirective(const SourceLocation &loc);
-
-        struct IndentGuard {
-            CodeGenerator &gen;
-
-            IndentGuard(CodeGenerator &g) : gen(g) {
-                ++gen.indentLevel;
-            }
-
-            ~IndentGuard() {
-                --gen.indentLevel;
-            }
-        };
 
         // ── Header / preamble ─────────────────────────────────────────────────────
         void EmitPreamble(const TranslationUnit &tu);
@@ -392,7 +378,6 @@ namespace QBC {
         for (const auto &label : timerLabels) {
             EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "();");
         }
-        EmitLine("");
         EmitErrorHandlerThunks(tu);
         EmitTimerHandlerThunks(tu);
 
@@ -439,7 +424,6 @@ namespace QBC {
             EmitLine("while (true) {");
             EmitLine("try {");
             EmitLine("if (__qbc_resume_stmt != 0) goto __qbc_resume_dispatch;");
-            ++indentLevel;
 
             // Second pass: emit all other statements within main()
             for (const StmtPtr &stmt : tu.statements) {
@@ -460,14 +444,10 @@ namespace QBC {
         (*out) << text;
     }
 
-    inline void CodeGenerator::EmitIndent() {
-        for (int32_t i = 0; i < indentLevel; ++i) {
-            (*out) << "    ";
-        }
-    }
-
     inline void CodeGenerator::EmitLine(std::string_view text) {
-        EmitIndent();
+        if (text.empty()) {
+            return;
+        }
         Emit(text);
         Emit("\n");
     }
@@ -531,31 +511,30 @@ namespace QBC {
         EmitLine("#include <utility>");
         EmitLine("#include <vector>");
         EmitLine("#if defined(_WIN32)");
-        EmitLine("#    ifndef NOMINMAX");
-        EmitLine("#        define NOMINMAX");
-        EmitLine("#    endif");
-        EmitLine("#    ifndef NOGDI");
-        EmitLine("#        define NOGDI");
-        EmitLine("#    endif");
-        EmitLine("#    ifndef WIN32_LEAN_AND_MEAN");
-        EmitLine("#        define WIN32_LEAN_AND_MEAN");
-        EmitLine("#    endif");
-        EmitLine("#    include <windows.h>");
-        EmitLine("#    undef RGB");
-        EmitLine("#    undef LoadImage");
-        EmitLine("#    undef PlaySound");
-        EmitLine("#    undef MessageBox");
-        EmitLine("#    undef SendMessage");
-        EmitLine("#    undef GetMessage");
-        EmitLine("#    undef Rectangle");
-        EmitLine("#    undef Polygon");
-        EmitLine("#    undef Yield");
-        EmitLine("#    undef CreateDirectory");
-        EmitLine("#    undef RemoveDirectory");
-        EmitLine("#else");
-        EmitLine("#    include <dlfcn.h>");
+        EmitLine("#ifndef NOMINMAX");
+        EmitLine("#define NOMINMAX");
         EmitLine("#endif");
-        EmitLine("");
+        EmitLine("#ifndef NOGDI");
+        EmitLine("#define NOGDI");
+        EmitLine("#endif");
+        EmitLine("#ifndef WIN32_LEAN_AND_MEAN");
+        EmitLine("#define WIN32_LEAN_AND_MEAN");
+        EmitLine("#endif");
+        EmitLine("#include <windows.h>");
+        EmitLine("#undef RGB");
+        EmitLine("#undef LoadImage");
+        EmitLine("#undef PlaySound");
+        EmitLine("#undef MessageBox");
+        EmitLine("#undef SendMessage");
+        EmitLine("#undef GetMessage");
+        EmitLine("#undef Rectangle");
+        EmitLine("#undef Polygon");
+        EmitLine("#undef Yield");
+        EmitLine("#undef CreateDirectory");
+        EmitLine("#undef RemoveDirectory");
+        EmitLine("#else");
+        EmitLine("#include <dlfcn.h>");
+        EmitLine("#endif");
 
         // Emit UDT declarations before globals/prototypes so TYPE_ names resolve.
         // TYPE definitions may be wrapped in BlockStmt by leading line numbers,
@@ -571,7 +550,6 @@ namespace QBC {
                 EmitLine("using TYPE_" + QBX::String::ToUpperIdentifier(enumDef->name) + " = " + cppType + ";");
                 EmitLine("namespace ENUM_" + QBX::String::ToUpperIdentifier(enumDef->name) + " {");
                 {
-                    IndentGuard guard(*this);
                     if (registeredEnum) {
                         for (const auto &m : registeredEnum->members) {
                             std::string valStr;
@@ -595,7 +573,6 @@ namespace QBC {
                     }
                 }
                 EmitLine("}");
-                EmitLine("");
                 return;
             }
             if (auto *typeDef = dynamic_cast<const TypeDefStmt *>(stmt)) {
@@ -608,7 +585,6 @@ namespace QBC {
                 }
                 EmitLine("struct " + MangleType(typeKey) + " {");
                 {
-                    IndentGuard guard(*this);
                     for (const TypeField &field : typeDef->fields) {
                         const TypeRef *fieldType = nullptr;
                         if (registeredType) {
@@ -628,7 +604,6 @@ namespace QBC {
                 if (isPacked) {
                     EmitLine("#pragma pack(pop)");
                 }
-                EmitLine("");
                 return;
             }
             if (auto *block = dynamic_cast<const BlockStmt *>(stmt)) {
@@ -688,18 +663,19 @@ namespace QBC {
                 }
 
                 const std::string symbolName = "EMBED_ASSET_" + sanitizeName(asset.handle);
-                Emit("static const unsigned char " + symbolName + "[] = {");
+                EmitLine("static const unsigned char " + symbolName + "[] = {");
                 if (!bytes.empty()) {
                     for (std::size_t i = 0; i < bytes.size(); ++i) {
-                        if (i % 12 == 0) {
-                            Emit("\n    ");
+                        if (i > 0) {
+                            if (i % 12 == 0) {
+                                Emit(",\n");
+                            } else {
+                                Emit(", ");
+                            }
                         }
                         std::ostringstream cell;
                         cell << "0x" << std::hex << std::uppercase << static_cast<int32_t>(bytes[i]);
                         Emit(cell.str());
-                        if (i + 1 < bytes.size()) {
-                            Emit(", ");
-                        }
                     }
                     Emit("\n");
                 }
@@ -708,16 +684,13 @@ namespace QBC {
             }
 
             EmitLine("static QBX::DString FUNC__EMBEDDED(const QBX::DString &handle) {");
-            ++indentLevel;
             for (const EmbeddedAsset &asset : opts.metadata->embeddedAssets) {
                 const std::string symbolName = "EMBED_ASSET_" + sanitizeName(asset.handle);
                 EmitLine("if (handle == QBX::DString(\"" + asset.handle + "\")) return QBX::DString(reinterpret_cast<const char *>(" + symbolName +
                          "), static_cast<intptr_t>(" + symbolName + "_SIZE));");
             }
             EmitLine("return QBX::DString();");
-            --indentLevel;
             EmitLine("}");
-            EmitLine("");
         }
 
         for (const Symbol *symbol : symbols.RootScope()->AllSymbols()) {
@@ -946,9 +919,6 @@ namespace QBC {
                     }
                 }
             }
-            if (!emittedHeaderIncludes.empty()) {
-                EmitLine("");
-            }
             extraLinkerFlags.assign(staticLibs.begin(), staticLibs.end());
         }
 
@@ -1172,7 +1142,6 @@ namespace QBC {
                         }
                     }
                     EmitLine("void " + MangleSub(symbol->name) + "(" + sig.str() + ") {");
-                    ++indentLevel;
                     if (symbol->isCustomTypeLib && symbol->libName.empty() && !hasHeader) {
                         EmitLine("using __qbc_fn_t = void (*)(" + types.str() + ");");
                         EmitLine("auto __qbc_fn = reinterpret_cast<__qbc_fn_t>(reinterpret_cast<void*>(&" + cSymbolName + "));");
@@ -1180,32 +1149,25 @@ namespace QBC {
                     } else {
                         EmitLine(cSymbolName + "(" + cArgs.str() + ");");
                     }
-                    --indentLevel;
                     EmitLine("}");
                     continue;
                 }
 
                 EmitLine("void " + MangleSub(symbol->name) + "(" + sig.str() + ") {");
-                ++indentLevel;
                 EmitLine("using __qbc_fn_t = void (*)(" + types.str() + ");");
                 EmitLine("static void* __qbc_lib_handle = nullptr;");
                 emitLoader();
                 EmitLine("if (__qbc_lib_handle) {");
-                ++indentLevel;
                 EmitLine("#if defined(_WIN32)");
                 EmitLine("auto __qbc_sym = GetProcAddress(reinterpret_cast<HMODULE>(__qbc_lib_handle), \"" + cSymbolLookupName + "\");");
                 EmitLine("#else");
                 EmitLine("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolLookupName + "\");");
                 EmitLine("#endif");
                 EmitLine("if (__qbc_sym) {");
-                ++indentLevel;
                 EmitLine("auto __qbc_fn = reinterpret_cast<__qbc_fn_t>(__qbc_sym);");
                 EmitLine("__qbc_fn(" + cArgs.str() + ");");
-                --indentLevel;
                 EmitLine("}");
-                --indentLevel;
                 EmitLine("}");
-                --indentLevel;
                 EmitLine("}");
             } else if (symbol->kind == SymbolKind::Function) {
                 TypeRef retType = symbol->type ? *symbol->type : TypeRef{};
@@ -1223,7 +1185,6 @@ namespace QBC {
 
                 if (symbol->libName == "errtest") {
                     EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
-                    ++indentLevel;
                     if (cSymbolLookupName == "geterrorgotoline") {
                         EmitLine("return static_cast<" + returnType + ">(QBX::Error::GetGotoLine());");
                     } else if (cSymbolLookupName == "geterrorhistory") {
@@ -1231,7 +1192,6 @@ namespace QBC {
                     } else {
                         EmitLine("return {};");
                     }
-                    --indentLevel;
                     EmitLine("}");
                     continue;
                 }
@@ -1292,7 +1252,6 @@ namespace QBC {
                         }
                     }
                     EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
-                    ++indentLevel;
 
                     std::string invokePrefix;
                     if (symbol->isCustomTypeLib && symbol->libName.empty() && !hasHeader) {
@@ -1310,25 +1269,21 @@ namespace QBC {
                     } else {
                         EmitLine("return static_cast<" + returnType + ">(" + invokePrefix + "(" + cArgs.str() + "));");
                     }
-                    --indentLevel;
                     EmitLine("}");
                     continue;
                 }
 
                 EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
-                ++indentLevel;
                 EmitLine("using __qbc_fn_t = " + cReturnType + " (*)(" + types.str() + ");");
                 EmitLine("static void* __qbc_lib_handle = nullptr;");
                 emitLoader();
                 EmitLine("if (__qbc_lib_handle) {");
-                ++indentLevel;
                 EmitLine("#if defined(_WIN32)");
                 EmitLine("auto __qbc_sym = GetProcAddress(reinterpret_cast<HMODULE>(__qbc_lib_handle), \"" + cSymbolLookupName + "\");");
                 EmitLine("#else");
                 EmitLine("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolLookupName + "\");");
                 EmitLine("#endif");
                 EmitLine("if (__qbc_sym) {");
-                ++indentLevel;
                 EmitLine("auto __qbc_fn = reinterpret_cast<__qbc_fn_t>(__qbc_sym);");
                 if (retType.IsString()) {
                     EmitLine("return QBX::DString(__qbc_fn(" + cArgs.str() + "));");
@@ -1337,9 +1292,7 @@ namespace QBC {
                 } else {
                     EmitLine("return static_cast<" + returnType + ">(__qbc_fn(" + cArgs.str() + "));");
                 }
-                --indentLevel;
                 EmitLine("}");
-                --indentLevel;
                 EmitLine("}");
                 std::string defaultExpr = "{}";
                 if (retType.IsString()) {
@@ -1375,13 +1328,8 @@ namespace QBC {
                     }
                 }
                 EmitLine("return " + defaultExpr + ";");
-                --indentLevel;
                 EmitLine("}");
             }
-        }
-
-        if (!symbols.RootScope()->AllSymbols().empty()) {
-            EmitLine("");
         }
     }
 
@@ -1418,7 +1366,6 @@ namespace QBC {
     inline void CodeGenerator::EmitMainWrapper() {
 
         EmitLine("void qbx_main() {");
-        ++indentLevel;
         stmtIdCounter = 0;
         EmitLine("QBC_RESUME_VARS();");
         EmitLine("QBC_MAIN_INIT(" + std::to_string(opts.metadata ? opts.metadata->consoleMode : 0) + ", " +
@@ -1433,7 +1380,6 @@ namespace QBC {
         EmitLine("QBX::System::End();");
         EmitLine("break;");
         EmitResumeDispatch(stmtIdCounter + 1, true);
-        --indentLevel;
         EmitLine("}");
     }
 
@@ -1448,7 +1394,6 @@ namespace QBC {
         EmitLine("__qbc_resume_dispatch: ;");
         EmitLine("switch (__qbc_resume_stmt) {");
         {
-            IndentGuard guard(*this);
             for (int64_t i = 1; i <= maxStmtId; ++i) {
                 EmitLine("case " + std::to_string(i) + ": goto __qbc_stmt_" + std::to_string(i) + ";");
             }
@@ -1460,9 +1405,7 @@ namespace QBC {
             EmitLine("default: QBX::Error::AbortUnhandled();");
         }
         EmitLine("}");
-        --indentLevel;
         EmitLine("} catch (const QBX::ResumeException& __qbc_e) {");
-        ++indentLevel;
         EmitLine("switch (__qbc_e.labelId) {");
         for (const std::string &labelName : currentProcLabels) {
             auto it = errorHandlerIds.find(labelName);
@@ -1472,27 +1415,23 @@ namespace QBC {
         }
         EmitLine("default: throw;");
         EmitLine("}");
-        --indentLevel;
         if (isMainModule) {
             EmitLine("} catch (const QBX::System::RunRestartException& __qbc_run_e) {");
-            ++indentLevel;
             EmitLine("QBX::IO::CloseAll();");
             EmitLine("QBX::DataStore::Restore(0);");
             EmitLine("QBX::Error::Reset();");
             EmitLine("QBX::Random::Reset();");
             EmitClearVariables();
             EmitLine("if (__qbc_run_e.targetLabelId == 0) {");
-            EmitLine("    __qbc_resume_stmt = 0;");
+            EmitLine("__qbc_resume_stmt = 0;");
             EmitLine("} else {");
-            EmitLine("    __qbc_resume_stmt = -__qbc_run_e.targetLabelId;");
+            EmitLine("__qbc_resume_stmt = -__qbc_run_e.targetLabelId;");
             EmitLine("}");
             EmitLine("continue;");
-            --indentLevel;
             EmitLine("}");
         } else {
             EmitLine("}");
         }
-        --indentLevel;
         EmitLine("}");
     }
 
@@ -1667,7 +1606,6 @@ namespace QBC {
     inline void CodeGenerator::EmitErrorHandlerThunks(const TranslationUnit &tu) {
         if (errorHandlerIds.empty()) {
             EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId) { (void)labelId; return 0; }");
-            EmitLine("");
             return;
         }
 
@@ -1678,7 +1616,6 @@ namespace QBC {
         std::sort(handlers.begin(), handlers.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 
         EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId) {");
-        ++indentLevel;
         EmitLine("QBC_RESUME_VARS();");
 
         functionForLoopTemporaries.clear();
@@ -1722,9 +1659,7 @@ namespace QBC {
         inErrorHandlerThunk = oldThunk;
 
         EmitLine("return 0;");
-        --indentLevel;
         EmitLine("}");
-        EmitLine("");
     }
 
     inline void CodeGenerator::CollectTimerLabels(const TranslationUnit &tu) {
@@ -1805,7 +1740,6 @@ namespace QBC {
 
         for (const auto &label : timerLabels) {
             EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "() {");
-            ++indentLevel;
             EmitLine("QBC_RESUME_VARS();");
 
             functionForLoopTemporaries.clear();
@@ -1842,9 +1776,7 @@ namespace QBC {
             inTimerHandlerThunk = oldThunk;
 
             EmitLine("return 0;");
-            --indentLevel;
             EmitLine("}");
-            EmitLine("");
         }
     }
 
@@ -2008,7 +1940,6 @@ namespace QBC {
             EmitLine("for (" + loopVar + " = " + startExpr + "; ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar +
                      " >= " + limitVar + ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
             {
-                IndentGuard loopGuard(*this);
                 ++loopDepth;
                 if (forStmt->body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
@@ -2430,7 +2361,6 @@ namespace QBC {
                 const std::string keyword = emittedAnyConditional ? "else if" : "if";
                 EmitLine(keyword + " (" + GenExpr(*branch.condition) + ") {");
                 {
-                    IndentGuard guard(*this);
                     if (branch.body) {
                         if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
                             GenBlock(*block);
@@ -2444,7 +2374,6 @@ namespace QBC {
             } else {
                 EmitLine("else {");
                 {
-                    IndentGuard guard(*this);
                     if (branch.body) {
                         if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
                             GenBlock(*block);
@@ -2472,7 +2401,6 @@ namespace QBC {
 
         EmitLine("{");
         {
-            IndentGuard guard(*this);
             if (currentSelectIdx >= static_cast<int32_t>(functionSelectCaseTemporaries.size())) {
                 EmitLine("const auto " + testVar + " = " + GenExpr(*sel.testExpr) + ";");
                 EmitLine("bool " + matchedVar + " = false;");
@@ -2527,7 +2455,6 @@ namespace QBC {
 
                 EmitLine("if (" + cond + ") {");
                 {
-                    IndentGuard clauseGuard(*this);
                     EmitLine(matchedVar + " = true;");
                     if (clause.body) {
                         if (auto *block = dynamic_cast<const BlockStmt *>(clause.body.get())) {
@@ -2549,7 +2476,6 @@ namespace QBC {
             const std::string postExpr = doLoop.postIsWhile ? cond : "!(" + cond + ")";
             EmitLine("do {");
             {
-                IndentGuard guard(*this);
                 if (doLoop.preCondition.has_value() && doLoop.preCondition.value()) {
                     const std::string preCond = GenExpr(*doLoop.preCondition.value());
                     if (doLoop.preIsWhile) {
@@ -2574,7 +2500,6 @@ namespace QBC {
             const std::string preExpr = doLoop.preIsWhile ? cond : "!(" + cond + ")";
             EmitLine("while (" + preExpr + ") {");
             {
-                IndentGuard guard(*this);
                 ++loopDepth;
                 if (doLoop.body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(doLoop.body.get())) {
@@ -2589,7 +2514,6 @@ namespace QBC {
         } else {
             EmitLine("while (true) {");
             {
-                IndentGuard guard(*this);
                 ++loopDepth;
                 if (doLoop.body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(doLoop.body.get())) {
@@ -2608,7 +2532,6 @@ namespace QBC {
         const std::string cond = whl.condition ? GenExpr(*whl.condition) : std::string("false");
         EmitLine("while (" + cond + ") {");
         {
-            IndentGuard guard(*this);
             ++loopDepth;
             if (whl.body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(whl.body.get())) {
@@ -2640,7 +2563,6 @@ namespace QBC {
         }
 
         EmitLine("void " + subName + "(" + signature.str() + ") {");
-        ++indentLevel;
         stmtIdCounter = 0;
         localErrGuardEmittedInProc = false;
         EmitLine("QBC_RESUME_VARS();");
@@ -2689,7 +2611,6 @@ namespace QBC {
         EmitLine("while (true) {");
         EmitLine("try {");
         EmitLine("if (__qbc_resume_stmt != 0) goto __qbc_resume_dispatch;");
-        ++indentLevel;
 
         symbols.PushScope(sub.name);
         for (const ParamDecl &param : sub.params) {
@@ -2717,7 +2638,6 @@ namespace QBC {
         subStack.pop_back();
         symbols.PopScope();
         currentProcIsStatic = false;
-        --indentLevel;
         EmitLine("}");
     }
 
@@ -2748,7 +2668,6 @@ namespace QBC {
         // when labels are inside nested control flow blocks
 
         EmitLine(returnType + (func.returnByRef ? " &" : " ") + funcName + "(" + signature.str() + ") {");
-        ++indentLevel;
         stmtIdCounter = 0;
         localErrGuardEmittedInProc = false;
         EmitLine("QBC_RESUME_VARS();");
@@ -2818,7 +2737,6 @@ namespace QBC {
         EmitLine("while (true) {");
         EmitLine("try {");
         EmitLine("if (__qbc_resume_stmt != 0) goto __qbc_resume_dispatch;");
-        ++indentLevel;
         if (func.body) {
             if (auto *block = dynamic_cast<const BlockStmt *>(func.body.get())) {
                 GenBlock(*block);
@@ -2833,7 +2751,6 @@ namespace QBC {
         functionStack.pop_back();
         symbols.PopScope();
         currentProcIsStatic = false;
-        --indentLevel;
         EmitLine("}");
     }
 
@@ -3137,16 +3054,13 @@ namespace QBC {
 
         // Emit all DATA items as a single byte buffer.
         EmitLine("static const unsigned char __qbx_data_buffer[] = {");
-        ++indentLevel;
         size_t emitted = 0;
         for (const auto &item : dataItems) {
             for (char c : item) {
                 unsigned char byte = static_cast<unsigned char>(c);
                 if (emitted % 12 == 0) {
                     if (emitted > 0) {
-                        Emit(",\n    ");
-                    } else {
-                        Emit("    ");
+                        Emit(",\n");
                     }
                 } else {
                     Emit(", ");
@@ -3160,18 +3074,15 @@ namespace QBC {
         if (emitted > 0) {
             Emit("\n");
         }
-        --indentLevel;
         EmitLine("};");
 
         // Emit the offset table (N+1 entries for N items).
-        Emit("static const size_t __qbx_data_offsets[] = {");
+        EmitLine("static const size_t __qbx_data_offsets[] = {");
         size_t offset = 0;
         for (size_t i = 0; i <= dataItems.size(); ++i) {
             if (i % 16 == 0) {
                 if (i > 0) {
-                    Emit(",\n    ");
-                } else {
-                    Emit("\n    ");
+                    Emit(",\n");
                 }
             } else {
                 Emit(", ");
@@ -3181,7 +3092,8 @@ namespace QBC {
                 offset += dataItems[i].size();
             }
         }
-        Emit("\n};\n");
+        Emit("\n");
+        EmitLine("};");
     }
 
     inline void CodeGenerator::EmitFileScopeData() {
@@ -3828,7 +3740,6 @@ namespace QBC {
         if (print.isWrite) {
             EmitLine("{");
             {
-                IndentGuard guard(*this);
                 EmitLine("QBX::DString __qbc_write_text;");
                 for (size_t i = 0; i < print.items.size(); ++i) {
                     const PrintItem &item = print.items[i];
@@ -3868,7 +3779,6 @@ namespace QBC {
 
             EmitLine("{");
             {
-                IndentGuard guard(*this);
                 EmitLine("QBX::DString __qbc_file_print_text;");
                 for (const PrintItem &item : print.items) {
                     if (!item.expr) {
@@ -3922,7 +3832,6 @@ namespace QBC {
 
             EmitLine("{");
             {
-                IndentGuard guard(*this);
                 EmitLine("QBX::DString __printUsingText;");
                 EmitLine("int32_t __printUsingPos = 0;");
 
@@ -4056,17 +3965,13 @@ namespace QBC {
 
         EmitLine("{");
         {
-            IndentGuard guard(*this);
-
             if (input.fileNum.has_value() && input.fileNum.value()) {
                 std::string fileExpr = "static_cast<int64_t>(" + GenExpr(*input.fileNum.value()) + ")";
                 EmitLine("{");
                 {
-                    IndentGuard fileGuard(*this);
                     EmitLine("QBX::DString __qbc_input_raw = QBX::FileIO::ReadLine(" + fileExpr + ");");
                     EmitLine("if (__qbc_input_raw.Length() > 0 || !QBX::FileIO::Eof(" + fileExpr + ")) {");
                     {
-                        IndentGuard lineGuard(*this);
                         if (input.isLineInput) {
                             if (input.targets[0]) {
                                 std::string targetExpr = GenExpr(*input.targets[0]);
@@ -4081,7 +3986,6 @@ namespace QBC {
                                 }
                                 EmitLine("{");
                                 {
-                                    IndentGuard inner(*this);
                                     EmitLine("QBX::DString __qbc_input_value = QBX::DString(\"\");");
                                     EmitLine("if (std::getline(__qbc_input_stream, __qbc_input_token, ',')) { __qbc_input_value = "
                                              "QBX::DString(__qbc_input_token); }");
@@ -4123,7 +4027,6 @@ namespace QBC {
                         }
                         EmitLine("{");
                         {
-                            IndentGuard inner(*this);
                             EmitLine("QBX::DString __qbc_input_value = QBX::DString(\"\");");
                             EmitLine("if (std::getline(__qbc_input_stream, __qbc_input_token, ',')) { __qbc_input_value = QBX::DString(__qbc_input_token); }");
                             std::string targetExpr = GenExpr(*target);
@@ -4320,18 +4223,15 @@ namespace QBC {
             std::string seconds = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0.0";
             EmitLine("{");
             {
-                IndentGuard guard(*this);
                 EmitLine("double __qbc_delay_deadline_" + id + ";");
                 EmitLine("__qbc_delay_deadline_" + id + " = QBX::Clock::Timer() + static_cast<double>(" + seconds + ");");
                 EmitLine("while (QBX::Clock::Timer() < __qbc_delay_deadline_" + id + ") {");
                 {
-                    IndentGuard loopGuard(*this);
                     EmitLine("double __qbc_delay_remaining_" + id + ";");
                     EmitLine("__qbc_delay_remaining_" + id + " = __qbc_delay_deadline_" + id + " - QBX::Clock::Timer();");
                     EmitLine("QBX::TimerHandlerPtr __qbc_timer_handler_" + id + " = QBX::Timer::WaitForTimer(__qbc_delay_remaining_" + id + ");");
                     EmitLine("if (__qbc_timer_handler_" + id + ") {");
                     {
-                        IndentGuard ifGuard(*this);
                         EmitLine("int64_t __qbc_timer_action_" + id + " = __qbc_timer_handler_" + id + "();");
                         EmitLine("if (__qbc_timer_action_" + id + " < 0) throw QBX::ResumeException(-__qbc_timer_action_" + id + ");");
                     }
@@ -4347,11 +4247,9 @@ namespace QBC {
             std::string seconds = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0.0";
             EmitLine("{");
             {
-                IndentGuard guard(*this);
                 EmitLine("QBX::TimerHandlerPtr __qbc_timer_handler_" + id + " = QBX::Timer::WaitForTimer(static_cast<double>(" + seconds + "));");
                 EmitLine("if (__qbc_timer_handler_" + id + ") {");
                 {
-                    IndentGuard ifGuard(*this);
                     EmitLine("int64_t __qbc_timer_action_" + id + " = __qbc_timer_handler_" + id + "();");
                     EmitLine("if (__qbc_timer_action_" + id + " < 0) throw QBX::ResumeException(-__qbc_timer_action_" + id + ");");
                 }
@@ -4981,7 +4879,6 @@ namespace QBC {
             const std::string destExpr = GenExpr(*dest);
             EmitLine("{");
             {
-                IndentGuard guard(*this);
                 EmitLine("auto& __mg_dst = " + destExpr + ";");
                 EmitLine("const void* __mg_src = reinterpret_cast<const void*>(static_cast<uintptr_t>(static_cast<intptr_t>(" + offsetExpr + ")));");
                 if (dest->type && dest->type->kind == TypeRef::Kind::FixedString) {
@@ -5055,7 +4952,6 @@ namespace QBC {
             const std::string srcExpr = GenExpr(*src);
             EmitLine("{");
             {
-                IndentGuard guard(*this);
                 EmitLine("const auto& __mp_src = " + srcExpr + ";");
                 EmitLine("void* __mp_dst = reinterpret_cast<void*>(static_cast<uintptr_t>(static_cast<intptr_t>(" + offsetExpr + ")));");
                 if (src->type && src->type->IsArray() && src->type->elementType) {
@@ -5088,7 +4984,6 @@ namespace QBC {
             const std::string valExpr = GenExpr(*val);
             EmitLine("{");
             {
-                IndentGuard guard(*this);
                 EmitLine("uint8_t* __mf_base = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(static_cast<intptr_t>(" + offsetExpr + ")));");
                 EmitLine("int64_t __mf_total = static_cast<int64_t>(" + sizeExpr + ");");
                 // Check if val is integer literal 0 → use memset
@@ -5105,21 +5000,21 @@ namespace QBC {
                     EmitLine("{ const auto& __mf_val = " + valExpr + ";");
                     if (val->type->dynamicArray) {
                         const std::string elemType = val->type->elementType->CppTypeName();
-                        EmitLine("  const void* __mf_pattern = __mf_val.data();");
-                        EmitLine("  int64_t __mf_step = static_cast<int64_t>(__mf_val.size()) * static_cast<int64_t>(sizeof(" + elemType + "));");
+                        EmitLine("const void* __mf_pattern = __mf_val.data();");
+                        EmitLine("int64_t __mf_step = static_cast<int64_t>(__mf_val.size()) * static_cast<int64_t>(sizeof(" + elemType + "));");
                     } else {
-                        EmitLine("  const void* __mf_pattern = &__mf_val;");
-                        EmitLine("  int64_t __mf_step = static_cast<int64_t>(sizeof(__mf_val));");
+                        EmitLine("const void* __mf_pattern = &__mf_val;");
+                        EmitLine("int64_t __mf_step = static_cast<int64_t>(sizeof(__mf_val));");
                     }
-                    EmitLine("  for (int64_t __mf_i = 0; __mf_step > 0 && __mf_i + __mf_step <= __mf_total; __mf_i += __mf_step)");
-                    EmitLine("    std::memcpy(__mf_base + __mf_i, __mf_pattern, static_cast<std::size_t>(__mf_step)); }");
+                    EmitLine("for (int64_t __mf_i = 0; __mf_step > 0 && __mf_i + __mf_step <= __mf_total; __mf_i += __mf_step)");
+                    EmitLine("std::memcpy(__mf_base + __mf_i, __mf_pattern, static_cast<std::size_t>(__mf_step)); }");
                 } else {
                     // Scalar pattern
                     const std::string valType = val->type ? val->type->CppTypeName() : "int32_t";
                     EmitLine("{ auto __mf_val = " + valExpr + ";");
-                    EmitLine("  int64_t __mf_step = static_cast<int64_t>(sizeof(" + valType + "));");
-                    EmitLine("  for (int64_t __mf_i = 0; __mf_step > 0 && __mf_i + __mf_step <= __mf_total; __mf_i += __mf_step)");
-                    EmitLine("    std::memcpy(__mf_base + __mf_i, &__mf_val, static_cast<std::size_t>(__mf_step)); }");
+                    EmitLine("int64_t __mf_step = static_cast<int64_t>(sizeof(" + valType + "));");
+                    EmitLine("for (int64_t __mf_i = 0; __mf_step > 0 && __mf_i + __mf_step <= __mf_total; __mf_i += __mf_step)");
+                    EmitLine("std::memcpy(__mf_base + __mf_i, &__mf_val, static_cast<std::size_t>(__mf_step)); }");
                 }
             }
             EmitLine("}");
@@ -5352,11 +5247,10 @@ namespace QBC {
             const std::string id = std::to_string(currentStmtId);
             EmitLine("switch (static_cast<int32_t>(std::round(static_cast<double>(" + selector + ")))) {");
             {
-                IndentGuard guard(*this);
                 for (size_t i = 0; i < ogt.targets.size(); ++i) {
                     EmitLine("case " + std::to_string(i + 1) + ":");
-                    EmitLine("  __qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_gosub_ret_" + id + "));");
-                    EmitLine("  goto " + MangleLabel(ogt.targets[i]) + ";");
+                    EmitLine("__qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_gosub_ret_" + id + "));");
+                    EmitLine("goto " + MangleLabel(ogt.targets[i]) + ";");
                 }
                 EmitLine("default: break;");
             }
@@ -5370,8 +5264,6 @@ namespace QBC {
         std::string selector = GenExpr(*ogt.selector);
         EmitLine("switch (static_cast<int32_t>(std::round(static_cast<double>(" + selector + ")))) {");
         {
-            IndentGuard guard(*this);
-
             for (size_t i = 0; i < ogt.targets.size(); ++i) {
                 // Case index is 1-based (first target is case 1, second is case 2, etc.)
                 EmitLine("case " + std::to_string(i + 1) + ":");
@@ -5417,7 +5309,6 @@ namespace QBC {
         }
         EmitLine("if (__qbc_gosub_stack.empty()) {");
         {
-            IndentGuard guard(*this);
             EmitLine("QBX::Error::Raise(QBX::Error::Code::ReturnWithoutGoSub);");
             EmitLine("QBX::Error::AbortUnhandled();");
         }
@@ -5679,7 +5570,6 @@ namespace QBC {
         const std::string lowerExpr = fixedLower ? (std::to_string(arrType->dimensions[0].lower) + "LL") : "__pal_arr.LowerBound(0)";
         EmitLine("{");
         {
-            IndentGuard guard(*this);
             EmitLine("auto& __pal_arr = " + arrExpr + ";");
             EmitLine("int64_t __pal_start = static_cast<int64_t>(" + start + ");");
             EmitLine("int64_t __pal_count = static_cast<int64_t>(" + count + ");");
@@ -5690,10 +5580,9 @@ namespace QBC {
             EmitLine("const auto* __pal_data = __pal_arr.data() + __pal_offset;");
             EmitLine("for (int64_t __pal_i = 0; __pal_i < __pal_count; ++__pal_i) {");
             {
-                IndentGuard inner(*this);
                 EmitLine("const uint32_t __pal_color = static_cast<uint32_t>(__pal_data[__pal_i]);");
                 EmitLine("if (__pal_color != static_cast<uint32_t>(-1)) {");
-                EmitLine("    QBX::Graphics::PaletteColor(static_cast<int32_t>(__pal_i), __pal_color, -1);");
+                EmitLine("QBX::Graphics::PaletteColor(static_cast<int32_t>(__pal_i), __pal_color, -1);");
                 EmitLine("}");
             }
             EmitLine("}");
@@ -5926,18 +5815,15 @@ namespace QBC {
         case OnErrorStmt::Mode::LastHandler:
             EmitLine("if (QBX::Error::HasHandlerHistory()) {");
             {
-                IndentGuard guard(*this);
                 EmitLine("int64_t __qbc_last_handler = 0;");
                 EmitLine("if (QBX::Error::PopHandlerHistory(__qbc_last_handler)) {");
                 {
-                    IndentGuard guard2(*this);
                     EmitLine("QBX::Error::SetGotoLine(__qbc_last_handler);");
                 }
                 EmitLine("}");
             }
             EmitLine("} else {");
             {
-                IndentGuard guard(*this);
                 EmitLine("QBX::Error::SetGotoLine(0);");
             }
             EmitLine("}");

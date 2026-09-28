@@ -4,16 +4,16 @@ OPTION _EXPLICIT
 ' Verify fixed-length strings in arrays and UDTs
 
 TYPE Person
-    Name AS STRING * 10
+    PersonName AS STRING * 10
     Tag AS STRING * 3
 END TYPE
 
 DIM p AS Person
-p.Name = "Alice"
+p.PersonName = "Alice"
 p.Tag = "QB"
 
-_ECHO p.Name        ' "Alice     " (padded to 10)
-_ECHO LEN(p.Name)   '  10
+_ECHO p.PersonName    ' "Alice     " (padded to 10)
+_ECHO LEN(p.PersonName) '  10
 _ECHO p.Tag         ' "QB " (padded to 3)
 _ECHO LEN(p.Tag)    '  3
 

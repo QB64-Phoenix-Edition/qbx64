@@ -14,7 +14,7 @@ END TYPE
 TYPE Board
     Grid( 0 To 1 , 0 To 2) AS INTEGER
     Cells( 0 To 1) AS Cell
-    Name AS STRING * 6
+    BoardName AS STRING * 6
 END TYPE
 
 TYPE World
@@ -28,14 +28,14 @@ DIM b(0) AS World
 a(0).Boards(1).Grid(1, 2) = 123
 a(0).Boards(0).Cells(1).Value = 456
 a(0).Boards(0).Cells(1).Note = "ok"
-a(0).Boards(1).Name = "BOARD2"
+a(0).Boards(1).BoardName = "BOARD2"
 a(0).Labels(0) = "earth"
 a(0).Labels(1) = "mars"
 
 CheckTrue "nested grid value", a(0).Boards(1).Grid(1, 2) = 123
 CheckTrue "nested cell value", a(0).Boards(0).Cells(1).Value = 456
 CheckText "nested cell note", a(0).Boards(0).Cells(1).Note, "ok"
-CheckText "board name", a(0).Boards(1).Name, "BOARD2"
+CheckText "board name", a(0).Boards(1).BoardName, "BOARD2"
 CheckText "label 1", a(0).Labels(1), "mars"
 
 b() = a()
@@ -45,7 +45,7 @@ CheckText "copy label", b(0).Labels(0), "earth"
 
 ERASE a ( 0 ) . Boards ( 1 ) . Grid
 CheckTrue "ERASE nested grid resets value", a(0).Boards(1).Grid(1, 2) = 0
-CheckText "ERASE nested grid keeps board name", a(0).Boards(1).Name, "BOARD2"
+CheckText "ERASE nested grid keeps board name", a(0).Boards(1).BoardName, "BOARD2"
 CheckText "ERASE nested grid keeps world label", a(0).Labels(1), "mars"
 
 ERASE a

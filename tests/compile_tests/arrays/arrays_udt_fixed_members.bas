@@ -1,16 +1,16 @@
 '$CONSOLE:ONLY
 
 ' Test UDTs with fixed array member fields
-TYPE Point
+TYPE Point3D
     coords(0 TO 2) AS LONG
-    name AS STRING * 10
+    ptName AS STRING * 10
 END TYPE
 
-DIM p AS Point
+DIM p AS Point3D
 p.coords(0) = 10
 p.coords(1) = 20
 p.coords(2) = 30
-p.name = "Origin"
+p.ptName = "Origin"
 PRINT "UDT array field:", p.coords(0), p.coords(1), p.coords(2)
 
 REM Test array of UDTs with fixed array members
