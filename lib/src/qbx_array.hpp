@@ -11,6 +11,15 @@
 
 namespace QBX {
 
+    inline int64_t ArrayDimensionSize(int64_t lower, int64_t upper) {
+        int64_t s = upper - lower + 1;
+        if (s < 0) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return 0;
+        }
+        return s;
+    }
+
     // Dynamic array with per-dimension lower bounds and sizes.
     // Mirrors BASIC's REDIM/LBOUND/UBOUND semantics: the underlying storage is a
     // contiguous, row-major std::vector, while lb_/sz_ describe the user-visible

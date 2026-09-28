@@ -263,6 +263,7 @@ namespace QBX {
         void PaletteColor(int32_t attribute, uint32_t newColor, int64_t handle = -1);
         uint32_t PaletteColor(int32_t attribute, int64_t handle) const;
         void ResetPalette(int64_t handle = -1);
+        void PaletteUsing(const void *data, size_t elementSize, bool isSigned, int64_t availableCount, int64_t count = -1, int64_t handle = -1);
         void ClearColor(std::optional<uint32_t> color, int64_t handle = -1);
         int64_t ClearColor(int64_t handle = -1) const;
         bool HasClearColor(int64_t handle = -1) const;

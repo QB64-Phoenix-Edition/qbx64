@@ -1,4 +1,5 @@
 #include "qbx_error.hpp"
+#include "qbx_mbf.hpp"
 #include "qbx_string.hpp"
 
 #include <cstdio>
@@ -208,5 +209,110 @@ namespace QBX {
 namespace QBX::String {
     void RaiseIllegalFunctionCall() {
         Error::Raise(Error::Code::IllegalFunctionCall);
+    }
+
+    DString Repeat(int64_t count, int64_t code) {
+        if (count < 0) {
+            count = 0;
+        }
+        return DString(std::string(static_cast<std::size_t>(count), static_cast<char>(code)));
+    }
+
+    DString Repeat(int64_t count, std::string_view s) {
+        if (count < 0) {
+            count = 0;
+        }
+        const char ch = s.empty() ? ' ' : s[0];
+        return DString(std::string(static_cast<std::size_t>(count), ch));
+    }
+
+    DString Mki(int16_t v) {
+        return DString(reinterpret_cast<const char *>(&v), sizeof(v));
+    }
+
+    DString Mkl(int32_t v) {
+        return DString(reinterpret_cast<const char *>(&v), sizeof(v));
+    }
+
+    DString Mks(float v) {
+        return DString(reinterpret_cast<const char *>(&v), sizeof(v));
+    }
+
+    DString Mkd(double v) {
+        return DString(reinterpret_cast<const char *>(&v), sizeof(v));
+    }
+
+    DString MksMbf(float v) {
+        char buf[4];
+        if (MBF::IEEEToMSBinSingle(v, buf)) {
+            RaiseIllegalFunctionCall();
+        }
+        return DString(buf, 4);
+    }
+
+    DString MkdMbf(double v) {
+        char buf[8];
+        if (MBF::IEEEToMSBinDouble(v, buf)) {
+            RaiseIllegalFunctionCall();
+        }
+        return DString(buf, 8);
+    }
+
+    int16_t Cvi(const DString &s) {
+        if (s.Length() < static_cast<int64_t>(sizeof(int16_t))) {
+            return 0;
+        }
+        int16_t v;
+        std::memcpy(&v, s.Data(), sizeof(v));
+        return v;
+    }
+
+    int32_t Cvl(const DString &s) {
+        if (s.Length() < static_cast<int64_t>(sizeof(int32_t))) {
+            return 0;
+        }
+        int32_t v;
+        std::memcpy(&v, s.Data(), sizeof(v));
+        return v;
+    }
+
+    float Cvs(const DString &s) {
+        if (s.Length() < static_cast<int64_t>(sizeof(float))) {
+            return 0.0f;
+        }
+        float v;
+        std::memcpy(&v, s.Data(), sizeof(v));
+        return v;
+    }
+
+    double Cvd(const DString &s) {
+        if (s.Length() < static_cast<int64_t>(sizeof(double))) {
+            return 0.0;
+        }
+        double v;
+        std::memcpy(&v, s.Data(), sizeof(v));
+        return v;
+    }
+
+    float CvsMbf(const DString &s) {
+        if (s.Length() < static_cast<int64_t>(sizeof(float))) {
+            return 0.0f;
+        }
+        float v = 0.0f;
+        if (MBF::MSBinToIEEESingle(s.Data(), &v)) {
+            RaiseIllegalFunctionCall();
+        }
+        return v;
+    }
+
+    double CvdMbf(const DString &s) {
+        if (s.Length() < static_cast<int64_t>(sizeof(double))) {
+            return 0.0;
+        }
+        double v = 0.0;
+        if (MBF::MSBinToIEEEDouble(s.Data(), &v)) {
+            RaiseIllegalFunctionCall();
+        }
+        return v;
     }
 } // namespace QBX::String

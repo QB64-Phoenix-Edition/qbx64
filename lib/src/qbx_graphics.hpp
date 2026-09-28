@@ -44,6 +44,22 @@ namespace QBX {
         static void PaletteColor(int32_t attribute, uint32_t newColor, int64_t handle = -1);
         static uint32_t PaletteColor(int32_t attribute, int64_t handle = -1);
         static void ResetPalette(int64_t handle = -1);
+        static void PaletteUsingRaw(const void *data, size_t elementSize, bool isSigned, int64_t availableCount, int64_t count = -1, int64_t handle = -1);
+
+        template <typename ArrayT>
+        static void PaletteUsing(const ArrayT &arr, int64_t startIndex, int64_t lowerBound, int64_t count = -1, int64_t handle = -1) {
+            int64_t offset = startIndex - lowerBound;
+            if (offset < 0) {
+                offset = 0;
+            }
+            const int64_t totalSize = static_cast<int64_t>(arr.size());
+            if (offset >= totalSize) {
+                return;
+            }
+            using ElemT = std::decay_t<decltype(*arr.data())>;
+            PaletteUsingRaw(arr.data() + offset, sizeof(ElemT), std::is_signed_v<ElemT>, totalSize - offset, count, handle);
+        }
+
         static void ClearColor(std::optional<uint32_t> color = std::nullopt, int64_t handle = -1);
         static int64_t ClearColor(int64_t handle = -1);
         static void SetAlpha(uint8_t alpha, std::optional<uint32_t> color1 = std::nullopt, std::optional<uint32_t> color2 = std::nullopt, int64_t handle = -1);

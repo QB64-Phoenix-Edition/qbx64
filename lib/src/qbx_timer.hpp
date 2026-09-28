@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qbx_clock.hpp"
+#include "qbx_error.hpp"
 
 #include <chrono>
 #include <condition_variable>
@@ -11,6 +12,7 @@
 
 namespace QBX {
     typedef int64_t (*TimerHandlerPtr)();
+
     namespace Timer {
 
         struct State {
@@ -152,9 +154,35 @@ namespace QBX {
             }
         }
 
+        inline void Delay(double seconds) {
+            if (seconds <= 0.0) {
+                return;
+            }
+            const double deadline = QBX::Clock::Timer() + seconds;
+            while (true) {
+                const double remaining = deadline - QBX::Clock::Timer();
+                if (remaining <= 0.0) {
+                    break;
+                }
+                TimerHandlerPtr handler = WaitForTimer(remaining);
+                if (handler) {
+                    int64_t action = handler();
+                    if (action < 0) {
+                        throw QBX::ResumeException(-action);
+                    }
+                }
+            }
+        }
+
+        inline void Sleep(double seconds = 0.0) {
+            TimerHandlerPtr handler = WaitForTimer(seconds);
+            if (handler) {
+                int64_t action = handler();
+                if (action < 0) {
+                    throw QBX::ResumeException(-action);
+                }
+            }
+        }
+
     } // namespace Timer
 } // namespace QBX
-
-
-
-

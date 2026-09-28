@@ -34,6 +34,25 @@ namespace QBX {
             }
         }
 
+        void Fill(intptr_t offset, int64_t totalSize, const void *pattern, int64_t patternSize) {
+            if (!offset || totalSize <= 0 || !pattern || patternSize <= 0) {
+                return;
+            }
+            uint8_t *dst = reinterpret_cast<uint8_t *>(static_cast<uintptr_t>(offset));
+            if (patternSize == 1) {
+                std::memset(dst, *reinterpret_cast<const uint8_t *>(pattern), static_cast<std::size_t>(totalSize));
+                return;
+            }
+            int64_t filled = 0;
+            while (filled + patternSize <= totalSize) {
+                std::memcpy(dst + filled, pattern, static_cast<std::size_t>(patternSize));
+                filled += patternSize;
+            }
+            if (filled < totalSize) {
+                std::memcpy(dst + filled, pattern, static_cast<std::size_t>(totalSize - filled));
+            }
+        }
+
         uint8_t Peek(uintptr_t address) {
             if (address < 0x10000) {
                 Error::Raise(Error::Code::FeatureRemoved);

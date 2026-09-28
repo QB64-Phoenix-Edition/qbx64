@@ -404,6 +404,50 @@ namespace QBX {
     namespace String {
         void RaiseIllegalFunctionCall();
 
+        // String repetition (STRING$)
+        DString Repeat(int64_t count, int64_t code);
+        DString Repeat(int64_t count, std::string_view s);
+
+        // MK$ packing functions
+        DString Mki(int16_t v);
+        DString Mkl(int32_t v);
+        DString Mks(float v);
+        DString Mkd(double v);
+        DString MksMbf(float v);
+        DString MkdMbf(double v);
+
+        template <typename T> inline DString Mk(const T &val, std::size_t size = sizeof(T)) {
+            std::string s(size, '\0');
+            std::memcpy(s.data(), &val, size);
+            return DString(s.data(), static_cast<int64_t>(size));
+        }
+
+        // CV unpacking functions
+        int16_t Cvi(const DString &s);
+        int32_t Cvl(const DString &s);
+        float Cvs(const DString &s);
+        double Cvd(const DString &s);
+        float CvsMbf(const DString &s);
+        double CvdMbf(const DString &s);
+
+        template <typename T> inline T Cv(const DString &s, std::size_t size = sizeof(T)) {
+            const std::size_t n = std::min(size, static_cast<std::size_t>(std::max<int64_t>(0, s.Length())));
+            T val{};
+            if (n > 0) {
+                std::memcpy(&val, s.Data(), n);
+            }
+            return val;
+        }
+
+        template <typename T, typename RawT> inline T CvBit(const DString &s, std::size_t size) {
+            const std::size_t n = std::min(size, static_cast<std::size_t>(std::max<int64_t>(0, s.Length())));
+            RawT raw = 0;
+            if (n > 0) {
+                std::memcpy(&raw, s.Data(), n);
+            }
+            return static_cast<T>(raw);
+        }
+
         inline DString Space(int64_t n) {
             return DString(std::string(static_cast<std::size_t>(n), ' '));
         }

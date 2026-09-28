@@ -2098,6 +2098,71 @@ namespace QBX {
         }
     }
 
+    void GraphicsContext::PaletteUsing(const void *data, size_t elementSize, bool isSigned, int64_t availableCount, int64_t count, int64_t handle) {
+        if (Error::IsPending() || !data || availableCount <= 0) {
+            return;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(target);
+        if (index >= m_imageStates.size()) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
+        }
+        ImageState &state = m_imageStates[index];
+        if (!IsPalettedMode(state.mode) && state.mode != 0) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+
+        int64_t totalCount = count;
+        if (totalCount < 0 || totalCount > availableCount) {
+            totalCount = availableCount;
+        }
+
+        const int64_t paletteCapacity = static_cast<int64_t>(state.palette.size());
+        if (totalCount > paletteCapacity) {
+            totalCount = paletteCapacity;
+        }
+
+        bool changed = false;
+        for (int64_t i = 0; i < totalCount; ++i) {
+            uint64_t rawVal = 0;
+            int64_t signedVal = 0;
+            switch (elementSize) {
+            case 1:
+                rawVal = reinterpret_cast<const uint8_t *>(data)[i];
+                signedVal = isSigned ? reinterpret_cast<const int8_t *>(data)[i] : static_cast<int64_t>(rawVal);
+                break;
+            case 2:
+                rawVal = reinterpret_cast<const uint16_t *>(data)[i];
+                signedVal = isSigned ? reinterpret_cast<const int16_t *>(data)[i] : static_cast<int64_t>(rawVal);
+                break;
+            case 4:
+                rawVal = reinterpret_cast<const uint32_t *>(data)[i];
+                signedVal = isSigned ? reinterpret_cast<const int32_t *>(data)[i] : static_cast<int64_t>(rawVal);
+                break;
+            case 8:
+                rawVal = reinterpret_cast<const uint64_t *>(data)[i];
+                signedVal = reinterpret_cast<const int64_t *>(data)[i];
+                break;
+            default:
+                return;
+            }
+
+            if (signedVal == -1) {
+                continue;
+            }
+
+            state.palette[static_cast<std::size_t>(i)] = static_cast<uint32_t>(rawVal);
+            changed = true;
+        }
+
+        if (changed && state.mode == 0) {
+            UpdateTextColors(state);
+            state.textDirty = true;
+        }
+    }
+
     uint32_t GraphicsContext::PaletteColor(int32_t attribute, int64_t handle) const {
         if (Error::IsPending()) {
             return 0;

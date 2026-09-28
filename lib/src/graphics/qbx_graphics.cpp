@@ -129,6 +129,10 @@ namespace QBX {
         GraphicsContext::Instance().ResetPalette(handle);
     }
 
+    void Graphics::PaletteUsingRaw(const void *data, size_t elementSize, bool isSigned, int64_t availableCount, int64_t count, int64_t handle) {
+        GraphicsContext::Instance().PaletteUsing(data, elementSize, isSigned, availableCount, count, handle);
+    }
+
     int64_t Graphics::ClearColor(int64_t handle) {
         const GraphicsContext &gc = GraphicsContext::Instance();
         return gc.ClearColor(handle);
