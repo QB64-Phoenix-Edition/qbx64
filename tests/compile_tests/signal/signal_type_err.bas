@@ -1,0 +1,2 @@
+$CONSOLE:ONLY
+SIGNAL("hello") ON

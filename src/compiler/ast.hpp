@@ -509,6 +509,29 @@ namespace QBC {
         }
     };
 
+    // ── SIGNAL statement (SIGNAL ON/OFF/STOP or SIGNAL(n) ON/OFF/STOP) ───────────
+
+    struct SignalStmt final : Stmt {
+        enum class Mode { On, Off, Stop };
+        Mode mode = Mode::On;
+        ExprPtr sig; // optional, null for bare SIGNAL ON/OFF/STOP
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Signal";
+        }
+    };
+
+    // ── SIGNAL statement for raising (SIGNAL sig [, pid]) ─────────────────────────
+
+    struct RaiseSignalStmt final : Stmt {
+        ExprPtr sig;
+        ExprPtr pid; // optional
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "RaiseSignal";
+        }
+    };
+
     // ── RUN statement ─────────────────────────────────────────────────────────────
 
     struct RunStmt final : Stmt {
@@ -591,7 +614,7 @@ namespace QBC {
     };
 
     struct OnEventStmt final : Stmt {
-        enum class EventType { Key, Timer, Strig, Pen, Play };
+        enum class EventType { Key, Timer, Strig, Pen, Play, Signal };
         EventType eventType;
         ExprPtr n;
         ExprPtr interval;

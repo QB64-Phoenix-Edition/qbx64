@@ -1,0 +1,9 @@
+Testing SIGNAL 5
+Hit 1
+Testing SIGNAL(5)
+Hit 2
+Testing SIGNAL 5, 0
+Hit 3
+Testing SIGNAL(5, 0)
+Hit 4
+All done, total hits: 4

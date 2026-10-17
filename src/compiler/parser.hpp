@@ -158,6 +158,7 @@ namespace QBC {
         StmtPtr ParseAssignOrCall();   // Ambiguous: could be assignment or sub call
         StmtPtr ParseTimer();          // TIMER ON / OFF / STOP
         StmtPtr ParseDepthBuffer();    // _DEPTHBUFFER ON / OFF / LOCK / _CLEAR [, handle]
+        StmtPtr ParseSignal();         // SIGNAL[(n)] [ON / OFF / STOP] or SIGNAL n [, pid]
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
@@ -584,6 +585,9 @@ namespace QBC {
             }
             if (Peek().builtinId == BuiltinId::DepthBuffer) {
                 return ParseDepthBuffer();
+            }
+            if (Peek().builtinId == BuiltinId::Signal || QBX::String::ToUpper(Peek().text) == Keyword::K_SIGNAL) {
+                return ParseSignal();
             }
             return ParseAssignOrCall();
         }
@@ -2644,7 +2648,8 @@ namespace QBC {
         // ON KEY(n) GOSUB ...
         if (Check(TokenKind::KwKey) || Check(TokenKind::KwPen) || Check(TokenKind::KwPlay) ||
             ((Check(TokenKind::Identifier) || Check(TokenKind::KwExtBuiltin)) &&
-             (QBX::String::ToUpper(Peek().text) == "STRIG" || QBX::String::ToUpper(Peek().text) == "UEVENT" || QBX::String::ToUpper(Peek().text) == "COM"))) {
+             (QBX::String::ToUpper(Peek().text) == "STRIG" || QBX::String::ToUpper(Peek().text) == "UEVENT" || QBX::String::ToUpper(Peek().text) == "COM" ||
+              QBX::String::ToUpper(Peek().text) == "SIGNAL"))) {
             Token eventTok = Advance();
             auto stmt = std::make_unique<OnEventStmt>();
             stmt->location = start.location;
@@ -2652,6 +2657,8 @@ namespace QBC {
                 stmt->eventType = OnEventStmt::EventType::Key;
             } else if (QBX::String::ToUpper(eventTok.text) == "TIMER") {
                 stmt->eventType = OnEventStmt::EventType::Timer;
+            } else if (QBX::String::ToUpper(eventTok.text) == "SIGNAL") {
+                stmt->eventType = OnEventStmt::EventType::Signal;
             } else if (eventTok.kind == TokenKind::KwPen) {
                 stmt->eventType = OnEventStmt::EventType::Pen;
             } else if (eventTok.kind == TokenKind::KwPlay) {
@@ -3526,6 +3533,115 @@ namespace QBC {
             }
         }
 
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseSignal() {
+        Token start = Advance(); // consume SIGNAL
+
+        // 1. SIGNAL ON / OFF / STOP (without signal number)
+        if (Match(TokenKind::KwOn)) {
+            auto stmt = std::make_unique<SignalStmt>();
+            stmt->location = start.location;
+            stmt->mode = SignalStmt::Mode::On;
+            return stmt;
+        }
+        if (Match(TokenKind::KwOff)) {
+            auto stmt = std::make_unique<SignalStmt>();
+            stmt->location = start.location;
+            stmt->mode = SignalStmt::Mode::Off;
+            return stmt;
+        }
+        if (Match(TokenKind::KwStop)) {
+            auto stmt = std::make_unique<SignalStmt>();
+            stmt->location = start.location;
+            stmt->mode = SignalStmt::Mode::Stop;
+            return stmt;
+        }
+
+        // 2. Parenthesized form: SIGNAL(sig) [ON | OFF | STOP] or SIGNAL(sig [, pid])
+        if (Match(TokenKind::LParen)) {
+            ExprPtr first = ParseExpr();
+            ExprPtr second = nullptr;
+            if (Match(TokenKind::Comma)) {
+                second = ParseExpr();
+            }
+            Expect(TokenKind::RParen, "expected ')' after SIGNAL argument(s)");
+
+            if (Match(TokenKind::KwOn)) {
+                if (second) {
+                    sink.Error("SIGNAL ON does not take a process ID", start.location);
+                }
+                auto stmt = std::make_unique<SignalStmt>();
+                stmt->location = start.location;
+                stmt->sig = std::move(first);
+                stmt->mode = SignalStmt::Mode::On;
+                return stmt;
+            }
+            if (Match(TokenKind::KwOff)) {
+                if (second) {
+                    sink.Error("SIGNAL OFF does not take a process ID", start.location);
+                }
+                auto stmt = std::make_unique<SignalStmt>();
+                stmt->location = start.location;
+                stmt->sig = std::move(first);
+                stmt->mode = SignalStmt::Mode::Off;
+                return stmt;
+            }
+            if (Match(TokenKind::KwStop)) {
+                if (second) {
+                    sink.Error("SIGNAL STOP does not take a process ID", start.location);
+                }
+                auto stmt = std::make_unique<SignalStmt>();
+                stmt->location = start.location;
+                stmt->sig = std::move(first);
+                stmt->mode = SignalStmt::Mode::Stop;
+                return stmt;
+            }
+
+            // Otherwise, parenthesized raise: SIGNAL(sig [, pid])
+            auto stmt = std::make_unique<RaiseSignalStmt>();
+            stmt->location = start.location;
+            stmt->sig = std::move(first);
+            stmt->pid = std::move(second);
+            return stmt;
+        }
+
+        // 3. Unparenthesized: SIGNAL sig [ON | OFF | STOP] or SIGNAL sig [, pid]
+        if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
+            sink.Error("expected ON, OFF, STOP, or signal number after SIGNAL", start.location);
+            return nullptr;
+        }
+
+        ExprPtr first = ParseExpr();
+        if (Match(TokenKind::KwOn)) {
+            auto stmt = std::make_unique<SignalStmt>();
+            stmt->location = start.location;
+            stmt->sig = std::move(first);
+            stmt->mode = SignalStmt::Mode::On;
+            return stmt;
+        }
+        if (Match(TokenKind::KwOff)) {
+            auto stmt = std::make_unique<SignalStmt>();
+            stmt->location = start.location;
+            stmt->sig = std::move(first);
+            stmt->mode = SignalStmt::Mode::Off;
+            return stmt;
+        }
+        if (Match(TokenKind::KwStop)) {
+            auto stmt = std::make_unique<SignalStmt>();
+            stmt->location = start.location;
+            stmt->sig = std::move(first);
+            stmt->mode = SignalStmt::Mode::Stop;
+            return stmt;
+        }
+
+        auto stmt = std::make_unique<RaiseSignalStmt>();
+        stmt->location = start.location;
+        stmt->sig = std::move(first);
+        if (Match(TokenKind::Comma)) {
+            stmt->pid = ParseExpr();
+        }
         return stmt;
     }
 

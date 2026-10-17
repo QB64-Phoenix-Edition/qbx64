@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "qbx_log.hpp"
+#include "qbx_signal.hpp"
 #include "qbx_string.hpp"
 #include "qbx_timer.hpp"
 

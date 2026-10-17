@@ -2,6 +2,7 @@
 
 #include "qbx_clock.hpp"
 #include "qbx_error.hpp"
+#include "qbx_signal.hpp"
 
 #include <chrono>
 #include <condition_variable>
@@ -147,6 +148,25 @@ namespace QBX {
                     return firedHandler;
                 }
 
+                if (auto sigInv = QBX::Signal::TryFire(); sigInv.handler) {
+                    int64_t action = 0;
+                    {
+                        struct SigGuard {
+                            int64_t s;
+
+                            ~SigGuard() {
+                                QBX::Signal::EndHandler(s);
+                            }
+                        } guard{sigInv.sig};
+
+                        action = sigInv.handler();
+                    }
+                    if (action < 0) {
+                        throw QBX::ResumeException(-action);
+                    }
+                    return nullptr;
+                }
+
                 if (minWaitSeconds <= 0.0) {
                     return nullptr;
                 }
@@ -160,6 +180,23 @@ namespace QBX {
             }
             const double deadline = QBX::Clock::Timer() + seconds;
             while (true) {
+                if (auto sigInv = QBX::Signal::TryFire(); sigInv.handler) {
+                    int64_t action = 0;
+                    {
+                        struct SigGuard {
+                            int64_t s;
+
+                            ~SigGuard() {
+                                QBX::Signal::EndHandler(s);
+                            }
+                        } guard{sigInv.sig};
+
+                        action = sigInv.handler();
+                    }
+                    if (action < 0) {
+                        throw QBX::ResumeException(-action);
+                    }
+                }
                 const double remaining = deadline - QBX::Clock::Timer();
                 if (remaining <= 0.0) {
                     break;
@@ -175,6 +212,23 @@ namespace QBX {
         }
 
         inline void Sleep(double seconds = 0.0) {
+            if (auto sigInv = QBX::Signal::TryFire(); sigInv.handler) {
+                int64_t action = 0;
+                {
+                    struct SigGuard {
+                        int64_t s;
+
+                        ~SigGuard() {
+                            QBX::Signal::EndHandler(s);
+                        }
+                    } guard{sigInv.sig};
+
+                    action = sigInv.handler();
+                }
+                if (action < 0) {
+                    throw QBX::ResumeException(-action);
+                }
+            }
             TimerHandlerPtr handler = WaitForTimer(seconds);
             if (handler) {
                 int64_t action = handler();

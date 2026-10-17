@@ -217,6 +217,8 @@ namespace QBC {
         void AnalyzeOnError(OnErrorStmt &onError);
         void AnalyzeAssert(AssertStmt &assertStmt);
         void AnalyzeTimer(TimerStmt &timer);
+        void AnalyzeSignal(SignalStmt &stmt);
+        void AnalyzeRaiseSignal(RaiseSignalStmt &stmt);
         void AnalyzeOpen(OpenStmt &open);
         void AnalyzeClose(CloseStmt &close);
         void AnalyzeAssign(AssignStmt &assign);
@@ -911,6 +913,19 @@ namespace QBC {
             AnalyzeExpr(*stmt.n);
         if (stmt.interval)
             AnalyzeExpr(*stmt.interval);
+        if (stmt.eventType == OnEventStmt::EventType::Signal) {
+            if (stmt.n && (!stmt.n->type || !stmt.n->type->IsNumeric())) {
+                sink.Error("SIGNAL number must be a numeric value", stmt.n->location);
+            }
+            if (!stmt.label.empty() && stmt.label != "0") {
+                if (!labelContexts.empty()) {
+                    std::string canonical = CanonicalLabel(stmt.label);
+                    if (!canonical.empty()) {
+                        labelContexts.front().referenced.push_back({canonical, stmt.location});
+                    }
+                }
+            }
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeStmt(Stmt &stmt) {
@@ -959,6 +974,10 @@ namespace QBC {
             AnalyzeAssert(*assertStmt);
         } else if (auto *timer = dynamic_cast<TimerStmt *>(&stmt)) {
             AnalyzeTimer(*timer);
+        } else if (auto *sig = dynamic_cast<SignalStmt *>(&stmt)) {
+            AnalyzeSignal(*sig);
+        } else if (auto *rsig = dynamic_cast<RaiseSignalStmt *>(&stmt)) {
+            AnalyzeRaiseSignal(*rsig);
         } else if (auto *ifStmt = dynamic_cast<IfStmt *>(&stmt)) {
             AnalyzeIf(*ifStmt);
         } else if (auto *selectStmt = dynamic_cast<SelectStmt *>(&stmt)) {
@@ -3089,6 +3108,30 @@ namespace QBC {
             AnalyzeExpr(*timer.id);
             if (!timer.id->type || !timer.id->type->IsNumeric()) {
                 sink.Error("Timer ID must be a numeric value", timer.id->location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeSignal(SignalStmt &stmt) {
+        if (stmt.sig) {
+            AnalyzeExpr(*stmt.sig);
+            if (!stmt.sig->type || !stmt.sig->type->IsNumeric()) {
+                sink.Error("SIGNAL number must be a numeric value", stmt.sig->location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeRaiseSignal(RaiseSignalStmt &stmt) {
+        if (stmt.sig) {
+            AnalyzeExpr(*stmt.sig);
+            if (!stmt.sig->type || !stmt.sig->type->IsNumeric()) {
+                sink.Error("SIGNAL number must be a numeric value", stmt.sig->location);
+            }
+        }
+        if (stmt.pid) {
+            AnalyzeExpr(*stmt.pid);
+            if (!stmt.pid->type || !stmt.pid->type->IsNumeric()) {
+                sink.Error("SIGNAL process ID must be a numeric value", stmt.pid->location);
             }
         }
     }

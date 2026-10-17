@@ -1,0 +1,6 @@
+Inside handler: 1
+Queued second signal inside handler
+Exiting handler: 1
+Inside handler: 2
+Exiting handler: 2
+Total handled: 2

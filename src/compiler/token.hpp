@@ -1086,6 +1086,7 @@ namespace QBC {
         Sha256,
         Shell,
         ShellHide,
+        Signal,
         Smooth,
         Sin,
         SndBal,

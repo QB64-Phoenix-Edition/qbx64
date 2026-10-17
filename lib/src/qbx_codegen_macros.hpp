@@ -99,6 +99,21 @@ static inline bool QBC_HandleError(int64_t stmtId, int32_t line, const char *inc
         }                                                                                                                                                      \
         if (++QBX::Timer::EventTick > 1024) {                                                                                                                  \
             QBX::Timer::EventTick = 0;                                                                                                                         \
+            for (auto __qbc_sig_inv = QBX::Signal::TryFire(); __qbc_sig_inv.handler; __qbc_sig_inv = QBX::Signal::TryFire()) {                                 \
+                int64_t __qbc_sig_action = 0;                                                                                                                  \
+                {                                                                                                                                              \
+                    struct __QbcSigGuard {                                                                                                                     \
+                        int64_t s;                                                                                                                             \
+                        ~__QbcSigGuard() {                                                                                                                     \
+                            QBX::Signal::EndHandler(s);                                                                                                        \
+                        }                                                                                                                                      \
+                    } __guard{__qbc_sig_inv.sig};                                                                                                              \
+                    __qbc_sig_action = __qbc_sig_inv.handler();                                                                                                \
+                }                                                                                                                                              \
+                if (__qbc_sig_action < 0) {                                                                                                                    \
+                    throw QBX::ResumeException(-__qbc_sig_action);                                                                                             \
+                }                                                                                                                                              \
+            }                                                                                                                                                  \
             if (auto __qbc_timer_handler = QBX::Timer::TryFire()) {                                                                                            \
                 int64_t __qbc_timer_action = __qbc_timer_handler();                                                                                            \
                 if (__qbc_timer_action < 0) {                                                                                                                  \

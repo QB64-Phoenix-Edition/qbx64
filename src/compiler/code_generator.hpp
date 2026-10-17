@@ -104,6 +104,8 @@ namespace QBC {
         bool inErrorHandlerThunk = false;
         bool inTimerHandlerThunk = false;
         std::vector<std::string> timerLabels;
+        bool inSignalHandlerThunk = false;
+        std::vector<std::string> signalLabels;
         // Tracks which handler IDs came from ON LOCAL ERROR (vs plain ON ERROR).
         std::unordered_set<int64_t> localHandlerIds;
         // Per-procedure flag: true once we have emitted a LocalErrorScope guard in the current
@@ -139,8 +141,10 @@ namespace QBC {
         void CollectErrorHandlerIdsFromStmt(const Stmt &stmt);
         void BuildErrorHandlerBlocks(const TranslationUnit &tu);
         void CollectTimerLabels(const TranslationUnit &tu);
+        void CollectSignalLabels(const TranslationUnit &tu);
         void EmitErrorHandlerThunks(const TranslationUnit &tu);
         void EmitTimerHandlerThunks(const TranslationUnit &tu);
+        void EmitSignalHandlerThunks(const TranslationUnit &tu);
         bool ProcBodyHasLocalError(const Stmt *body) const;
         [[nodiscard]] SourceLocation EffectiveLocation(const SourceLocation &loc) const;
 
@@ -181,6 +185,8 @@ namespace QBC {
         void GenGoto(const GotoStmt &gt);
         void GenOnGoto(const OnGotoStmt &ogt);
         void GenTimer(const TimerStmt &timer);
+        void GenSignal(const SignalStmt &stmt);
+        void GenRaiseSignal(const RaiseSignalStmt &stmt);
         void GenGosub(const GosubStmt &gs);
         void GenReturn(const ReturnStmt &ret);
         void GenExit(const ExitStmt &ex);
@@ -369,6 +375,7 @@ namespace QBC {
         CollectErrorHandlerIds(tu);
         BuildErrorHandlerBlocks(tu);
         CollectTimerLabels(tu);
+        CollectSignalLabels(tu);
         IndexProcedures(tu);
         CollectFileScopeData(tu);
         CollectModuleConstants(tu);
@@ -378,8 +385,12 @@ namespace QBC {
         for (const auto &label : timerLabels) {
             EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "();");
         }
+        for (const auto &label : signalLabels) {
+            EmitLine("static int64_t __qbc_signal_handler_" + MangleLabel(label) + "();");
+        }
         EmitErrorHandlerThunks(tu);
         EmitTimerHandlerThunks(tu);
+        EmitSignalHandlerThunks(tu);
 
         // First pass: emit all SUB and FUNCTION definitions before main()
         for (const StmtPtr &stmt : tu.statements) {
@@ -1780,6 +1791,123 @@ namespace QBC {
         }
     }
 
+    inline void CodeGenerator::CollectSignalLabels(const TranslationUnit &tu) {
+        signalLabels.clear();
+        std::function<void(const std::vector<StmtPtr> &)> scanForSignals;
+        scanForSignals = [&](const std::vector<StmtPtr> &stmts) {
+            for (const auto &stmt : stmts) {
+                if (!stmt)
+                    continue;
+                if (auto *onEvent = dynamic_cast<const OnEventStmt *>(stmt.get())) {
+                    if (onEvent->eventType == OnEventStmt::EventType::Signal && !onEvent->label.empty() && onEvent->label != "0") {
+                        if (std::find(signalLabels.begin(), signalLabels.end(), onEvent->label) == signalLabels.end()) {
+                            signalLabels.push_back(onEvent->label);
+                        }
+                    }
+                } else if (auto *block = dynamic_cast<const BlockStmt *>(stmt.get())) {
+                    scanForSignals(block->body);
+                } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(stmt.get())) {
+                    for (const auto &branch : ifStmt->branches) {
+                        if (branch.body) {
+                            if (auto *bBlock = dynamic_cast<const BlockStmt *>(branch.body.get())) {
+                                scanForSignals(bBlock->body);
+                            }
+                        }
+                    }
+                } else if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(stmt.get())) {
+                    if (doLoop->body) {
+                        if (auto *bBlock = dynamic_cast<const BlockStmt *>(doLoop->body.get())) {
+                            scanForSignals(bBlock->body);
+                        }
+                    }
+                } else if (auto *forStmt = dynamic_cast<const ForStmt *>(stmt.get())) {
+                    if (forStmt->body) {
+                        if (auto *bBlock = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
+                            scanForSignals(bBlock->body);
+                        }
+                    }
+                } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(stmt.get())) {
+                    if (whileStmt->body) {
+                        if (auto *bBlock = dynamic_cast<const BlockStmt *>(whileStmt->body.get())) {
+                            scanForSignals(bBlock->body);
+                        }
+                    }
+                } else if (auto *selectStmt = dynamic_cast<const SelectStmt *>(stmt.get())) {
+                    for (const auto &caseBlock : selectStmt->cases) {
+                        if (caseBlock.body) {
+                            if (auto *bBlock = dynamic_cast<const BlockStmt *>(caseBlock.body.get())) {
+                                scanForSignals(bBlock->body);
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        scanForSignals(tu.statements);
+        for (const StmtPtr &topStmt : tu.statements) {
+            if (!topStmt)
+                continue;
+            const std::vector<StmtPtr> *body = nullptr;
+            if (auto *sub = dynamic_cast<const SubDefStmt *>(topStmt.get())) {
+                if (sub->body)
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(sub->body.get()))
+                        body = &blk->body;
+            } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(topStmt.get())) {
+                if (fn->body)
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(fn->body.get()))
+                        body = &blk->body;
+            }
+            if (body)
+                scanForSignals(*body);
+        }
+    }
+
+    inline void CodeGenerator::EmitSignalHandlerThunks(const TranslationUnit &tu) {
+        if (signalLabels.empty())
+            return;
+
+        for (const auto &label : signalLabels) {
+            EmitLine("static int64_t __qbc_signal_handler_" + MangleLabel(label) + "() {");
+            EmitLine("QBC_RESUME_VARS();");
+
+            functionForLoopTemporaries.clear();
+            currentProcForTempCount = 0;
+            forLoopGenIndex = 0;
+            functionLocalVariables.clear();
+            functionSelectCaseTemporaries.clear();
+            currentProcSelectGenIndex = 0;
+            currentProcLabels.clear();
+
+            for (const StmtPtr &stmt : tu.statements) {
+                if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                    CollectLabels(*stmt);
+                    CollectForLoopTemperies(*stmt);
+                    CollectLocalVariables(*stmt);
+                    CollectSelectCaseTemps(*stmt);
+                }
+            }
+            EmitForLoopTempPrologue();
+            EmitLocalVariablePrologue();
+            EmitSelectCaseTempPrologue();
+            forLoopGenIndex = 0;
+            currentProcSelectGenIndex = 0;
+
+            EmitLine("goto " + MangleLabel(label) + ";");
+
+            bool oldThunk = inSignalHandlerThunk;
+            inSignalHandlerThunk = true;
+            for (const StmtPtr &stmt : tu.statements) {
+                if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                    GenStmt(*stmt);
+                }
+            }
+            inSignalHandlerThunk = oldThunk;
+
+            EmitLine("return 0;");
+            EmitLine("}");
+        }
+    }
+
     inline bool CodeGenerator::ProcBodyHasLocalError(const Stmt *body) const {
         if (!body) {
             return false;
@@ -1840,6 +1968,15 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenOnEvent(const OnEventStmt &stmt) {
+        if (stmt.eventType == OnEventStmt::EventType::Signal) {
+            std::string sigStr = stmt.n ? GenExpr(*stmt.n) : "1";
+            if (stmt.label == "0" || stmt.label.empty()) {
+                EmitLine("QBX::Signal::SetHandlerAddress(static_cast<int64_t>(" + sigStr + "), nullptr);");
+            } else {
+                EmitLine("QBX::Signal::SetHandlerAddress(static_cast<int64_t>(" + sigStr + "), __qbc_signal_handler_" + MangleLabel(stmt.label) + ");");
+            }
+            return;
+        }
         (void)stmt;
         // TODO: Implement ON KEY
     }
@@ -2045,6 +2182,10 @@ namespace QBC {
                 GenOnGoto(*ogt);
             } else if (auto *timer = dynamic_cast<const TimerStmt *>(&stmt)) {
                 GenTimer(*timer);
+            } else if (auto *sig = dynamic_cast<const SignalStmt *>(&stmt)) {
+                GenSignal(*sig);
+            } else if (auto *rsig = dynamic_cast<const RaiseSignalStmt *>(&stmt)) {
+                GenRaiseSignal(*rsig);
             } else if (auto *oe = dynamic_cast<const OnErrorStmt *>(&stmt)) {
                 GenOnError(*oe);
             } else if (auto *res = dynamic_cast<const ResumeStmt *>(&stmt)) {
@@ -2098,9 +2239,9 @@ namespace QBC {
         }
 
         const bool isRunRestart = dynamic_cast<const RunStmt *>(&stmt) && !dynamic_cast<const RunStmt *>(&stmt)->filespec;
-        if (!inTimerHandlerThunk && !inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !isRunRestart && !dynamic_cast<const OnErrorStmt *>(&stmt) &&
-            !dynamic_cast<const ResumeStmt *>(&stmt) && !dynamic_cast<const ForStmt *>(&stmt) && !dynamic_cast<const ContinueStmt *>(&stmt) &&
-            !dynamic_cast<const ReturnStmt *>(&stmt)) {
+        if (!inTimerHandlerThunk && !inSignalHandlerThunk && !inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !isRunRestart &&
+            !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) && !dynamic_cast<const ForStmt *>(&stmt) &&
+            !dynamic_cast<const ContinueStmt *>(&stmt) && !dynamic_cast<const ReturnStmt *>(&stmt)) {
             std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
             int32_t sourceLine = stmt.location.line > 0 ? stmt.location.line : 0;
             EmitLine("QBC_ERROR_CHECK(" + std::to_string(stmtId) + ", " + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) +
@@ -5149,7 +5290,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenGoto(const GotoStmt &gt) {
-        if (inTimerHandlerThunk) {
+        if (inTimerHandlerThunk || inSignalHandlerThunk) {
             return;
         }
         if (inErrorHandlerThunk) {
@@ -5232,6 +5373,27 @@ namespace QBC {
         }
     }
 
+    inline void CodeGenerator::GenSignal(const SignalStmt &stmt) {
+        std::string sigStr = stmt.sig ? GenExpr(*stmt.sig) : "0";
+        switch (stmt.mode) {
+        case SignalStmt::Mode::On:
+            EmitLine("QBX::Signal::On(static_cast<int64_t>(" + sigStr + "));");
+            break;
+        case SignalStmt::Mode::Off:
+            EmitLine("QBX::Signal::Off(static_cast<int64_t>(" + sigStr + "));");
+            break;
+        case SignalStmt::Mode::Stop:
+            EmitLine("QBX::Signal::Stop(static_cast<int64_t>(" + sigStr + "));");
+            break;
+        }
+    }
+
+    inline void CodeGenerator::GenRaiseSignal(const RaiseSignalStmt &stmt) {
+        std::string sigStr = stmt.sig ? GenExpr(*stmt.sig) : "0";
+        std::string pidStr = stmt.pid ? GenExpr(*stmt.pid) : "0";
+        EmitLine("QBX::Signal::Raise(static_cast<int64_t>(" + sigStr + "), static_cast<int64_t>(" + pidStr + "));");
+    }
+
     inline void CodeGenerator::GenGosub(const GosubStmt &gs) {
         const std::string id = std::to_string(currentStmtId);
         EmitLine("__qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_gosub_ret_" + id + "));");
@@ -5240,7 +5402,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenReturn(const ReturnStmt &) {
-        if (inTimerHandlerThunk) {
+        if (inTimerHandlerThunk || inSignalHandlerThunk) {
             EmitLine("return 0;");
             return;
         }
@@ -5752,7 +5914,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenResume(const ResumeStmt &res) {
-        if (inTimerHandlerThunk) {
+        if (inTimerHandlerThunk || inSignalHandlerThunk) {
             return;
         }
         if (inErrorHandlerThunk) {
