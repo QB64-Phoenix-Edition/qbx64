@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:41}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:49}}
 {{DISPLAYTITLE:_LOGINFO}}
 The '''_LOGINFO''' statement writes a log message at the Information level.
 

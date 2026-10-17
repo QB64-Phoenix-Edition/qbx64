@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:38}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:46}}
 {{DISPLAYTITLE:_LOADFONT}}
 The '''_LOADFONT''' function loads a FreeType supported font file in a specific size and style and returns a [[LONG]] font handle.
 

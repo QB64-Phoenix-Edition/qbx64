@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:43:34}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:32:36}}
 '''$COLOR''' is a metacommand that adds named color constants into a program, which then can be used instead of hardcoded literal color values.
 
 

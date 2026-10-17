@@ -1,7 +1,7 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:27}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:36:38}}
 {{DISPLAYTITLE:_NUMLOCK (function)}}
-The [[_NUMLOCK (function)| _NUMLOCK]] function returns the current state of the Num Lock key as on (-1) or off (0).
+The '''_NUMLOCK''' function returns the current state of the Num Lock key as ''on'' or ''off''.
 
 
 {{PageSyntax}}
@@ -9,8 +9,8 @@ The [[_NUMLOCK (function)| _NUMLOCK]] function returns the current state of the 
 
 
 {{PageDescription}}
-* Returns -1 (TRUE) if Num Lock is currently enabled.
-* Returns 0 (FALSE) if Num Lock is currently disabled.
+* Returns true (-1) if Num Lock is currently enabled.
+* Returns false (0) if Num Lock is currently disabled.
 
 
 {{PageAvailability}}
@@ -23,8 +23,8 @@ File:Win.png|'''yes'''
 File:Lnx.png|'''yes'''
 File:Osx.png|'''yes'''
 </gallery>
-* Supported across all platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows-only.
 <!-- additional availability notes go below here -->
+* Supported across all platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows-only.
 
 
 {{PageSeeAlso}}

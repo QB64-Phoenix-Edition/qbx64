@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:53:42}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:41:01}}
 The '''LEN''' function returns the number of bytes used by a variable value or the number of characters in a [[STRING]]. In QB64 it can also return the size of an array or [[TYPE]] variable.
 
 

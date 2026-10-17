@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:01}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:13}}
 {{DISPLAYTITLE:_RESIZEHEIGHT}}
 The [[_RESIZEHEIGHT]] function returns the user resized screen pixel height if [[$RESIZE]]:ON allows it and [[_RESIZE (function)|_RESIZE]] returns -1
 

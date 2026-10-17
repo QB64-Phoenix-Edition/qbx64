@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:46}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:43:08}}
 SLEEP pauses the program indefinitely or for a specified number of seconds, program is unpaused when the user presses a key or when the specified number of seconds has passed.
 
 

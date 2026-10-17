@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:54:46}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:06}}
 '''Parenthesis''' are used to enclose [[SUB]] and [[FUNCTION]] parameters or to set the operation order in [[Mathematical Operations]].
 
 

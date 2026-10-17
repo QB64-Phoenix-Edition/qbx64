@@ -1,16 +1,14 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:30}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:45}}
 {{DISPLAYTITLE:_WINDOWHANDLE}}
-The [[_WINDOWHANDLE]] function returns a native operating system or graphics API handle associated with the current program window.
+The '''_WINDOWHANDLE''' function returns a native operating system or graphics API handle associated with the current program window.
+
 
 {{PageSyntax}}
 : {{Parameter|handle%&}} = [[_WINDOWHANDLE]][({{Parameter|handleType&}})]
 
 
-{{PageDescription}}
-* The result is an [[_OFFSET]] native system handle that corresponds to the active window or rendering context.
-* Returns 0 if there is no window currently created or if the requested handle type is invalid.
-* Use it to make platform-specific library/API calls that require native window or context handles to be passed.
+{{PageParameters}}
 * {{Parameter|handleType&}} is an optional argument that specifies the exact type of handle to retrieve:
 ** '''0''' (or omitted): Returns the main window handle.
 *** Windows: '''HWND'''
@@ -27,6 +25,13 @@ The [[_WINDOWHANDLE]] function returns a native operating system or graphics API
 ** '''3''': Returns the GLX Window handle.
 *** Linux (X11) only: '''GLXWindow'''. (Returns 0 on other platforms).
 
+
+{{PageDescription}}
+* The result is an [[_OFFSET]] native system handle that corresponds to the active window or rendering context.
+* Returns 0 if there is no window currently created or if the requested handle type is invalid.
+* Use it to make platform-specific library/API calls that require native window or context handles to be passed.
+
+
 {{PageAvailability}}
 <!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
 <gallery widths="48px" heights="48px" mode="nolines">
@@ -37,11 +42,12 @@ File:Win.png|'''yes'''
 File:Lnx.png|'''yes'''
 File:Osx.png|'''yes'''
 </gallery>
+<!-- additional availability notes go below here -->
 * Available across all supported platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows-only.
 
 
 {{PageExamples}}
-; ''Example:'' Showing the system-default message box in Windows.
+;Example: Showing the system-default message box in Windows.
 {{CodeStart}}
 'Message Box Constant values as defined by Microsoft (MBType)
 {{Cl|CONST}} MB_OK& = 0                'OK button only

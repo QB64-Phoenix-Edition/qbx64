@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:45:31}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:22}}
 {{DISPLAYTITLE:_ASIN}}
 The [[_ASIN]] function returns the angle measured in radians based on an input [[SIN]]e value ranging from -1 to 1.
 

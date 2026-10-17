@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:53:35}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:40:54}}
 {| align="Right"
 |  __TOC__
 |}
@@ -21,6 +21,7 @@
 == [[Arrays]] and Data Storage ==
 
 <center>'''Arrays'''</center>
+* [[_ARRAYCOPY]] (statement) {{Text|copies all or a selected range of elements from one array to another array in one operation.}}
 * [[_DEFINE]] (statement)  {{Text|defines a range of untyped variable names according to their first character as a datatype.}}
 * [[_PRESERVE]] ([[REDIM]] option) {{Text|preserves the existing element values when an array is resized.}}
 * [[_RETAIN]] ([[REDIM]] option) {{Text|retains the existing element values when an array is resized.}}
@@ -182,6 +183,7 @@ See also: [[Arrays]]
 
 == External Disk and API calls ==
 * [[_ACCEPTFILEDROP]] (statement) {{Text|turns a program window into a valid drop destination for dragging files from Windows Explorer.}}
+* [[_ACCEPTFILEDROP (function)]] {{Text|returns a boolean value according to the current drag'n'drop state (on/off).}}
 * [[_DEVICE$]] (function) {{Text|returns a [[STRING]] expression listing device names and input types of system input devices.}}
 * [[_DEVICES]] (function) {{Text|returns the number of input devices found on a computer system.}}
 * [[_DIREXISTS]] (function) {{Text|returns -1 if the directory folder name [[STRING|string]] parameter exists. Zero if it does not.}}

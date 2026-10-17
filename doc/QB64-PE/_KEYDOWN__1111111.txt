@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:31}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:39}}
 {{DISPLAYTITLE:_KEYDOWN}}
 The '''_KEYDOWN''' function returns whether modifying keys like CTRL, ALT, SHIFT, and any other keys are pressed.
 

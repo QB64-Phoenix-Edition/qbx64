@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:00}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:36:08}}
 {{DISPLAYTITLE:_MEMGET}}
 The [[_MEMGET]] statement reads a portion of a memory block at an OFFSET position into a variable, array or user defined type.
 

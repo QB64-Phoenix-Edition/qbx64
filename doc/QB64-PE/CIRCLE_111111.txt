@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:52:00}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:16}}
 The [[CIRCLE]] statement is used in graphic [[SCREEN]] modes to create circles, arcs or ellipses.
 
 

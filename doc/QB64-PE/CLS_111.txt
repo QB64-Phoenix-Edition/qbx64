@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:52:04}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:21}}
 The '''CLS''' statement clears the [[_DEST|current write page]] or the designated image.
 
 

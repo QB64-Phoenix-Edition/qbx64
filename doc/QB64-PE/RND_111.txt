@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:27}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:49}}
 The '''RND''' function returns a random number with a value between 0 (inclusive) and 1 (exclusive).
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:23}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:38}}
 {{DISPLAYTITLE:_UPRINTSTRING}}
 The '''_UPRINTSTRING''' statement prints ASCII / UNICODE text [[STRING|strings]] using graphic column and row coordinate positions.
 

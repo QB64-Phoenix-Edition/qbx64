@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:46:19}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:36}}
 {{DISPLAYTITLE:_BIT}}
 The [[_BIT]] datatype can return only values of 0 (bit off) and -1 (bit on).
 

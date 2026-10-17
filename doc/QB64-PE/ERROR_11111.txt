@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:52:53}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:40:10}}
 The [[ERROR]] statement is used to simulate a program error or to troubleshoot error handling procedures.
 
 

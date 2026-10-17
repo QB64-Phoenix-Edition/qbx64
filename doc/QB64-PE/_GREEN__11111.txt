@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:12}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:19}}
 {{DISPLAYTITLE:_GREEN}}
 The [[_GREEN]] function returns the palette index or the green component intensity of a 32-bit image color.
 

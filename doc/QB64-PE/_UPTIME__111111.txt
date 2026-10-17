@@ -1,7 +1,7 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:26}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:40}}
 {{DISPLAYTITLE:_UPTIME}}
-The [[_UPTIME]] function returns the application's uptime as a high-resolution, monotonic double-precision floating-point number in seconds.
+The '''_UPTIME''' function returns the number of seconds elapsed since the program began execution.
 
 
 {{PageSyntax}}
@@ -9,24 +9,25 @@ The [[_UPTIME]] function returns the application's uptime as a high-resolution, 
 
 
 {{PageDescription}}
-* Returns the number of seconds elapsed since the program began execution.
-* The returned value is a [[DOUBLE]] precision floating-point number, offering high-resolution timing (often down to nanoseconds depending on the OS).
-* Unlike [[TIMER (function)]], which tracks the time of day and resets at midnight, [[_UPTIME]] is completely monotonic. It is not affected by system clock changes, time zones, or midnight rollovers, making it the most robust choice for benchmarking, delta-time calculations, and game loops.
+* The returned value is a [[DOUBLE]] precision number, offering high-resolution timing (often down to nanoseconds depending on the OS).
+* Unlike the [[TIMER (function)]], which tracks the time of day and resets at midnight, '''_UPTIME''' is completely monotonic. It is not affected by system clock changes, time zones, or midnight rollovers, making it the most robust choice for benchmarking, delta-time calculations, and game loops.
 
 
 {{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
 <gallery widths="48px" heights="48px" mode="nolines">
-File:Qb64.png
+File:Qb64.png|'''none'''
 File:Qbpe.png|'''v4.7.0'''
 File:Apix.png
 File:Win.png|'''yes'''
 File:Lnx.png|'''yes'''
 File:Osx.png|'''yes'''
 </gallery>
+<!-- additional availability notes go below here -->
 
 
 {{PageExamples}}
-; ''Example 1:'' A robust game loop using [[_UPTIME]] to calculate delta time (the exact time elapsed between frames).
+;Example 1: A robust game loop using '''_UPTIME''' to calculate delta time (the exact time elapsed between frames).
 {{CodeStart}}
 {{Cl|SCREEN}} {{Text|12|#F580B1}}
 
@@ -47,7 +48,9 @@ x! = {{Text|0.0|#F580B1}} {{Text|<nowiki>' position</nowiki>|#919191}}
 {{Cl|DO...LOOP|LOOP UNTIL}} {{Cl|_KEYDOWN}}(_KEY_ESC)
 {{CodeEnd}}
 
-; ''Example 2:'' High-precision benchmarking of code execution time.
+----
+
+;Example 2: High-precision benchmarking of code execution time.
 {{CodeStart}}
 startTime# = {{Cl|_UPTIME}}
 

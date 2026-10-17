@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:44:59}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:06}}
 The '''*''' mathematical operator performs the multiplication of two values.
 
 

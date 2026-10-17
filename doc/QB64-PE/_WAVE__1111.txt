@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:27}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:42}}
 {{DISPLAYTITLE: _WAVE}}
 '''_WAVE''' defines the waveform shape for a specified audio channel when used with [[SOUND]] or [[PLAY]].
 

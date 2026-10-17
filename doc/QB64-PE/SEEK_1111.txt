@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:36}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:58}}
 The '''SEEK''' statement sets the byte or record position in a file for the next read or write.
 
 

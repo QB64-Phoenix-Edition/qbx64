@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:01}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:21}}
 The '''PRINT USING''' statement is used to [[PRINT]] formatted data to the Screen using a [[STRING]] template.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:46:58}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:03}}
 {{DISPLAYTITLE:_COLORCHOOSERDIALOG}}
 The '''_COLORCHOOSERDIALOG''' function displays a standard color picker dialog box. It returns a 32-bit RGBA color with the alpha channel set to &HFF (255). A zero is returned if the user cancelled.
 

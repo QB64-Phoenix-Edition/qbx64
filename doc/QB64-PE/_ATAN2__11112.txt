@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:45:35}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:25}}
 {{DISPLAYTITLE:_ATAN2}}
 The [[_ATAN2]] function returns the radian angle between the positive x-axis of a plane and the point given by the coordinates (x, y).
 

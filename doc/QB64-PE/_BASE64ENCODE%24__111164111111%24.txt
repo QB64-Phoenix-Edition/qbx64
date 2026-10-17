@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:46:11}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:33}}
 {{DISPLAYTITLE:_BASE64ENCODE$}}
 The '''_BASE64ENCODE$''' function encodes a [[STRING|string]] containing binary or textual data into Base64 format.
 

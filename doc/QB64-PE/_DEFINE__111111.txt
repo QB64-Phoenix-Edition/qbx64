@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:24}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:29}}
 {{DISPLAYTITLE:_DEFINE}}
 [[_DEFINE]] defines a set of variable names according to their first character as a specified data type.
 

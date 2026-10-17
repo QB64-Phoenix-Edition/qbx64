@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:45:10}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:09}}
 The [[\]] mathematical operator performs [[INTEGER]] division on a numerical value.
 
 

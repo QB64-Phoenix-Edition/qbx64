@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:21}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:33}}
 {{DISPLAYTITLE:_SCREENIMAGE}}
 The [[_SCREENIMAGE]] function stores the current desktop image or a portion of it and returns an image handle.
 

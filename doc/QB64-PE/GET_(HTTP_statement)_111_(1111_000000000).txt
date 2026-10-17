@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:53:05}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:40:24}}
 '''GET''' reads the response of an HTTP request that was opened using [[_OPENCLIENT]].
 
 {{Text|'''HTTP functionality is current unstable, and requires [[$UNSTABLE]]:HTTP to be able to use.'''|red}}

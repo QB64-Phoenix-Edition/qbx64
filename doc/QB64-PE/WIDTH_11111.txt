@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:56:37}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:44:00}}
 The '''WIDTH''' statement changes the text dimensions of certain '''SCREEN''' modes or devices.
 
 

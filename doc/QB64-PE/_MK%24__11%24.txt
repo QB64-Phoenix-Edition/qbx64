@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:11}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:36:19}}
 {{DISPLAYTITLE:_MK$}}
 The [[_MK$]] function can convert any numerical type into an [[ASCII]] [[STRING]] value that can be converted back using [[_CV]].
 

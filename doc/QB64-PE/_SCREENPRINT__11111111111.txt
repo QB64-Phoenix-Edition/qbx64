@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:23}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:35}}
 {{DISPLAYTITLE:_SCREENPRINT}}
 The [[_SCREENPRINT]] statement simulates typing text into a Windows focused program.
 

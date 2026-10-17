@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:43}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:00}}
 The '''ASC''' statement allows a program to change a character at any position of a [[STRING]] variable.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:24}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:39}}
 {{DISPLAYTITLE:_UPRINTWIDTH}}
 The '''_UPRINTWIDTH''' function returns the width in pixels of the text [[STRING|string]] specified. The function supports Unicode encoded text.
 

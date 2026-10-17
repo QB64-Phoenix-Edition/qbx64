@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:28}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:35}}
 {{DISPLAYTITLE:_INSTRREV}}
 The [[_INSTRREV]] function searches for a substring inside another string, but unlike [[INSTR]] it searches from right to left.
 

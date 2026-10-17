@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:17}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:39}}
 The '''READ''' statement reads values from a [[DATA]] field and assigns them to one or a comma separated list of variables.
 
 

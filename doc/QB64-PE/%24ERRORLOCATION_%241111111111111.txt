@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:43:44}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:32:45}}
 The '''$ERRORLOCATION''' metacommand is used to enable additional diagnostics for ''Critical Errors''. It allows the compiler to inject additional source line tracking code into your program.
 
 

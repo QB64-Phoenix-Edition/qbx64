@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:32}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:38}}
 {{DISPLAYTITLE:_DEST}}
 The [[_DEST]] statement sets the current write image or page. All graphic and print changes will be done to this image.
 

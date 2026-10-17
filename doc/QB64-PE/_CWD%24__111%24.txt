@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:18}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:23}}
 {{DISPLAYTITLE:_CWD$}}
 
 The [[_CWD$]] function returns the current working directory path as a string value without a trailing path separator (see also [[#Availability|Availability]] below).

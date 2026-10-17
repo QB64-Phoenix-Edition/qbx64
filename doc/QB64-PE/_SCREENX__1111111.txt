@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:25}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:38}}
 {{DISPLAYTITLE:_SCREENX}}
 The [[_SCREENX]] function returns the current column pixel coordinate of the program window on the desktop.
 

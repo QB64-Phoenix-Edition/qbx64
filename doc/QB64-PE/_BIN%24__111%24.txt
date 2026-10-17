@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:46:18}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:35}}
 {{DISPLAYTITLE:_BIN$}}
 This function returns the binary (base 2) representation of any numeric value.
 
@@ -21,8 +21,16 @@ This function returns the binary (base 2) representation of any numeric value.
 
 
 {{PageAvailability}}
-* '''QB64 v2.1 and up'''
-* '''QB64-PE all versions'''
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''v2.1'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
 
 
 {{PageExamples}}

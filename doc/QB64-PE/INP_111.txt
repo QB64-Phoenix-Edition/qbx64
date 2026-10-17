@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:53:19}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:40:38}}
 [[INP]] returns a value from a computer register or port values at a specified physical address.
 
 

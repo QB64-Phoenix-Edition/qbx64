@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:52:01}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:17}}
 The [[CLEAR]] statement clears all variable and array element values in a program.
 
 

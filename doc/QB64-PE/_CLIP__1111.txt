@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:46:52}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:58}}
 {{DISPLAYTITLE:_CLIP}}
 The [[_CLIP]] option is used in a QB64 graphics [[PUT (graphics statement)|PUT]] to allow placement of an image partially off of the screen.
 

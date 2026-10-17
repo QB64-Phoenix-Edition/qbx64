@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:34}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:36:45}}
 {{DISPLAYTITLE:_OPENFILEDIALOG$}}
 The '''_OPENFILEDIALOG$''' function displays a standard dialog box that prompts the user to open a file. The returned string is an empty string ('''""''') if the user cancelled. The returned string will contain file paths delimited using '''"|"''' if allowMultipleSelects& is passed as ''true(-1)'' and multiple files are selected by the user.
 

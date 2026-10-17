@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:52:21}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:38}}
 The [[DATA]] statement creates a line of fixed program information separated by commas. The DATA can be later READ by the program at runtime.
 
 

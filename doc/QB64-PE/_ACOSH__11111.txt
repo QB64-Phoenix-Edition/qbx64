@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:45:21}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:15}}
 {{DISPLAYTITLE:_ACOSH}}
 The [[_ACOSH]] returns the nonnegative arc hyperbolic cosine of {{Parameter|x!}}, expressed in radians.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:02}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:09}}
 {{DISPLAYTITLE:_FONTWIDTH}}
 The [[_FONTWIDTH]] function returns the font width of a MONOSPACE font handle created by [[_LOADFONT]].
 

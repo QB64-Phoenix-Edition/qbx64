@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:46:46}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:52}}
 {{DISPLAYTITLE:_CEIL}}
 The [[_CEIL]] function rounds a numeric value up to the next whole number or [[INTEGER]] value.
 

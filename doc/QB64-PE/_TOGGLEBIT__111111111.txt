@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:14}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:29}}
 {{DISPLAYTITLE:_TOGGLEBIT}}
 The [[_TOGGLEBIT]] function is used to toggle a specified bit of a numerical value.
 

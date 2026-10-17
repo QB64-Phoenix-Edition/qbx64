@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:54}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:01}}
 {{DISPLAYTITLE:_FILEEXISTS}}
 The '''_FILEEXISTS''' function determines if a designated file name exists and returns true (-1) or false (0).
 

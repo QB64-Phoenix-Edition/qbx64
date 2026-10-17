@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:17}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:24}}
 {{DISPLAYTITLE:_HSB32}}
 The '''_HSB32''' function specifies a color using the [https://www.learnui.design/blog/the-hsb-color-system-practicioners-primer.html HSB colorspace] and returns the 32-bit ''ARGB'' color value representing the color with the specified hue, saturation and brightness.
 

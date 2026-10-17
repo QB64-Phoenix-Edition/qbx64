@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:54:35}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:41:55}}
 {{DISPLAYTITLE:OPTION _EXPLICITARRAY}}
 [[OPTION _EXPLICITARRAY]] instructs the compiler to require arrays to be properly dimensioned with [[DIM]] or [[REDIM]] before first use. However, it doesn't require regular variables to be declared.
 

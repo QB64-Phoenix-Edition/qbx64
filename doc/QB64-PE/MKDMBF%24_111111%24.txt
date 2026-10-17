@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:54:10}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:41:30}}
 The [[MKDMBF$]] function encodes a double-precision IEEE number to a string value in the Microsoft Binary format.
 
 

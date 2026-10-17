@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:24}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:36:35}}
 {{DISPLAYTITLE:_NEGATE}}
 '''_NEGATE''' is a [[Boolean|boolean]] logical operator that will change a false statement to a true one and vice-versa.
 

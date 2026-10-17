@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:19}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:26}}
 {{DISPLAYTITLE:_HUE32}}
 The [[_HUE32]] function returns the hue value ([https://www.learnui.design/blog/the-hsb-color-system-practicioners-primer.html HSB colorspace]) of a given 32-bit ''ARGB'' color.
 

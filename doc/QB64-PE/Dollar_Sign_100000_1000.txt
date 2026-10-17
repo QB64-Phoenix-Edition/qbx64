@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:52:36}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:53}}
 The '''$''' is used to denote QBasic [[Metacommand]]s or as a [[STRING]] variable type suffix.
 
 

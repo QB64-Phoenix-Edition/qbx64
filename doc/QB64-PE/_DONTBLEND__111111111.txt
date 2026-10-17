@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:42}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:48}}
 {{DISPLAYTITLE:_DONTBLEND}}
 The [[_DONTBLEND]] statement turns off 32 bit alpha blending for the current image or screen mode where [[_BLEND]] is default.
 

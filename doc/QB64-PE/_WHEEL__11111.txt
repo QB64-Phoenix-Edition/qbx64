@@ -1,23 +1,37 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:28}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:43}}
 {{DISPLAYTITLE:_WHEEL}}
-The [[_WHEEL]] function returns the relative position of a specified wheel number on a controller device.
+The '''_WHEEL''' function returns the relative position of a specified wheel number on a controller device.
 
 
 {{PageSyntax}}
 : {{Parameter|move#}} = [[_WHEEL]]({{Parameter|wheelNumber%}})
 
 
-* Returns a [[DOUBLE]] precision floating-point number. Negative values indicate scrolling up/left, and positive values indicate down/right, with 0 indicating no movement since last read.
+* Returns a [[DOUBLE]] precision number. Negative values indicate scrolling up/left, and positive values indicate down/right, with 0 indicating no movement since last read.
 * High-precision trackpads and free-scrolling mouse wheels can return fractional (sub-pixel) values.
 * Add consecutive wheel values to determine a cumulative value over time for scrolling or moving objects.
 * {{Parameter|wheelNumber%}} must be a number which does not exceed the number of wheels found by the [[_LASTWHEEL]] function.
 * When a mouse indicates it has 3 wheels, the first two are for relative movement reads. The third wheel is for scrolling.
-* '''The number of [[_DEVICES]] must be read before using [[_DEVICE$]], [[_DEVICEINPUT]] or [[_LASTWHEEL]].'''
+* '''Note:''' The number of [[_DEVICES]] must be read before using [[_DEVICE$]], [[_DEVICEINPUT]] or [[_LASTWHEEL]].
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''v0.936'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* In '''QB64-PE v4.7.0''' the precision of the result was promoted from [[INTEGER]] to [[DOUBLE]].
 
 
 {{PageExamples}}
-''Example 1:'' Reading multiple controller device buttons, axis and wheels.
+;Example 1: Reading multiple controller device buttons, axis and wheels.
 {{CodeStart}}
 {{Cl|FOR...NEXT|FOR}} i = 1 {{Cl|TO}} {{Cl|_DEVICES}}
   {{Cl|PRINT}} {{Cl|STR$}}(i) + ") " + {{Cl|_DEVICE$}}(i) + " Buttons:"; {{Cl|_LASTBUTTON}}(i); ",Axis:"; {{Cl|_LASTAXIS}}(i); ",Wheel:"; {{Cl|_LASTWHEEL}}(i)
@@ -44,8 +58,9 @@ The [[_WHEEL]] function returns the relative position of a specified wheel numbe
 {{CodeEnd}}
 : ''Note:'' When there is no device control to read, a [[FOR...NEXT|FOR]] n = 1 TO 0 loop will not run thus avoiding a control function read error.
 
+----
 
-''Example 2:'' Why does a mouse have 3 wheels? Relative x and y movements can be read using the first 2 _WHEEL reads.
+;Example 2: Why does a mouse have 3 wheels? Relative x and y movements can be read using the first 2 _WHEEL reads.
 {{CodeStart}}
 ignore = {{Cl|_MOUSEMOVEMENTX}} 'dummy call to put mouse into relative movement mode
 

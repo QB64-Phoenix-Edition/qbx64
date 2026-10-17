@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:22}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:34}}
 {{DISPLAYTITLE:_SCREENMOVE}}
 The [[_SCREENMOVE]] statement positions the program window on the desktop using designated coordinates.
 
@@ -30,11 +30,12 @@ File:Win.png|'''yes'''
 File:Lnx.png|'''yes'''
 File:Osx.png|'''yes'''
 </gallery>
+<!-- additional availability notes go below here -->
 * Supported across all platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows/macOS-only.
 
 
 {{PageExamples}}
-''Example 1:'' Calculating the border and header offsets by comparing a coordinate move with _MIDDLE by using trial and error.
+;Example 1: Calculating the border and header offsets by comparing a coordinate move with _MIDDLE by using trial and error.
 {{CodeStart}}
 userwidth& = {{Cl|_DESKTOPWIDTH}}: userheight& = {{Cl|_DESKTOPHEIGHT}} 'get current screen resolution
 {{Cl|SCREEN}} {{Cl|_NEWIMAGE}}(800, 600, 256)
@@ -48,8 +49,9 @@ scrnwidth& = {{Cl|_WIDTH}}: scrnheight& = {{Cl|_HEIGHT}}  'get the dimensions of
 {{CodeEnd}}
 : When positioning the window, offset the position by -3 columns and - 29 rows to calculate the top left corner coordinate.
 
+----
 
-''Example 2:'' Moving a program window to a second monitor positioned to the right of the main desktop.
+;Example 2: Moving a program window to a second monitor positioned to the right of the main desktop.
 {{CodeStart}}
 wide& = {{Cl|_DESKTOPWIDTH}}
 high& = {{Cl|_DESKTOPHEIGHT}}

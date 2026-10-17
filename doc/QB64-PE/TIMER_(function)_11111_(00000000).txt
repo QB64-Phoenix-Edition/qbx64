@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:56:14}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:43:36}}
 The '''TIMER''' function returns the number of seconds past the previous midnite down to an accuracy of 1/18th (QuickBASIC) or 1/1000th (QB64) of a second.
 
 

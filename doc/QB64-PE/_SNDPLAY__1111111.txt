@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:51}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:05}}
 {{DISPLAYTITLE:_SNDPLAY}}
 The [[_SNDPLAY]] statement plays a sound designated by a file handle created by [[_SNDOPEN]].
 

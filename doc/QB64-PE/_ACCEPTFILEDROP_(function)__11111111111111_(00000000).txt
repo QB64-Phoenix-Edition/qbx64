@@ -1,0 +1,35 @@
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:44:06}}
+{{DISPLAYTITLE:_ACCEPTFILEDROP (function)}}
+The '''_ACCEPTFILEDROP''' function returns a boolean value according to the current drag'n'drop state (on/off).
+
+
+{{PageSyntax}}
+: {{Parameter|value&}} = [[_ACCEPTFILEDROP]]
+
+
+{{PageDescription}}
+* Returns true (-1) if file drag'n'drop is enabled or false (0) otherwise.
+* To enable or disable file drag'n'drop use [[_ACCEPTFILEDROP]].
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''v1.3'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* Available across all supported platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows-only.
+
+
+{{PageSeeAlso}}
+* [[_ACCEPTFILEDROP]], [[_TOTALDROPPEDFILES]], [[_DROPPEDFILE]], [[_FINISHDROP]]
+* [[_FILEEXISTS]], [[_DIREXISTS]]
+
+
+{{PageNavigation}}

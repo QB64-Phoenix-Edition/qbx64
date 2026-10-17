@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:34}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:56}}
 The [[SCREEN]] statement sets the video display mode and size of the program window's workspace.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:52:07}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:23}}
 The [[COLOR]] statement is used to change the foreground and background colors for printing text.
 
 

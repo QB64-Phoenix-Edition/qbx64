@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:26}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:39}}
 {{DISPLAYTITLE:_SCREENY}}
 The [[_SCREENY]] function returns the current row pixel coordinate of the program window on the desktop.
 

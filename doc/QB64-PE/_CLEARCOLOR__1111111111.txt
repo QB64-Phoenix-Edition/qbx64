@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:46:51}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:57}}
 {{DISPLAYTITLE:_CLEARCOLOR}}
 The [[_CLEARCOLOR]] statement sets a specific color to be treated as transparent when an image is later put (via [[_PUTIMAGE]]) onto another image.
 
@@ -11,7 +11,7 @@ The [[_CLEARCOLOR]] statement sets a specific color to be treated as transparent
 {{PageParameters}}
 * In color modes using a palette, {{Parameter|color&}} is the palette index of the new transparent color value or _NONE designates no clear colors.
 * If {{Parameter|color&}} is not a valid palette index, an [[ERROR Codes|illegal function call]] error will occur.
-* In 32-bit color modes, {{Parameter|color&}} is the [[_LONG]] color value of the new transparent color.
+* In 32-bit color modes, {{Parameter|color&}} is the [[LONG]] color value of the new transparent color.
 * If {{Parameter|Dest_Handle&}} is omitted, the destination is assumed to be the current write page. Zero can designate the current program screen.
 
 

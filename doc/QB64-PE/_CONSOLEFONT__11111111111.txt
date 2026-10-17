@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:07}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:13}}
 {{DISPLAYTITLE:_CONSOLEFONT}}
 The '''_CONSOLEFONT''' statement is used to change the text font used in [[Console Window]]s or change its size.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:04}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:36:12}}
 {{DISPLAYTITLE:_MEMPUT}}
 The [[_MEMPUT]] statement writes data to a portion of a designated memory block at an [[OFFSET]] position.
 

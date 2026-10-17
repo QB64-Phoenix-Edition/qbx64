@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:52:03}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:20}}
 '''CLOSE''' closes an open file or port using the number(s) assigned in an [[OPEN]] statement.
 
 

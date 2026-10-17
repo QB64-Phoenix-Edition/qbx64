@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:14}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:21}}
 {{DISPLAYTITLE:_HEIGHT}}
 The [[_HEIGHT]] function returns the height of an image handle or of the current write page.
 

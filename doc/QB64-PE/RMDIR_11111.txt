@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:26}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:48}}
 The [[RMDIR]] statement deletes an empty directory using a designated path relative to the present path location.
 
 

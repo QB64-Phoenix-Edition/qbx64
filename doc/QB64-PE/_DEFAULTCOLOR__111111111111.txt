@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:23}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:28}}
 {{DISPLAYTITLE:_DEFAULTCOLOR}}
 The '''_DEFAULTCOLOR''' function returns the current default (text/drawing) color for an image handle or page.
 

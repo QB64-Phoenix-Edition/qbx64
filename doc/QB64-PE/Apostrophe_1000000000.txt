@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:39}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:56}}
 The '''apostrophe''' is used to tell the compiler to ignore a statement or programmer comment.
 
 

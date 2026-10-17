@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:54:06}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:41:26}}
 The '''MID$''' function returns a portion of a [[STRING]].
 
 

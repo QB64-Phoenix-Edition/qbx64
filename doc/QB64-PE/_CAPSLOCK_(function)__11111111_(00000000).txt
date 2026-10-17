@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:46:43}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:49}}
 {{DISPLAYTITLE:_CAPSLOCK (function)}}
 The '''_CAPSLOCK''' function returns the current state of the Caps Lock key as ''on'' or ''off''.
 
@@ -23,6 +23,7 @@ File:Win.png|'''yes'''
 File:Lnx.png|'''yes'''
 File:Osx.png|'''yes'''
 </gallery>
+<!-- additional availability notes go below here -->
 * Supported across all platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows-only.
 
 

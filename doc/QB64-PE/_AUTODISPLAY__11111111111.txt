@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:45:40}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:29}}
 {{DISPLAYTITLE:_AUTODISPLAY}}
 The [[_AUTODISPLAY]] statement enables the automatic display of the screen image changes previously disabled by [[_DISPLAY]].
 

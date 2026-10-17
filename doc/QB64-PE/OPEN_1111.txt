@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:54:32}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:41:52}}
 The [[OPEN]] statement is used to open a file or [[OPEN COM|COM]] serial communications port for program input or output.
 
 
@@ -155,6 +155,7 @@ It was overwritten with this and deleted.
 * [[OPEN COM]], [[LEN]], [[RESET]]
 * [[FIELD]], [[TYPE]]
 * [[_FILEEXISTS]], [[_DIREXISTS]]
+* [[_READFILE$]], [[_WRITEFILE]]
 * [[_OPENCLIENT]], [[_OPENHOST]], [[_OPENCONNECTION]]
 * [[_SNDOPEN]], [[_LOADIMAGE]]
 

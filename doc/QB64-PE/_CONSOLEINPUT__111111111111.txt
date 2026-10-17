@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:08}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:14}}
 {{DISPLAYTITLE:_CONSOLEINPUT}}
 The [[_CONSOLEINPUT]] function is used to monitor any new mouse or keyboard input coming from a $CONSOLE window. It must be called in order for [[_CINP]] to return valid values. Windows-only.
 

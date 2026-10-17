@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:13}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:28}}
 {{DISPLAYTITLE:_TITLE}}
 The [[_TITLE]] statement provides the program name in the title bar of the program window.
 

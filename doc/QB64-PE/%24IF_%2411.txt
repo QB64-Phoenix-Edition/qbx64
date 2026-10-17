@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:43:52}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:32:48}}
 '''$IF''' is an precompiler [[Metacommand|metacommand]], which determines which sections of code inside its blocks are included into the final code for compliing.
 
 

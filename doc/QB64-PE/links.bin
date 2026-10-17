@@ -1,4 +1,5 @@
 _ACCEPTFILEDROP,_ACCEPTFILEDROP
+_ACCEPTFILEDROP,_ACCEPTFILEDROP (function)
 _ACOS,_ACOS
 _ACOSH,_ACOSH
 _ADLER32,_ADLER32
@@ -6,6 +7,7 @@ _ALLOWFULLSCREEN,_ALLOWFULLSCREEN
 _ALPHA,_ALPHA
 _ALPHA32,_ALPHA32
 _ANDALSO,_ANDALSO
+_ARRAYCOPY,_ARRAYCOPY
 _ARCCOT,Mathematical Operations#Derived_Mathematical_Functions
 _ARCCSC,Mathematical Operations#Derived_Mathematical_Functions
 _ARCSEC,Mathematical Operations#Derived_Mathematical_Functions

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:52:13}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:30}}
 The [[CSRLIN]] function returns the current text row position of the [[PRINT]] cursor.
 
 

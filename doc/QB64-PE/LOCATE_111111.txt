@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:53:51}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:41:10}}
 The [[LOCATE]] statement locates the screen text row and column positions for a [[PRINT]] or [[INPUT]] procedure.
 
 

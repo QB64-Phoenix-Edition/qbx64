@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:53:28}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:40:47}}
 The [[INTERRUPT]] statement is an assembly routine for accessing computer information registers.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:26}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:31}}
 {{DISPLAYTITLE:_DELAY}}
 The [[_DELAY]] statement suspends program execution for a [[SINGLE]] value of seconds.
 

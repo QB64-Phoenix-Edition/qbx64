@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:46:57}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:02}}
 {{DISPLAYTITLE:_CLIPBOARDIMAGE}}
 The [[_CLIPBOARDIMAGE]] statement copies a valid QB64 image to the clipboard.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:07}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:29}}
 {| align="center"
 |  __TOC__
 |}
@@ -213,7 +213,7 @@ A: Yes! Just type QB64pe '''-?''' at the command prompt to see a list of availab
 :*The '''-z''' option does not open the IDE and does not create an executable file, it performs the first compile pass only (syntax checking and generate C code), so it can be used to scan your program for errors.
 
 {{FixedStart}}
-QB64-PE Compiler V4.5.0
+QB64-PE Compiler V4.7.0
 
 USAGE: qb64pe [options] <source file> [-o <output file>]
 
@@ -276,9 +276,16 @@ Supported (-f) Compiler settings:
   -f                                    Show this list of supported settings
   -f:OptimizeCppProgram=[true|false]    Compile with C++ Optimization flag
   -f:StripDebugSymbols=[true|false]     Strip C++ Symbols from executable
+  -f:AbsoluteDebugPaths=[true|false]    Name source files by absolute path in
+                                        the C++ debug info, instead of
+                                        relative to the main source file
   -f:ExtraCppFlags=[string]             Extra flags for the C++ Compiler
   -f:ExtraLinkerFlags=[string]          Extra flags for the Linker
   -f:MaxCompilerProcesses=[integer]     Max C++ Compiler processes to use
+  -f:TargetBits=[32|64]                 Compile targeting a different pointer
+                                        width than this compiler binary itself
+                                        (requires a multilib-capable C++
+                                        toolchain)
   -f:GenerateLicenseFile=[true|false]   Produce a license.txt file for program
   -f:UseSystemCompiler=[true|false]     Use the system C++ compiler instead of
                                         the bundled one (Windows only)

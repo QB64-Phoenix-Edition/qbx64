@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:45}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:36:57}}
 {{DISPLAYTITLE:_PRINTMODE (function)}}
 The  [[_PRINTMODE (function)|_PRINTMODE]] function returns the current [[_PRINTMODE]] status as a numerical value from 1 to 3 in graphic screen modes.
 

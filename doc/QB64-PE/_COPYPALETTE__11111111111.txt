@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:15}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:20}}
 {{DISPLAYTITLE:_COPYPALETTE}}
 The [[_COPYPALETTE]] statement copies the color palette intensities from one 4 or 8 BPP image to another image or a [[_NEWIMAGE]] screen page using 256 or less colors.
 

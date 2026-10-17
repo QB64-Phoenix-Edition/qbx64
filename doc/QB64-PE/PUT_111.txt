@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:06}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:26}}
 The '''PUT #''' file or port statement writes data to a specific byte or record position.
 
 
@@ -135,6 +135,7 @@ NumRecords% = {{Cl|LOF}}({{Text|1|#F580B1}}) \ {{Cl|LEN}}(Contact)
 * [[INPUT (file statement)|INPUT #]], [[GET (TCP/IP statement)]]
 * [[FIELD]], [[RANDOM]], [[BINARY]]
 * [[LEN]], [[LOF]], [[EOF]]
+* [[_READFILE$]], [[_WRITEFILE]]
 
 
 {{PageNavigation}}

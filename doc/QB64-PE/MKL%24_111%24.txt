@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:54:13}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:41:32}}
 The [[MKL$]] function encodes a [[LONG]] numerical value into a 4-byte [[ASCII]] [[STRING]] value.
 
 

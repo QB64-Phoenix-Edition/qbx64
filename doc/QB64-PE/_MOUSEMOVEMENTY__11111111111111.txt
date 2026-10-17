@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:19}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:36:29}}
 {{DISPLAYTITLE:_MOUSEMOVEMENTY}}
 The '''_MOUSEMOVEMENTY''' function returns the relative vertical position of the mouse cursor as a positive or negative value.
 

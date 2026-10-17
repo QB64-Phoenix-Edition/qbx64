@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:18}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:33}}
 {{DISPLAYTITLE:_TRIM$}}
 The [[_TRIM$]] function removes both leading and trailing space characters from a [[STRING]] value.
 

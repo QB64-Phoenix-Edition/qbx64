@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:47}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:01}}
 {{DISPLAYTITLE:_SNDOPENRAW}}
 The [[_SNDOPENRAW]] function opens a new channel to fill with _SNDRAW content to manage multiple dynamically generated sounds.
 

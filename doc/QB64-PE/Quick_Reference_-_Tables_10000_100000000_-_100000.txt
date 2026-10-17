@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:10}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:32}}
 === QB64 Variable Types ===
 {{DataTypePlugin}}
 <center>([[#toc|Return to Table of Contents]])</center>

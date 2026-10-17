@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:57}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:12}}
 {{DISPLAYTITLE:_SNDRAWBATCH}}
 The '''_SNDRAWBATCH''' statement plays a batch of sound wave sample frequencies created by a program.
 

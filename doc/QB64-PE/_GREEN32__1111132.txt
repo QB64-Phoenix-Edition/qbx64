@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:13}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:20}}
 {{DISPLAYTITLE:_GREEN32}}
 The [[_GREEN32]] function returns the green component intensity of a 32-bit image or surface color.
 

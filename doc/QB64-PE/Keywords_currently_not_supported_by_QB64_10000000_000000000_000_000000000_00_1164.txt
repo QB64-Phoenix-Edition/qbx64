@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:53:36}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:40:55}}
 '''QB64''' is meant to be compatible with '''QB 4.5 or lower''' versions. '''PDS (7.1) is not supported'''. The keywords listed below are currently not supported in '''QB64'''. However, older code that uses these keywords won't generate errors, as these are ignored by the compiler.
 
 
@@ -38,13 +38,9 @@ The commands listed here contain platform-specific calls and may be implemented 
 * [[$VERSIONINFO]]
 
 '''Desktop and Window calls:'''
-* [[_ACCEPTFILEDROP]], [[_TOTALDROPPEDFILES]], [[_DROPPEDFILE]], [[_FINISHDROP]]
 * [[_SCREENPRINT]]
 * [[_SCREENCLICK]]
-* [[_SCREENMOVE]] (available in macOS, not available in Linux)
-* [[_WINDOWHASFOCUS]] (available in Linux, not available in macOS)
-* [[_WINDOWHANDLE]]
-* [[_CAPSLOCK]], [[_NUMLOCK]], [[_SCROLLLOCK]] (statements and functions)
+* [[_CAPSLOCK]], [[_NUMLOCK]], [[_SCROLLLOCK]] (statements only, respective functions work on all platforms)
 
 '''Console:'''
 * [[_CONSOLETITLE]], [[_CONSOLECURSOR]], [[_CONSOLEFONT]]

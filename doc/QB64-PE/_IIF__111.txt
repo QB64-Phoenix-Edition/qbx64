@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:48:22}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:35:30}}
 {{DISPLAYTITLE:_IIF}}
 The '''_IIF''' function is a conditional operator-like feature allowing conditional evaluations with short-circuiting behavior.
 

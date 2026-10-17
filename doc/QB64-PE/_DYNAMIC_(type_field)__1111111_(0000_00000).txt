@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:47:45}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:34:52}}
 {{DISPLAYTITLE:_DYNAMIC (type field)}}
 The '''_DYNAMIC''' field qualifier is used to designate an array member inside a user [[TYPE]] definition as explicitly changeable in a program by using [[REDIM]] on that specific array member.
 

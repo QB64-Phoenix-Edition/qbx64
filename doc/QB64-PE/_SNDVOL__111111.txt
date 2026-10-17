@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:03}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:17}}
 {{DISPLAYTITLE:_SNDVOL}}
 The [[_SNDVOL]] statement sets the volume of a sound loaded in memory using a handle from the [[_SNDOPEN]] function.
 

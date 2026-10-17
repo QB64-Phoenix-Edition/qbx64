@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:58}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:10}}
 {{DISPLAYTITLE:_RESETBIT}}
 The [[_RESETBIT]] function is used to set a specified bit of a numerical value to 0 (OFF state).
 

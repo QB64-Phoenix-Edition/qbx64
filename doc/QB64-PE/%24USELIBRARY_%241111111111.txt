@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:44:34}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:00}}
 The '''$USELIBRARY''' metacommand is used to easily include a library from our dedicated ''[https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack?tab=readme-ov-file#readme QB64-PE Libraries Pack]'' add-on into your code.
 
 

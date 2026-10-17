@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:49}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:39:05}}
 [[BSAVE]] saves the contents of an image array to a [[BINARY]] file.
 
 

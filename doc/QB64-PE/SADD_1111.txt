@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:32}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:54}}
 The '''SADD''' function returns the address of a [[STRING]] variable as an offset from the current data segment.
 
 

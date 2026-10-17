@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:53}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:07}}
 {{DISPLAYTITLE:_SNDPLAYFILE}}
 The [[_SNDPLAYFILE]] statement is used to play a sound file without generating a handle, automatically closing it after playback finishes.
 

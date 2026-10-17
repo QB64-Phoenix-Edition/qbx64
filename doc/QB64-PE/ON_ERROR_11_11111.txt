@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:54:27}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:41:47}}
 The '''ON ERROR''' statement is used in conjunction with [[GOTO]] to handle errors in a program.
 
 

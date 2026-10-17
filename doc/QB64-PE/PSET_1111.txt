@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:03}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:22}}
 The '''PSET''' grahics [[SCREEN]] statement sets a pixel to a coordinate with a default or designated color attribute.
 
 

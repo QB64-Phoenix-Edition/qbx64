@@ -1,36 +1,41 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:56:48}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:47}}
 {{DISPLAYTITLE:_WINDOWSIZELIMIT}}
-The [[_WINDOWSIZELIMIT]] statement restricts the user-resizable dimensions of the program's window to a minimum and/or maximum width and height.
+The '''_WINDOWSIZELIMIT''' statement restricts the user-resizable dimensions of the program window to a minimum and/or maximum width and height.
 
 
 {{PageSyntax}}
 : [[_WINDOWSIZELIMIT]] [({{Parameter|minWidth&}}, {{Parameter|minHeight&}})] [- ({{Parameter|maxWidth&}}, {{Parameter|maxHeight&}})]
 
 
-{{PageDescription}}
+{{PageParameters}}
 * {{Parameter|minWidth&}} and {{Parameter|minHeight&}} specify the minimum width and height the user can shrink the window to.
 * {{Parameter|maxWidth&}} and {{Parameter|maxHeight&}} specify the maximum width and height the user can stretch the window to.
-* In graphical screens, the width and height parameters represent '''pixels'''. In text-only screens (like [[SCREEN]] 0), they represent '''text columns and rows'''.
+
+
+{{PageDescription}}
+* In graphical screens, the width and height parameters represent ''pixels''. In text-only screens (like [[SCREEN]] 0), they represent ''text columns and rows''.
 * The hyphen (-) is required if you are specifying a maximum size, even if you omit the minimum size.
 * Omit the minimum dimensions to only set a maximum limit or omit the maximum dimensions to only set a minimum limit.
-* Call [[_WINDOWSIZELIMIT]] without any parameters to clear all size restrictions and allow the window to be freely resized to any dimension.
+* Call '''_WINDOWSIZELIMIT''' without any parameters to clear all size restrictions and allow the window to be freely resized to any dimension.
 * This command only has an effect if the window is resizable.
 
 
 {{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
 <gallery widths="48px" heights="48px" mode="nolines">
-File:Qb64.png
+File:Qb64.png|'''none'''
 File:Qbpe.png|'''v4.7.0'''
 File:Apix.png
 File:Win.png|'''yes'''
 File:Lnx.png|'''yes'''
 File:Osx.png|'''yes'''
 </gallery>
+<!-- additional availability notes go below here -->
 
 
 {{PageExamples}}
-; ''Example 1:'' Setting a minimum window size.
+;Example 1: Setting a minimum window size.
 {{CodeStart}}
 {{Cm|$RESIZE}}:{{Cl|ON}}
 {{Cl|SCREEN}} {{Text|12|#F580B1}}
@@ -38,7 +43,9 @@ File:Osx.png|'''yes'''
 {{Cl|PRINT}} {{Text|<nowiki>"You cannot shrink this window smaller than 400x300 pixels!"</nowiki>|#FFB100}}
 {{CodeEnd}}
 
-; ''Example 2:'' Setting both a minimum and a maximum window size.
+----
+
+;Example 2: Setting both a minimum and a maximum window size.
 {{CodeStart}}
 {{Cm|$RESIZE}}:{{Cl|ON}}
 {{Cl|SCREEN}} {{Text|12|#F580B1}}
@@ -46,7 +53,9 @@ File:Osx.png|'''yes'''
 {{Cl|PRINT}} {{Text|<nowiki>"Window size is restricted between 320x200 and 800x600 pixels."</nowiki>|#FFB100}}
 {{CodeEnd}}
 
-; ''Example 3:'' Clearing window size limits.
+----
+
+;Example 3: Clearing window size limits.
 {{CodeStart}}
 {{Cm|$RESIZE}}:{{Cl|ON}}
 {{Cl|SCREEN}} {{Text|12|#F580B1}}

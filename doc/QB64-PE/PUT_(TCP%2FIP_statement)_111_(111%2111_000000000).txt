@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:05}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:25}}
 The '''PUT #'''  TCP/IP statement sends unformatted(raw) data to an open connection using a user's handle.
 
 

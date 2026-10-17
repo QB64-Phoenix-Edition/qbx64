@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:06}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:36:14}}
 {{DISPLAYTITLE:_MESSAGEBOX (function)}}
 The '''_MESSAGEBOX''' function displays a message dialog box, which presents a message and returns the button ID clicked by the user. The return value can be '''0''' for '''"cancel"'''/'''"no"''', '''1''' for '''"ok"'''/'''"yes"''', '''2''' for '''"no"''' in '''"yesnocancel"'''.
 

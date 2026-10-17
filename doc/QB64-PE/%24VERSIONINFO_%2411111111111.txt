@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:44:43}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:01}}
 The [[$VERSIONINFO]] [[Metacommand|metacommand]] adds text metadata to the resulting executable for identification purposes across the OS. Windows-only.
 
 

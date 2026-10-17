@@ -1,0 +1,309 @@
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:44:08}}
+{{DISPLAYTITLE:_ARRAYCOPY}}
+The '''_ARRAYCOPY''' statement copies all or a selected range of elements from one array to another array in one operation.
+
+
+{{PageSyntax}}
+:[[_ARRAYCOPY]] {{Parameter|sourceArray}}() [[TO]] {{Parameter|destinationArray}}()
+
+:[[_ARRAYCOPY]] {{Parameter|sourceArray}}({{Parameter|sourceLow}} [[TO]] {{Parameter|sourceHigh}}) [[TO]] {{Parameter|destinationArray}}({{Parameter|destinationStart}})
+
+:[[_ARRAYCOPY]] {{Parameter|sourceArray}}({{Parameter|sourceLow}} [[TO]] {{Parameter|sourceHigh}}) [[TO]] {{Parameter|destinationArray}}()
+
+:[[_ARRAYCOPY]] {{Parameter|sourceArray}}() [[TO]] {{Parameter|destinationArray}}({{Parameter|destinationStart}})
+
+
+For multidimensional arrays, specify one source range or one destination start index for each dimension:
+
+:[[_ARRAYCOPY]] {{Parameter|sourceArray}}({{Parameter|sourceLow1}} [[TO]] {{Parameter|sourceHigh1}}, {{Parameter|sourceLow2}} [[TO]] {{Parameter|sourceHigh2}}, ...) [[TO]] {{Parameter|destinationArray}}({{Parameter|destinationStart1}}, {{Parameter|destinationStart2}}, ...)
+
+
+=== Sample usage ===
+
+::[[_ARRAYCOPY]] source() [[TO]] destination() {{Text|'copy the whole source array}}
+
+::[[_ARRAYCOPY]] source(20 [[TO]] 40) [[TO]] destination(50) {{Text|'copy source elements 20 through 40 beginning at destination element 50}}
+
+::[[_ARRAYCOPY]] source(20 [[TO]] 40) [[TO]] destination() {{Text|'copy source elements 20 through 40 to the same index values in destination}}
+
+::[[_ARRAYCOPY]] source() [[TO]] destination(50) {{Text|'copy the whole source array beginning at destination element 50}}
+
+::[[_ARRAYCOPY]] source(2 [[TO]] 4, 10 [[TO]] 12) [[TO]] destination(20, 30) {{Text|'copy a rectangular 2D range beginning at destination coordinates 20, 30}}
+
+
+{{PageParameters}}
+* {{Parameter|sourceArray}} is the source array to read from.
+* {{Parameter|destinationArray}} is the destination array to write to.
+* Source and destination must have the same number of dimensions and exactly compatible element types.
+* {{Parameter|sourceLow}} and {{Parameter|sourceHigh}} select an inclusive source range.
+** In multidimensional arrays, one ''low TO high'' pair is required for every dimension.
+** Every lower bound must be less than or equal to its corresponding upper bound.
+* {{Parameter|destinationStart}} specifies where the first selected source element is placed in the destination.
+** In multidimensional arrays, one destination start index is required for every dimension.
+** The shape of the selected source region is preserved.
+* When the source is written as {{Parameter|sourceArray}}(), the entire source array is selected.
+* When the destination is written as {{Parameter|destinationArray}}(), source index values are preserved in the destination.
+** For a one-dimensional whole-array copy, the destination may have wider bounds as long as the entire source index range exists in the destination.
+** For a multidimensional whole-array copy, source and destination must have matching runtime bounds.
+** When a source range is used with {{Parameter|destinationArray}}(), each selected source coordinate is copied to the same coordinate in the destination.
+* All source ranges and destination bounds are checked before the destination is modified.
+
+
+{{PageDescription}}
+* _ARRAYCOPY performs array-to-array copies without requiring a BASIC [[FOR...NEXT|FOR]] loop.
+* The statement supports static and dynamic arrays.
+* Array fields inside [[TYPE|user-defined types]] can also be used as source or destination, including inline, [[_STATIC]] and [[_DYNAMIC]] array fields where their element type is supported.
+* Supported element types include:
+** Byte-aligned numeric array elements when source and destination have the same element type.
+** Fixed-length [[STRING]] elements when both arrays use the same fixed string length.
+** Variable-length [[STRING]] elements. Strings are copied by value rather than by sharing string storage.
+* Arrays whose elements are themselves user-defined types are not supported.
+* _ARRAYCOPY operates on arrays. To copy a single user-defined type value (not an array), use the normal assignment operator:
+::{{Parameter|destinationUDT}} = {{Parameter|sourceUDT}}
+* Packed [[_BIT]] array elements are not supported.
+* _ARRAYCOPY does not perform numeric or string type conversion. Source and destination element types must be compatible.
+* Overlapping source and destination regions are safe, including copying within the same array.
+* Variable-length [[STRING]] copies are ownership-safe and preserve complete string contents, including embedded {{Cl|CHR$}}(0) bytes.
+* Elements outside the destination region being copied are left unchanged.
+* Bounds expressions are evaluated before copying begins, so an invalid source range or destination region does not leave a partially copied result.
+* [[OPTION BASE]] does not change the meaning of _ARRAYCOPY. Actual runtime array bounds are used.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.7.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+;Example 1: Copying part of a one-dimensional numeric array to a different destination index.
+
+{{CodeStart}}
+{{Cl|OPTION}} {{Cl|_EXPLICIT}}
+
+{{Cl|DIM}} source(0 {{Cl|TO}} 9) {{Cl|AS}} {{Cl|LONG}}
+{{Cl|DIM}} destination(0 {{Cl|TO}} 19) {{Cl|AS}} {{Cl|LONG}}
+{{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+
+{{Cl|FOR...NEXT|FOR}} i = 0 {{Cl|TO}} 9
+    source(i) = i * 10
+{{Cl|NEXT}}
+
+{{Cl|_ARRAYCOPY}} source(2 {{Cl|TO}} 5) {{Cl|TO}} destination(10)
+
+{{Cl|FOR...NEXT|FOR}} i = 10 {{Cl|TO}} 13
+    {{Cl|PRINT}} i; destination(i)
+{{Cl|NEXT}}
+{{CodeEnd}}
+
+:Output:
+{{OutputStart}}
+ 10  20
+ 11  30
+ 12  40
+ 13  50
+{{OutputEnd}}
+
+:The four selected source elements are copied contiguously beginning at destination index 10. Elements outside destination(10 TO 13) are unchanged.
+
+----
+
+;Example 2: The four basic one-dimensional forms.
+
+{{CodeStart}}
+{{Cl|OPTION}} {{Cl|_EXPLICIT}}
+
+{{Cl|DIM}} source(0 {{Cl|TO}} 50) {{Cl|AS}} {{Cl|STRING}}
+{{Cl|DIM}} sameIndexes(0 {{Cl|TO}} 50) {{Cl|AS}} {{Cl|STRING}}
+{{Cl|DIM}} rangeAt(0 {{Cl|TO}} 200) {{Cl|AS}} {{Cl|STRING}}
+{{Cl|DIM}} rangeWhole(0 {{Cl|TO}} 40) {{Cl|AS}} {{Cl|STRING}}
+{{Cl|DIM}} wholeAt(0 {{Cl|TO}} 100) {{Cl|AS}} {{Cl|STRING}}
+{{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+
+{{Cl|FOR...NEXT|FOR}} i = 0 {{Cl|TO}} 50
+    source(i) = "text:" + {{Cl|LTRIM$}}({{Cl|STR$}}(i))
+{{Cl|NEXT}}
+
+'whole source -> whole destination; source indexes are preserved
+{{Cl|_ARRAYCOPY}} source() {{Cl|TO}} sameIndexes()
+
+'range -> explicit destination start
+{{Cl|_ARRAYCOPY}} source(20 {{Cl|TO}} 40) {{Cl|TO}} rangeAt(50)
+
+'range -> whole destination reference; source indexes are preserved
+{{Cl|_ARRAYCOPY}} source(20 {{Cl|TO}} 30) {{Cl|TO}} rangeWhole()
+
+'whole source -> explicit destination start
+{{Cl|_ARRAYCOPY}} source() {{Cl|TO}} wholeAt(30)
+
+{{Cl|PRINT}} sameIndexes(20)
+{{Cl|PRINT}} rangeAt(50)
+{{Cl|PRINT}} rangeWhole(20)
+{{Cl|PRINT}} wholeAt(30)
+{{CodeEnd}}
+
+:Output:
+{{OutputStart}}
+text:20
+text:20
+text:20
+text:0
+{{OutputEnd}}
+
+----
+
+;Example 3: Copying a rectangular range of a two-dimensional array.
+
+{{CodeStart}}
+{{Cl|OPTION}} {{Cl|_EXPLICIT}}
+
+{{Cl|DIM}} source(1 {{Cl|TO}} 4, 1 {{Cl|TO}} 5) {{Cl|AS}} {{Cl|LONG}}
+{{Cl|DIM}} destination(10 {{Cl|TO}} 20, 20 {{Cl|TO}} 30) {{Cl|AS}} {{Cl|LONG}}
+{{Cl|DIM}} x {{Cl|AS}} {{Cl|LONG}}
+{{Cl|DIM}} y {{Cl|AS}} {{Cl|LONG}}
+
+{{Cl|FOR...NEXT|FOR}} y = 1 {{Cl|TO}} 5
+    {{Cl|FOR...NEXT|FOR}} x = 1 {{Cl|TO}} 4
+        source(x, y) = x * 100 + y
+    {{Cl|NEXT}}
+{{Cl|NEXT}}
+
+'Copy source(2 TO 3, 2 TO 4) into destination beginning at (12, 24).
+{{Cl|_ARRAYCOPY}} source(2 {{Cl|TO}} 3, 2 {{Cl|TO}} 4) {{Cl|TO}} destination(12, 24)
+
+{{Cl|PRINT}} destination(12, 24)
+{{Cl|PRINT}} destination(13, 24)
+{{Cl|PRINT}} destination(12, 26)
+{{Cl|PRINT}} destination(13, 26)
+{{CodeEnd}}
+
+:Output:
+{{OutputStart}}
+ 202
+ 302
+ 204
+ 304
+{{OutputEnd}}
+
+:The first source coordinate in each dimension maps to the corresponding destination start coordinate. The selected 2 x 3 shape is retained.
+
+----
+
+;Example 4: Overlapping variable-length STRING copies are safe.
+
+{{CodeStart}}
+{{Cl|OPTION}} {{Cl|_EXPLICIT}}
+
+{{Cl|DIM}} words(0 {{Cl|TO}} 5) {{Cl|AS}} {{Cl|STRING}}
+
+words(0) = "zero"
+words(1) = "one"
+words(2) = "two"
+words(3) = "three"
+words(4) = "four"
+words(5) = "five"
+
+'The source and destination overlap in the same array.
+{{Cl|_ARRAYCOPY}} words(0 {{Cl|TO}} 3) {{Cl|TO}} words(2)
+
+{{Cl|PRINT}} words(0)
+{{Cl|PRINT}} words(1)
+{{Cl|PRINT}} words(2)
+{{Cl|PRINT}} words(3)
+{{Cl|PRINT}} words(4)
+{{Cl|PRINT}} words(5)
+{{CodeEnd}}
+
+:Output:
+{{OutputStart}}
+zero
+one
+zero
+one
+two
+three
+{{OutputEnd}}
+
+:_ARRAYCOPY takes care of overlap, so the original source values are copied correctly instead of being overwritten while the operation is in progress.
+
+----
+
+;Example 5: Copying between an array field inside a user-defined type and a normal array.
+
+{{CodeStart}}
+{{Cl|OPTION}} {{Cl|_EXPLICIT}}
+
+{{Cl|TYPE}} MemberArrayData
+    values(0 {{Cl|TO}} 5) {{Cl|AS}} {{Cl|LONG}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} container {{Cl|AS}} MemberArrayData
+{{Cl|DIM}} normalArray(0 {{Cl|TO}} 5) {{Cl|AS}} {{Cl|LONG}}
+{{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+
+'Fill the array field inside the UDT.
+{{Cl|FOR...NEXT|FOR}} i = 0 {{Cl|TO}} 5
+    container.values(i) = 100 + i
+{{Cl|NEXT}}
+
+'UDT array field -> normal array.
+{{Cl|_ARRAYCOPY}} container.values() {{Cl|TO}} normalArray()
+
+{{Cl|PRINT}} normalArray(0); normalArray(5)
+
+'Change the normal array.
+{{Cl|FOR...NEXT|FOR}} i = 0 {{Cl|TO}} 5
+    normalArray(i) = 200 + i
+{{Cl|NEXT}}
+
+'Normal array -> UDT array field.
+{{Cl|_ARRAYCOPY}} normalArray() {{Cl|TO}} container.values()
+
+{{Cl|PRINT}} container.values(0); container.values(5)
+{{CodeEnd}}
+
+:Output:
+{{OutputStart}}
+ 100  105
+ 200  205
+{{OutputEnd}}
+
+:Array fields inside a [[TYPE|user-defined type]] can be used directly as _ARRAYCOPY operands when their element type is supported. The normal array and the UDT array field must use compatible element types.
+
+:'''Note:''' _ARRAYCOPY is for copying arrays or array ranges. If a single UDT value must be copied, ordinary assignment is used instead:
+
+{{CodeStart}}
+{{Cl|TYPE}} PairData
+    x {{Cl|AS}} {{Cl|LONG}}
+    y {{Cl|AS}} {{Cl|LONG}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} sourceValue {{Cl|AS}} PairData
+{{Cl|DIM}} destinationValue {{Cl|AS}} PairData
+
+sourceValue.x = 10
+sourceValue.y = 20
+
+destinationValue = sourceValue
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [[DIM]], [[REDIM]]
+* [[LBOUND]], [[UBOUND]]
+* [[OPTION BASE]]
+* [[TYPE]], [[_STATIC]], [[_DYNAMIC]]
+* [[STRING]]
+* [[FOR...NEXT]]
+* [[_MEM]], [[_MEMGET]], [[_MEMPUT]]
+
+
+{{PageNavigation}}

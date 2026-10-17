@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:08}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:20}}
 {{DISPLAYTITLE:_RGBA32}}
 The [[_RGBA32]] function returns the 32-bit ''RGBA'' color value with the specified red, green, blue and alpha component intensities.
 

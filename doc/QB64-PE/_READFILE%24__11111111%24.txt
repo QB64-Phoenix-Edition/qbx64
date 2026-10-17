@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:49:54}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:06}}
 {{DISPLAYTITLE: _READFILE$}}
 The '''_READFILE$''' function returns the complete contents of a file in a single string, but without the usual overhead. It does [[OPEN]], [[GET]] and [[CLOSE]] the file in one run.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:56}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:43:19}}
 The '''STR$''' function returns the [[STRING]] representation of a numerical value.
 
 

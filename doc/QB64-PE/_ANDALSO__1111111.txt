@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:45:30}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:33:21}}
 {{DISPLAYTITLE:_ANDALSO}}
 '''_ANDALSO''' is a [[Boolean|boolean]] logical operator that performs short-circuiting logical conjunction on two expressions.
 

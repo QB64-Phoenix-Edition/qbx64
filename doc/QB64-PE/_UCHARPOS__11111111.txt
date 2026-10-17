@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:51:19}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:38:34}}
 {{DISPLAYTITLE:_UCHARPOS}}
 The '''_UCHARPOS''' function calculates the starting pixel positions of every codepoint of the text [[STRING|string]] (0 being the starting pixel position of the first codepoint). This information is returned in a [[LONG|long]] array. The function also returns the number of codepoints in the text [[STRING|string]]. The function supports Unicode encoded text.
 

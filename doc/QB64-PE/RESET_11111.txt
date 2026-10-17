@@ -1,5 +1,5 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:55:21}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:42:43}}
 The '''RESET''' statement closes all files and writes the directory information to a diskette before it is removed from a disk drive.
 
 

@@ -1,7 +1,7 @@
-{{QBDLDATE:09-16-2026}}
-{{QBDLTIME:16:50:27}}
+{{QBDLDATE:10-17-2026}}
+{{QBDLTIME:23:37:40}}
 {{DISPLAYTITLE:_SCROLLLOCK (function)}}
-The [[_SCROLLLOCK (function)| _SCROLLLOCK]] function returns the current state of the Scroll Lock key as on (-1) or off (0).
+The '''_SCROLLLOCK''' function returns the current state of the Scroll Lock key as ''on'' or ''off''.
 
 
 {{PageSyntax}}
@@ -9,8 +9,8 @@ The [[_SCROLLLOCK (function)| _SCROLLLOCK]] function returns the current state o
 
 
 {{PageDescription}}
-* Returns -1 (TRUE) if Scroll Lock is currently enabled.
-* Returns 0 (FALSE) if Scroll Lock is currently disabled.
+* Returns true (-1) if Scroll Lock is currently enabled.
+* Returns false (0) if Scroll Lock is currently disabled.
 
 
 {{PageAvailability}}
@@ -23,8 +23,8 @@ File:Win.png|'''yes'''
 File:Lnx.png|'''yes'''
 File:Osx.png|'''yes'''
 </gallery>
-* Supported across all platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows-only.
 <!-- additional availability notes go below here -->
+* Supported across all platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows-only.
 
 
 {{PageSeeAlso}}
