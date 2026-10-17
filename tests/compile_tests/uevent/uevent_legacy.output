@@ -1,0 +1,5 @@
+Triggering legacy SETUEVENT
+In MyHandler: 1
+Triggering legacy SETUEVENT again
+In MyHandler: 2
+Done, hits: 2

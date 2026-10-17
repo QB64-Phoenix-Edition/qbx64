@@ -1,0 +1,5 @@
+Firing before disable
+In H1: 1
+Hits so far: 1
+Disabling handler with GOSUB 0
+Hits after GOSUB 0: 1

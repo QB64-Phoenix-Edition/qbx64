@@ -1,0 +1,8 @@
+Firing with ON
+H1 executed, count: 1
+Hits so far: 1
+Stopping channel 1
+Hits during STOP: 1
+Re-enabling channel 1
+H1 executed, count: 2
+Hits after re-enabling ON: 2

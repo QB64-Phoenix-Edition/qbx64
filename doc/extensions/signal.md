@@ -67,9 +67,13 @@ Raises an event signal in the current process or sends a signal to another proce
 
 ```basic
 SIGNAL sig% [, pid&]
+CALL SIGNAL(sig% [, pid&])
 ```
 
-- `sig%`: Numeric signal identifier (1 to 7). Both unparenthesized (`SIGNAL 5`) and parenthesized (`SIGNAL(5)`) forms are supported.
+- In accordance with standard BASIC procedure and statement invocation rules:
+  - Bare statement invocation requires unparenthesized arguments: `SIGNAL sig% [, pid&]`. Parenthesizing the argument list without `CALL` (e.g. `SIGNAL(5, 0)`) raises a compile-time syntax error.
+  - Calling with `CALL` or `CALLS` strictly requires enclosing arguments in parentheses: `CALL SIGNAL(sig% [, pid&])`.
+- `sig%`: Numeric signal identifier (1 to 7).
 - `pid&` (optional): Target process ID. When omitted or `0`, triggers the signal on the current process immediately. On Windows, signals `1` (`CTRL_C_EVENT`) and `4` (`CTRL_BREAK_EVENT`) are routed via `GenerateConsoleCtrlEvent` to process group `pid&`. On POSIX systems, `kill(pid, sig)` is dispatched.
 
 ---

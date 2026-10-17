@@ -1163,6 +1163,8 @@ namespace QBC {
         DecodeURL,
         Clipboard,
         ClipboardImage,
+        UEvent,
+        SetUEvent,
 
     // OpenGL immediate-mode commands (first whitelist).
 #define QBC_GL_BUILTIN(id, ...) id,

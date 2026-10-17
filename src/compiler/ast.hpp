@@ -532,6 +532,28 @@ namespace QBC {
         }
     };
 
+    // ── UEVENT statement (UEVENT ON/OFF/STOP or UEVENT(n) ON/OFF/STOP) ───────────
+
+    struct UEventStmt final : Stmt {
+        enum class Mode { On, Off, Stop };
+        Mode mode = Mode::On;
+        ExprPtr channel; // optional, null for all channels
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "UEvent";
+        }
+    };
+
+    // ── SETUEVENT statement (SETUEVENT [channel]) ───────────────────────────────
+
+    struct SetUEventStmt final : Stmt {
+        ExprPtr channel; // optional, null for channel 1
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "SetUEvent";
+        }
+    };
+
     // ── RUN statement ─────────────────────────────────────────────────────────────
 
     struct RunStmt final : Stmt {
@@ -614,7 +636,7 @@ namespace QBC {
     };
 
     struct OnEventStmt final : Stmt {
-        enum class EventType { Key, Timer, Strig, Pen, Play, Signal };
+        enum class EventType { Key, Timer, Strig, Pen, Play, Signal, UEvent };
         EventType eventType;
         ExprPtr n;
         ExprPtr interval;

@@ -114,6 +114,21 @@ static inline bool QBC_HandleError(int64_t stmtId, int32_t line, const char *inc
                     throw QBX::ResumeException(-__qbc_sig_action);                                                                                             \
                 }                                                                                                                                              \
             }                                                                                                                                                  \
+            for (auto __qbc_uev_inv = QBX::UEvent::TryFire(); __qbc_uev_inv.handler; __qbc_uev_inv = QBX::UEvent::TryFire()) {                                 \
+                int64_t __qbc_uev_action = 0;                                                                                                                  \
+                {                                                                                                                                              \
+                    struct __QbcUevGuard {                                                                                                                     \
+                        int64_t c;                                                                                                                             \
+                        ~__QbcUevGuard() {                                                                                                                     \
+                            QBX::UEvent::EndHandler(c);                                                                                                        \
+                        }                                                                                                                                      \
+                    } __guard{__qbc_uev_inv.channel};                                                                                                          \
+                    __qbc_uev_action = __qbc_uev_inv.handler();                                                                                                \
+                }                                                                                                                                              \
+                if (__qbc_uev_action < 0) {                                                                                                                    \
+                    throw QBX::ResumeException(-__qbc_uev_action);                                                                                             \
+                }                                                                                                                                              \
+            }                                                                                                                                                  \
             if (auto __qbc_timer_handler = QBX::Timer::TryFire()) {                                                                                            \
                 int64_t __qbc_timer_action = __qbc_timer_handler();                                                                                            \
                 if (__qbc_timer_action < 0) {                                                                                                                  \

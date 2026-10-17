@@ -1,0 +1,9 @@
+Testing CALL SETUEVENT
+In H1: 1
+Testing CALL SETUEVENT(2)
+In H2: 1
+Testing CALLS SETUEVENT
+In H1: 2
+Testing CALLS SETUEVENT(3)
+In H3: 1
+Totals: H1= 2 H2= 1 H3= 1

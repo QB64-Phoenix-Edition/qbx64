@@ -159,6 +159,8 @@ namespace QBC {
         StmtPtr ParseTimer();          // TIMER ON / OFF / STOP
         StmtPtr ParseDepthBuffer();    // _DEPTHBUFFER ON / OFF / LOCK / _CLEAR [, handle]
         StmtPtr ParseSignal();         // SIGNAL[(n)] [ON / OFF / STOP] or SIGNAL n [, pid]
+        StmtPtr ParseUEvent();         // UEVENT[(n)] [ON / OFF / STOP]
+        StmtPtr ParseSetUEvent();      // SETUEVENT [channel]
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
@@ -588,6 +590,12 @@ namespace QBC {
             }
             if (Peek().builtinId == BuiltinId::Signal || QBX::String::ToUpper(Peek().text) == Keyword::K_SIGNAL) {
                 return ParseSignal();
+            }
+            if (Peek().builtinId == BuiltinId::UEvent || QBX::String::ToUpper(Peek().text) == Keyword::K_UEVENT) {
+                return ParseUEvent();
+            }
+            if (Peek().builtinId == BuiltinId::SetUEvent || QBX::String::ToUpper(Peek().text) == Keyword::K_SETUEVENT) {
+                return ParseSetUEvent();
             }
             return ParseAssignOrCall();
         }
@@ -2659,6 +2667,8 @@ namespace QBC {
                 stmt->eventType = OnEventStmt::EventType::Timer;
             } else if (QBX::String::ToUpper(eventTok.text) == "SIGNAL") {
                 stmt->eventType = OnEventStmt::EventType::Signal;
+            } else if (QBX::String::ToUpper(eventTok.text) == "UEVENT") {
+                stmt->eventType = OnEventStmt::EventType::UEvent;
             } else if (eventTok.kind == TokenKind::KwPen) {
                 stmt->eventType = OnEventStmt::EventType::Pen;
             } else if (eventTok.kind == TokenKind::KwPlay) {
@@ -2667,11 +2677,18 @@ namespace QBC {
                 stmt->eventType = OnEventStmt::EventType::Strig;
             }
 
-            if (Match(TokenKind::LParen)) {
-                stmt->n = ParseExpr();
-                Expect(TokenKind::RParen, "expected ')' after event index");
+            if (stmt->eventType == OnEventStmt::EventType::UEvent) {
+                if (Match(TokenKind::LParen)) {
+                    stmt->n = ParseExpr();
+                    Expect(TokenKind::RParen, "expected ')' after user event channel");
+                }
             } else {
-                sink.Error("expected '(' after event name", Peek().location);
+                if (Match(TokenKind::LParen)) {
+                    stmt->n = ParseExpr();
+                    Expect(TokenKind::RParen, "expected ')' after event index");
+                } else {
+                    sink.Error("expected '(' after event name", Peek().location);
+                }
             }
 
             Expect(TokenKind::KwGosub, "expected GOSUB in ON event statement");
@@ -3599,12 +3616,8 @@ namespace QBC {
                 return stmt;
             }
 
-            // Otherwise, parenthesized raise: SIGNAL(sig [, pid])
-            auto stmt = std::make_unique<RaiseSignalStmt>();
-            stmt->location = start.location;
-            stmt->sig = std::move(first);
-            stmt->pid = std::move(second);
-            return stmt;
+            sink.Error("SIGNAL statement with argument list in parentheses requires CALL; use 'CALL SIGNAL(...)' or 'SIGNAL sig [, pid]'", start.location);
+            return nullptr;
         }
 
         // 3. Unparenthesized: SIGNAL sig [ON | OFF | STOP] or SIGNAL sig [, pid]
@@ -3642,6 +3655,83 @@ namespace QBC {
         if (Match(TokenKind::Comma)) {
             stmt->pid = ParseExpr();
         }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseUEvent() {
+        Token start = Advance(); // consume UEVENT
+
+        // 1. UEVENT ON / OFF / STOP (without channel number)
+        if (Match(TokenKind::KwOn)) {
+            auto stmt = std::make_unique<UEventStmt>();
+            stmt->location = start.location;
+            stmt->mode = UEventStmt::Mode::On;
+            return stmt;
+        }
+        if (Match(TokenKind::KwOff)) {
+            auto stmt = std::make_unique<UEventStmt>();
+            stmt->location = start.location;
+            stmt->mode = UEventStmt::Mode::Off;
+            return stmt;
+        }
+        if (Match(TokenKind::KwStop)) {
+            auto stmt = std::make_unique<UEventStmt>();
+            stmt->location = start.location;
+            stmt->mode = UEventStmt::Mode::Stop;
+            return stmt;
+        }
+
+        // 2. Either UEVENT(channel) [ON | OFF | STOP]
+        // or UEVENT channel [ON | OFF | STOP]
+        bool hasParen = Match(TokenKind::LParen);
+        ExprPtr channel = ParseExpr();
+        if (hasParen) {
+            Expect(TokenKind::RParen, "expected ')' after user event channel");
+        }
+
+        if (Match(TokenKind::KwOn)) {
+            auto stmt = std::make_unique<UEventStmt>();
+            stmt->location = start.location;
+            stmt->channel = std::move(channel);
+            stmt->mode = UEventStmt::Mode::On;
+            return stmt;
+        }
+        if (Match(TokenKind::KwOff)) {
+            auto stmt = std::make_unique<UEventStmt>();
+            stmt->location = start.location;
+            stmt->channel = std::move(channel);
+            stmt->mode = UEventStmt::Mode::Off;
+            return stmt;
+        }
+        if (Match(TokenKind::KwStop)) {
+            auto stmt = std::make_unique<UEventStmt>();
+            stmt->location = start.location;
+            stmt->channel = std::move(channel);
+            stmt->mode = UEventStmt::Mode::Stop;
+            return stmt;
+        }
+
+        sink.Error("expected ON, OFF, or STOP after UEVENT", start.location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseSetUEvent() {
+        Token start = Advance(); // consume SETUEVENT
+
+        // Reject bare parenthesized invocation: SETUEVENT(...) without CALL
+        if (Check(TokenKind::LParen)) {
+            sink.Error("SETUEVENT statement with argument list in parentheses requires CALL; use 'CALL SETUEVENT(...)' or 'SETUEVENT [channel]'",
+                       start.location);
+            return nullptr;
+        }
+
+        auto stmt = std::make_unique<SetUEventStmt>();
+        stmt->location = start.location;
+
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::KwElse)) {
+            stmt->channel = ParseExpr();
+        }
+
         return stmt;
     }
 

@@ -1,0 +1,1 @@
+signal_paren_call_err.bas:2:1: error: SIGNAL statement with argument list in parentheses requires CALL; use 'CALL SIGNAL(...)' or 'SIGNAL sig [, pid]'

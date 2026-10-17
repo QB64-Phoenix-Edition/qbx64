@@ -3,6 +3,7 @@
 #include "qbx_clock.hpp"
 #include "qbx_error.hpp"
 #include "qbx_signal.hpp"
+#include "qbx_uevent.hpp"
 
 #include <chrono>
 #include <condition_variable>
@@ -167,6 +168,25 @@ namespace QBX {
                     return nullptr;
                 }
 
+                if (auto uevInv = QBX::UEvent::TryFire(); uevInv.handler) {
+                    int64_t action = 0;
+                    {
+                        struct UevGuard {
+                            int64_t c;
+
+                            ~UevGuard() {
+                                QBX::UEvent::EndHandler(c);
+                            }
+                        } guard{uevInv.channel};
+
+                        action = uevInv.handler();
+                    }
+                    if (action < 0) {
+                        throw QBX::ResumeException(-action);
+                    }
+                    return nullptr;
+                }
+
                 if (minWaitSeconds <= 0.0) {
                     return nullptr;
                 }
@@ -192,6 +212,23 @@ namespace QBX {
                         } guard{sigInv.sig};
 
                         action = sigInv.handler();
+                    }
+                    if (action < 0) {
+                        throw QBX::ResumeException(-action);
+                    }
+                }
+                if (auto uevInv = QBX::UEvent::TryFire(); uevInv.handler) {
+                    int64_t action = 0;
+                    {
+                        struct UevGuard {
+                            int64_t c;
+
+                            ~UevGuard() {
+                                QBX::UEvent::EndHandler(c);
+                            }
+                        } guard{uevInv.channel};
+
+                        action = uevInv.handler();
                     }
                     if (action < 0) {
                         throw QBX::ResumeException(-action);
@@ -224,6 +261,23 @@ namespace QBX {
                     } guard{sigInv.sig};
 
                     action = sigInv.handler();
+                }
+                if (action < 0) {
+                    throw QBX::ResumeException(-action);
+                }
+            }
+            if (auto uevInv = QBX::UEvent::TryFire(); uevInv.handler) {
+                int64_t action = 0;
+                {
+                    struct UevGuard {
+                        int64_t c;
+
+                        ~UevGuard() {
+                            QBX::UEvent::EndHandler(c);
+                        }
+                    } guard{uevInv.channel};
+
+                    action = uevInv.handler();
                 }
                 if (action < 0) {
                     throw QBX::ResumeException(-action);

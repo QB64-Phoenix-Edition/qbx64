@@ -21,6 +21,7 @@
 #include "qbx_signal.hpp"
 #include "qbx_string.hpp"
 #include "qbx_timer.hpp"
+#include "qbx_uevent.hpp"
 
 namespace QBX {
 

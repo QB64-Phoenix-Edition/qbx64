@@ -280,6 +280,7 @@ namespace QBC {
     X(TokenKind::KwSeek, K_SEEK, "SEEK")                                                                                                                       \
     X(TokenKind::KwSeg, K_SEG, "SEG")                                                                                                                          \
     X(TokenKind::KwExtBuiltin, K_SETMEM, "SETMEM")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_SETUEVENT, "SETUEVENT")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K_SGN, "SGN")                                                                                                                   \
     X(TokenKind::KwShell, K_SHELL, "SHELL")                                                                                                                    \
     X(TokenKind::KwExtBuiltin, K_SIGNAL, "SIGNAL")                                                                                                             \

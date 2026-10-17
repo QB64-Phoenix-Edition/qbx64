@@ -219,6 +219,8 @@ namespace QBC {
         void AnalyzeTimer(TimerStmt &timer);
         void AnalyzeSignal(SignalStmt &stmt);
         void AnalyzeRaiseSignal(RaiseSignalStmt &stmt);
+        void AnalyzeUEvent(UEventStmt &stmt);
+        void AnalyzeSetUEvent(SetUEventStmt &stmt);
         void AnalyzeOpen(OpenStmt &open);
         void AnalyzeClose(CloseStmt &close);
         void AnalyzeAssign(AssignStmt &assign);
@@ -925,6 +927,18 @@ namespace QBC {
                     }
                 }
             }
+        } else if (stmt.eventType == OnEventStmt::EventType::UEvent) {
+            if (stmt.n && (!stmt.n->type || !stmt.n->type->IsNumeric())) {
+                sink.Error("UEVENT channel must be a numeric value", stmt.n->location);
+            }
+            if (!stmt.label.empty() && stmt.label != "0") {
+                if (!labelContexts.empty()) {
+                    std::string canonical = CanonicalLabel(stmt.label);
+                    if (!canonical.empty()) {
+                        labelContexts.front().referenced.push_back({canonical, stmt.location});
+                    }
+                }
+            }
         }
     }
 
@@ -978,6 +992,10 @@ namespace QBC {
             AnalyzeSignal(*sig);
         } else if (auto *rsig = dynamic_cast<RaiseSignalStmt *>(&stmt)) {
             AnalyzeRaiseSignal(*rsig);
+        } else if (auto *uev = dynamic_cast<UEventStmt *>(&stmt)) {
+            AnalyzeUEvent(*uev);
+        } else if (auto *suev = dynamic_cast<SetUEventStmt *>(&stmt)) {
+            AnalyzeSetUEvent(*suev);
         } else if (auto *ifStmt = dynamic_cast<IfStmt *>(&stmt)) {
             AnalyzeIf(*ifStmt);
         } else if (auto *selectStmt = dynamic_cast<SelectStmt *>(&stmt)) {
@@ -2988,6 +3006,34 @@ namespace QBC {
                     }
                 }
             }
+
+            if (call.builtinId == BuiltinId::Signal) {
+                if (call.args.empty()) {
+                    sink.Error("SIGNAL statement requires at least 1 argument: signal number", call.location);
+                } else if (call.args.size() > 2) {
+                    sink.Error("SIGNAL statement accepts at most 2 arguments: signal number and process ID", call.location);
+                } else {
+                    if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric() && call.args[0]->type->kind != TypeRef::Kind::Offset &&
+                        call.args[0]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                        sink.Error("Type mismatch: signal number in SIGNAL statement must be numeric", call.args[0]->location);
+                    }
+                    if (call.args.size() > 1 && call.args[1] && call.args[1]->type && !call.args[1]->type->IsNumeric() &&
+                        call.args[1]->type->kind != TypeRef::Kind::Offset && call.args[1]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                        sink.Error("Type mismatch: process ID in SIGNAL statement must be numeric", call.args[1]->location);
+                    }
+                }
+            }
+
+            if (call.builtinId == BuiltinId::SetUEvent) {
+                if (call.args.size() > 1) {
+                    sink.Error("SETUEVENT statement accepts at most 1 argument: channel number", call.location);
+                } else if (!call.args.empty()) {
+                    if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric() && call.args[0]->type->kind != TypeRef::Kind::Offset &&
+                        call.args[0]->type->kind != TypeRef::Kind::UnsignedOffset) {
+                        sink.Error("Type mismatch: channel number in SETUEVENT statement must be numeric", call.args[0]->location);
+                    }
+                }
+            }
         }
 
         if (!symbol) {
@@ -3132,6 +3178,24 @@ namespace QBC {
             AnalyzeExpr(*stmt.pid);
             if (!stmt.pid->type || !stmt.pid->type->IsNumeric()) {
                 sink.Error("SIGNAL process ID must be a numeric value", stmt.pid->location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeUEvent(UEventStmt &stmt) {
+        if (stmt.channel) {
+            AnalyzeExpr(*stmt.channel);
+            if (!stmt.channel->type || !stmt.channel->type->IsNumeric()) {
+                sink.Error("UEVENT channel must be a numeric value", stmt.channel->location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeSetUEvent(SetUEventStmt &stmt) {
+        if (stmt.channel) {
+            AnalyzeExpr(*stmt.channel);
+            if (!stmt.channel->type || !stmt.channel->type->IsNumeric()) {
+                sink.Error("SETUEVENT channel must be a numeric value", stmt.channel->location);
             }
         }
     }

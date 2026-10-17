@@ -1,0 +1,8 @@
+Starting reentrancy test
+Entering H1: 1
+Triggering nested SETUEVENT 1
+After nested trigger, still in H1: 1
+Exiting H1: 1
+Entering H1: 2
+Exiting H1: 2
+Main finished, total hits: 2

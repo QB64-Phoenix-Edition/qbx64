@@ -1,0 +1,1 @@
+uevent_single_paren_err.bas:2:1: error: SETUEVENT statement with argument list in parentheses requires CALL; use 'CALL SETUEVENT(...)' or 'SETUEVENT [channel]'

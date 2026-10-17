@@ -225,6 +225,8 @@ namespace QBC {
             Add(Keyword::K_SLEEP, BuiltinId::Sleep, nullptr);
             Add(Keyword::K__DEPTHBUFFER, BuiltinId::DepthBuffer, nullptr);
             Add(Keyword::K_SIGNAL, BuiltinId::Signal, nullptr);
+            Add(Keyword::K_UEVENT, BuiltinId::UEvent, nullptr);
+            Add(Keyword::K_SETUEVENT, BuiltinId::SetUEvent, nullptr);
             Add(Keyword::K_SCREEN, BuiltinId::Screen, BuiltinType::Long());
             Add(Keyword::K__OPENHOST, BuiltinId::OpenHost, BuiltinType::Long());
             Add(Keyword::K__OPENCLIENT, BuiltinId::OpenClient, BuiltinType::Long());
@@ -636,6 +638,7 @@ namespace QBC {
                 BuiltinId::Source,         BuiltinId::Title,
                 BuiltinId::WriteFile,      BuiltinId::Seek,
                 BuiltinId::Ioctl,          BuiltinId::Signal,
+                BuiltinId::UEvent,         BuiltinId::SetUEvent,
             });
 
             // OpenGL immediate-mode commands are statements.
@@ -947,6 +950,8 @@ namespace QBC {
             SetArgRange(BuiltinId::GlRender, 1, 1);
             SetArgRange(BuiltinId::Timer, 0, 2);
             SetArgRange(BuiltinId::Signal, 0, 2);
+            SetArgRange(BuiltinId::UEvent, 0, 1);
+            SetArgRange(BuiltinId::SetUEvent, 0, 1);
             SetArgRange(BuiltinId::Randomize, 0, 1);
             SetArgRange(BuiltinId::Rnd, 0, 1);
             SetArgRange(BuiltinId::ScreenExists, 0, 0);
