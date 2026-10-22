@@ -1,0 +1,28 @@
+# Build artifacts
+/build/
+*.o
+*.obj
+*.exe
+/qbasic
+/qbasic.exe
+/qbinter
+/qbinter.exe
+/libqb.a
+/qbc
+/qbc.exe
+/test_runner
+/test_runner.exe
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test files
+/*.bas
