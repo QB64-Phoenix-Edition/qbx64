@@ -443,7 +443,7 @@ namespace QBX {
             constexpr std::size_t BufSize = 4096;
             std::vector<uint8_t> temp(BufSize);
             for (;;) {
-                ssize_t bytes = recv(socket, reinterpret_cast<char *>(temp.data()), static_cast<int>(BufSize), 0);
+                auto bytes = recv(socket, reinterpret_cast<char *>(temp.data()), static_cast<int>(BufSize), 0);
 #if defined(_WIN32)
                 if (bytes == 0) {
                     connected = false;
@@ -937,9 +937,19 @@ namespace QBX {
             for (std::size_t i = 0; i < url.size(); ++i) {
                 char c = url[i];
                 if (c == '%' && i + 2 < url.size()) {
-                    int value = 0;
-                    if (std::sscanf(url.data() + i + 1, "%2x", &value) == 1) {
-                        out += static_cast<char>(value);
+                    auto hexVal = [](char ch) -> int {
+                        if (ch >= '0' && ch <= '9')
+                            return ch - '0';
+                        if (ch >= 'a' && ch <= 'f')
+                            return ch - 'a' + 10;
+                        if (ch >= 'A' && ch <= 'F')
+                            return ch - 'A' + 10;
+                        return -1;
+                    };
+                    int h1 = hexVal(url[i + 1]);
+                    int h2 = hexVal(url[i + 2]);
+                    if (h1 >= 0 && h2 >= 0) {
+                        out += static_cast<char>((h1 << 4) | h2);
                         i += 2;
                         continue;
                     }

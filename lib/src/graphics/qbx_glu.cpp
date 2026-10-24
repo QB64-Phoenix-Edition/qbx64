@@ -22,12 +22,14 @@
 #    include <GL/glu.h>
 #endif
 
+#ifdef __clang__
+#    pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#endif
+
 namespace QBX::Gl {
 
 #if defined(_WIN32)
     using GluCallbackFn = void(CALLBACK *)();
-#elif defined(__APPLE__) || defined(__linux__)
-    using GluCallbackFn = _GLUfuncptr;
 #else
     using GluCallbackFn = void (*)();
 #endif

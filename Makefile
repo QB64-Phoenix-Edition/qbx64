@@ -64,7 +64,7 @@ endif
 CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD -Ilib/src
 
 ifeq ($(OS_NAME),Windows)
-    CXXFLAGS += -DNOMINMAX
+    CXXFLAGS += -DNOMINMAX -D_CRT_SECURE_NO_WARNINGS
 endif
 
 ifneq ($(RELEASE),0)
