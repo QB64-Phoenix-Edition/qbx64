@@ -2,24 +2,39 @@ name: "Setup QBX64 Toolchain"
 description: "Install toolchain and system dependencies for Linux and Windows"
 
 runs:
-  using: "composite"
-  steps:
-    - name: Install Dependencies (Linux)
-      if: runner.os == 'Linux'
-      shell: bash
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y build-essential clang llvm libx11-dev libasound2-dev libgl1-mesa-dev libglu1-mesa-dev libcurl4-openssl-dev libgtk-3-dev
+    using: "composite"
+    steps:
+        - name: Install Dependencies (Linux)
+          if: runner.os == 'Linux'
+          shell: bash
+          run: |
+              sudo apt-get update
+              sudo apt-get install -y build-essential clang llvm libx11-dev libasound2-dev libgl1-mesa-dev libglu1-mesa-dev libcurl4-openssl-dev libgtk-3-dev
 
-    - name: Install Dependencies (Windows)
-      if: runner.os == 'Windows'
-      shell: pwsh
-      run: |
-        winget install --id MartinStorsjo.LLVM-MinGW.UCRT --exact --accept-source-agreements --accept-package-agreements
-        $binDir = Get-ChildItem -Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "clang.exe" | Select-Object -ExpandProperty DirectoryName -First 1
-        if ($binDir) {
-            Write-Host "Adding $binDir to GITHUB_PATH"
-            Add-Content -Path $env:GITHUB_PATH -Value $binDir
-        } else {
-            throw "Could not find llvm-mingw bin directory!"
-        }
+        - name: Install Dependencies (Windows)
+          if: runner.os == 'Windows'
+          shell: pwsh
+          run: |
+              winget install --id MartinStorsjo.LLVM-MinGW.UCRT --exact --accept-source-agreements --accept-package-agreements
+              $binDir = Get-ChildItem -Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "clang.exe" | Select-Object -ExpandProperty DirectoryName -First 1
+              if ($binDir) {
+                  Write-Host "Adding $binDir to GITHUB_PATH"
+                  Add-Content -Path $env:GITHUB_PATH -Value $binDir
+              } else {
+                  throw "Could not find llvm-mingw bin directory!"
+              }
+
+        - name: Configure Parallel Build Flags
+          shell: pwsh
+          run: |
+              $cores = if ($IsWindows -and $env:NUMBER_OF_PROCESSORS) {
+                  $env:NUMBER_OF_PROCESSORS
+              } elseif ($IsLinux -and (Get-Command nproc -ErrorAction SilentlyContinue)) {
+                  (nproc).Trim()
+              } elseif ($IsMacOS -and (Get-Command sysctl -ErrorAction SilentlyContinue)) {
+                  (sysctl -n hw.logicalcpu).Trim()
+              } else {
+                  [Environment]::ProcessorCount
+              }
+              Write-Host "Configuring MAKEFLAGS=-j$cores"
+              "MAKEFLAGS=-j$cores" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
