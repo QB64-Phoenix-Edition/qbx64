@@ -571,12 +571,23 @@ namespace QBC {
             AddUnsignedLong(Keyword::K__HSBA32, BuiltinId::Hsba32);
             AddUnsignedLong(Keyword::K__COLORCHOOSERDIALOG, BuiltinId::ColorChooserDialog);
 
-            // OpenGL immediate-mode commands (first whitelist).
+            // OpenGL and GLU immediate-mode commands and functions.
 #define QBC_GL_BUILTIN(id, name, cpp, min, max, ...)                                                                                                           \
     Add(name, BuiltinId::id, nullptr);                                                                                                                         \
     SetArgRange(BuiltinId::id, min, max);
+#define QBC_GL_FUNCTION(id, name, cpp, typeRef, min, max, ...)                                                                                                 \
+    Add(name, BuiltinId::id, typeRef);                                                                                                                         \
+    SetArgRange(BuiltinId::id, min, max);
 #include "gl_builtins.inc"
 #undef QBC_GL_BUILTIN
+#undef QBC_GL_FUNCTION
+
+            Add("_GLGETSTRING$", BuiltinId::GlGetString, BuiltinType::String());
+            SetArgRange(BuiltinId::GlGetString, 1, 1);
+            Add("_GLUERRORSTRING$", BuiltinId::GluErrorString, BuiltinType::String());
+            SetArgRange(BuiltinId::GluErrorString, 1, 1);
+            Add("_GLUGETSTRING$", BuiltinId::GluGetString, BuiltinType::String());
+            SetArgRange(BuiltinId::GluGetString, 1, 1);
 
             SetBuiltinArgRanges();
             RegisterStatementBuiltins();
@@ -641,10 +652,12 @@ namespace QBC {
                 BuiltinId::UEvent,         BuiltinId::SetUEvent,
             });
 
-            // OpenGL immediate-mode commands are statements.
+            // OpenGL and GLU immediate-mode commands that are statements.
 #define QBC_GL_BUILTIN(id, ...) statementBuiltins_.insert(BuiltinId::id);
+#define QBC_GL_FUNCTION(...)
 #include "gl_builtins.inc"
 #undef QBC_GL_BUILTIN
+#undef QBC_GL_FUNCTION
         }
 
         void SetBuiltinArgRanges() {

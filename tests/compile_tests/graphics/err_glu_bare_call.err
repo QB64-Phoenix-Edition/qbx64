@@ -1,0 +1,1 @@
+err_glu_bare_call.bas:2:5: error: FUNCTION '_gluProject' cannot be called as a statement without using its return value; use CALL to discard it

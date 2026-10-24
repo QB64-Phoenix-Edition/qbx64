@@ -57,8 +57,6 @@ namespace {
     constexpr uint32_t cGlBgraExt = 0x80E1;
     constexpr uint32_t cGlUnsignedByte = 0x1401;
 
-    constexpr double cDegToRad = 3.14159265358979323846 / 180.0;
-
     void SetBoundTexture(uint32_t name) {
         g_boundTexture = name;
         auto it = g_textures.find(name);
@@ -103,7 +101,6 @@ namespace QBX {
             }
             return true;
         }
-
 
         void Accum(uint32_t op, float value) {
             if (!CheckInSubGl()) {
@@ -193,7 +190,7 @@ namespace QBX {
             }
         }
 
-        void DeleteTextures(int32_t n, intptr_t textures) {
+        void DeleteTextures(int32_t n, uintptr_t textures) {
             if (!CheckInSubGl()) {
                 return;
             }
@@ -303,7 +300,7 @@ namespace QBX {
             glFrustum(left, right, bottom, top, znear, zfar);
         }
 
-        void GenTextures(int32_t n, intptr_t textures) {
+        void GenTextures(int32_t n, uintptr_t textures) {
             if (!CheckInSubGl()) {
                 return;
             }
@@ -368,13 +365,17 @@ namespace QBX {
                 return;
             }
             GLenum glFace = GL_FRONT_AND_BACK;
-            if (face == cGlFront) glFace = GL_FRONT;
-            else if (face == cGlBack) glFace = GL_BACK;
+            if (face == cGlFront)
+                glFace = GL_FRONT;
+            else if (face == cGlBack)
+                glFace = GL_BACK;
 
             GLenum glMode = GL_FILL;
-            if (mode == cGlLine) glMode = GL_LINE;
-            else if (mode == cGlPoint) glMode = GL_POINT;
-            
+            if (mode == cGlLine)
+                glMode = GL_LINE;
+            else if (mode == cGlPoint)
+                glMode = GL_POINT;
+
             glPolygonMode(glFace, glMode);
         }
 
@@ -421,7 +422,7 @@ namespace QBX {
         }
 
         void TexImage2D(uint32_t target, int32_t level, int32_t /*internalFormat*/, int32_t width, int32_t height, int32_t /*border*/, uint32_t format,
-                        uint32_t type, intptr_t pixels) {
+                        uint32_t type, uintptr_t pixels) {
             if (!CheckInSubGl()) {
                 return;
             }
@@ -536,99 +537,162 @@ namespace QBX {
         }
 
         void Perspective(double fovy, double aspect, double zNear, double zFar) {
-            if (!CheckInSubGl()) {
-                return;
-            }
-            double top = zNear * std::tan(fovy * cDegToRad);
-            double bottom = -top;
-            double right = top * aspect;
-            double left = -right;
-            glMatrixMode(GL_PROJECTION);
-            glLoadIdentity();
-            glFrustum(left, right, bottom, top, zNear, zFar);
+            GluPerspective(fovy, aspect, zNear, zFar);
         }
 
-
-        void Materialfv(uint32_t face, uint32_t pname, intptr_t params) {
-            if (!CheckInSubGl()) return;
-            glMaterialfv(static_cast<GLenum>(face), static_cast<GLenum>(pname), reinterpret_cast<const GLfloat*>(params));
+        void Materialfv(uint32_t face, uint32_t pname, uintptr_t params) {
+            if (!CheckInSubGl())
+                return;
+            glMaterialfv(static_cast<GLenum>(face), static_cast<GLenum>(pname), reinterpret_cast<const GLfloat *>(params));
         }
 
         void Normal3d(double nx, double ny, double nz) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glNormal3d(nx, ny, nz);
         }
 
-        void Lightfv(uint32_t light, uint32_t pname, intptr_t params) {
-            if (!CheckInSubGl()) return;
-            glLightfv(static_cast<GLenum>(light), static_cast<GLenum>(pname), reinterpret_cast<const GLfloat*>(params));
+        void Lightfv(uint32_t light, uint32_t pname, uintptr_t params) {
+            if (!CheckInSubGl())
+                return;
+            glLightfv(static_cast<GLenum>(light), static_cast<GLenum>(pname), reinterpret_cast<const GLfloat *>(params));
         }
 
         void DisableClientState(uint32_t array) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glDisableClientState(static_cast<GLenum>(array));
         }
 
         void NewList(uint32_t list, uint32_t mode) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glNewList(static_cast<GLuint>(list), static_cast<GLenum>(mode));
         }
 
         void EndList() {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glEndList();
         }
 
         void CallList(uint32_t list) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glCallList(static_cast<GLuint>(list));
         }
 
         void PixelStorei(uint32_t pname, int32_t param) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glPixelStorei(static_cast<GLenum>(pname), static_cast<GLint>(param));
         }
 
         void EnableClientState(uint32_t array) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glEnableClientState(static_cast<GLenum>(array));
         }
 
-        void TexCoordPointer(int32_t size, uint32_t type, int32_t stride, intptr_t pointer) {
-            if (!CheckInSubGl()) return;
-            glTexCoordPointer(static_cast<GLint>(size), static_cast<GLenum>(type), static_cast<GLsizei>(stride), reinterpret_cast<const GLvoid*>(pointer));
+        void TexCoordPointer(int32_t size, uint32_t type, int32_t stride, uintptr_t pointer) {
+            if (!CheckInSubGl())
+                return;
+            glTexCoordPointer(static_cast<GLint>(size), static_cast<GLenum>(type), static_cast<GLsizei>(stride), reinterpret_cast<const GLvoid *>(pointer));
         }
 
-        void VertexPointer(int32_t size, uint32_t type, int32_t stride, intptr_t pointer) {
-            if (!CheckInSubGl()) return;
-            glVertexPointer(static_cast<GLint>(size), static_cast<GLenum>(type), static_cast<GLsizei>(stride), reinterpret_cast<const GLvoid*>(pointer));
+        void VertexPointer(int32_t size, uint32_t type, int32_t stride, uintptr_t pointer) {
+            if (!CheckInSubGl())
+                return;
+            glVertexPointer(static_cast<GLint>(size), static_cast<GLenum>(type), static_cast<GLsizei>(stride), reinterpret_cast<const GLvoid *>(pointer));
         }
 
         void DrawArrays(uint32_t mode, int32_t first, int32_t count) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glDrawArrays(static_cast<GLenum>(mode), static_cast<GLint>(first), static_cast<GLsizei>(count));
         }
 
         void DepthFunc(uint32_t func) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glDepthFunc(static_cast<GLenum>(func));
         }
 
         void ShadeModel(uint32_t mode) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glShadeModel(static_cast<GLenum>(mode));
         }
 
         void ColorMaterial(uint32_t face, uint32_t mode) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glColorMaterial(static_cast<GLenum>(face), static_cast<GLenum>(mode));
         }
 
         void Lightf(uint32_t light, uint32_t pname, float param) {
-            if (!CheckInSubGl()) return;
+            if (!CheckInSubGl())
+                return;
             glLightf(static_cast<GLenum>(light), static_cast<GLenum>(pname), static_cast<GLfloat>(param));
         }
-    } // namespace Gl
 
+        uint8_t AreTexturesResident(int32_t n, uintptr_t textures, uintptr_t residences) {
+            if (!CheckInSubGl()) {
+                return 0;
+            }
+            return static_cast<uint8_t>(glAreTexturesResident(n, reinterpret_cast<const GLuint *>(textures), reinterpret_cast<GLboolean *>(residences)));
+        }
+
+        uint32_t GenLists(int32_t range) {
+            if (!CheckInSubGl()) {
+                return 0;
+            }
+            return static_cast<uint32_t>(glGenLists(range));
+        }
+
+        uint32_t GetError() {
+            if (!CheckInSubGl()) {
+                return 0;
+            }
+            return static_cast<uint32_t>(glGetError());
+        }
+
+        DString GetString(uint32_t name) {
+            if (!CheckInSubGl()) {
+                return DString();
+            }
+            const GLubyte *str = glGetString(static_cast<GLenum>(name));
+            return str ? DString(reinterpret_cast<const char *>(str)) : DString();
+        }
+
+        uint8_t IsEnabled(uint32_t cap) {
+            if (!CheckInSubGl()) {
+                return 0;
+            }
+            return static_cast<uint8_t>(glIsEnabled(static_cast<GLenum>(cap)));
+        }
+
+        uint8_t IsList(uint32_t list) {
+            if (!CheckInSubGl()) {
+                return 0;
+            }
+            return static_cast<uint8_t>(glIsList(list));
+        }
+
+        uint8_t IsTexture(uint32_t texture) {
+            if (!CheckInSubGl()) {
+                return 0;
+            }
+            return static_cast<uint8_t>(glIsTexture(texture));
+        }
+
+        int32_t RenderMode(uint32_t mode) {
+            if (!CheckInSubGl()) {
+                return 0;
+            }
+            return static_cast<int32_t>(glRenderMode(static_cast<GLenum>(mode)));
+        }
+
+    } // namespace Gl
 
 } // namespace QBX

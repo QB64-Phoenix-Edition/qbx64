@@ -222,6 +222,7 @@ namespace QBC {
         std::string GenExpr(const Expr &expr);
         // Emit a function call with per-argument static_casts (used for _gl* wrappers).
         [[nodiscard]] std::string GenCastedCall(const CallStmt &call, std::string_view func, const std::vector<std::string> &argTypes);
+        [[nodiscard]] std::string GenCastedCallExpr(const std::vector<ExprPtr> &args, std::string_view func, const std::vector<std::string> &argTypes);
         std::string GenIntLiteral(const IntLiteralExpr &lit);
         std::string GenFloatLiteral(const FloatLiteralExpr &lit);
         std::string GenStringLiteral(const StringLiteralExpr &lit);
@@ -4713,14 +4714,20 @@ namespace QBC {
             return;
         }
 
-        // OpenGL immediate-mode commands (first whitelist).
+        // OpenGL and GLU immediate-mode commands and functions.
 #define QBC_GL_BUILTIN(id, name, cpp, min, max, ...)                                                                                                           \
     case BuiltinId::id: {                                                                                                                                      \
         EmitLine(GenCastedCall(call, "QBX::Gl::" #cpp, {__VA_ARGS__}));                                                                                        \
     }                                                                                                                                                          \
         return;
+#define QBC_GL_FUNCTION(id, name, cpp, typeRef, min, max, ...)                                                                                                 \
+    case BuiltinId::id: {                                                                                                                                      \
+        EmitLine("static_cast<void>(" + GenCastedCallExpr(call.args, "QBX::Gl::" #cpp, {__VA_ARGS__}) + ");");                                                 \
+    }                                                                                                                                                          \
+        return;
 #include "gl_builtins.inc"
 #undef QBC_GL_BUILTIN
+#undef QBC_GL_FUNCTION
 
         default:
             break;
@@ -6148,21 +6155,25 @@ namespace QBC {
                  EscapeCppStringLiteral(includedFile) + "\", \"" + EscapeCppStringLiteral(sourcePath) + "\");");
     }
 
-    inline std::string CodeGenerator::GenCastedCall(const CallStmt &call, std::string_view func, const std::vector<std::string> &argTypes) {
+    inline std::string CodeGenerator::GenCastedCallExpr(const std::vector<ExprPtr> &args, std::string_view func, const std::vector<std::string> &argTypes) {
         std::string result(func);
         result += "(";
-        for (std::size_t i = 0; i < call.args.size(); ++i) {
+        for (std::size_t i = 0; i < args.size(); ++i) {
             if (i > 0) {
                 result += ", ";
             }
-            if (i < argTypes.size()) {
-                result += "static_cast<" + argTypes[i] + ">(" + GenExpr(*call.args[i]) + ")";
+            if (i < argTypes.size() && !argTypes[i].empty()) {
+                result += "static_cast<" + argTypes[i] + ">(" + GenExpr(*args[i]) + ")";
             } else {
-                result += GenExpr(*call.args[i]);
+                result += GenExpr(*args[i]);
             }
         }
-        result += ");";
+        result += ")";
         return result;
+    }
+
+    inline std::string CodeGenerator::GenCastedCall(const CallStmt &call, std::string_view func, const std::vector<std::string> &argTypes) {
+        return GenCastedCallExpr(call.args, func, argTypes) + ";";
     }
 
     inline std::string CodeGenerator::GenExpr(const Expr &expr) {
@@ -6270,6 +6281,14 @@ namespace QBC {
             return "static_cast<int64_t>(-1)";
         case BuiltinId::PixelSize:
             return "QBX::Graphics::GetPixelSize(-1)";
+        case BuiltinId::GlGetError:
+            return "QBX::Gl::GetError()";
+        case BuiltinId::GluNewQuadric:
+            return "QBX::Gl::GluNewQuadric()";
+        case BuiltinId::GluNewTess:
+            return "QBX::Gl::GluNewTess()";
+        case BuiltinId::GluNewNurbsRenderer:
+            return "QBX::Gl::GluNewNurbsRenderer()";
         default:
             break;
         }
@@ -6797,6 +6816,15 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenCall(const CallExpr &call) {
+#define QBC_GL_BUILTIN(...)
+#define QBC_GL_FUNCTION(id, name, cpp, typeRef, min, max, ...)                                                                                                 \
+    if (call.builtinId == BuiltinId::id) {                                                                                                                     \
+        return GenCastedCallExpr(call.args, "QBX::Gl::" #cpp, {__VA_ARGS__});                                                                                  \
+    }
+#include "gl_builtins.inc"
+#undef QBC_GL_BUILTIN
+#undef QBC_GL_FUNCTION
+
         // Helpers for math builtins that are overloaded by argument type.
         auto mathResultType = [&]() -> std::string { return call.type ? call.type->CppTypeName() : std::string("double"); };
         auto mathArg = [&](const Expr &arg) -> std::string {

@@ -628,6 +628,7 @@ namespace QBC {
             args.push_back("ScreenCaptureKit");
 #elif defined(_WIN32)
             args.push_back("-lopengl32");
+            args.push_back("-lglu32");
             args.push_back("-lgdi32");
             args.push_back("-lwinmm");
             args.push_back("-lcomdlg32");

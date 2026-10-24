@@ -1168,8 +1168,10 @@ namespace QBC {
 
     // OpenGL immediate-mode commands (first whitelist).
 #define QBC_GL_BUILTIN(id, ...) id,
+#define QBC_GL_FUNCTION(id, ...) id,
 #include "gl_builtins.inc"
 #undef QBC_GL_BUILTIN
+#undef QBC_GL_FUNCTION
     };
 
     // A single lexed token, carrying its kind, raw text, and source position.
