@@ -78,9 +78,9 @@ SUB __Tui_InternalClampDialog (frame AS Tui_DialogFrame)
     IF frame.rect.y < 2 THEN frame.rect.y = 2
 END SUB
 
-SUB Tui_DialogInit (frame AS Tui_DialogFrame, BYVAL title AS STRING, BYVAL width AS LONG, BYVAL height AS LONG)
+SUB Tui_DialogInit (frame AS Tui_DialogFrame, BYVAL title AS STRING, BYVAL w AS LONG, BYVAL height AS LONG)
     frame.title = title
-    frame.rect.w = width
+    frame.rect.w = w
     frame.rect.h = height
     frame.rect.x = ((_WIDTH - frame.rect.w) \ 2) + 1
     frame.rect.y = ((_HEIGHT - frame.rect.h) \ 2) + 1
@@ -156,8 +156,8 @@ SUB __Tui_DialogResetControls
     NEXT
 END SUB
 
-SUB Tui_DialogBegin (dlg AS Tui_DialogModel, BYVAL title AS STRING, BYVAL width AS LONG, BYVAL height AS LONG)
-    Tui_DialogInit dlg.frame, title, width, height
+SUB Tui_DialogBegin (dlg AS Tui_DialogModel, BYVAL title AS STRING, BYVAL w AS LONG, BYVAL height AS LONG)
+    Tui_DialogInit dlg.frame, title, w, height
     dlg.controlCount = 0
     dlg.focusIndex = 0
     dlg.resultId = 0
@@ -172,39 +172,39 @@ SUB __Tui_DialogAddControl (dlg AS Tui_DialogModel, ctl AS Tui_DialogControl)
     __Tui_DlgControls(dlg.controlCount) = ctl
 END SUB
 
-SUB Tui_DialogAddLabel (dlg AS Tui_DialogModel, BYVAL text AS STRING, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
+SUB Tui_DialogAddLabel (dlg AS Tui_DialogModel, BYVAL text AS STRING, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL w AS LONG)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_LABEL
     ctl.id = 0
     ctl.x = x
     ctl.y = y
-    ctl.w = width
+    ctl.w = w
     ctl.text = text
     ctl.focusable = _FALSE
     __Tui_DialogAddControl dlg, ctl
 END SUB
 
-SUB Tui_DialogAddSeparator (dlg AS Tui_DialogModel, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
+SUB Tui_DialogAddSeparator (dlg AS Tui_DialogModel, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL w AS LONG)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_SEPARATOR
     ctl.id = 0
     ctl.x = x
     ctl.y = y
-    ctl.w = width
+    ctl.w = w
     ctl.focusable = _FALSE
     __Tui_DialogAddControl dlg, ctl
 END SUB
 
-SUB Tui_DialogAddInput (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL initialValue AS STRING, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
+SUB Tui_DialogAddInput (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL initialValue AS STRING, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL w AS LONG)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_INPUT
     ctl.id = controlId
     ctl.x = x
     ctl.y = y
-    ctl.w = width
+    ctl.w = w
     ctl.value = initialValue
     ctl.cursorPos = LEN(initialValue) + 1
     ctl.focusable = _TRUE
@@ -565,14 +565,14 @@ END FUNCTION
 '           _FALSE = plain text rendering.
 ' ─────────────────────────────────────────────────────────────────────────────
 
-SUB Tui_DialogAddMultiEdit (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG, BYVAL height AS LONG, BYVAL syntaxHL AS _BYTE)
+SUB Tui_DialogAddMultiEdit (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL w AS LONG, BYVAL height AS LONG, BYVAL syntaxHL AS _BYTE)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_MLEDIT
     ctl.id = controlId
     ctl.x = x
     ctl.y = y
-    ctl.w = width
+    ctl.w = w
     ctl.h = height
     ctl.syntaxHL = syntaxHL
     ctl.value = ""
@@ -673,13 +673,13 @@ DIM SHARED __Tui_PopItemText(0 TO TUI_POPUP_MAX_INSTANCES - 1, 1 TO TUI_POPUP_MA
 DIM SHARED __Tui_PopItemShort(0 TO TUI_POPUP_MAX_INSTANCES - 1, 1 TO TUI_POPUP_MAX_ITEMS) AS STRING
 DIM SHARED __Tui_PopItemData(0 TO TUI_POPUP_MAX_INSTANCES - 1, 1 TO TUI_POPUP_MAX_ITEMS) AS LONG
 
-SUB Tui_PopupBegin (pop AS Tui_PopupModel, BYVAL slot AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
+SUB Tui_PopupBegin (pop AS Tui_PopupModel, BYVAL slot AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL w AS LONG)
     DIM i AS LONG
 
     pop.slot = _CLAMP(slot, 0, TUI_POPUP_MAX_INSTANCES - 1)
     pop.rect.x = x
     pop.rect.y = y
-    pop.rect.w = width
+    pop.rect.w = w
     pop.rect.h = 2
     pop.itemCount = 0
     pop.selItem = 0

@@ -251,7 +251,7 @@ FUNCTION __IDEHelp_FindFile$ (BYVAL topic AS STRING)
     LOOP
 END FUNCTION
 
-SUB __IDEHelp_AddWrapped (BYVAL text AS STRING, BYVAL width AS LONG)
+SUB __IDEHelp_AddWrapped (BYVAL text AS STRING, BYVAL maxCols AS LONG)
     DIM workText AS STRING
     DIM cutPos AS LONG
     DIM i AS LONG
@@ -263,15 +263,15 @@ SUB __IDEHelp_AddWrapped (BYVAL text AS STRING, BYVAL width AS LONG)
         EXIT SUB
     END IF
 
-    DO WHILE LEN(workText) > width
+    DO WHILE LEN(workText) > maxCols
         cutPos = 0
-        FOR i = width TO 1 STEP -1
+        FOR i = maxCols TO 1 STEP -1
             IF MID$(workText, i, 1) = " " THEN
                 cutPos = i
                 EXIT FOR
             END IF
         NEXT
-        IF cutPos = 0 THEN cutPos = width
+        IF cutPos = 0 THEN cutPos = maxCols
         tempText = __IDEHelp_RTrim(LEFT$(workText, cutPos))
         IDEState_AddHelpLine tempText
         tempText = MID$(workText, cutPos + 1)

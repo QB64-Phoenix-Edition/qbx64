@@ -58,9 +58,9 @@ DIM SHARED Tui_MouseCol AS LONG
 CONST __TUI_MIN_W = 80
 CONST __TUI_MIN_H = 25
 
-FUNCTION __Tui_InternalPointInRect%% (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL left AS LONG, BYVAL top AS LONG, BYVAL width AS LONG, BYVAL height AS LONG)
-    IF x < left _ORELSE y < top THEN EXIT FUNCTION
-    IF x > left + width - 1 _ORELSE y > top + height - 1 THEN EXIT FUNCTION
+FUNCTION __Tui_InternalPointInRect%% (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL rectLeft AS LONG, BYVAL top AS LONG, BYVAL rectWidth AS LONG, BYVAL height AS LONG)
+    IF x < rectLeft _ORELSE y < top THEN EXIT FUNCTION
+    IF x > rectLeft + rectWidth - 1 _ORELSE y > top + height - 1 THEN EXIT FUNCTION
     __Tui_InternalPointInRect = _TRUE
 END FUNCTION
 
@@ -98,28 +98,28 @@ FUNCTION Tui_Repeat$ (BYVAL fillText AS STRING, BYVAL count AS LONG)
     Tui_Repeat = STRING$(count, LEFT$(fillText, 1))
 END FUNCTION
 
-FUNCTION Tui_PadRight$ (BYVAL text AS STRING, BYVAL width AS LONG)
+FUNCTION Tui_PadRight$ (BYVAL text AS STRING, BYVAL targetWidth AS LONG)
     DIM result AS STRING
 
-    IF width <= 0 THEN EXIT FUNCTION
+    IF targetWidth <= 0 THEN EXIT FUNCTION
 
     result = text
-    IF LEN(result) > width THEN
-        result = LEFT$(result, width)
-    ELSEIF LEN(result) < width THEN
-        result = result + SPACE$(width - LEN(result))
+    IF LEN(result) > targetWidth THEN
+        result = LEFT$(result, targetWidth)
+    ELSEIF LEN(result) < targetWidth THEN
+        result = result + SPACE$(targetWidth - LEN(result))
     END IF
 
     Tui_PadRight = result
 END FUNCTION
 
-FUNCTION Tui_ClipTail$ (BYVAL text AS STRING, BYVAL width AS LONG)
-    IF width <= 0 THEN EXIT FUNCTION
+FUNCTION Tui_ClipTail$ (BYVAL text AS STRING, BYVAL targetWidth AS LONG)
+    IF targetWidth <= 0 THEN EXIT FUNCTION
 
-    IF LEN(text) <= width THEN
-        Tui_ClipTail = Tui_PadRight(text, width)
+    IF LEN(text) <= targetWidth THEN
+        Tui_ClipTail = Tui_PadRight(text, targetWidth)
     ELSE
-        Tui_ClipTail = RIGHT$(text, width)
+        Tui_ClipTail = RIGHT$(text, targetWidth)
     END IF
 END FUNCTION
 
@@ -144,12 +144,12 @@ SUB Tui_DrawShadowV (BYVAL x AS LONG, BYVAL topY AS LONG, BYVAL bottomY AS LONG)
     NEXT
 END SUB
 
-SUB Tui_DrawShadowH (BYVAL leftX AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
+SUB Tui_DrawShadowH (BYVAL leftX AS LONG, BYVAL y AS LONG, BYVAL w AS LONG)
     DIM x AS LONG
     DIM rightX AS LONG
 
-    IF width <= 0 THEN EXIT SUB
-    rightX = leftX + width - 1
+    IF w <= 0 THEN EXIT SUB
+    rightX = leftX + w - 1
 
     FOR x = leftX TO rightX
         Tui_DrawShadowCell x, y
@@ -331,25 +331,25 @@ FUNCTION Tui_DrawVScroll& (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL height AS LON
     Tui_DrawVScroll = drawY
 END FUNCTION
 
-FUNCTION Tui_DrawHScroll& (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG, BYVAL scrollPos AS LONG, BYVAL maxScroll AS LONG)
+FUNCTION Tui_DrawHScroll& (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL w AS LONG, BYVAL scrollPos AS LONG, BYVAL maxScroll AS LONG)
     DIM drawX AS LONG
     DIM ratio AS SINGLE
     DIM col AS LONG
 
-    IF width < 1 THEN EXIT FUNCTION
+    IF w < 1 THEN EXIT FUNCTION
 
     COLOR 0, 7
 
-    IF width = 1 THEN
+    IF w = 1 THEN
         Tui_WriteAt x, y, TUI_CHR_SCROLLBOX, 0, 7
         Tui_DrawHScroll = x
         EXIT FUNCTION
     END IF
 
     Tui_WriteAt x, y, TUI_CHR_LF, 0, 7
-    IF width > 1 THEN Tui_WriteAt x + width - 1, y, TUI_CHR_RTARROW, 0, 7
+    IF w > 1 THEN Tui_WriteAt x + w - 1, y, TUI_CHR_RTARROW, 0, 7
 
-    FOR col = x + 1 TO x + width - 2
+    FOR col = x + 1 TO x + w - 2
         Tui_WriteAt col, y, TUI_CHR_SCROLL, 0, 7
     NEXT
 
@@ -357,15 +357,15 @@ FUNCTION Tui_DrawHScroll& (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG
     IF scrollPos < 1 THEN scrollPos = 1
     IF scrollPos > maxScroll THEN scrollPos = maxScroll
 
-    IF width <= 2 OR maxScroll = 1 THEN
-        drawX = x + _IIF(width > 2, 1, 0)
+    IF w <= 2 OR maxScroll = 1 THEN
+        drawX = x + _IIF(w > 2, 1, 0)
     ELSEIF scrollPos = 1 THEN
         drawX = x + 1
     ELSEIF scrollPos = maxScroll THEN
-        drawX = x + width - 2
+        drawX = x + w - 2
     ELSE
         ratio = (scrollPos - 1) / (maxScroll - 1)
-        drawX = x + 2 + INT(ratio * (width - 4))
+        drawX = x + 2 + INT(ratio * (w - 4))
     END IF
 
     Tui_WriteAt drawX, y, TUI_CHR_SCROLLBOX, 0, 7
@@ -407,22 +407,22 @@ END SUB
 ' percent: 0..100
 ' ─────────────────────────────────────────────────────────────────────────────
 
-SUB Tui_DrawProgress (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG, BYVAL percent AS LONG, BYVAL label AS STRING)
+SUB Tui_DrawProgress (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL w AS LONG, BYVAL percent AS LONG, BYVAL label AS STRING)
     DIM filled AS LONG
     DIM pct AS LONG
     DIM barW AS LONG
     DIM centreText AS STRING
 
-    IF width < 4 THEN EXIT SUB
+    IF w < 4 THEN EXIT SUB
 
     pct = _CLAMP(percent, 0, 100)
-    barW = width - 2
+    barW = w - 2
     filled = (pct * barW) \ 100
 
-    Tui_WriteAt x, y, CHR$(195) + STRING$(width - 2, 196) + CHR$(180), TUI_CLR_FRAME, TUI_CLR_BG
+    Tui_WriteAt x, y, CHR$(195) + STRING$(w - 2, 196) + CHR$(180), TUI_CLR_FRAME, TUI_CLR_BG
     Tui_WriteAt x, y + 1, CHR$(179), TUI_CLR_FRAME, TUI_CLR_BG
-    Tui_WriteAt x + width - 1, y + 1, CHR$(179), TUI_CLR_FRAME, TUI_CLR_BG
-    Tui_WriteAt x, y + 2, CHR$(195) + STRING$(width - 2, 196) + CHR$(180), TUI_CLR_FRAME, TUI_CLR_BG
+    Tui_WriteAt x + w - 1, y + 1, CHR$(179), TUI_CLR_FRAME, TUI_CLR_BG
+    Tui_WriteAt x, y + 2, CHR$(195) + STRING$(w - 2, 196) + CHR$(180), TUI_CLR_FRAME, TUI_CLR_BG
 
     IF filled > 0 THEN
         Tui_WriteAt x + 1, y + 1, STRING$(filled, 219), TUI_CLR_ACTIVE, TUI_CLR_BG
@@ -462,16 +462,16 @@ END TYPE
 
 TYPE Tui_StatusBar
     y AS LONG
-    width AS LONG
+    w AS LONG
     zoneCount AS LONG
 END TYPE
 
 DIM SHARED __Tui_StatusZones(1 TO TUI_STATUSBAR_MAX_ZONES) AS Tui_StatusZone
 
-SUB Tui_StatusBarBegin (bar AS Tui_StatusBar, BYVAL y AS LONG, BYVAL width AS LONG)
+SUB Tui_StatusBarBegin (bar AS Tui_StatusBar, BYVAL y AS LONG, BYVAL w AS LONG)
     DIM i AS LONG
     bar.y = y
-    bar.width = width
+    bar.w = w
     bar.zoneCount = 0
     FOR i = 1 TO TUI_STATUSBAR_MAX_ZONES
         __Tui_StatusZones(i).text = ""
@@ -516,10 +516,10 @@ SUB Tui_StatusBarDraw (bar AS Tui_StatusBar)
     DIM zW AS LONG
 
     ' Background
-    Tui_WriteAt 1, bar.y, SPACE$(bar.width), 0, 3
+    Tui_WriteAt 1, bar.y, SPACE$(bar.w), 0, 3
 
     leftX = 1
-    rightX = bar.width
+    rightX = bar.w
 
     ' Right-aligned zones: walk right to left
     FOR i = bar.zoneCount TO 1 STEP -1
