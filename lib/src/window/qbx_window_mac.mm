@@ -797,24 +797,25 @@ void SetMouseLock(bool locked) {
 
 bool IsMouseLocked() { return s_macMouseLocked; }
 
-void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX, int hotspotY) {
+void SetCustomCursor(const uint32_t *pixels, int width, int height,
+                     int hotspotX, int hotspotY) {
   if (pixels == nullptr || width <= 0 || height <= 0) {
     ResetCustomCursor();
     return;
   }
   @autoreleasepool {
-    NSBitmapImageRep *rep = [[NSBitmapImageRep alloc]
-        initWithBitmapDataPlanes:nil
-                      pixelsWide:width
-                      pixelsHigh:height
-                   bitsPerSample:8
-                 samplesPerPixel:4
-                        hasAlpha:YES
-                        isPlanar:NO
-                  colorSpaceName:NSDeviceRGBColorSpace
-                    bitmapFormat:0
-                     bytesPerRow:width * 4
-                    bitsPerPixel:32];
+    NSBitmapImageRep *rep =
+        [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nil
+                                                pixelsWide:width
+                                                pixelsHigh:height
+                                             bitsPerSample:8
+                                           samplesPerPixel:4
+                                                  hasAlpha:YES
+                                                  isPlanar:NO
+                                            colorSpaceName:NSDeviceRGBColorSpace
+                                              bitmapFormat:0
+                                               bytesPerRow:width * 4
+                                              bitsPerPixel:32];
     if (rep == nil) {
       return;
     }
@@ -831,7 +832,9 @@ void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX
     }
     NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(width, height)];
     [image addRepresentation:rep];
-    NSCursor *cursor = [[NSCursor alloc] initWithImage:image hotSpot:NSMakePoint(hotspotX, hotspotY)];
+    NSCursor *cursor =
+        [[NSCursor alloc] initWithImage:image
+                                hotSpot:NSMakePoint(hotspotX, hotspotY)];
     [cursor set];
     S().customCursor = cursor;
   }
@@ -842,7 +845,8 @@ void ResetCustomCursor() {
   S().customCursor = nil;
 }
 
-void SetSizeLimits(bool hasMin, int minWidth, int minHeight, bool hasMax, int maxWidth, int maxHeight) {
+void SetSizeLimits(bool hasMin, int minWidth, int minHeight, bool hasMax,
+                   int maxWidth, int maxHeight) {
   State &s = S();
   if (s.window == nil) {
     return;
@@ -904,7 +908,8 @@ int GetMonitorRefreshRate() {
     NSScreen *screen = [s.window screen];
     if (screen != nil) {
       NSDictionary *deviceDescription = [screen deviceDescription];
-      NSNumber *screenNumber = [deviceDescription objectForKey:@"NSScreenNumber"];
+      NSNumber *screenNumber =
+          [deviceDescription objectForKey:@"NSScreenNumber"];
       if (screenNumber != nil) {
         displayID = [screenNumber unsignedIntValue];
       }
@@ -928,7 +933,7 @@ void *GetHandle(int type) {
   case 1:
     return reinterpret_cast<void *>(S().view);
   case 2:
-    return reinterpret_cast<void *>(S().glContext);
+    return reinterpret_cast<void *>(S().context);
   default:
     return nullptr;
   }
@@ -974,18 +979,18 @@ int GetCharPressed() {
 }
 
 bool GetCapsLockState() {
-  CGEventFlags flags = CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState);
+  CGEventFlags flags =
+      CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState);
   return (flags & kCGEventFlagMaskAlphaShift) != 0;
 }
 
 bool GetNumLockState() {
-  CGEventFlags flags = CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState);
+  CGEventFlags flags =
+      CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState);
   return (flags & kCGEventFlagMaskNumericPad) != 0;
 }
 
-bool GetScrollLockState() {
-  return false;
-}
+bool GetScrollLockState() { return false; }
 
 Vec2 GetMousePosition() { return S().mousePos; }
 
@@ -1090,7 +1095,8 @@ void ScreenMove(int x, int y) {
   if (screen != nil) {
     NSRect screenFrame = [screen frame];
     NSRect windowFrame = [s.window frame];
-    CGFloat newY = screenFrame.origin.y + screenFrame.size.height - y - windowFrame.size.height;
+    CGFloat newY = screenFrame.origin.y + screenFrame.size.height - y -
+                   windowFrame.size.height;
     [s.window setFrameOrigin:NSMakePoint(screenFrame.origin.x + x, newY)];
   }
 }
@@ -1106,8 +1112,10 @@ void ScreenMoveMiddle() {
   if (screen != nil) {
     NSRect screenFrame = [screen frame];
     NSRect windowFrame = [s.window frame];
-    CGFloat x = screenFrame.origin.x + (screenFrame.size.width - windowFrame.size.width) / 2.0;
-    CGFloat y = screenFrame.origin.y + (screenFrame.size.height - windowFrame.size.height) / 2.0;
+    CGFloat x = screenFrame.origin.x +
+                (screenFrame.size.width - windowFrame.size.width) / 2.0;
+    CGFloat y = screenFrame.origin.y +
+                (screenFrame.size.height - windowFrame.size.height) / 2.0;
     [s.window setFrameOrigin:NSMakePoint(x, y)];
   }
 }
@@ -1115,7 +1123,9 @@ void ScreenMoveMiddle() {
 void ScreenPrint(const QBX::DString &text) {
   if (text.Length() == 0)
     return;
-  NSString *nsStr = [[NSString alloc] initWithBytes:text.Data() length:text.Length() encoding:NSUTF8StringEncoding];
+  NSString *nsStr = [[NSString alloc] initWithBytes:text.Data()
+                                             length:text.Length()
+                                           encoding:NSUTF8StringEncoding];
   if (nsStr == nil)
     return;
   NSUInteger len = [nsStr length];
@@ -1140,7 +1150,9 @@ Image ScreenImage(int x, int y, int width, int height) {
   dispatch_semaphore_t sem = dispatch_semaphore_create(0);
   __block CGImageRef capturedImage = NULL;
 
-  [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent *content, NSError *error) {
+  [SCShareableContent getShareableContentWithCompletionHandler:^(
+                          SCShareableContent *content, NSError *error) {
+    (void)error;
     if (!content || content.displays.count == 0) {
       dispatch_semaphore_signal(sem);
       return;
@@ -1154,22 +1166,28 @@ Image ScreenImage(int x, int y, int width, int height) {
       }
     }
 
-    SCContentFilter *filter = [[SCContentFilter alloc] initWithDisplay:targetDisplay excludingApplications:@[] exceptingWindows:@[]];
+    SCContentFilter *filter =
+        [[SCContentFilter alloc] initWithDisplay:targetDisplay
+                           excludingApplications:@[]
+                                exceptingWindows:@[]];
     SCStreamConfiguration *config = [[SCStreamConfiguration alloc] init];
-    
+
     CGRect displayFrame = targetDisplay.frame;
-    config.sourceRect = CGRectMake(x - displayFrame.origin.x, y - displayFrame.origin.y, width, height);
+    config.sourceRect = CGRectMake(x - displayFrame.origin.x,
+                                   y - displayFrame.origin.y, width, height);
     config.width = width;
     config.height = height;
 
-    [SCScreenshotManager captureImageWithFilter:filter
-                                  configuration:config
-                              completionHandler:^(CGImageRef sampleBuffer, NSError *capError) {
-      if (sampleBuffer) {
-        capturedImage = CGImageRetain(sampleBuffer);
-      }
-      dispatch_semaphore_signal(sem);
-    }];
+    [SCScreenshotManager
+        captureImageWithFilter:filter
+                 configuration:config
+             completionHandler:^(CGImageRef sampleBuffer, NSError *capError) {
+               (void)capError;
+               if (sampleBuffer) {
+                 capturedImage = CGImageRetain(sampleBuffer);
+               }
+               dispatch_semaphore_signal(sem);
+             }];
   }];
 
   dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
@@ -1189,7 +1207,10 @@ Image ScreenImage(int x, int y, int width, int height) {
   }
 
   CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
-  CGContextRef context = CGBitmapContextCreate(buffer, w, h, 8, w * 4, colorSpace, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+  CGContextRef context = CGBitmapContextCreate(
+      buffer, w, h, 8, w * 4, colorSpace,
+      static_cast<uint32_t>(kCGImageAlphaPremultipliedLast) |
+          static_cast<uint32_t>(kCGBitmapByteOrder32Big));
   CGColorSpaceRelease(colorSpace);
 
   if (context) {
@@ -1209,7 +1230,8 @@ Image ScreenImage(int x, int y, int width, int height) {
 
   CGImageRelease(capturedImage);
 
-  if (!buffer) return Image{};
+  if (!buffer)
+    return Image{};
 
   Image img;
   img.width = static_cast<int>(w);
