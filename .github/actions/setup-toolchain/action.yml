@@ -15,14 +15,34 @@ runs:
           if: runner.os == 'Windows'
           shell: pwsh
           run: |
-              winget install --id MartinStorsjo.LLVM-MinGW.UCRT --exact --accept-source-agreements --accept-package-agreements
-              $binDir = Get-ChildItem -Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "clang.exe" | Select-Object -ExpandProperty DirectoryName -First 1
-              if ($binDir) {
-                  Write-Host "Adding $binDir to GITHUB_PATH"
-                  Add-Content -Path $env:GITHUB_PATH -Value $binDir
-              } else {
-                  throw "Could not find llvm-mingw bin directory!"
+              $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'aarch64' } else { 'x86_64' }
+              Write-Host "Detected Windows architecture: $arch"
+
+              $targetDir = "C:\llvm-mingw"
+              if (-not (Test-Path "$targetDir\bin\clang.exe")) {
+                  $redirectUrl = (curl.exe -ILs -o NUL -w "%{url_effective}" https://github.com/mstorsjo/llvm-mingw/releases/latest).Trim()
+                  $tag = Split-Path $redirectUrl -Leaf
+                  if (-not $tag) {
+                      throw "Failed to resolve latest LLVM-MinGW release tag from $redirectUrl"
+                  }
+                  $downloadUrl = "https://github.com/mstorsjo/llvm-mingw/releases/download/$tag/llvm-mingw-$tag-ucrt-$arch.zip"
+                  Write-Host "Downloading LLVM-MinGW ($tag) from $downloadUrl..."
+
+                  $tempDir = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [System.IO.Path]::GetTempPath() }
+                  $zipFile = Join-Path $tempDir "llvm-mingw.zip"
+                  curl.exe -fsSL -o $zipFile $downloadUrl
+                  if ($LASTEXITCODE -ne 0) {
+                      throw "Failed to download LLVM-MinGW package from $downloadUrl"
+                  }
+
+                  Write-Host "Extracting to $targetDir..."
+                  New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+                  tar.exe -xf $zipFile -C $targetDir --strip-components 1
+                  Remove-Item -Force $zipFile
               }
+
+              Write-Host "Adding $targetDir\bin to GITHUB_PATH"
+              Add-Content -Path $env:GITHUB_PATH -Value "$targetDir\bin"
 
         - name: Configure Parallel Build Flags
           shell: pwsh
