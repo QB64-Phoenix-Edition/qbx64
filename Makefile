@@ -63,6 +63,10 @@ endif
 
 CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD -Ilib/src
 
+ifeq ($(OS_NAME),Windows)
+    CXXFLAGS += -DNOMINMAX
+endif
+
 ifneq ($(RELEASE),0)
     CXXFLAGS += -O3 -DNDEBUG
     CXXLIBS += -s

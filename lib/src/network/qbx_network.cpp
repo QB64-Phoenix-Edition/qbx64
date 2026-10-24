@@ -20,6 +20,9 @@
 #if defined(_WIN32)
 #    include <winsock2.h>
 
+#    ifndef NOMINMAX
+#        define NOMINMAX
+#    endif
 #    include <windows.h>
 #    include <winhttp.h>
 #    include <ws2tcpip.h>

@@ -14,6 +14,9 @@
 #elif defined(_WIN32)
 #    include <audioclient.h>
 #    include <mmdeviceapi.h>
+#    ifndef NOMINMAX
+#        define NOMINMAX
+#    endif
 #    include <windows.h>
 
 #    ifndef AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM

@@ -6,6 +6,12 @@
 #include "window/qbx_window.hpp"
 
 #ifdef _WIN32
+#    ifndef NOMINMAX
+#        define NOMINMAX
+#    endif
+#    ifndef WIN32_LEAN_AND_MEAN
+#        define WIN32_LEAN_AND_MEAN
+#    endif
 #    define Rectangle GdiRectangle
 #    include <windows.h>
 #    undef Rectangle
@@ -232,7 +238,7 @@ namespace QBX {
                 continue;
             }
 
-            const int buttonCount = std::min(GamepadButtonCount(gamepad), static_cast<int>(MaxGamepadButtons));
+            const int buttonCount = (std::min)(GamepadButtonCount(gamepad), static_cast<int>(MaxGamepadButtons));
             for (int b = 0; b < buttonCount; ++b) {
                 s_gamepadPrevButtons[g][b] = s_gamepadButtons[g][b];
                 s_gamepadButtons[g][b] = Window::IsGamepadButtonDown(gamepad, b);
@@ -245,7 +251,7 @@ namespace QBX {
                 }
             }
 
-            const int axisCount = std::min(GamepadAxisCount(gamepad), static_cast<int>(MaxGamepadAxes));
+            const int axisCount = (std::min)(GamepadAxisCount(gamepad), static_cast<int>(MaxGamepadAxes));
             bool axisChanged = false;
             for (int a = 0; a < axisCount; ++a) {
                 s_gamepadPrevAxes[g][a] = s_gamepadAxes[g][a];

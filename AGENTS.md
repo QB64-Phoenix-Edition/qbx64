@@ -160,6 +160,7 @@ Core subsystems:
 
 - **macOS environment**: `<crt_externs.h>` with `_NSGetEnviron()` is used instead of POSIX `extern "C" char **__environ;`.
 - **macOS Cocoa/OpenGL Window Handles**: The macOS window backend `State` struct tracks `NSOpenGLContext *context` (mapped to `Window::GetHandle(2)`), and CoreGraphics bitmap context creation casts `CGImageAlphaInfo` and `CGBitmapInfo` to `uint32_t` to avoid C++20 `-Wdeprecated-anon-enum-enum-conversion`.
+- **Windows Headers & NOMINMAX**: `<windows.h>` and Windows SDK `<minwindef.h>` define `min` and `max` macros unless `NOMINMAX` is defined. Always define `NOMINMAX` before including `<windows.h>` and pass `-DNOMINMAX` via `CXXFLAGS` in `Makefile` to prevent macro collision with `std::min` and `std::max`.
 - **MinGW precision**: `__mingw_snprintf` is used in `qbx_str.cpp` to prevent 80-bit x87 `long double` truncation for `_FLOAT`.
 - **Display Canvas**: `GraphicsContext::Display` passes positive `tex.height` to the software layer (negative is reserved for OpenGL hardware FBOs to prevent vertically mirrored rendering).
 - **Legacy MS-DOS Deprecation**: Obsolete 16-bit real-mode hardware/driver constructs (`ABSOLUTE`, `INTERRUPT`, `INTERRUPTX`, `DEF SEG`, `VARSEG`, `INP`, `OUT`, `WAIT`, `IOCTL`, `IOCTL$`) evaluate arguments for side-effects and raise Runtime Error 80 (`Feature removed`) (or Error 52 for closed files in `IOCTL`/`IOCTL$`). `PEEK` and `POKE` on addresses `< 0x10000` raise Error 80. See `doc/extensions/legacy-dos.md`.

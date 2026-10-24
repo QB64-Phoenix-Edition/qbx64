@@ -13,6 +13,9 @@
 #        define WIN32_LEAN_AND_MEAN
 #    endif
 #    define Rectangle GdiRectangle
+#    ifndef NOMINMAX
+#        define NOMINMAX
+#    endif
 #    include <windows.h>
 #    undef Rectangle
 

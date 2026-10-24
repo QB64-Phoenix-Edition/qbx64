@@ -13,6 +13,9 @@
 #if defined(QBX_GUI_GTK3)
 #    include <gtk/gtk.h>
 #elif defined(_WIN32)
+#    ifndef NOMINMAX
+#        define NOMINMAX
+#    endif
 #    include <windows.h>
 
 #    include <commdlg.h>
