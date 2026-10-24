@@ -114,21 +114,16 @@ namespace QBX::String {
         auto first = std::find_if_not(sv.begin(), sv.end(), IsWhitespace);
         auto last = std::find_if_not(sv.rbegin(), sv.rend(), IsWhitespace).base();
 
-        sv = (first < last) ? std::string_view(first, static_cast<size_t>(last - first)) : std::string_view{};
-    }
-
-    [[nodiscard]] static inline std::string_view Trim(const std::string &s) {
-        auto first = std::find_if_not(s.begin(), s.end(), IsWhitespace);
-        auto last = std::find_if_not(s.rbegin(), s.rend(), IsWhitespace).base();
-
-        return (first < last) ? std::string_view(s.data() + (first - s.begin()), static_cast<size_t>(last - first)) : std::string_view{};
+        sv = (first < last) ? std::string_view(first, last) : std::string_view{};
     }
 
     [[nodiscard]] static inline std::string_view Trim(std::string_view sv) noexcept {
-        auto first = std::find_if_not(sv.begin(), sv.end(), IsWhitespace);
-        auto last = std::find_if_not(sv.rbegin(), sv.rend(), IsWhitespace).base();
+        TrimInPlace(sv);
+        return sv;
+    }
 
-        return (first < last) ? std::string_view(first, static_cast<size_t>(last - first)) : std::string_view{};
+    [[nodiscard]] static inline std::string_view Trim(const std::string &s) noexcept {
+        return Trim(std::string_view(s));
     }
 
     [[nodiscard]] static inline std::string TrimCopy(std::string_view sv) {
