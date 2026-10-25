@@ -34,3 +34,7 @@ namespace QBX {
 
     } // namespace Clock
 } // namespace QBX
+// QB64 runtime compatibility: GetTicks returns milliseconds since start
+int64_t GetTicks() {
+    return static_cast<int64_t>(QBX::Clock::Uptime() * 1000.0);
+}

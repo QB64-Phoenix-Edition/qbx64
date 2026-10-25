@@ -1892,8 +1892,64 @@ namespace QBC {
             }
             evaluated = CastConstValue(evaluated, *type);
         } else {
-            // QB64 behavior: when LHS has no explicit type, CONST inherits both value and type from RHS.
-            type = cst.value->type ? cst.value->type : type;
+            // When LHS has no explicit type and no type suffix:
+            if (evaluated.isString) {
+                type = BuiltinType::String();
+            } else if (evaluated.isFloat) {
+                std::shared_ptr<TypeRef> defType = ResolveDefaultType(cst.name);
+                if (defType && (defType->kind == TypeRef::Kind::Double || defType->kind == TypeRef::Kind::Float)) {
+                    type = defType;
+                } else if (cst.value->type && cst.value->type->IsFloatingPoint()) {
+                    type = cst.value->type;
+                } else {
+                    type = BuiltinType::Single();
+                }
+            } else if (evaluated.isUnsigned) {
+                if (cst.value->type && cst.value->type->IsUnsigned()) {
+                    type = cst.value->type;
+                } else if (evaluated.uintValue <= 255ULL) {
+                    type = BuiltinType::UnsignedByte();
+                } else if (evaluated.uintValue <= 65535ULL) {
+                    type = BuiltinType::UnsignedInt();
+                } else if (evaluated.uintValue <= 4294967295ULL) {
+                    type = BuiltinType::UnsignedLong();
+                } else {
+                    type = BuiltinType::UnsignedInt64();
+                }
+            } else {
+                // Signed integer:
+                // Check if active DEF* / _DEFINE set a default type for this identifier
+                std::shared_ptr<TypeRef> defType = ResolveDefaultType(cst.name);
+                if (defType && defType->IsInteger()) {
+                    type = defType;
+                } else if (cst.value->type && cst.value->type->IsInteger()) {
+                    type = cst.value->type;
+                } else {
+                    type = BuiltinType::Integer();
+                }
+
+                // Promote type if the evaluated constant value does not fit in the candidate type
+                constexpr int64_t int16Min = std::numeric_limits<int16_t>::min();
+                constexpr int64_t int16Max = std::numeric_limits<int16_t>::max();
+                constexpr int64_t int32Min = std::numeric_limits<int32_t>::min();
+                constexpr int64_t int32Max = std::numeric_limits<int32_t>::max();
+
+                if (type->kind == TypeRef::Kind::Byte) {
+                    if (evaluated.intValue < -128 || evaluated.intValue > 127) {
+                        type = BuiltinType::Integer();
+                    }
+                }
+                if (type->kind == TypeRef::Kind::Integer) {
+                    if (evaluated.intValue < int16Min || evaluated.intValue > int16Max) {
+                        type = BuiltinType::Long();
+                    }
+                }
+                if (type->kind == TypeRef::Kind::Long) {
+                    if (evaluated.intValue < int32Min || evaluated.intValue > int32Max) {
+                        type = BuiltinType::Integer64();
+                    }
+                }
+            }
             evaluated = CastConstValue(evaluated, *type);
         }
 

@@ -60,3 +60,9 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
   2. **Standard String Comparisons** (e.g. `'apple' < 'banana'`): Both operands are strings and non-version text, dispatched directly via standard lexicographical string comparison.
   3. **Semantic Version Comparisons** (e.g. `VERSION < 1.2.34`, `3.14.1 > 3.9.0`): Activated when comparing version-formatted values (unquoted or quoted dot-separated numeric components), comparing segment-by-segment as integers with missing components defaulting to 0.
   Additionally, `preprocessor.hpp` initializes presets: `VERSION` (set to `VersionString`, `"4.7.0"`), `_QBX64_` / `QBX64` (`-1`), `_QB64PE_` (`-1`), and supports `DEFINED` / `UNDEFINED` checks (`var = DEFINED`, `var = UNDEFINED`, `DEFINED(var)`).
+- **Constant Typing, Default Type Resolution & Integer Promotion**: In QuickBASIC 4.5 and QB64-PE, unsuffixed constants (CONST FOO = expr) infer their data type from the evaluated value and active default typing rules:
+  1. String expressions always produce a STRING constant, even when _DEFINE A-Z AS LONG is active.
+  2. Floating-point expressions produce a SINGLE or DOUBLE constant according to operand precision.
+  3. Numeric integer expressions consult active default typing for the identifier via ResolveDefaultType(cst.name) (honoring _DEFINE A-Z AS LONG or DEFtype).
+  4. If the evaluated integer value exceeds the bounds of 16-bit INTEGER (such as 1024 * 1024 = 1048576), the constant type is automatically promoted to LONG (or _INTEGER64 if exceeding 32-bit LONG), preventing silent truncation/wrapping to 0.
+  5. The runtime exports int64_t GetTicks() (milliseconds since program start via QBX::Clock::Uptime() * 1000.0) for compatibility with QB64-PE libraries such as Toolbox64 TimeOps.
