@@ -1,0 +1,3 @@
+TYPE BadField
+    SCREEN AS LONG
+END TYPE

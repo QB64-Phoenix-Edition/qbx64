@@ -1751,8 +1751,10 @@ namespace QBC {
         stmt->location = start.location;
 
         Token nameTok = Peek();
-        if (IsNameToken(nameTok) || nameTok.kind == TokenKind::KwExtBuiltin) {
+        if (IsNameToken(nameTok)) {
             stmt->name = Advance().text;
+        } else if (nameTok.IsKeyword() || nameTok.IsExt() || nameTok.kind == TokenKind::KwExtBuiltin) {
+            sink.Error("Identifier '" + Advance().text + "' is a reserved keyword", nameTok.location);
         } else {
             sink.Error("expected TYPE name", nameTok.location);
         }
@@ -1816,8 +1818,12 @@ namespace QBC {
                     TypeField field;
                     field.location = Peek().location;
                     parseFieldModifier(field);
-                    if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin) && !Check(TokenKind::KwWidth)) {
-                        sink.Error("expected TYPE field name after AS type", Peek().location);
+                    if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+                        if (Peek().IsKeyword() || Peek().IsExt() || Check(TokenKind::KwExtBuiltin)) {
+                            sink.Error("Identifier '" + Advance().text + "' is a reserved keyword", field.location);
+                        } else {
+                            sink.Error("expected TYPE field name after AS type", Peek().location);
+                        }
                         break;
                     }
                     field.name = Advance().text;
@@ -1839,8 +1845,12 @@ namespace QBC {
             field.location = Peek().location;
             parseFieldModifier(field);
 
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin) && !Check(TokenKind::KwWidth)) {
-                sink.Error("expected TYPE field name", Peek().location);
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+                if (Peek().IsKeyword() || Peek().IsExt() || Check(TokenKind::KwExtBuiltin)) {
+                    sink.Error("Identifier '" + Advance().text + "' is a reserved keyword", field.location);
+                } else {
+                    sink.Error("expected TYPE field name", Peek().location);
+                }
                 SyncToNextStatement();
                 continue;
             }
