@@ -13,6 +13,7 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "graphics/stb/stb_truetype.h"
 
+#include "fonts/vga8x14.hh"
 #include "fonts/vga8x16.hh"
 #include "fonts/vga8x8.hh"
 
@@ -606,17 +607,7 @@ namespace QBX {
             CreateBuiltinFont(m_font8, 8, vga8x8);
         }
         if (!m_font14.loaded) {
-            // Derive an 8x14 built-in font from the 8x16 data by simple
-            // nearest-neighbor row sampling. This avoids adding another
-            // embedded font table while keeping _FONT 14 functional.
-            std::vector<unsigned char> data14(256 * 14);
-            for (int32_t ch = 0; ch < 256; ++ch) {
-                for (int32_t row = 0; row < 14; ++row) {
-                    const int32_t srcRow = (row * 16) / 14;
-                    data14[static_cast<std::size_t>(ch * 14 + row)] = vga8x16[static_cast<std::size_t>(ch * 16 + srcRow)];
-                }
-            }
-            CreateBuiltinFont(m_font14, 14, data14.data());
+            CreateBuiltinFont(m_font14, 14, vga8x14);
         }
         if (!m_font16.loaded) {
             CreateBuiltinFont(m_font16, 16, vga8x16);
