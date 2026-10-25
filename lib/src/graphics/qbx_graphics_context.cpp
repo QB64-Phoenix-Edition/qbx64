@@ -13,9 +13,7 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "graphics/stb/stb_truetype.h"
 
-#include "fonts/vga8x14.hh"
-#include "fonts/vga8x16.hh"
-#include "fonts/vga8x8.hh"
+#include "fonts/vga_font.h"
 
 #include <algorithm>
 #include <cctype>

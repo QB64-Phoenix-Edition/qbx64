@@ -11,8 +11,7 @@
 #include <cstring>
 #include <memory>
 
-#include "fonts/vga8x16.hh"
-#include "fonts/vga8x8.hh"
+#include "fonts/vga_font.h"
 
 namespace QBX {
 
