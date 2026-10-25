@@ -1,0 +1,80 @@
+# QBX64 Compiler — Agent Instructions
+
+This file applies to the `src/compiler/` subsystem. It provides specific instructions for working on the header-only C++20 compiler pipeline.
+
+---
+
+## Architecture Overview
+
+`src/compiler/*.hpp` is a **header-only C++20 pipeline** consumed by both the standalone CLI driver (`src/qbc.cpp`) and the BASIC IDE (via `src/compiler/qbc_api.hpp`).
+
+| Stage | File | Responsibility |
+| ----- | ---- | -------------- |
+| Version | `version.hpp` | Version constants (`0.2.17`). Single source of truth. |
+| Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
+| Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
+| Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
+| Preprocessor | `preprocessor.hpp` | `$IF`, `$INCLUDE`, `$LET`, metacommands, format detection. Search falls back to `inc/`. |
+| Diagnostics | `diagnostics.hpp` | `Diagnostic` and `DiagnosticSink`. |
+| AST | `ast.hpp` | `Expr`/`Stmt` hierarchy with `TypeRef` annotations. |
+| Parser | `parser.hpp` | Recursive-descent parser. |
+| Symbols | `symbol_table.hpp` | `SymbolTable`, `Symbol`, `Scope`. |
+| Types | `type_system.hpp` | `TypeSystem`, `TypeInfo`, user types, default-type table. |
+| Analysis | `semantic_analyzer.hpp` | Symbol resolution, type checking, constant folding, diagnostics. |
+| Codegen | `code_generator.hpp` | Flush-left C++20 emission targeting `libqbx64.a`. |
+| Format | `formatter.hpp` | BASIC pretty-printer. |
+| Top-level | `compiler.hpp` | `Compiler` pipeline orchestration. |
+| C API | `qbc_api.hpp` / `qbc_api.bi` | Header-only C API (`QBC::*`) consumed by the IDE. |
+
+---
+
+## Type Mapping
+
+| BASIC | C++ | Notes |
+| ----- | --- | ----- |
+| `INTEGER` / `%` | `int16_t` | |
+| `LONG` / `&` | `int32_t` | |
+| `_INTEGER64` / `&&` | `int64_t` | |
+| `SINGLE` / `!` | `float` | Default numeric type. |
+| `DOUBLE` / `#` | `double` | |
+| `_FLOAT` | `long double` | 80-bit on x86, 128-bit on ARM64. |
+| `STRING` / `$` | `QBX::DString` | Variable-length string. |
+| `_BYTE` / `%%` | `int8_t` | |
+| `_UNSIGNED ...` | `uintN_t` | Applies to byte, integer, long, integer64, offset. |
+| `_OFFSET` | `intptr_t` | Pointers/handles use `_UNSIGNED _OFFSET` (`uintptr_t`). |
+| `_BIT` | `QBX::SBit<N>` / `QBX::UBit<N>` | |
+| `TYPE ... END TYPE` | `struct` | Members prefixed with `mbr_`. |
+| Arrays | `std::array` / `QBX::DArray<T>` | Fixed use `std::array`; dynamic use `QBX::DArray<T>`. |
+
+---
+
+## Emitted C++ Identifiers
+
+- **Functions**: `FUNC_Name`
+- **Subroutines**: `SUB_Name`
+- **Types**: `TYPE_Name`
+- **TYPE fields**: `mbr_FieldName` (prevents C++ keyword/header collisions)
+- **ENUM members**: `val_MemberName`
+- **Labels**: `LABEL_Name`
+- **Variables**: `VAR_<CPPTYPE>_name` (e.g. `VAR_INT32_i`, `VAR_STRING_s`)
+
+---
+
+## Key Compiler Rules
+
+1. **Strict Procedure Dichotomy on Builtins**:
+   - Builtins returning values (e.g. `_glGetError`, `_gluNewQuadric`, `_gluProject`) are strictly **`FUNCTION`s**. Bare statement calls are rejected at compile time; use `CALL[S]` to discard the return value.
+   - Plain `void` procedures are `SUB`s, callable bare or via `CALL[S]`.
+2. **Reserved Keywords (No Exemptions)**:
+   - All keywords and built-in names (`VAL`, `CLS`, `TIMER`, `POS`, `PRINT`, etc.) are strictly reserved words. Reject collision with `Identifier '<name>' is a reserved keyword`.
+3. **AST Cloning for Global Thunks**:
+   - `ON ERROR GOTO <label>` and `ON TIMER(n) GOSUB <label>` duplicate the main module AST in dispatch thunks (`QBC_GlobalErrorDispatch`) to prevent C++ stack corruption during unstructured jumps.
+   - Procedure-scoped `ON LOCAL ERROR` uses local C++ `try...catch` unwinding.
+4. **Flush-Left Code Emission**:
+   - Emitted `.cpp` files are intermediate native compiler artifacts. Emit flush-left (0 leading indentation) with `EmitLine()` dropping empty lines to minimize compilation overhead.
+5. **BYREF Temporaries**:
+   - When passing constants/literals/expressions to `BYREF` parameters, generate an lvalue temporary copy (e.g. `uint32_t __qbc_byref_tmp_N = ...;`).
+6. **Diagnostics Style**:
+   - Start with capital letter, sentence fragment, no trailing period.
+   - Quote code names: `'MySub'`, `'INTEGER'`.
+   - Update matching `.err` tests in `tests/compile_tests/` when modifying error diagnostics.
