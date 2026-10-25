@@ -32,8 +32,7 @@ namespace QBX {
 
         namespace {
 
-            constexpr std::size_t KeyCount = 512;
-            constexpr std::size_t MouseButtonCount = 3;
+                        constexpr std::size_t MouseButtonCount = 3;
 
             constexpr DWORD kExStyle = WS_EX_APPWINDOW;
 
@@ -93,7 +92,7 @@ namespace QBX {
                 bool resizable = true;
                 bool cursorHidden = false;
 
-                std::array<bool, KeyCount> keyDown{};
+                std::bitset<KeyStateCount> keyDown{};
                 std::queue<int> keyPressed;
                 std::queue<int> charPressed;
 
@@ -161,34 +160,34 @@ namespace QBX {
 
                 switch (vk) {
                 case VK_ESCAPE:
-                    return 256;
+                    return 27;
                 case VK_RETURN:
                 case VK_EXECUTE:
-                    return 257;
+                    return 13;
                 case VK_TAB:
-                    return 258;
+                    return 9;
                 case VK_BACK:
-                    return 259;
+                    return 8;
                 case VK_INSERT:
-                    return 260;
+                    return 20992;
                 case VK_DELETE:
-                    return 261;
+                    return 21248;
                 case VK_RIGHT:
-                    return 262;
+                    return 19712;
                 case VK_LEFT:
-                    return 263;
+                    return 19200;
                 case VK_DOWN:
-                    return 264;
+                    return 20480;
                 case VK_UP:
-                    return 265;
+                    return 18432;
                 case VK_PRIOR:
-                    return 266;
+                    return 18688;
                 case VK_NEXT:
-                    return 267;
+                    return 20736;
                 case VK_HOME:
-                    return 268;
+                    return 18176;
                 case VK_END:
-                    return 269;
+                    return 20224;
                 case VK_CAPITAL:
                     return 280;
                 case VK_SCROLL:
@@ -200,77 +199,83 @@ namespace QBX {
                 case VK_PAUSE:
                     return 284;
                 case VK_F1:
-                    return 290;
+                    return 15104;
                 case VK_F2:
-                    return 291;
+                    return 15360;
                 case VK_F3:
-                    return 292;
+                    return 15616;
                 case VK_F4:
-                    return 293;
+                    return 15872;
                 case VK_F5:
-                    return 294;
+                    return 16128;
                 case VK_F6:
-                    return 295;
+                    return 16384;
                 case VK_F7:
-                    return 296;
+                    return 16640;
                 case VK_F8:
-                    return 297;
+                    return 16896;
                 case VK_F9:
-                    return 298;
+                    return 17152;
                 case VK_F10:
-                    return 299;
+                    return 17408;
                 case VK_F11:
-                    return 300;
+                    return 34048;
                 case VK_F12:
-                    return 301;
+                    return 34304;
                 case VK_NUMPAD0:
-                    return 320;
+                    return '0';
                 case VK_NUMPAD1:
-                    return 321;
+                    return '1';
                 case VK_NUMPAD2:
-                    return 322;
+                    return '2';
                 case VK_NUMPAD3:
-                    return 323;
+                    return '3';
                 case VK_NUMPAD4:
-                    return 324;
+                    return '4';
                 case VK_NUMPAD5:
-                    return 325;
+                    return '5';
                 case VK_NUMPAD6:
-                    return 326;
+                    return '6';
                 case VK_NUMPAD7:
-                    return 327;
+                    return '7';
                 case VK_NUMPAD8:
-                    return 328;
+                    return '8';
                 case VK_NUMPAD9:
-                    return 329;
+                    return '9';
                 case VK_DECIMAL:
-                    return 330;
+                    return '.';
                 case VK_DIVIDE:
-                    return 331;
+                    return '/';
                 case VK_MULTIPLY:
-                    return 332;
+                    return '*';
                 case VK_SUBTRACT:
-                    return 333;
+                    return '-';
                 case VK_ADD:
-                    return 334;
+                    return '+';
                 case VK_SEPARATOR:
                     return 335;
                 case VK_LSHIFT:
-                    return 340;
-                case VK_LCONTROL:
-                    return 341;
-                case VK_LMENU:
-                    return 342;
-                case VK_LWIN:
-                    return 343;
+                    return 100304;
                 case VK_RSHIFT:
-                    return 344;
+                    return 100303;
+                case VK_LCONTROL:
+                    return 100306;
                 case VK_RCONTROL:
-                    return 345;
+                    return 100305;
+                case VK_LMENU:
+                    return 100308;
                 case VK_RMENU:
-                    return 346;
+                    return 100307;
+                case VK_LWIN:
+                    return 100310;
                 case VK_RWIN:
-                    return 347;
+                    return 100309;
+                case VK_SHIFT:
+                    return 100304;
+                case VK_CONTROL:
+                    return 100306;
+                case VK_MENU:
+                    return 100308;
                 case VK_APPS:
                     return 348;
                 default:
@@ -278,9 +283,62 @@ namespace QBX {
                 }
             }
 
+            void SetKey(int key, bool down) {
+                if (key >= 0 && static_cast<std::size_t>(key) < KeyStateCount) {
+                    S().keyDown.set(static_cast<std::size_t>(key), down);
+                }
+            }
+
+            void ProcessKeyEvent(int vk, bool down) {
+                State &s = S();
+                const int key = MapKey(vk);
+                if (key > 0) {
+                    SetKey(key, down);
+
+                    switch (key) {
+                    case 27: SetKey(256, down); break;
+                    case 13: SetKey(257, down); break;
+                    case 9:  SetKey(258, down); break;
+                    case 8:  SetKey(259, down); break;
+                    case 19200: SetKey(263, down); break;
+                    case 19712: SetKey(262, down); break;
+                    case 18432: SetKey(265, down); break;
+                    case 20480: SetKey(264, down); break;
+                    case 20992: SetKey(260, down); break;
+                    case 21248: SetKey(261, down); break;
+                    case 18176: SetKey(268, down); break;
+                    case 20224: SetKey(269, down); break;
+                    case 18688: SetKey(266, down); break;
+                    case 20736: SetKey(267, down); break;
+                    case 100304: SetKey(340, down); break;
+                    case 100303: SetKey(344, down); break;
+                    case 100306: SetKey(341, down); break;
+                    case 100305: SetKey(345, down); break;
+                    case 100308: SetKey(342, down); break;
+                    case 100307: SetKey(346, down); break;
+                    default:
+                        if (key >= 'A' && key <= 'Z') {
+                            SetKey(key + 32, down);
+                        } else if (key >= 15104 && key <= 17408 && ((key - 15104) % 256) == 0) {
+                            int fIndex = (key - 15104) / 256;
+                            SetKey(290 + fIndex, down);
+                        } else if (key == 34048) {
+                            SetKey(300, down);
+                        } else if (key == 34304) {
+                            SetKey(301, down);
+                        }
+                        break;
+                    }
+
+                    if (down) {
+                        s.keyPressed.push(key);
+                    }
+                }
+            }
+
             void ResetInput() {
                 State &s = S();
-                s.keyDown = {};
+                s.keyDown.reset();
                 while (!s.keyPressed.empty()) {
                     s.keyPressed.pop();
                 }
@@ -296,17 +354,6 @@ namespace QBX {
                 }
                 s.mouseWheel = 0.0f;
                 s.mouseHWheel = 0.0f;
-            }
-
-            void ProcessKeyEvent(int vk, bool down) {
-                State &s = S();
-                const int key = MapKey(vk);
-                if (key > 0 && static_cast<std::size_t>(key) < KeyCount) {
-                    s.keyDown[static_cast<std::size_t>(key)] = down;
-                    if (down) {
-                        s.keyPressed.push(key);
-                    }
-                }
             }
 
             void ProcessCharEvent(WPARAM wparam) {
@@ -516,13 +563,43 @@ namespace QBX {
                     s.shouldClose = true;
                     return 0;
                 case WM_KEYDOWN:
-                case WM_SYSKEYDOWN:
-                    ProcessKeyEvent(static_cast<int>(wParam), true);
+                case WM_SYSKEYDOWN: {
+                    int vk = static_cast<int>(wParam);
+                    if (vk == VK_SHIFT) {
+                        int vsc = (lParam & 0x00FF0000) >> 16;
+                        int resolvedVk = MapVirtualKeyW(vsc, MAPVK_VSC_TO_VK_EX);
+                        if (resolvedVk == VK_LSHIFT || resolvedVk == VK_RSHIFT) {
+                            vk = resolvedVk;
+                        }
+                    } else if (vk == VK_CONTROL) {
+                        bool extended = (lParam & 0x01000000) != 0;
+                        vk = extended ? VK_RCONTROL : VK_LCONTROL;
+                    } else if (vk == VK_MENU) {
+                        bool extended = (lParam & 0x01000000) != 0;
+                        vk = extended ? VK_RMENU : VK_LMENU;
+                    }
+                    ProcessKeyEvent(vk, true);
                     break;
+                }
                 case WM_KEYUP:
-                case WM_SYSKEYUP:
-                    ProcessKeyEvent(static_cast<int>(wParam), false);
+                case WM_SYSKEYUP: {
+                    int vk = static_cast<int>(wParam);
+                    if (vk == VK_SHIFT) {
+                        int vsc = (lParam & 0x00FF0000) >> 16;
+                        int resolvedVk = MapVirtualKeyW(vsc, MAPVK_VSC_TO_VK_EX);
+                        if (resolvedVk == VK_LSHIFT || resolvedVk == VK_RSHIFT) {
+                            vk = resolvedVk;
+                        }
+                    } else if (vk == VK_CONTROL) {
+                        bool extended = (lParam & 0x01000000) != 0;
+                        vk = extended ? VK_RCONTROL : VK_LCONTROL;
+                    } else if (vk == VK_MENU) {
+                        bool extended = (lParam & 0x01000000) != 0;
+                        vk = extended ? VK_RMENU : VK_LMENU;
+                    }
+                    ProcessKeyEvent(vk, false);
                     break;
+                }
                 case WM_CHAR:
                 case WM_SYSCHAR:
                     ProcessCharEvent(wParam);
@@ -745,7 +822,7 @@ namespace QBX {
         }
 
         bool ShouldClose() {
-            return IsCloseRequested() || IsKeyDown(256);
+            return IsCloseRequested();
         }
 
         void SetShouldClose(bool value) {
@@ -1408,10 +1485,14 @@ namespace QBX {
         }
 
         bool IsKeyDown(int key) {
-            if (key < 0 || static_cast<std::size_t>(key) >= KeyCount) {
+            if (key < 0 || static_cast<std::size_t>(key) >= KeyStateCount) {
                 return false;
             }
-            return S().keyDown[static_cast<std::size_t>(key)];
+            return S().keyDown.test(static_cast<std::size_t>(key));
+        }
+
+        void GetKeysDown(std::bitset<KeyStateCount> &out) {
+            out = S().keyDown;
         }
 
         bool IsKeyPressed(int /*key*/) {

@@ -4,11 +4,14 @@
 #include "qbx_string.hpp"
 
 #include <array>
+#include <bitset>
 #include <cstdint>
 #include <mutex>
 #include <queue>
 
 namespace QBX {
+
+    constexpr std::size_t KeyStateCount = 131072;
 
     class InputState {
       public:
@@ -83,7 +86,7 @@ namespace QBX {
 
         static std::queue<int32_t> s_keyHits;
         static std::queue<int32_t> s_charQueue;
-        static std::array<bool, 512> s_keys;
+        static std::bitset<KeyStateCount> s_keys;
     };
 
     // Runtime callable wrappers used by generated BASIC code.

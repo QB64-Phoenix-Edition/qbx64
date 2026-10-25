@@ -8,6 +8,7 @@
 #include "window/qbx_window.hpp"
 
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 
 namespace QBX {
@@ -66,7 +67,10 @@ namespace QBX {
                 Graphics::PollFileDrops();
                 InputState::Poll();
                 if (System::CheckExit()) {
-                    break;
+                    if (Graphics::IsActive()) {
+                        Graphics::Cleanup();
+                    }
+                    std::exit(0);
                 }
             }
 

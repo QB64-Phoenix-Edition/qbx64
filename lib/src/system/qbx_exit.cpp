@@ -26,9 +26,6 @@ namespace QBX {
             if (Window::IsCloseRequested()) {
                 bit |= 1;
             }
-            if (Window::IsKeyDown(256)) {
-                bit |= 2;
-            }
             if (bit != 0) {
                 if (g_exitEnabled) {
                     g_exitBits.fetch_or(bit);

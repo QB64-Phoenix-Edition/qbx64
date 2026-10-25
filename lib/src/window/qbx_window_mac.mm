@@ -18,7 +18,6 @@ namespace Window {
 
 namespace {
 
-constexpr std::size_t KeyCount = 512;
 constexpr std::size_t MouseButtonCount = 3;
 
 struct State {
@@ -32,7 +31,7 @@ struct State {
   bool resizable = true;
   bool cursorHidden = false;
 
-  std::array<bool, KeyCount> keyDown{};
+  std::bitset<QBX::Window::KeyStateCount> keyDown{};
   std::queue<int> keyPressed;
   std::queue<int> charPressed;
 
@@ -153,7 +152,7 @@ namespace {
 
 void ResetInput() {
   State &s = S();
-  s.keyDown = {};
+  s.keyDown.reset();
   while (!s.keyPressed.empty()) {
     s.keyPressed.pop();
   }
@@ -243,7 +242,7 @@ int MapKeyCode(unsigned short code) {
   case 35:
     return 'P';
   case 36:
-    return 257; // Return
+    return 13; // Return
   case 37:
     return 'L';
   case 38:
@@ -267,33 +266,33 @@ int MapKeyCode(unsigned short code) {
   case 47:
     return '.';
   case 48:
-    return 258; // Tab
+    return 9; // Tab
   case 49:
     return ' '; // Space
   case 50:
     return '`';
   case 51:
-    return 259; // Backspace
+    return 8; // Backspace
   case 53:
-    return 256; // Escape
+    return 27; // Escape
   case 54:
-    return 347; // Right Command
+    return 100309; // Right Command
   case 55:
-    return 343; // Left Command
+    return 100310; // Left Command
   case 56:
-    return 340; // Left Shift
+    return 100304; // Left Shift
   case 57:
     return 280; // Caps Lock
   case 58:
-    return 342; // Left Option
+    return 100308; // Left Option
   case 59:
-    return 341; // Left Control
+    return 100306; // Left Control
   case 60:
-    return 344; // Right Shift
+    return 100303; // Right Shift
   case 61:
-    return 346; // Right Option
+    return 100307; // Right Option
   case 62:
-    return 345; // Right Control
+    return 100305; // Right Control
   case 63:
     return 0; // Function (no QBX mapping)
   case 65:
@@ -307,7 +306,7 @@ int MapKeyCode(unsigned short code) {
   case 75:
     return 331; // Keypad /
   case 76:
-    return 257; // Keypad Enter
+    return 13; // Keypad Enter
   case 78:
     return 333; // Keypad -
   case 81:
@@ -333,19 +332,19 @@ int MapKeyCode(unsigned short code) {
   case 92:
     return 329; // Keypad 9
   case 96:
-    return 294; // F5
+    return 16128; // F5
   case 97:
-    return 295; // F6
+    return 16384; // F6
   case 98:
-    return 296; // F7
+    return 16640; // F7
   case 99:
-    return 292; // F3
+    return 15616; // F3
   case 100:
-    return 297; // F8
+    return 16896; // F8
   case 101:
-    return 298; // F9
+    return 17152; // F9
   case 103:
-    return 300; // F11
+    return 34048; // F11
   case 105:
     return 0; // F13 (no QBX mapping)
   case 106:
@@ -353,48 +352,84 @@ int MapKeyCode(unsigned short code) {
   case 107:
     return 0; // F14 (no QBX mapping)
   case 109:
-    return 299; // F10
+    return 17408; // F10
   case 111:
-    return 301; // F12
+    return 34304; // F12
   case 113:
     return 0; // F15 (no QBX mapping)
   case 114:
     return 0; // Help (no QBX mapping)
   case 115:
-    return 268; // Home
+    return 18176; // Home
   case 116:
-    return 266; // Page Up
+    return 18688; // Page Up
   case 117:
-    return 261; // Forward Delete
+    return 21248; // Forward Delete
   case 118:
-    return 293; // F4
+    return 15872; // F4
   case 119:
-    return 269; // End
+    return 20224; // End
   case 120:
-    return 291; // F2
+    return 15360; // F2
   case 121:
-    return 267; // Page Down
+    return 20736; // Page Down
   case 122:
-    return 290; // F1
+    return 15104; // F1
   case 123:
-    return 263; // Left
+    return 19200; // Left
   case 124:
-    return 262; // Right
+    return 19712; // Right
   case 125:
-    return 264; // Down
+    return 20480; // Down
   case 126:
-    return 265; // Up
+    return 18432; // Up
   default:
     return 0;
   }
 }
 
 void SetKeyState(int key, bool down) {
-  if (key <= 0 || static_cast<std::size_t>(key) >= KeyCount) {
+  if (key <= 0 || static_cast<std::size_t>(key) >= QBX::Window::KeyStateCount) {
     return;
   }
   State &s = S();
-  s.keyDown[static_cast<std::size_t>(key)] = down;
+  s.keyDown.set(static_cast<std::size_t>(key), down);
+
+  switch (key) {
+  case 27: s.keyDown.set(256, down); break;
+  case 13: s.keyDown.set(257, down); break;
+  case 9:  s.keyDown.set(258, down); break;
+  case 8:  s.keyDown.set(259, down); break;
+  case 19200: s.keyDown.set(263, down); break;
+  case 19712: s.keyDown.set(262, down); break;
+  case 18432: s.keyDown.set(265, down); break;
+  case 20480: s.keyDown.set(264, down); break;
+  case 20992: s.keyDown.set(260, down); break;
+  case 21248: s.keyDown.set(261, down); break;
+  case 18176: s.keyDown.set(268, down); break;
+  case 20224: s.keyDown.set(269, down); break;
+  case 18688: s.keyDown.set(266, down); break;
+  case 20736: s.keyDown.set(267, down); break;
+  case 100304: s.keyDown.set(340, down); break;
+  case 100303: s.keyDown.set(344, down); break;
+  case 100306: s.keyDown.set(341, down); break;
+  case 100305: s.keyDown.set(345, down); break;
+  case 100308: s.keyDown.set(342, down); break;
+  case 100307: s.keyDown.set(346, down); break;
+  default:
+    if (key >= 'A' && key <= 'Z') {
+      s.keyDown.set(static_cast<std::size_t>(key + 32), down);
+    } else if (key >= 15104 && key <= 17408 && ((key - 15104) % 256) == 0) {
+      int fIndex = (key - 15104) / 256;
+      s.keyDown.set(static_cast<std::size_t>(290 + fIndex), down);
+    } else if (key == 34048) {
+      s.keyDown.set(300, down);
+    } else if (key == 34304) {
+      s.keyDown.set(301, down);
+    }
+    break;
+  }
+
   if (down) {
     s.keyPressed.push(key);
   }
@@ -609,7 +644,7 @@ void Shutdown() {
 
 bool IsCloseRequested() { return S().shouldClose; }
 
-bool ShouldClose() { return IsCloseRequested() || IsKeyDown(256); }
+bool ShouldClose() { return IsCloseRequested(); }
 
 void SetShouldClose(bool value) { S().shouldClose = value; }
 
@@ -947,10 +982,14 @@ void *GetProcAddress(const char *name) {
 }
 
 bool IsKeyDown(int key) {
-  if (key < 0 || static_cast<std::size_t>(key) >= KeyCount) {
+  if (key < 0 || static_cast<std::size_t>(key) >= KeyStateCount) {
     return false;
   }
-  return S().keyDown[static_cast<std::size_t>(key)];
+  return S().keyDown.test(static_cast<std::size_t>(key));
+}
+
+void GetKeysDown(std::bitset<KeyStateCount> &out) {
+  out = S().keyDown;
 }
 
 bool IsKeyPressed(int /*key*/) {

@@ -23,8 +23,7 @@ namespace QBX {
 
         namespace {
 
-            constexpr std::size_t KeyCount = 512;
-            constexpr std::size_t MouseButtonCount = 3;
+                        constexpr std::size_t MouseButtonCount = 3;
 
             struct State {
                 Display *display = nullptr;
@@ -45,7 +44,7 @@ namespace QBX {
                 Cursor defaultCursor = 0;
                 Cursor customCursor = 0;
 
-                std::array<bool, KeyCount> keyDown{};
+                std::bitset<KeyStateCount> keyDown{};
                 std::queue<int> keyPressed;
                 std::queue<int> charPressed;
 
@@ -79,34 +78,35 @@ namespace QBX {
 
                 switch (keysym) {
                 case XK_Escape:
-                    return 256;
+                    return 27;
                 case XK_Return:
                 case XK_KP_Enter:
-                    return 257;
+                    return 13;
                 case XK_Tab:
-                    return 258;
+                case XK_ISO_Left_Tab:
+                    return 9;
                 case XK_BackSpace:
-                    return 259;
+                    return 8;
                 case XK_Insert:
-                    return 260;
+                    return 20992;
                 case XK_Delete:
-                    return 261;
+                    return 21248;
                 case XK_Right:
-                    return 262;
+                    return 19712;
                 case XK_Left:
-                    return 263;
+                    return 19200;
                 case XK_Down:
-                    return 264;
+                    return 20480;
                 case XK_Up:
-                    return 265;
+                    return 18432;
                 case XK_Page_Up:
-                    return 266;
+                    return 18688;
                 case XK_Page_Down:
-                    return 267;
+                    return 20736;
                 case XK_Home:
-                    return 268;
+                    return 18176;
                 case XK_End:
-                    return 269;
+                    return 20224;
                 case XK_Caps_Lock:
                     return 280;
                 case XK_Scroll_Lock:
@@ -118,77 +118,77 @@ namespace QBX {
                 case XK_Pause:
                     return 284;
                 case XK_F1:
-                    return 290;
+                    return 15104;
                 case XK_F2:
-                    return 291;
+                    return 15360;
                 case XK_F3:
-                    return 292;
+                    return 15616;
                 case XK_F4:
-                    return 293;
+                    return 15872;
                 case XK_F5:
-                    return 294;
+                    return 16128;
                 case XK_F6:
-                    return 295;
+                    return 16384;
                 case XK_F7:
-                    return 296;
+                    return 16640;
                 case XK_F8:
-                    return 297;
+                    return 16896;
                 case XK_F9:
-                    return 298;
+                    return 17152;
                 case XK_F10:
-                    return 299;
+                    return 17408;
                 case XK_F11:
-                    return 300;
+                    return 34048;
                 case XK_F12:
-                    return 301;
+                    return 34304;
                 case XK_Shift_L:
-                    return 340;
-                case XK_Control_L:
-                    return 341;
-                case XK_Alt_L:
-                    return 342;
-                case XK_Super_L:
-                    return 343;
+                    return 100304;
                 case XK_Shift_R:
-                    return 344;
+                    return 100303;
+                case XK_Control_L:
+                    return 100306;
                 case XK_Control_R:
-                    return 345;
+                    return 100305;
+                case XK_Alt_L:
+                    return 100308;
                 case XK_Alt_R:
-                    return 346;
+                    return 100307;
+                case XK_Super_L:
+                    return 100310;
                 case XK_Super_R:
-                    return 347;
+                    return 100309;
                 case XK_Menu:
                     return 348;
                 case XK_KP_0:
-                    return 320;
+                    return '0';
                 case XK_KP_1:
-                    return 321;
+                    return '1';
                 case XK_KP_2:
-                    return 322;
+                    return '2';
                 case XK_KP_3:
-                    return 323;
+                    return '3';
                 case XK_KP_4:
-                    return 324;
+                    return '4';
                 case XK_KP_5:
-                    return 325;
+                    return '5';
                 case XK_KP_6:
-                    return 326;
+                    return '6';
                 case XK_KP_7:
-                    return 327;
+                    return '7';
                 case XK_KP_8:
-                    return 328;
+                    return '8';
                 case XK_KP_9:
-                    return 329;
+                    return '9';
                 case XK_KP_Decimal:
-                    return 330;
+                    return '.';
                 case XK_KP_Divide:
-                    return 331;
+                    return '/';
                 case XK_KP_Multiply:
-                    return 332;
+                    return '*';
                 case XK_KP_Subtract:
-                    return 333;
+                    return '-';
                 case XK_KP_Add:
-                    return 334;
+                    return '+';
                 case XK_KP_Equal:
                     return 335;
                 default:
@@ -198,7 +198,7 @@ namespace QBX {
 
             void ResetInput() {
                 State &s = S();
-                s.keyDown = {};
+                s.keyDown.reset();
                 while (!s.keyPressed.empty()) {
                     s.keyPressed.pop();
                 }
@@ -215,6 +215,12 @@ namespace QBX {
                 s.mouseWheel = 0.0f;
             }
 
+            void SetKey(int key, bool down) {
+                if (key >= 0 && static_cast<std::size_t>(key) < KeyStateCount) {
+                    S().keyDown.set(static_cast<std::size_t>(key), down);
+                }
+            }
+
             void ProcessKeyEvent(const XKeyEvent &ev, bool down) {
                 State &s = S();
                 char buffer[32] = {};
@@ -222,17 +228,50 @@ namespace QBX {
                 int len = XLookupString(const_cast<XKeyEvent *>(&ev), buffer, sizeof(buffer) - 1, &keysym, nullptr);
 
                 int key = MapKeysym(keysym);
-                if (key >= 0 && static_cast<std::size_t>(key) < KeyCount) {
-                    s.keyDown[static_cast<std::size_t>(key)] = down;
+                if (key > 0) {
+                    SetKey(key, down);
+
+                    switch (key) {
+                    case 27: SetKey(256, down); break;
+                    case 13: SetKey(257, down); break;
+                    case 9:  SetKey(258, down); break;
+                    case 8:  SetKey(259, down); break;
+                    case 19200: SetKey(263, down); break;
+                    case 19712: SetKey(262, down); break;
+                    case 18432: SetKey(265, down); break;
+                    case 20480: SetKey(264, down); break;
+                    case 20992: SetKey(260, down); break;
+                    case 21248: SetKey(261, down); break;
+                    case 18176: SetKey(268, down); break;
+                    case 20224: SetKey(269, down); break;
+                    case 18688: SetKey(266, down); break;
+                    case 20736: SetKey(267, down); break;
+                    case 100304: SetKey(340, down); break;
+                    case 100303: SetKey(344, down); break;
+                    case 100306: SetKey(341, down); break;
+                    case 100305: SetKey(345, down); break;
+                    case 100308: SetKey(342, down); break;
+                    case 100307: SetKey(346, down); break;
+                    default:
+                        if (key >= 'A' && key <= 'Z') {
+                            SetKey(key + 32, down);
+                        } else if (key >= 15104 && key <= 17408 && ((key - 15104) % 256) == 0) {
+                            int fIndex = (key - 15104) / 256;
+                            SetKey(290 + fIndex, down);
+                        } else if (key == 34048) {
+                            SetKey(300, down);
+                        } else if (key == 34304) {
+                            SetKey(301, down);
+                        }
+                        break;
+                    }
+
                     if (down) {
                         s.keyPressed.push(key);
                     }
                 }
 
                 if (down && len > 0) {
-                    // Push the ASCII/UTF-8 character bytes as a single code point. For
-                    // typical ASCII keys this is the key itself; for IME/composed input
-                    // this is a simplification but sufficient for legacy QB input.
                     unsigned char ch = static_cast<unsigned char>(buffer[0]);
                     if (ch != 0) {
                         s.charPressed.push(static_cast<int>(ch));
@@ -496,7 +535,7 @@ namespace QBX {
         }
 
         bool ShouldClose() {
-            return IsCloseRequested() || IsKeyDown(256);
+            return IsCloseRequested();
         }
 
         void SetShouldClose(bool value) {
@@ -931,10 +970,14 @@ namespace QBX {
         }
 
         bool IsKeyDown(int key) {
-            if (key < 0 || static_cast<std::size_t>(key) >= KeyCount) {
+            if (key < 0 || static_cast<std::size_t>(key) >= KeyStateCount) {
                 return false;
             }
-            return S().keyDown[static_cast<std::size_t>(key)];
+            return S().keyDown.test(static_cast<std::size_t>(key));
+        }
+
+        void GetKeysDown(std::bitset<KeyStateCount> &out) {
+            out = S().keyDown;
         }
 
         bool IsKeyPressed(int key) {

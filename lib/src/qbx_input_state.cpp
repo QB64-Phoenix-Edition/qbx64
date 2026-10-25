@@ -55,7 +55,7 @@ namespace QBX {
     std::array<int32_t, 3> InputState::s_mouseButtons{};
     std::queue<int32_t> InputState::s_keyHits;
     std::queue<int32_t> InputState::s_charQueue;
-    std::array<bool, 512> InputState::s_keys{};
+    std::bitset<Window::KeyStateCount> InputState::s_keys{};
 
     std::queue<MouseEvent> s_mouseEvents;
     MouseEvent s_lastMouseState{};
@@ -151,11 +151,12 @@ namespace QBX {
         std::lock_guard<std::mutex> lock(s_mutex);
 
         // Keyboard state and change detection.
-        for (std::size_t i = 0; i < s_keys.size(); ++i) {
-            s_prevKeys[i] = s_keys[i];
-            s_keys[i] = Window::IsKeyDown(static_cast<int>(i));
-            if (s_keys[i] != s_prevKeys[i]) {
-                s_keyChanges[i] = s_keys[i] ? -1 : 1;
+        Window::GetKeysDown(s_keys);
+        for (std::size_t i = 0; i < s_prevKeys.size(); ++i) {
+            bool down = s_keys.test(i);
+            if (down != s_prevKeys[i]) {
+                s_prevKeys[i] = down;
+                s_keyChanges[i] = down ? -1 : 1;
                 s_deviceActive[1] = true;
             } else if (s_keyChanges[i] == 0) {
                 // leave already-read changes alone so _BUTTONCHANGE can consume them
@@ -381,10 +382,19 @@ namespace QBX {
 
     QBBool InputState::KeyDown(int32_t key) {
         std::lock_guard<std::mutex> lock(s_mutex);
-        if (key < 0 || key >= static_cast<int32_t>(s_keys.size())) {
+        if (key < 0 || static_cast<std::size_t>(key) >= Window::KeyStateCount) {
             return QBFalse;
         }
-        return ToQBBool(s_keys[static_cast<std::size_t>(key)]);
+        if (s_keys.test(static_cast<std::size_t>(key))) {
+            return QBTrue;
+        }
+        if (key >= 'a' && key <= 'z') {
+            return ToQBBool(s_keys.test(static_cast<std::size_t>(key - 32)));
+        }
+        if (key >= 'A' && key <= 'Z') {
+            return ToQBBool(s_keys.test(static_cast<std::size_t>(key + 32)));
+        }
+        return QBFalse;
     }
 
     int16_t InputState::Inp(int32_t port) {
@@ -566,10 +576,10 @@ namespace QBX {
             return QBFalse;
         }
         if (s_currentDevice == 1) {
-            if (button >= static_cast<int32_t>(s_keys.size())) {
+            if (button < 0 || static_cast<std::size_t>(button) >= Window::KeyStateCount) {
                 return QBFalse;
             }
-            return ToQBBool(s_keys[static_cast<std::size_t>(button)]);
+            return ToQBBool(s_keys.test(static_cast<std::size_t>(button)));
         }
         if (s_currentDevice == 2) {
             if (button < 1 || button > 3) {
