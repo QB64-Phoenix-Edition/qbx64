@@ -49,18 +49,11 @@ jobs:
           & $makeCmd release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Run Compiler Tests
+      - name: Run Tests
         shell: pwsh
         run: |
-          $exe = if ($IsWindows) { "./qbc.exe" } else { "./qbc" }
-          pwsh ./tests/compile_tests.ps1 $exe
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Run QBasic Tests
-        shell: pwsh
-        run: |
-          $exe = if ($IsWindows) { "./qbc.exe" } else { "./qbc" }
-          pwsh ./tests/qbasic_tests.ps1 $exe
+          $makeCmd = if ($IsWindows) { "mingw32-make" } else { "make" }
+          & $makeCmd test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Create Package

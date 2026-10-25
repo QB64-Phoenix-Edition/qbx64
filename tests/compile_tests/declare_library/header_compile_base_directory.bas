@@ -1,7 +1,7 @@
 $CONSOLE:ONLY
 
 DECLARE LIBRARY "directory/fastmath"
-   FUNCTION Fast_Sqrt&(BYVAL val AS LONG)
+   FUNCTION Fast_Sqrt&(BYVAL v AS LONG)
 END DECLARE
 
 value = Fast_Sqrt&(2000)

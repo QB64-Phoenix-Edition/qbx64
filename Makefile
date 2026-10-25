@@ -138,10 +138,26 @@ endif
 ide: $(COMPILER_BIN) $(RTL_TARGET)
 	./$(COMPILER_BIN) $(IDE_FLAGS) src/qbx64.bas -o $(IDE_BIN)
 
-TEST_CMD := pwsh -NoProfile -ExecutionPolicy Bypass -File ./tests/run_tests.ps1
+TEST_BIN := test_runner$(EXE)
+TEST_SRCS := tests/catch2/catch_amalgamated.cpp \
+             tests/test_main.cpp \
+             tests/test_utils.cpp \
+             tests/test_compile.cpp \
+             tests/test_qbasic.cpp
+TEST_OBJS := $(patsubst %.cpp,%.o,$(TEST_SRCS))
 
-test: compiler runtime
-	$(TEST_CMD)
+tests/catch2/catch_amalgamated.o: CXXFLAGS += -DCATCH_AMALGAMATED_CUSTOM_MAIN
+
+tests/%.o: tests/%.cpp
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+$(TEST_BIN): $(COMPILER_BIN) $(RTL_TARGET) $(TEST_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(TEST_OBJS) $(CXXLIBS)
+
+test_runner: $(TEST_BIN)
+
+test: $(TEST_BIN)
+	$(call FIXPATH,./$(TEST_BIN)) $(ARGS)
 
 format: format-cpp format-basic
 
@@ -162,11 +178,15 @@ clean:
 	-$(RM) $(call FIXPATH,$(COMPILER_BIN))
 	-$(RM) $(call FIXPATH,$(COMPILER_DEP))
 	-$(RM) $(call FIXPATH,$(IDE_BIN))
+	-$(RM) $(call FIXPATH,$(TEST_BIN))
 	-$(RM) $(call FIXPATH,$(RTL_TARGET))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS:.o=.d))
+	-$(RM) $(call FIXPATH,$(TEST_OBJS))
+	-$(RM) $(call FIXPATH,$(TEST_OBJS:.o=.d))
 
 -include $(COMPILER_DEP)
 -include $(RTL_OBJS:.o=.d)
+-include $(TEST_OBJS:.o=.d)
 
-.PHONY: all runtime compiler ide test format format-cpp format-basic release clean
+.PHONY: all runtime compiler ide test test_runner format format-cpp format-basic release clean

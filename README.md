@@ -41,7 +41,6 @@ QBX64 is a modern re-implementation of the QB64-PE compiler and IDE stack, incor
 
 - A version of Clang supporting C++20 (LLVM-MinGW on Windows: `winget install MartinStorsjo.LLVM-MinGW.UCRT`, Apple Clang on macOS, Clang on Linux)
 - A working `make` implementation (`mingw32-make` on Windows, `make` on macOS and Linux)
-- PowerShell 7.x (`pwsh` on Windows, macOS and Linux, for running tests)
 
 ### **Build**
 

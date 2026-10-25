@@ -200,15 +200,19 @@ make clean
 
 ### Test commands
 
-Runner auto-detects platform (`tests/run_tests.ps1`). Filter by category:
+Tests are orchestrated by a native C++20 test runner (`test_runner` / `test_runner.exe`) built with Catch2 v3.16.0 (amalgamated in `tests/catch2/`), removing all scripting/shell dependencies.
 
 ```bash
-pwsh ./tests/assert.ps1 pwsh ./tests/compile_tests.ps1 ./qbc arrays
-pwsh ./tests/assert.ps1 pwsh ./tests/compile_tests.ps1 ./qbc strings
-pwsh ./tests/qbasic_tests.ps1 ./qbc
+make test                               # Run full compile test suite
+make test ARGS="[arrays]"               # Run a single category
+make test ARGS="[strings],[math]"       # Run multiple categories
+./test_runner [arrays]                  # Run directly via CLI
+./test_runner [qbasic]                  # Run legacy QBasic smoke test suite
+./test_runner --compiler ./my_qbc       # Custom compiler path
+./test_runner --list-tests              # List all test cases
 ```
 
-Test files live in `tests/compile_tests/<category>/`. Error tests use `.err`; flag overrides use `.flags`.
+Test files live in `tests/compile_tests/<category>/`. Error tests use `.err`; flag overrides use `.flags`; multi-TU modules use `.modules`.
 
 ## Coding Conventions
 
@@ -289,6 +293,7 @@ Test files live in `tests/compile_tests/<category>/`. Error tests use `.err`; fl
 - **User Event Trapping & Multi-Channel Notification (`ON UEVENT`, `UEVENT`, & `SETUEVENT`)**: Microsoft QuickBASIC 4.5 / PDS 7.1 / VBDOS 1.0 `ON UEVENT[(channel%)] GOSUB {label | 0}`, `UEVENT[(channel%)] {ON | OFF | STOP}`, and `SETUEVENT [channel%]` implemented with complete backward compatibility for legacy single-channel user events (omitted channel defaults to 1 for `ON UEVENT` and `SETUEVENT`, and applies globally to all channels for `UEVENT ON|OFF|STOP`) and extended to support **unlimited dynamic user event channels** (`channel >= 1`). Runtime state is managed by `QBX::UEvent` with a sparse channel map (`std::unordered_map<int64_t, UEventSlot>`), strict chronological FIFO event dispatch across all channels via an internal FIFO event queue and deferred queue, atomic non-blocking check (`g_pendingCount`) in `QBC_ERROR_CHECK`, anti-reentrancy suppression during handler execution, automatic drain on `RETURN`, immediate wakeup of delay/sleep loops (`_DELAY`, `SLEEP`), AST thunk generation (`__qbc_uevent_handler_<label>()`), procedure invocation via `CALL[S] SETUEVENT[(channel%)]` with strict prohibition of parentheses on bare `SETUEVENT`, and a public C/C++ native triggering API (`extern "C" void SetUEvent(int64_t channel = 1);` / `QBX_SetUEvent`).
 - **Active Blockers:** None currently.
 - **CI Status:** 100% test pass across Linux, macOS, and Windows on both x86-64 and ARM64.
+- **Catch2 Native Test Harness & Complete PowerShell Removal**: Replaced legacy PowerShell test scripts (`run_tests.ps1`, `compile_tests.ps1`, `qbasic_tests.ps1`, `assert.ps1`, `colors.ps1`, `build.mk`) with a high-performance native C++20 Catch2 v3.16.0 test harness (`test_runner` / `test_runner.exe`). Features custom Catch2 command-line options (`--compiler`/`--qbc`, `--timeout`), cross-platform process runner with line ending normalization and timeout guards, dynamic runtime discovery of compile test categories and QBasic suites, automatic execution of `.bas` programs, comparison of stdout to `.output`, and error diagnostics against `.err`. All PowerShell prerequisites removed from `README.md`, `Makefile`, and CI/Release workflows.
 - **CI/CD Architecture & Local Composite Action**: GitHub Actions workflows maintain strict separation of concerns between testing (`.github/workflows/ci.yml`) and distribution publishing (`.github/workflows/release.yml`). Shared dependency setup logic across Linux (`apt-get` packages), Windows (direct download and extraction of the latest `mstorsjo/llvm-mingw` release zip for both x86_64 and ARM64 to `C:\llvm-mingw`, registered in `$env:GITHUB_PATH`), and parallel build configuration (`MAKEFLAGS=-j<cores>`) is centralized into the local composite action `.github/actions/setup-toolchain/action.yml`. Both workflows share the exact same 6-platform matrix (`linux-x64`, `windows-x64`, `macos-x64`, `linux-arm64`, `windows-arm64`, `macos-arm64`). In-progress CI runs cancel on new branch pushes (`cancel-in-progress: true`), and release builds run the full test suite before packaging.
 
 ### Key Architectural Learnings & Pitfalls
