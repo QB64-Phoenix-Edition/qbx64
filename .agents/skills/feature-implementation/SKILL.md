@@ -49,3 +49,7 @@ Use this skill when implementing new BASIC language statements, built-in functio
 
 7. **Documentation**:
    - Update `AGENTS.md` under "Project State & Key Learnings" with any architectural decisions, edge cases, or platform quirks discovered.
+
+8. **Version Bump**:
+   - Consult the `version-bump` skill (`.agents/skills/version-bump/SKILL.md`) to determine if the change warrants a Minor (new language feature/subsystem) or Revision/Patch (bug fix/refactoring) increment.
+   - Update `src/compiler/version.hpp` and `AGENTS.md` accordingly.

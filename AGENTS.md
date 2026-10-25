@@ -44,7 +44,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 
 | Stage | File | Responsibility |
 | ------- | ------ | ---------------- |
-| Version | `version.hpp` | Version constants (`0.2.0`). |
+| Version | `version.hpp` | Version constants (`0.2.17`). |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
