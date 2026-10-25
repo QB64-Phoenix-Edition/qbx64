@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:06}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:07}}
 {{DISPLAYTITLE:_MEMFREE}}
 The [[_MEMFREE]] statement frees the designated memory block [[_MEM]] value and must be used with all memory functions.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:50}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:49}}
 {{DISPLAYTITLE:_PALETTECOLOR (function)}}
 The [[_PALETTECOLOR (function)|_PALETTECOLOR]] function is used to return the 32 bit attribute color setting of an image or screen page handle's palette.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:41}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:27}}
 The [[INPUT #]] file or port statement reads sequential data using one variable or a comma separated list of matching variable types.
 
 

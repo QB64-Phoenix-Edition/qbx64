@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:42:47}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:28:30}}
 The '''RIGHT$''' function returns a set number of characters in a [[STRING]] variable starting from the end and counting backwards.
 
 

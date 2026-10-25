@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:33:41}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:47}}
 {{DISPLAYTITLE:_BLUE}}
 The [[_BLUE]] function returns the palette intensity or the blue component intensity of a 32-bit image color.
 

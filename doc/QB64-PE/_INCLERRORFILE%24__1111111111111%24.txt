@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:31}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:21:33}}
 {{DISPLAYTITLE:_INCLERRORFILE$}}
 The [[_INCLERRORFILE$]] function returns the name of the original source code [[$INCLUDE]] module that caused the most recent error.
 

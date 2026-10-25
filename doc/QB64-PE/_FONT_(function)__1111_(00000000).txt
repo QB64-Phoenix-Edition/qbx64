@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:06}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:21:09}}
 {{DISPLAYTITLE:_FONT (function)}}
 The [[_FONT]] function retrieves the font handle from the specified image handle or the current [[_DEST]]ination page's font.
 

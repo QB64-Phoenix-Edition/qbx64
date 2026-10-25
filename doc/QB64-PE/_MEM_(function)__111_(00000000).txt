@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:59}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:00}}
 {{DISPLAYTITLE:_MEM (function)}}
 The [[_MEM]] function returns a _MEM block referring to the largest possible continuous memory region beginning at a variable's offset.
 

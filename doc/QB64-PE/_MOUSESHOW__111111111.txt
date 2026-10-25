@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:30}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:30}}
 {{DISPLAYTITLE:_MOUSESHOW}}
 The [[_MOUSESHOW]] statement displays the mouse cursor and can change its shape.
 

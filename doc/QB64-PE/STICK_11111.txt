@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:16}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:28:59}}
 The '''STICK''' function returns the directional axis coordinate move of game port (&H201) joystick or USB controller devices.
 
 

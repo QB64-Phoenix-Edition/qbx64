@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:41:56}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:42}}
 The '''OPTION BASE''' statement is used to set the default lower bound of arrays.
 
 

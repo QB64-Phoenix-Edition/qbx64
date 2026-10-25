@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:43}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:30}}
 The [[INSTR]] function searches for the first occurence of a search [[STRING]] within a base string and returns the position it was found.
 
 

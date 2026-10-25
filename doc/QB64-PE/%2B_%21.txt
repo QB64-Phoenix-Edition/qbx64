@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:33:07}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:12}}
 The '''+''' plus mathematical operator performs addition on two numerical values or [[concatenation|concatenate]] [[STRING]] values.
 
 

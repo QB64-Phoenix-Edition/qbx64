@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:48}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:34}}
 The [[INTERRUPTX]] statement is an assembly routine for accessing computer information registers.
 
 

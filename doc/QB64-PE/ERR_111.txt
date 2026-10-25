@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:09}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:25:58}}
 The [[ERR]] function returns the last QBasic error code number.
 
 

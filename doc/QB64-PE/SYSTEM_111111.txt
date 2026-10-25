@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:27}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:29:09}}
 The [[SYSTEM]] statement immediately closes a program and returns control to the operating system.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:39:08}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:24:59}}
 [[CALL ABSOLUTE]] is used to access interrupts on the computer or execute assembly type procedures.
 
 

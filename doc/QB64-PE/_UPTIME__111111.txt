@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:38:40}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:24:33}}
 {{DISPLAYTITLE:_UPTIME}}
 The '''_UPTIME''' function returns the number of seconds elapsed since the program began execution.
 
@@ -65,8 +65,8 @@ endTime# = {{Cl|_UPTIME}}
 
 
 {{PageSeeAlso}}
-* [[TIMER]]
-* [[_DELAY]], [[_LIMIT]]
+* [[TIMER (function)]]
+* [[_DELAY]], [[_LIMIT]], [[SLEEP]]
 
 
 {{PageNavigation}}

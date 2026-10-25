@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:24}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:24}}
 {{DISPLAYTITLE:_MOUSEHIDE}}
 The [[_MOUSEHIDE]] statement hides the mouse cursor and can optionally lock the mouse into a raw motion input mode.
 

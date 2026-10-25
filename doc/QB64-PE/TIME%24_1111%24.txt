@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:35}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:29:17}}
 The '''TIME$''' Function returns a [[STRING]] representation of the current computer time in a 24 hour format.
 
 

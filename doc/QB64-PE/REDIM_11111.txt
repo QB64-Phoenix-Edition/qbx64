@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:42:40}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:28:23}}
 A [[REDIM]] statement can re-dimension one [[$DYNAMIC|dynamic]](flexible) [[Arrays|array]] or a [[comma]] separated list of arrays.
 
 

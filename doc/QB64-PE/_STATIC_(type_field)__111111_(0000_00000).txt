@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:38:22}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:24:16}}
 {{DISPLAYTITLE:_STATIC (type field)}}
 The '''_STATIC''' field qualifier is used to designate an array member inside a user [[TYPE]] definition as non-changeable throughout a program.
 

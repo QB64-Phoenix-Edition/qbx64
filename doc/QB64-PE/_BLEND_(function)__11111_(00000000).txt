@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:33:37}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:43}}
 {{DISPLAYTITLE:_BLEND (function)}}
 The [[_BLEND (function)|_BLEND]] function returns enabled or disabled for the current window or a specified image handle when 32 bit.
 

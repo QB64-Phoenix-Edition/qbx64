@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:42:26}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:28:11}}
 The '''PUT #''' file or port statement writes data to a specific byte or record position.
 
 

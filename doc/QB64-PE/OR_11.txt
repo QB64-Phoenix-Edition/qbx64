@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:41:59}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:44}}
 The [[OR]] numerical operator returns a comparative bit value of 1 if either value's bit is on.
 
 

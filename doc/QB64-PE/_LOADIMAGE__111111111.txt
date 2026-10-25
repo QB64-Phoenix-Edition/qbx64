@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:47}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:21:48}}
 {{DISPLAYTITLE:_LOADIMAGE}}
 The '''_LOADIMAGE''' function loads an image into memory and returns valid [[LONG]] image handle values that are less than -1.
 

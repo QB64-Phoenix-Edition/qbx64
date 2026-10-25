@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:34:50}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:20:53}}
 {{DISPLAYTITLE:_DONTWAIT}}
 [[_DONTWAIT]] is used with the [[SHELL]] statement in '''QB64''' to specify that the program shouldn't wait until the external command/program is finished (which it otherwise does by default).
 

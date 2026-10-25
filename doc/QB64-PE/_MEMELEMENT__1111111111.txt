@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:03}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:03}}
 {{DISPLAYTITLE:_MEMELEMENT}}
 The [[_MEMELEMENT]] function returns a [[_MEM]] block referring to a variable's memory, but not past it.
 

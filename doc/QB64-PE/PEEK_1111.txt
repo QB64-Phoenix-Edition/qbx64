@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:42:08}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:53}}
 The '''PEEK''' function returns the value that is contained at a certain memory address offset. '''QB64 currently has limited access!'''
 
 

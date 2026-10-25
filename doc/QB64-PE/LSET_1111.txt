@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:41:20}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:05}}
 [[LSET]] left-justifies a fixed length string expression based on the size of the [[STRING]] variable and string expression.
 
 

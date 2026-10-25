@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:21}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:29:03}}
 The '''STRIG''' function returns button press True or False status of game port (&H201) or USB joystick control device(s).
 
 

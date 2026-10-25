@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:37:56}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:52}}
 {{DISPLAYTITLE:_SNDLIMIT}}
 The [[_SNDLIMIT]] statement stops playing a sound after it has been playing for a set number of seconds.
 

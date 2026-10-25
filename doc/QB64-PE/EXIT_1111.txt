@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:13}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:01}}
 The [[EXIT]] statement is used to exit certain QBasic procedures.
 
 

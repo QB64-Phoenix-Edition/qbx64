@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:08}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:21:11}}
 {{DISPLAYTITLE:_FONTHEIGHT}}
 The [[_FONTHEIGHT]] function returns the font height of a font handle created by [[_LOADFONT]].
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:57}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:43}}
 The '''LBOUND''' function returns the smallest valid index (lower bound) of an array dimension.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:39:56}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:25:46}}
 [[ELSE]] is used in [[IF...THEN]] or [[SELECT CASE]] statements to offer an alternative to other conditional statements.
 
 

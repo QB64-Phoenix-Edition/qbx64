@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:09}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:28:52}}
 '''SOUND''' produces a sound from the speaker, builds a queue of sounds, and plays a queue of sounds.
 
 

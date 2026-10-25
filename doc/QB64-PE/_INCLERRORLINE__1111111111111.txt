@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:32}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:21:34}}
 {{DISPLAYTITLE:_INCLERRORLINE}}
 The [[_INCLERRORFILE$]] function returns the line number in an [[$INCLUDE]] file that caused the most recent error.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:42:12}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:58}}
 The '''POINT''' function returns the pixel [[COLOR]] attribute at a specified graphics coordinate or the current graphic cursor position.
 
 

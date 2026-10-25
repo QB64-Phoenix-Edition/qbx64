@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:39:59}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:25:48}}
 The [[END]] statement terminates a program without an immediate exit or ends a procedure or statement block.
 
 

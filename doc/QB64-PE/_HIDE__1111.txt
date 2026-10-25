@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:23}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:21:25}}
 {{DISPLAYTITLE:_HIDE}}
 The [[_HIDE]] action is used to hide the console window opened by a [[SHELL]] statement.
 

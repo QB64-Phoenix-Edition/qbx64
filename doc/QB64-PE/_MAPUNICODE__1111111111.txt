@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:56}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:21:57}}
 {{DISPLAYTITLE:_MAPUNICODE}}
 The [[_MAPUNICODE]] statement maps a [[Unicode]] value to an [[ASCII]] character code value.
 

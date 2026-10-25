@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:33:35}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:40}}
 {{DISPLAYTITLE:_BIN$}}
 This function returns the binary (base 2) representation of any numeric value.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:32:46}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:18:51}}
 '''$EXEICON''' pre-compiler  metacommand embeds a designated icon file into the compiled EXE file to be viewed in Windows Explorer.
 
 

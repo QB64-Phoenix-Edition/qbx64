@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:20}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:21:23}}
 {{DISPLAYTITLE:_GREEN32}}
 The [[_GREEN32]] function returns the green component intensity of a 32-bit image or surface color.
 
@@ -22,6 +22,8 @@ The [[_GREEN32]] function returns the green component intensity of a 32-bit imag
 * [https://qb64phoenix.com/forum/showthread.php?tid=1060 Featured in our "Keyword of the Day" series]
 * [[_RED32]], [[_BLUE32]]
 * [[_RGB32]], [[_GREEN]]
+* [[_HSB32]], [[_HSBA32]], [[_HUE32]]
+* [[_SATURATION32]], [[_BRIGHTNESS32]]
 
 
 {{PageNavigation}}

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:41:44}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:29}}
 [[OFF]] is a flag that disables event-trappping for [[KEY(n)]], [[STRIG(n)]] and [[TIMER|TIMER(n)]].
 
 

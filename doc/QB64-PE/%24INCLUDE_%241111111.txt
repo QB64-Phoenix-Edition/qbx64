@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:32:49}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:18:54}}
 [[$INCLUDE]] is a metacommand that is used to insert a source code file into your program which is then executed at the point of the insertion.
 
 

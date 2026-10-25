@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:26}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:13}}
 The '''GET #''' statement reads data from a file or port device by bytes or record positions.
 
 

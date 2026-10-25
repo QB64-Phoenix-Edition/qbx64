@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:34:01}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:20:05}}
 {{DISPLAYTITLE:_CLIPBOARDIMAGE (function)}}
 The [[_CLIPBOARDIMAGE (function)|_CLIPBOARDIMAGE]] function pastes an image from the clipboard into a new 32-bit image in memory.
 

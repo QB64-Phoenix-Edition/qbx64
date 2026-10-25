@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:42}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:41}}
 {{DISPLAYTITLE:_OFFSET}}
 The [[_OFFSET]] variable type stores the location of a value in memory. The byte size varies as required by the system.
 

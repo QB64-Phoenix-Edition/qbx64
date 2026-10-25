@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:41:31}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:17}}
 The [[MKI$]] function encodes an [[INTEGER]] numerical value into a 2-byte [[ASCII]] [[STRING]] value.
 
 

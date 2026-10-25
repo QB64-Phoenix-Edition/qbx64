@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:37:57}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:53}}
 {{DISPLAYTITLE:_SNDLOOP}}
 The [[_SNDLOOP]] statement is like [[_SNDPLAY]] but the sound is looped. Uses a handle from the [[_SNDOPEN]] function.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:16}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:04}}
 The [[FILES]] statement is used to print a list of files in the current directory using a file specification.
 
 

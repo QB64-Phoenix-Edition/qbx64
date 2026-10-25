@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:41:05}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:51}}
 The [[LINE]] statement is used in graphic [[SCREEN]] modes to create lines or boxes.
 
 

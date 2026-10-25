@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:54}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:29:36}}
 The '''VIEW''' statement creates a graphics view port area by defining the coordinate limits to be viewed.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:37:09}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:07}}
 {{DISPLAYTITLE:_RED32}}
 The [[_RED32]] function returns the red component intensity of a 32-bit image or surface color.
 
@@ -22,6 +22,8 @@ The [[_RED32]] function returns the red component intensity of a 32-bit image or
 * [https://qb64phoenix.com/forum/showthread.php?tid=1060 Featured in our "Keyword of the Day" series]
 * [[_BLUE32]], [[_GREEN32]]
 * [[_RGB32]], [[_RED]]
+* [[_HSB32]], [[_HSBA32]], [[_HUE32]]
+* [[_SATURATION32]], [[_BRIGHTNESS32]]
 
 
 {{PageNavigation}}

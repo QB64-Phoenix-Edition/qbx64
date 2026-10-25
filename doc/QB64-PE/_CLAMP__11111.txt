@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:33:54}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:59}}
 {{DISPLAYTITLE:_CLAMP}}
 The '''_CLAMP''' function forces the given numeric value into a specific range, returning either the given value as is, or the closest boundary if the range is exceeded.
 

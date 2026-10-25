@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:38:08}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:24:03}}
 {{DISPLAYTITLE:_SNDPLAYING}}
 The [[_SNDPLAYING]] function returns whether a sound is being played. Uses a handle from the [[_SNDOPEN]] or [[_SNDCOPY]] functions.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:41:18}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:03}}
 The [[LPRINT USING]] statement sends formatted data to LPT1, the parallel port printer.
 
 

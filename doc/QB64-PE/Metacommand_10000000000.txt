@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:41:25}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:10}}
 '''Metacommands''' are commands that start with '''dollar sign ($)'''. Those commands usually switch the program between different operation modes/behavior or provide extended functionality.
 
 

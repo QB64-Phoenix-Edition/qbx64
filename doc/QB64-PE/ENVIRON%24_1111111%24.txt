@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:00}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:25:49}}
 The [[ENVIRON$]] function returns a [[STRING]] environmental value from '''Windows'''' environmental settings list.
 
 

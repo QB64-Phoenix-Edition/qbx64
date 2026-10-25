@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:34:36}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:20:40}}
 {{DISPLAYTITLE:_DESKTOPWIDTH}}
 The [[_DESKTOPWIDTH]] function returns the width of the users current desktop.
 

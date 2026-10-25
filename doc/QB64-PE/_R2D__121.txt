@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:37:03}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:01}}
 {{DISPLAYTITLE:_R2D}}
 The [[_R2D]] function converts a '''radian''' value into a '''degree''' value.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:37:11}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:09}}
 {{DISPLAYTITLE:_RESIZE (function)}}
 The [[_RESIZE]] function returns true (-1) when a user has attempted to resize the program window and [[$RESIZE]]:ON has allowed it.
 

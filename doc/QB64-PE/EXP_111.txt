@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:14}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:02}}
 The [[EXP]] math function calculates the exponential function ('''e''' raised to the power of a {{Parameter|numericExpression}}).
 
 

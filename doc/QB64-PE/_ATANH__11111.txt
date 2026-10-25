@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:33:26}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:32}}
 {{DISPLAYTITLE:_ATANH}}
 The [[_ATANH]] returns the arc hyperbolic tangent of {{Parameter|x!}}, expressed in radians.
 

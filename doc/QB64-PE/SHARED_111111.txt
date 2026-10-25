@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:03}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:28:45}}
 The '''SHARED''' statement allows variables to be passed automatically to any [[SUB]] or [[FUNCTION]] procedure.
 
 

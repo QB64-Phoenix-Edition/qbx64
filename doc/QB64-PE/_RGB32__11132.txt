@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:37:18}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:15}}
 {{DISPLAYTITLE:_RGB32}}
 The [[_RGB32]] function returns the 32-bit ''RGBA'' color value with specified red, green and blue component intensities and optional alpha.
 
@@ -137,6 +137,8 @@ SYSTEM
 {{PageSeeAlso}}
 * [[_RGBA32]], [[_RGB]], [[_RGBA]]
 * [[_RED32]], [[_GREEN32]], [[_BLUE32]]
+* [[_HSB32]], [[_HSBA32]], [[_HUE32]]
+* [[_SATURATION32]], [[_BRIGHTNESS32]]
 * [[_PALETTECOLOR]]
 * [[HEX$ 32 Bit Values]]
 * [[SaveImage SUB]]

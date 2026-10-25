@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:38:15}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:24:09}}
 {{DISPLAYTITLE:_SNDSETPOS}}
 The [[_SNDSETPOS]] statement changes the current/starting playing position in seconds of a sound.
 

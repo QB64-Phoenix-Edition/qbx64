@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:13}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:13}}
 {{DISPLAYTITLE:_MEMSOUND}}
 The '''_MEMSOUND''' function returns a [[_MEM]] value referring to a sound's raw data in memory using a designated sound handle created by the [[_SNDOPEN]] or [[_SNDNEW]] function.
 

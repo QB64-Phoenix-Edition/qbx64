@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:38:16}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:24:11}}
 {{DISPLAYTITLE:_SNDSTOP}}
 The [[_SNDSTOP]] statement stops a playing or paused sound using a handle from the [[_SNDOPEN]] or [[_SNDCOPY]] functions.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:29}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:29:11}}
 The [[TAN]] function returns the ratio of [[SIN]]e to [[COS]]ine or tangent value of an angle measured in radians.
 
 

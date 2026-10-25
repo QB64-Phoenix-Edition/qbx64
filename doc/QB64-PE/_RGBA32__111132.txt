@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:37:20}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:18}}
 {{DISPLAYTITLE:_RGBA32}}
 The [[_RGBA32]] function returns the 32-bit ''RGBA'' color value with the specified red, green, blue and alpha component intensities.
 
@@ -53,6 +53,8 @@ img& = {{Cl|_LOADIMAGE}}("qb64_trans.png")  'use any 24/32 bit image
 {{PageSeeAlso}}
 * [[_RGB32]], [[_RGBA]], [[_RGB]]
 * [[_RED32]], [[_GREEN32]], [[_BLUE32]]
+* [[_HSB32]], [[_HSBA32]], [[_HUE32]]
+* [[_SATURATION32]], [[_BRIGHTNESS32]]
 * [[HEX$ 32 Bit Values]], [[POINT]]
 * [[SaveImage SUB]]
 * [https://www.w3schools.com/colors/colors_names.asp Hexadecimal Color Values]

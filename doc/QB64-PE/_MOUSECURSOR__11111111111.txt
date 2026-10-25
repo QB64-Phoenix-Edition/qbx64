@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:21}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:21}}
 {{DISPLAYTITLE:_MOUSECURSOR}}
 The '''_MOUSECURSOR''' statement sets the hardware mouse cursor to a custom image created or loaded by the program.
 

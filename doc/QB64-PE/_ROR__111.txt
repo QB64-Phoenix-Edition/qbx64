@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:37:22}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:20}}
 {{DISPLAYTITLE:_ROR}}
 The [[_ROR]] function is used to rotate the bits of a numerical value to the right. A rotation (or circular shift) is an operation similar to shift ([[_SHL]] and [[_SHR]]) except that the bits that fall off at one end are put back to the other end.
 

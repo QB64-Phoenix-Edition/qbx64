@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:39:48}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:25:38}}
 The [[DEFSNG]] statement defines all variables with names starting with the specified letter (or letter range) AS [[SINGLE]] variables.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:38:54}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:24:46}}
 The logical [[AND]] numerical operator compares two values in respect of their bits. If both bits at a certain position in both values are set, then that bit position is set in the result.
 
 

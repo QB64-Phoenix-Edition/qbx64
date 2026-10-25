@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:42:07}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:52}}
 The [[PCOPY]] statement copies one source screen page to a destination page in memory.
 
 

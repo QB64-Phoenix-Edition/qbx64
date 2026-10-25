@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:34:47}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:20:51}}
 {{DISPLAYTITLE:_DISPLAYORDER}}
 The [[_DISPLAYORDER]] statement defines the order to render software, hardware and custom-OpenGL-code.
 

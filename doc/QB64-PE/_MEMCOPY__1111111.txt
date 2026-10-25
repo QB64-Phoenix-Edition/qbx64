@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:01}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:02}}
 {{DISPLAYTITLE:_MEMCOPY}}
 The [[_MEMCOPY]] statement copies a block of bytes from one memory offset to another offset in memory.
 

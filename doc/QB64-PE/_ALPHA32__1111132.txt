@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:33:19}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:25}}
 {{DISPLAYTITLE:_ALPHA32}}
 The [[_ALPHA32]] function returns the alpha transparency level of a 32 bit color value.
 

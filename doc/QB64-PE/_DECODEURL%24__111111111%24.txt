@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:34:27}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:20:32}}
 {{DISPLAYTITLE:_DECODEURL$}}
 The '''_DECODEURL$''' function is the counterpart for [[_ENCODEURL$]], it returns the decoded plain text URL of the given encoded URL.
 

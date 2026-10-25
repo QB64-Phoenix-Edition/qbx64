@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:41:46}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:27:31}}
 [[ON...GOTO]] is a control-flow statement that branches to a line or label in a list depending on a numerical expression.
 
 

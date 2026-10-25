@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:44:04}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:29:46}}
 The [[WRITE]] statement writes a [[comma]]-separated list of values to the screen without spacing.
 
 

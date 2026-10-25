@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:37:17}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:14}}
 {{DISPLAYTITLE:_RGB}}
 The [[_RGB]] function returns the closest palette attribute index (legacy SCREEN modes) OR the [[LONG]] 32-bit color value (32-bit screens).
 

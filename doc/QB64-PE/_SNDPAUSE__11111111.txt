@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:38:02}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:23:57}}
 {{DISPLAYTITLE:_SNDPAUSE}}
 The [[_SNDPAUSE]] statement pauses a sound using a handle from the [[_SNDOPEN]] function.
 

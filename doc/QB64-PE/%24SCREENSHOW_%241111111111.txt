@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:32:57}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:02}}
 The [[$SCREENSHOW]] [[Metacommand|metacommand]] can be used to display the main program window throughout the program.
 
 

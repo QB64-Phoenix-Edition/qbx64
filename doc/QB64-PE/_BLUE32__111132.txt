@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:33:43}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:48}}
 {{DISPLAYTITLE:_BLUE32}}
 The [[_BLUE32]] function returns the blue component intensity of a 32-bit image or surface color.
 
@@ -22,6 +22,8 @@ The [[_BLUE32]] function returns the blue component intensity of a 32-bit image 
 * [https://qb64phoenix.com/forum/showthread.php?tid=1060 Featured in our "Keyword of the Day" series]
 * [[_RED32]], [[_GREEN32]]
 * [[_RGB32]], [[_BLUE]]
+* [[_HSB32]], [[_HSBA32]], [[_HUE32]]
+* [[_SATURATION32]], [[_BRIGHTNESS32]]
 
 
 {{PageNavigation}}

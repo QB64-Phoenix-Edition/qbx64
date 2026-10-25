@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:14}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:28:57}}
 The [[STATIC]] keyword is used in declaration statements to control where variables are stored.
 
 

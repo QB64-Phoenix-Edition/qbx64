@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:35:57}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:21:58}}
 {{DISPLAYTITLE:_MAX}}
 The '''_MAX''' function returns the greater of two given numeric values.
 

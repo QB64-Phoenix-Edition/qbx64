@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:32:39}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:18:44}}
 '''$DEBUG''' is precompiler [[Metacommand|metacommand]], which enables debugging features, allowing you to step through your code running line by line and to inspect variables and change their values in real time.
 
 

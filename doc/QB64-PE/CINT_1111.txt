@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:39:15}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:25:06}}
 The '''CINT''' function rounds decimal point numbers to the nearest [[INTEGER]] value with one exception. If the fraction of the decimal point number is exactly .5, then it is '''always''' rounded to the nearest '''even''' integer value.
 
 

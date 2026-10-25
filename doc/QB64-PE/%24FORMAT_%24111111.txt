@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:32:47}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:18:52}}
 The '''$FORMAT''' [[Metacommand|metacommand]] will control the code formatting behavior of the IDE and the -y command line switch (formatting mode).
 
 

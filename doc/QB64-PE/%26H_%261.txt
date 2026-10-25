@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:33:04}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:19:09}}
 The [[&H]] prefix denotes that an integer value is expressed in a Hexadecimal base 16 format. Every 2 digits represent a [[_BYTE]].
 
 

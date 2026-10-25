@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:40:17}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:26:05}}
 The [[FIX]] function rounds a numerical value to the next whole number closest to zero.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:36:26}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:22:26}}
 {{DISPLAYTITLE:_MOUSEINPUT}}
 The [[_MOUSEINPUT]] function is used to monitor any new mouse positions, button presses or movements of the scroll wheel. Must be called before other mouse information becomes available.
 

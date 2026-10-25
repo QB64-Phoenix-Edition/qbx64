@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:43:48}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:29:31}}
 '''QB64 uses more variable types than QBasic ever did. The variable type determines the size of values that numerical variables can hold.'''
 {{DataTypePlugin}}
 

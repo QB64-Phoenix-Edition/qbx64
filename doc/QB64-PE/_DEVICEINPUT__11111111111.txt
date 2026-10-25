@@ -1,5 +1,5 @@
-{{QBDLDATE:10-17-2026}}
-{{QBDLTIME:23:34:40}}
+{{QBDLDATE:10-26-2026}}
+{{QBDLTIME:00:20:45}}
 {{DISPLAYTITLE:_DEVICEINPUT}}
 The '''_DEVICEINPUT''' function returns the device number when a controller device button, wheel or axis event occurs.
 
