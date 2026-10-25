@@ -1893,6 +1893,8 @@ namespace QBC {
             evaluated = CastConstValue(evaluated, *type);
         } else {
             // When LHS has no explicit type and no type suffix:
+            // Consult _DEFINE and DEF* rules, but widen as needed so the constant
+            // holds the evaluated value without precision loss or truncation.
             if (evaluated.isString) {
                 type = BuiltinType::String();
             } else if (evaluated.isFloat) {
@@ -1905,8 +1907,13 @@ namespace QBC {
                     type = BuiltinType::Single();
                 }
             } else if (evaluated.isUnsigned) {
-                if (cst.value->type && cst.value->type->IsUnsigned()) {
+                std::shared_ptr<TypeRef> defType = ResolveDefaultType(cst.name);
+                if (defType && defType->IsUnsigned()) {
+                    type = defType;
+                } else if (cst.value->type && cst.value->type->IsUnsigned()) {
                     type = cst.value->type;
+                } else if (defType && defType->IsInteger()) {
+                    type = defType;
                 } else if (evaluated.uintValue <= 255ULL) {
                     type = BuiltinType::UnsignedByte();
                 } else if (evaluated.uintValue <= 65535ULL) {
@@ -1916,11 +1923,33 @@ namespace QBC {
                 } else {
                     type = BuiltinType::UnsignedInt64();
                 }
+
+                // Widen unsigned type if value does not fit
+                if (type->kind == TypeRef::Kind::UnsignedByte && evaluated.uintValue > 255ULL) {
+                    type = BuiltinType::UnsignedInt();
+                }
+                if (type->kind == TypeRef::Kind::UnsignedInteger && evaluated.uintValue > 65535ULL) {
+                    type = BuiltinType::UnsignedLong();
+                }
+                if (type->kind == TypeRef::Kind::UnsignedLong && evaluated.uintValue > 4294967295ULL) {
+                    type = BuiltinType::UnsignedInt64();
+                }
+                if (type->kind == TypeRef::Kind::Byte && evaluated.uintValue > 127ULL) {
+                    type = BuiltinType::Integer();
+                }
+                if (type->kind == TypeRef::Kind::Integer && evaluated.uintValue > 32767ULL) {
+                    type = BuiltinType::Long();
+                }
+                if (type->kind == TypeRef::Kind::Long && evaluated.uintValue > 2147483647ULL) {
+                    type = BuiltinType::Integer64();
+                }
             } else {
                 // Signed integer:
-                // Check if active DEF* / _DEFINE set a default type for this identifier
                 std::shared_ptr<TypeRef> defType = ResolveDefaultType(cst.name);
-                if (defType && defType->IsInteger()) {
+                if (defType && (defType->kind == TypeRef::Kind::Double || defType->kind == TypeRef::Kind::Float)) {
+                    // DEFDBL or _DEFINE ... AS _FLOAT consulted: represents integer value as double/float with full precision
+                    type = defType;
+                } else if (defType && defType->IsInteger()) {
                     type = defType;
                 } else if (cst.value->type && cst.value->type->IsInteger()) {
                     type = cst.value->type;
@@ -1928,7 +1957,7 @@ namespace QBC {
                     type = BuiltinType::Integer();
                 }
 
-                // Promote type if the evaluated constant value does not fit in the candidate type
+                // Promote/widen type if the evaluated constant value does not fit in the candidate type
                 constexpr int64_t int16Min = std::numeric_limits<int16_t>::min();
                 constexpr int64_t int16Max = std::numeric_limits<int16_t>::max();
                 constexpr int64_t int32Min = std::numeric_limits<int32_t>::min();
@@ -1937,6 +1966,31 @@ namespace QBC {
                 if (type->kind == TypeRef::Kind::Byte) {
                     if (evaluated.intValue < -128 || evaluated.intValue > 127) {
                         type = BuiltinType::Integer();
+                    }
+                }
+                if (type->kind == TypeRef::Kind::Integer) {
+                    if (evaluated.intValue < int16Min || evaluated.intValue > int16Max) {
+                        type = BuiltinType::Long();
+                    }
+                }
+                if (type->kind == TypeRef::Kind::Long) {
+                    if (evaluated.intValue < int32Min || evaluated.intValue > int32Max) {
+                        type = BuiltinType::Integer64();
+                    }
+                }
+                if (type->kind == TypeRef::Kind::UnsignedByte) {
+                    if (evaluated.intValue < 0 || evaluated.intValue > 255) {
+                        type = (evaluated.intValue < 0) ? BuiltinType::Integer() : BuiltinType::UnsignedInt();
+                    }
+                }
+                if (type->kind == TypeRef::Kind::UnsignedInteger) {
+                    if (evaluated.intValue < 0 || evaluated.intValue > 65535) {
+                        type = (evaluated.intValue < 0) ? BuiltinType::Long() : BuiltinType::UnsignedLong();
+                    }
+                }
+                if (type->kind == TypeRef::Kind::UnsignedLong) {
+                    if (evaluated.intValue < 0 || evaluated.intValue > 4294967295LL) {
+                        type = (evaluated.intValue < 0) ? BuiltinType::Integer64() : BuiltinType::UnsignedInt64();
                     }
                 }
                 if (type->kind == TypeRef::Kind::Integer) {
