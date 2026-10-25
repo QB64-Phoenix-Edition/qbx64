@@ -9,3 +9,6 @@ string compare ok
 int compare ok
 custom flag undefined
 custom flag defined
+func undefined ok
+func defined ok
+not undefined ok

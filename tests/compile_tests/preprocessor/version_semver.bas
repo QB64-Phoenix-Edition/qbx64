@@ -42,4 +42,14 @@ $LET MY_CUSTOM_FLAG = 1
 $IF MY_CUSTOM_FLAG = DEFINED THEN
     _ECHO "custom flag defined"
 $END IF
+$IF UNDEFINED(FUNC_FLAG) THEN
+    _ECHO "func undefined ok"
+$END IF
+$LET FUNC_FLAG = 99
+$IF DEFINED(FUNC_FLAG) THEN
+    _ECHO "func defined ok"
+$END IF
+$IF NOT UNDEFINED(FUNC_FLAG) THEN
+    _ECHO "not undefined ok"
+$END IF
 SYSTEM
