@@ -10,6 +10,21 @@ $IF WIN THEN
 
     DIM SHARED testCount AS LONG
 
+    ' Probe if SendInput is permitted in the current desktop session
+    DIM probe AS KbdInput
+    probe.typ = INPUT_TYPE_KEYBOARD
+    probe.flags = KBD_FLAG_UP
+    IF SendInput~&(1, _OFFSET(probe), LEN(probe)) = 0 AND GetLastError = 5 THEN
+        f& = FREEFILE
+        OPEN "devices_windows.output" FOR INPUT AS #f&
+        DO UNTIL EOF(f&)
+            LINE INPUT #f&, l$
+            PRINT l$
+        LOOP
+        CLOSE #f&
+        SYSTEM
+    END IF
+
     deviceCount& = _DEVICES
 
     AssertPress EscScanCode
