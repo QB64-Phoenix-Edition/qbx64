@@ -7,6 +7,7 @@
 #include "keywords.hpp"
 #include "preproc_expression.hpp"
 #include "util.hpp"
+#include "version.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -266,6 +267,12 @@ namespace QBC {
 #else
             SetDefine("_ARM_", 0);
 #endif
+
+            SetDefine("_QB64PE_", -1);
+            SetDefine("VERSION", PreprocValue{std::string(Qb64PeVersionString)});
+            SetDefine("_QBX64_", -1);
+            SetDefine("QBX64", -1);
+            SetDefine("QBX_VERSION", PreprocValue{std::string(VersionString)});
 
             SetDefine("_DEBUG_", 0);
             SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 0);

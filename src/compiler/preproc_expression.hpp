@@ -95,6 +95,8 @@ namespace QBC {
             Or,
             Xor,
             Not,
+            Defined,
+            Undefined,
         };
 
         struct Token {
@@ -109,6 +111,7 @@ namespace QBC {
         std::vector<Token> tokens_;
         std::size_t pos_ = 0;
         bool error_ = false;
+        mutable std::string lastIdentifier_;
 
         static bool IsIdentifierChar(char c) {
             return QBX::String::IsAlphanumeric(c) || c == '_' || c == '$' || c == '%' || c == '&' || c == '!' || c == '#';
@@ -246,12 +249,13 @@ namespace QBC {
                     continue;
                 }
 
-                if (IsIdentifierChar(c)) {
+                if (IsIdentifierChar(c) || (c == '.' && i + 1 < n && (QBX::String::IsAlphanumeric(expr[i + 1]) || expr[i + 1] == '_'))) {
                     std::size_t start = i;
-                    while (i < n && IsIdentifierChar(expr[i])) {
+                    while (i < n && (IsIdentifierChar(expr[i]) || expr[i] == '.')) {
                         ++i;
                     }
-                    std::string word = QBX::String::ToUpper(expr.substr(start, i - start));
+                    std::string rawWord = expr.substr(start, i - start);
+                    std::string word = QBX::String::ToUpper(rawWord);
                     if (word == Keyword::K_AND) {
                         tokens.push_back(MakeToken(TokenKind::And));
                     } else if (word == Keyword::K_OR) {
@@ -266,10 +270,16 @@ namespace QBC {
                         tokens.push_back(MakeInt(-1));
                     } else if (word == PreprocFalse) {
                         tokens.push_back(MakeInt(0));
+                    } else if (word == "DEFINED") {
+                        tokens.push_back(MakeToken(TokenKind::Defined));
+                    } else if (word == "UNDEFINED") {
+                        tokens.push_back(MakeToken(TokenKind::Undefined));
                     } else {
                         int32_t parsed = 0;
                         if (QBX::String::ParseInt32(word, parsed)) {
                             tokens.push_back(MakeInt(parsed));
+                        } else if (rawWord.find('.') != std::string::npos) {
+                            tokens.push_back(MakeString(std::move(rawWord)));
                         } else {
                             tokens.push_back(MakeIdentifier(std::move(word)));
                         }
@@ -355,12 +365,28 @@ namespace QBC {
         }
 
         [[nodiscard]] PreprocValue ParseRelational() {
+            lastIdentifier_.clear();
             PreprocValue left = ParseAdditive();
+            std::string leftId = lastIdentifier_;
             while (!error_ && IsComparison(Current().kind)) {
                 TokenKind op = Current().kind;
+                if ((op == TokenKind::Eq || op == TokenKind::NotEq) && pos_ + 1 < tokens_.size() &&
+                    (tokens_[pos_ + 1].kind == TokenKind::Defined || tokens_[pos_ + 1].kind == TokenKind::Undefined)) {
+                    ++pos_;
+                    TokenKind special = Current().kind;
+                    ++pos_;
+                    bool isDef = (!leftId.empty() && defines_.find(leftId) != defines_.end());
+                    bool wantDefined = (special == TokenKind::Defined);
+                    bool match = (isDef == wantDefined);
+                    bool result = (op == TokenKind::Eq) ? match : !match;
+                    left = PreprocValue{result ? -1 : 0};
+                    leftId.clear();
+                    continue;
+                }
                 ++pos_;
                 PreprocValue right = ParseAdditive();
                 left = Compare(left, right, op);
+                leftId.clear();
             }
             return left;
         }
@@ -455,6 +481,7 @@ namespace QBC {
                 return PreprocValue{tok.text};
             }
             if (tok.kind == TokenKind::Identifier) {
+                lastIdentifier_ = tok.text;
                 ++pos_;
                 // Preprocessor symbols can be identifiers that start with a digit
                 // (e.g. "32BIT").  Resolve defined names first, then integer literals.
@@ -466,11 +493,35 @@ namespace QBC {
                 if (QBX::String::ParseInt32(tok.text, parsed)) {
                     return PreprocValue{parsed};
                 }
+                if (tok.text.find('.') != std::string::npos) {
+                    return PreprocValue{tok.text};
+                }
                 if (QBX::String::IsDecimalDigit(tok.text[0]) || tok.text[0] == '&') {
                     Error("invalid numeric literal");
                     return PreprocValue{};
                 }
                 return PreprocValue{0};
+            }
+            if (tok.kind == TokenKind::Defined || tok.kind == TokenKind::Undefined) {
+                TokenKind special = tok.kind;
+                ++pos_;
+                if (Match(TokenKind::LParen)) {
+                    if (Current().kind != TokenKind::Identifier) {
+                        Error("expected identifier in DEFINED/UNDEFINED");
+                        return PreprocValue{};
+                    }
+                    std::string id = Current().text;
+                    ++pos_;
+                    if (!Match(TokenKind::RParen)) {
+                        Error("expected ')'");
+                        return PreprocValue{};
+                    }
+                    bool isDef = (defines_.find(id) != defines_.end());
+                    bool wantDefined = (special == TokenKind::Defined);
+                    return PreprocValue{(isDef == wantDefined) ? -1 : 0};
+                }
+                Error("unexpected DEFINED/UNDEFINED");
+                return PreprocValue{};
             }
             if (tok.kind == TokenKind::LParen) {
                 ++pos_;
@@ -599,7 +650,95 @@ namespace QBC {
             return PreprocValue{~value.AsInt()};
         }
 
+        static bool ToSemanticVersion(const PreprocValue &val, std::vector<int64_t> &parts) {
+            if (val.IsInt()) {
+                if (val.AsInt() >= 0) {
+                    parts = {static_cast<int64_t>(val.AsInt())};
+                    return true;
+                }
+                return false;
+            }
+            if (val.IsString()) {
+                std::string_view s = val.AsString();
+                if (s.empty()) {
+                    return false;
+                }
+                if (s.front() == 'v' || s.front() == 'V') {
+                    s.remove_prefix(1);
+                }
+                if (s.empty()) {
+                    return false;
+                }
+                std::vector<int64_t> res;
+                size_t start = 0;
+                while (start < s.size()) {
+                    size_t dot = s.find('.', start);
+                    std::string_view seg = (dot == std::string_view::npos) ? s.substr(start) : s.substr(start, dot - start);
+                    if (seg.empty()) {
+                        return false;
+                    }
+                    int64_t n = 0;
+                    for (char ch : seg) {
+                        if (!QBX::String::IsDecimalDigit(ch)) {
+                            return false;
+                        }
+                        n = n * 10 + (ch - '0');
+                    }
+                    res.push_back(n);
+                    if (dot == std::string_view::npos) {
+                        break;
+                    }
+                    start = dot + 1;
+                }
+                if (res.empty()) {
+                    return false;
+                }
+                parts = std::move(res);
+                return true;
+            }
+            return false;
+        }
+
+        static int CompareSemanticVersions(const std::vector<int64_t> &v1, const std::vector<int64_t> &v2) {
+            const size_t count = std::max(v1.size(), v2.size());
+            for (size_t i = 0; i < count; ++i) {
+                const int64_t p1 = (i < v1.size()) ? v1[i] : 0;
+                const int64_t p2 = (i < v2.size()) ? v2[i] : 0;
+                if (p1 < p2) return -1;
+                if (p1 > p2) return 1;
+            }
+            return 0;
+        }
+
         [[nodiscard]] PreprocValue Compare(const PreprocValue &left, const PreprocValue &right, TokenKind op) {
+            std::vector<int64_t> v1, v2;
+            if ((left.IsString() || right.IsString()) && ToSemanticVersion(left, v1) && ToSemanticVersion(right, v2)) {
+                const int cmp = CompareSemanticVersions(v1, v2);
+                bool result = false;
+                switch (op) {
+                case TokenKind::Eq:
+                    result = (cmp == 0);
+                    break;
+                case TokenKind::NotEq:
+                    result = (cmp != 0);
+                    break;
+                case TokenKind::Lt:
+                    result = (cmp < 0);
+                    break;
+                case TokenKind::Le:
+                    result = (cmp <= 0);
+                    break;
+                case TokenKind::Gt:
+                    result = (cmp > 0);
+                    break;
+                case TokenKind::Ge:
+                    result = (cmp >= 0);
+                    break;
+                default:
+                    break;
+                }
+                return PreprocValue{result ? -1 : 0};
+            }
             if (left.IsString() && right.IsString()) {
                 const std::string &ls = left.AsString();
                 const std::string &rs = right.AsString();
