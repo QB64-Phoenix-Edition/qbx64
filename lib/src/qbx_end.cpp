@@ -49,12 +49,12 @@ namespace QBX {
                     y = 25;
                 }
                 Graphics::ViewPrint(y, y);
-                Console::Print("", true);
+                Console::Locate(y, 1);
                 Console::Print("Press any key to continue", false);
                 Graphics::SetAutoDisplay(true);
                 Graphics::Present();
                 Input::KeyClear(0);
-                while (Input::Inkey().Length() == 0) {
+                while (Input::KeyHit() == 0 && Input::Inkey().Length() == 0) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(20));
                     if (System::CheckExit()) {
                         break;

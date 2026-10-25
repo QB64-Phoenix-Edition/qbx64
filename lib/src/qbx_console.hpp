@@ -40,6 +40,9 @@ namespace QBX {
         static bool ControlChrOff();
 
         static void Print(std::string_view s, bool newline = true);
+        inline static void Print(const char *s, bool newline = true) {
+            Print(std::string_view(s ? s : ""), newline);
+        }
         static void Print(int64_t i, bool newline = true);
         static void Print(uint64_t i, bool newline = true);
 
@@ -59,6 +62,9 @@ namespace QBX {
         static void Print(bool b, bool newline = true);
 
         static void Echo(std::string_view s, bool newline = true);
+        inline static void Echo(const char *s, bool newline = true) {
+            Echo(std::string_view(s ? s : ""), newline);
+        }
         static void Echo(int64_t i, bool newline = true);
         static void Echo(uint64_t i, bool newline = true);
         static void Echo(long double f, bool newline = true);
