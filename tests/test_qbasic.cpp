@@ -8,11 +8,7 @@
 
 namespace QBC::Test {
 
-    static void RunSingleQBasicTest(
-        [[maybe_unused]] const std::string &suite,
-        const std::string &testName,
-        const std::filesystem::path &basPath)
-    {
+    static void RunSingleQBasicTest([[maybe_unused]] const std::string &suite, const std::string &testName, const std::filesystem::path &basPath) {
         auto &cfg = GetConfig();
 
         std::filesystem::path exePath = cfg.qbasicResultsDir / (testName + "-output" + (cfg.isWindows ? ".exe" : ""));
@@ -42,9 +38,8 @@ namespace QBC::Test {
         std::string m_suite;
         std::filesystem::path m_suitePath;
 
-    public:
-        QBasicSuiteInvoker(std::string suite, std::filesystem::path suitePath)
-            : m_suite(std::move(suite)), m_suitePath(std::move(suitePath)) {}
+      public:
+        QBasicSuiteInvoker(std::string suite, std::filesystem::path suitePath) : m_suite(std::move(suite)), m_suitePath(std::move(suitePath)) {}
 
         void invoke() const override {
             std::vector<std::filesystem::path> basFiles;
@@ -72,7 +67,8 @@ namespace QBC::Test {
             auto &cfg = GetConfig();
 
             std::error_code ec;
-            if (!std::filesystem::exists(cfg.qbasicTestsDir, ec)) return;
+            if (!std::filesystem::exists(cfg.qbasicTestsDir, ec))
+                return;
 
             std::vector<std::pair<std::string, std::filesystem::path>> suites;
             for (const auto &entry : std::filesystem::directory_iterator(cfg.qbasicTestsDir, ec)) {
@@ -86,12 +82,8 @@ namespace QBC::Test {
             for (const auto &[suiteName, suitePath] : suites) {
                 std::string testCaseName = "qbasic/" + suiteName;
                 std::string tagStr = "[.qbasic][qbasic][" + suiteName + "]";
-                Catch::AutoReg(
-                    Catch::Detail::make_unique<QBasicSuiteInvoker>(suiteName, suitePath),
-                    CATCH_INTERNAL_LINEINFO,
-                    Catch::StringRef(),
-                    Catch::NameAndTags{ testCaseName.c_str(), tagStr.c_str() }
-                );
+                Catch::AutoReg(Catch::Detail::make_unique<QBasicSuiteInvoker>(suiteName, suitePath), CATCH_INTERNAL_LINEINFO, Catch::StringRef(),
+                               Catch::NameAndTags{testCaseName.c_str(), tagStr.c_str()});
             }
         }
     };

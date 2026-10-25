@@ -112,7 +112,8 @@ namespace QBC::Test {
 
     std::string ReadAllText(const std::filesystem::path &path) {
         std::ifstream file(path, std::ios::in | std::ios::binary);
-        if (!file.is_open()) return "";
+        if (!file.is_open())
+            return "";
         std::ostringstream ss;
         ss << file.rdbuf();
         return ss.str();
@@ -120,7 +121,8 @@ namespace QBC::Test {
 
     bool WriteAllText(const std::filesystem::path &path, std::string_view text) {
         std::ofstream file(path, std::ios::out | std::ios::binary);
-        if (!file.is_open()) return false;
+        if (!file.is_open())
+            return false;
         file.write(text.data(), text.size());
         return file.good();
     }
@@ -128,8 +130,10 @@ namespace QBC::Test {
 #if defined(_WIN32)
 
     static std::string EscapeWinArg(const std::string &arg) {
-        if (arg.empty()) return "\"\"";
-        if (arg.find_first_of(" \t\n\v\"") == std::string::npos) return arg;
+        if (arg.empty())
+            return "\"\"";
+        if (arg.find_first_of(" \t\n\v\"") == std::string::npos)
+            return arg;
         std::string out = "\"";
         for (std::size_t i = 0; i < arg.size(); ++i) {
             std::size_t backslashes = 0;
@@ -152,14 +156,11 @@ namespace QBC::Test {
         return out;
     }
 
-    ProcessResult RunProcessAndCapture(
-        const std::vector<std::string> &args,
-        const std::filesystem::path &workingDir,
-        const std::vector<std::pair<std::string, std::string>> &env,
-        int timeoutSeconds)
-    {
+    ProcessResult RunProcessAndCapture(const std::vector<std::string> &args, const std::filesystem::path &workingDir,
+                                       const std::vector<std::pair<std::string, std::string>> &env, int timeoutSeconds) {
         ProcessResult result;
-        if (args.empty()) return result;
+        if (args.empty())
+            return result;
 
         SECURITY_ATTRIBUTES saAttr{};
         saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
@@ -176,7 +177,8 @@ namespace QBC::Test {
 
         std::string cmdLine;
         for (const auto &arg : args) {
-            if (!cmdLine.empty()) cmdLine.push_back(' ');
+            if (!cmdLine.empty())
+                cmdLine.push_back(' ');
             cmdLine += EscapeWinArg(arg);
         }
 
@@ -200,17 +202,7 @@ namespace QBC::Test {
         std::vector<char> cmdBuffer(cmdLine.begin(), cmdLine.end());
         cmdBuffer.push_back('\0');
 
-        BOOL success = CreateProcessA(
-            NULL,
-            cmdBuffer.data(),
-            NULL,
-            NULL,
-            TRUE,
-            CREATE_NO_WINDOW,
-            NULL,
-            pWorkDir,
-            &si,
-            &pi);
+        BOOL success = CreateProcessA(NULL, cmdBuffer.data(), NULL, NULL, TRUE, CREATE_NO_WINDOW, NULL, pWorkDir, &si, &pi);
 
         // Restore environment variables
         for (const auto &[k, v] : env) {
@@ -289,14 +281,11 @@ namespace QBC::Test {
 
 #else
 
-    ProcessResult RunProcessAndCapture(
-        const std::vector<std::string> &args,
-        const std::filesystem::path &workingDir,
-        const std::vector<std::pair<std::string, std::string>> &env,
-        int timeoutSeconds)
-    {
+    ProcessResult RunProcessAndCapture(const std::vector<std::string> &args, const std::filesystem::path &workingDir,
+                                       const std::vector<std::pair<std::string, std::string>> &env, int timeoutSeconds) {
         ProcessResult result;
-        if (args.empty()) return result;
+        if (args.empty())
+            return result;
 
         int pipefd[2];
         if (pipe(pipefd) < 0) {
@@ -391,8 +380,7 @@ namespace QBC::Test {
             }
 
             if (timeoutSeconds > 0) {
-                auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
-                    std::chrono::steady_clock::now() - startTime).count();
+                auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - startTime).count();
                 if (elapsed >= timeoutSeconds) {
                     result.timedOut = true;
                     kill(pid, SIGKILL);

@@ -42,10 +42,7 @@ namespace QBC::Test {
 
     bool WriteAllText(const std::filesystem::path &path, std::string_view text);
 
-    ProcessResult RunProcessAndCapture(
-        const std::vector<std::string> &args,
-        const std::filesystem::path &workingDir = "",
-        const std::vector<std::pair<std::string, std::string>> &env = {},
-        int timeoutSeconds = 30);
+    ProcessResult RunProcessAndCapture(const std::vector<std::string> &args, const std::filesystem::path &workingDir = "",
+                                       const std::vector<std::pair<std::string, std::string>> &env = {}, int timeoutSeconds = 30);
 
 } // namespace QBC::Test

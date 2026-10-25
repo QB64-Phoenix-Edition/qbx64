@@ -10,13 +10,8 @@ int main(int argc, char *argv[]) {
     std::string customQbc;
     int customTimeout = 0;
 
-    auto cli = session.cli()
-        | Catch::Clara::Opt(customQbc, "path")
-            ["--compiler"]["--qbc"]
-            ("Path to qbc compiler binary")
-        | Catch::Clara::Opt(customTimeout, "seconds")
-            ["--timeout"]
-            ("Per-test execution timeout in seconds (default: 30)");
+    auto cli = session.cli() | Catch::Clara::Opt(customQbc, "path")["--compiler"]["--qbc"]("Path to qbc compiler binary") |
+               Catch::Clara::Opt(customTimeout, "seconds")["--timeout"]("Per-test execution timeout in seconds (default: 30)");
 
     session.cli(cli);
 

@@ -8,11 +8,7 @@
 
 namespace QBC::Test {
 
-    static void RunSingleCompileTest(
-        const std::string &category,
-        const std::string &testName,
-        const std::filesystem::path &basPath)
-    {
+    static void RunSingleCompileTest(const std::string &category, const std::string &testName, const std::filesystem::path &basPath) {
         auto &cfg = GetConfig();
         std::filesystem::path testDir = basPath.parent_path();
 
@@ -94,8 +90,7 @@ namespace QBC::Test {
             std::vector<std::pair<std::string, std::string>> runEnv = {
                 {"QB64PE_LOG_HANDLERS", "file"},
                 {"QB64PE_LOG_SCOPES", "qb64,libqb,libqb-image,libqb-audio"},
-                {"QB64PE_LOG_FILE_PATH", (cfg.compileResultsDir / (category + "-" + testName + "-log.txt")).string()}
-            };
+                {"QB64PE_LOG_FILE_PATH", (cfg.compileResultsDir / (category + "-" + testName + "-log.txt")).string()}};
 
             ProcessResult runRes = RunProcessAndCapture(runArgs, testDir, runEnv, cfg.defaultTimeoutSeconds);
 
@@ -123,9 +118,8 @@ namespace QBC::Test {
         std::string m_category;
         std::filesystem::path m_categoryPath;
 
-    public:
-        CompileCategoryInvoker(std::string cat, std::filesystem::path catPath)
-            : m_category(std::move(cat)), m_categoryPath(std::move(catPath)) {}
+      public:
+        CompileCategoryInvoker(std::string cat, std::filesystem::path catPath) : m_category(std::move(cat)), m_categoryPath(std::move(catPath)) {}
 
         void invoke() const override {
             std::vector<std::filesystem::path> basFiles;
@@ -153,7 +147,8 @@ namespace QBC::Test {
             auto &cfg = GetConfig();
 
             std::error_code ec;
-            if (!std::filesystem::exists(cfg.compileTestsDir, ec)) return;
+            if (!std::filesystem::exists(cfg.compileTestsDir, ec))
+                return;
 
             std::vector<std::pair<std::string, std::filesystem::path>> categories;
             for (const auto &entry : std::filesystem::directory_iterator(cfg.compileTestsDir, ec)) {
@@ -167,12 +162,8 @@ namespace QBC::Test {
             for (const auto &[catName, catPath] : categories) {
                 std::string testCaseName = "compile/" + catName;
                 std::string tagStr = "[compile][" + catName + "]";
-                Catch::AutoReg(
-                    Catch::Detail::make_unique<CompileCategoryInvoker>(catName, catPath),
-                    CATCH_INTERNAL_LINEINFO,
-                    Catch::StringRef(),
-                    Catch::NameAndTags{ testCaseName.c_str(), tagStr.c_str() }
-                );
+                Catch::AutoReg(Catch::Detail::make_unique<CompileCategoryInvoker>(catName, catPath), CATCH_INTERNAL_LINEINFO, Catch::StringRef(),
+                               Catch::NameAndTags{testCaseName.c_str(), tagStr.c_str()});
             }
         }
     };
