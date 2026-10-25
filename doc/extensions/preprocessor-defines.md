@@ -39,6 +39,14 @@ prefer `$IF NOT LINUX THEN` or `$IF LINUX THEN` instead.
 | `64BIT` | `1` if the compiler target is 64-bit, otherwise `0` |
 | `_ARM_` | `1` if the compiler target is an ARM/ARM64 architecture |
 
+## Compiler identity and version defines
+
+| Symbol | Type / Value | Meaning |
+| -------- | -------------- | --------- |
+| `_QBX64_` / `QBX64` | `INTEGER` (`-1`) | Set to `-1` (true) when compiling with QBX64. |
+| `VERSION` | `STRING` (e.g. `"0.2.17"`) | Semantic version string of the QBX64 compiler. Supports segment-by-segment semantic comparisons in `$IF` expressions (e.g. `$IF VERSION >= 0.2.17 THEN`). |
+| `_QB64PE_` | `INTEGER` (`-1`) | Set to `-1` (true) for compatibility with QB64-PE ecosystem libraries that guard features with `$IF _QB64PE_ THEN`. |
+
 ## Runtime defines
 
 Several other preprocessor symbols are initialized by the compiler pipeline for
@@ -54,9 +62,45 @@ metacommand state and are not OS/arch flags:
 - `_RESIZE_` / `_RESIZE_MODE_` — controlled by `$RESIZE`
 - `_SCREENHIDE_` — controlled by `$SCREENHIDE` / `$SCREENSHOW`
 
+## Testing Definition Status (DEFINED and UNDEFINED)
+
+To test whether a preprocessor symbol has been assigned (via `$LET` or built-in presets), QBX64 supports both the legacy QB64-PE relational syntax and a cleaner function-call extension:
+
+### Function syntax (QBX64 extension)
+
+```vb
+$IF DEFINED(MY_FEATURE) THEN
+    ' Symbol is defined
+$END IF
+
+$IF UNDEFINED(OPTIONAL_SETTING) THEN
+    ' Symbol is undefined
+$END IF
+
+$IF DEFINED(WIN) AND NOT DEFINED(USE_OPENGL) THEN
+    ' Composable with NOT, AND, OR, XOR
+$END IF
+```
+
+### Relational syntax (QB64-PE compatibility)
+
+```vb
+$IF MY_FEATURE = DEFINED THEN
+    ' Supported for compatibility
+$END IF
+
+$IF OPTIONAL_SETTING = UNDEFINED THEN
+    ' Supported for compatibility
+$END IF
+```
+
 ## Example
 
 ```vb
+$IF NOT DEFINED(VERSION) OR VERSION < 0.2.17 THEN
+    $ERROR 'QBX64 version 0.2.17 or higher is required'
+$END IF
+
 $IF WIN THEN
     ' Windows-specific code
 $ELSEIF MACOS THEN

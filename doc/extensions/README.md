@@ -24,10 +24,10 @@ This directory documents language features and deviations supported by **QBX64**
 | [legacy-dos.md](legacy-dos.md) | Legacy MS-DOS Compatibility | Deprecation policy, Error 80 behavior, and modern equivalents for `ABSOLUTE`, `INTERRUPT`, `DEF SEG`, `VARSEG`, `INP`, `OUT`, and `WAIT`. |
 | [len-sizeof.md](len-sizeof.md) | Introspection | Using `LEN` directly on data type names (e.g. `LEN(LONG)`, `LEN(MyUDT)`, `LEN(STRING * 10)`). |
 | [lock-unlock.md](lock-unlock.md) | File I/O & Concurrency | Full cross-platform 64-bit record/byte file locking (`LOCK` and `UNLOCK`) across Windows (`LockFile`) and POSIX (`fcntl`). |
-| [metacommands.md](metacommands.md) | Preprocessor | Metacommand directives (`$DYNAMIC`, `$STATIC`, `$ALIGN`, `$PRINT`, `$WARNING`, `$USELIBRARY`, `$FORMAT`, `$ERRORLOCATION`, etc.). |
+| [metacommands.md](metacommands.md) | Preprocessor | Metacommand directives (`$DYNAMIC`, `$STATIC`, `$ALIGN`, `$PRINT`, `$WARNING`, `$USELIBRARY`, `$FORMAT`, `$ERRORLOCATION`, etc.), function-style `DEFINED()`/`UNDEFINED()`, and semantic versioning in `$IF`. |
 | [nesting.md](nesting.md) | Scoping & Grammar | Statement nesting restrictions and procedure-local `TYPE` definition scoping. |
 | [pointers.md](pointers.md) | Memory & Addresses | 64-bit flat virtual addresses for `VARPTR` and `SADD` (`_OFFSET`), and dynamic token protocol for `VARPTR$` with `DRAW` and `PLAY`. |
-| [preprocessor-defines.md](preprocessor-defines.md) | Preprocessor | Host-exclusive OS symbols (`WIN`, `LINUX`, `MAC`), architecture flags (`32BIT`, `64BIT`, `_ARM_`), and runtime defines. |
+| [preprocessor-defines.md](preprocessor-defines.md) | Preprocessor | Host-exclusive OS symbols (`WIN`, `LINUX`, `MAC`), architecture flags (`32BIT`, `64BIT`, `_ARM_`), compiler presets (`_QBX64_`, `VERSION`), and `DEFINED()` testing. |
 | [procedures.md](procedures.md) | Procedures | Parameter modifiers (`BYVAL`/`BYREF`), defaults (`= expr`), `CONST` parameters, `FUNCTION ... AS <type>`, prefix `STATIC`, and return discarding (`CALL`). |
 | [run-chain.md](run-chain.md) | Program Control & Execution | In-process execution restart with variable/state reset (`RUN [line_number]`), external application handoff (`RUN filespec$`), and process launching (`CHAIN moduleName$`). |
 | [shift-operators.md](shift-operators.md) | Operators | Infix binary operator syntax for bitwise shifts and rotates (`_SHL`, `_SHR`, `_ROL`, `_ROR`). |

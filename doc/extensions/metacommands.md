@@ -97,6 +97,62 @@ Notes:
 - `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.
 - `$FORMAT:ON` / `$FORMAT:OFF` is surfaced through compiler services so the IDE can decide whether to invoke formatting.
 
+## Preprocessor Conditional Expressions ($IF / $ELSEIF)
+
+QBX64 features a full compile-time expression evaluator for `$IF` and `$ELSEIF` conditions. Beyond basic integer and string relational operations, QBX64 introduces several key extensions over QB64-PE:
+
+### Function-Style `DEFINED()` and `UNDEFINED()` (QBX64 Extension)
+
+In baseline QB64-PE, testing whether a preprocessor variable has been defined requires binary relational comparisons against the `DEFINED` and `UNDEFINED` keywords:
+
+```vb
+$IF MY_FLAG = DEFINED THEN
+    ' Symbol is defined
+$END IF
+
+$IF MY_FLAG = UNDEFINED THEN
+    ' Symbol is not defined
+$END IF
+```
+
+QBX64 fully supports this relational syntax (as well as `MY_FLAG <> DEFINED`), but extends the grammar to support function-call syntax:
+
+```vb
+$IF DEFINED(MY_FLAG) THEN
+    ' Symbol is defined
+$END IF
+
+$IF UNDEFINED(MY_FLAG) THEN
+    ' Symbol is not defined
+$END IF
+```
+
+#### Advantages of Function Syntax
+
+- **Composable with Logical Operators**: `DEFINED(sym)` and `UNDEFINED(sym)` parse as primary boolean expressions returning `-1` (true) or `0` (false), allowing direct composition with `NOT`, `AND`, `OR`, and `XOR`:
+  ```vb
+  $IF DEFINED(FEATURE_A) AND NOT DEFINED(FEATURE_B) THEN
+      ' Activated only when FEATURE_A is defined and FEATURE_B is undefined
+  $END IF
+  ```
+- **Cleaner Nested Conditions**: Avoids awkward syntax when combining multiple definition guards and relational conditions in a single `$IF` directive.
+
+### Semantic Version Comparisons (QBX64 Extension)
+
+QB64-PE programs frequently guard language features using version checks such as `$IF VERSION < 1.22.12 THEN`. Standard ASCII string comparisons produce incorrect results for version numbers with differing component counts or multi-digit minor/patch numbers (e.g. `'1.5' > '1.22'` because character `'5'` > `'2'`).
+
+QBX64 includes native semantic version comparison:
+
+- Multi-period literals (e.g., `1.2.34`, `0.2.17`, `3.14.1`) are recognized directly by the preprocessor tokenizer as semantic versions.
+- Relational comparisons (`=`, `<>`, `<`, `<=`, `>`, `>=`) evaluate version numbers segment-by-segment with trailing zero padding (e.g., `1.2` is equal to `1.2.0`).
+- The `VERSION` preset contains the semantic version string of QBX64 (`"0.2.17"`).
+
+```vb
+$IF VERSION < 0.2.17 THEN
+    $ERROR 'This library requires QBX64 version 0.2.17 or higher'
+$END IF
+```
+
 ## Compatibility-Accepted Directives
 
 These directives are intentionally deprecated in QBX64 and scheduled for removal:
