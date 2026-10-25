@@ -59,4 +59,4 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
   1. **Standard Integer Comparisons** (e.g. `MY_NUM <= 24`): Both operands are integers, dispatched directly via native integer comparison.
   2. **Standard String Comparisons** (e.g. `'apple' < 'banana'`): Both operands are strings and non-version text, dispatched directly via standard lexicographical string comparison.
   3. **Semantic Version Comparisons** (e.g. `VERSION < 1.2.34`, `3.14.1 > 3.9.0`): Activated when comparing version-formatted values (unquoted or quoted dot-separated numeric components), comparing segment-by-segment as integers with missing components defaulting to 0.
-  Additionally, `preprocessor.hpp` initializes presets: `VERSION` (set to `VersionString`, `"0.2.17"`), `_QBX64_` / `QBX64` (`-1`), `_QB64PE_` (`-1`), and supports `DEFINED` / `UNDEFINED` checks (`var = DEFINED`, `var = UNDEFINED`, `DEFINED(var)`).
+  Additionally, `preprocessor.hpp` initializes presets: `VERSION` (set to `VersionString`, `"4.7.0"`), `_QBX64_` / `QBX64` (`-1`), `_QB64PE_` (`-1`), and supports `DEFINED` / `UNDEFINED` checks (`var = DEFINED`, `var = UNDEFINED`, `DEFINED(var)`).

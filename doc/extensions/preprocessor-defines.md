@@ -44,7 +44,7 @@ prefer `$IF NOT LINUX THEN` or `$IF LINUX THEN` instead.
 | Symbol | Type / Value | Meaning |
 | -------- | -------------- | --------- |
 | `_QBX64_` / `QBX64` | `INTEGER` (`-1`) | Set to `-1` (true) when compiling with QBX64. |
-| `VERSION` | `STRING` (e.g. `"0.2.17"`) | Semantic version string of the QBX64 compiler. Supports segment-by-segment semantic comparisons in `$IF` expressions (e.g. `$IF VERSION >= 0.2.17 THEN`). |
+| `VERSION` | `STRING` (e.g. `"4.7.0"`) | Semantic version string of the QBX64 compiler. Supports segment-by-segment semantic comparisons in `$IF` expressions (e.g. `$IF VERSION >= 4.7.0 THEN`). |
 | `_QB64PE_` | `INTEGER` (`-1`) | Set to `-1` (true) for compatibility with QB64-PE ecosystem libraries that guard features with `$IF _QB64PE_ THEN`. |
 
 ## Runtime defines
@@ -97,8 +97,8 @@ $END IF
 ## Example
 
 ```vb
-$IF NOT DEFINED(VERSION) OR VERSION < 0.2.17 THEN
-    $ERROR 'QBX64 version 0.2.17 or higher is required'
+$IF NOT DEFINED(VERSION) OR VERSION < 4.7.0 THEN
+    $ERROR 'QBX64 version 4.7.0 or higher is required'
 $END IF
 
 $IF WIN THEN

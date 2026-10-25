@@ -1,21 +1,21 @@
 $CONSOLE:ONLY
-$IF VERSION < 0.2.17 THEN
+$IF VERSION < 4.7.0 THEN
     $ERROR 'version should not be less than current'
 $END IF
-$IF VERSION = 0.2.17 THEN
+$IF VERSION = 4.7.0 THEN
     _ECHO "exact version match"
 $END IF
-$IF VERSION <= 0.2.17 THEN
+$IF VERSION <= 4.7.0 THEN
     _ECHO "version le match"
 $END IF
-$IF VERSION >= 0.2.17 THEN
+$IF VERSION >= 4.7.0 THEN
     _ECHO "version ge match"
 $END IF
-$IF VERSION < 1.2.34 THEN
-    _ECHO "version less than 1.2.34"
+$IF VERSION < 5.0.0 THEN
+    _ECHO "version less than 5.0.0"
 $END IF
-$IF VERSION > 0.1.99 THEN
-    _ECHO "version greater than 0.1.99"
+$IF VERSION > 1.2.34 THEN
+    _ECHO "version greater than 1.2.34"
 $END IF
 $IF _QBX64_ THEN
     _ECHO "qbx64 preset"

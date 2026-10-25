@@ -1,8 +1,8 @@
 exact version match
 version le match
 version ge match
-version less than 1.2.34
-version greater than 0.1.99
+version less than 5.0.0
+version greater than 1.2.34
 qbx64 preset
 user_ver higher
 string compare ok
