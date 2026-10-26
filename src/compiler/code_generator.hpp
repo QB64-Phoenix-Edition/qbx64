@@ -11,7 +11,7 @@
 //  - Generated identifiers follow the VAR_/FUNC_/SUB_/TYPE_ prefixing scheme
 //    required for BASIC's colliding namespace rules (see AGENTS.md).
 //  - Per-statement runtime "library pieces" are modelled on og/qbc/language/*.hh
-//    but adapted to use our Renderer runtime in lib/src/.
+//    but adapted to use our Renderer runtime in src/runtime/.
 //  - A #line directive is emitted before each statement so that C++ compiler
 //    errors reference the original .bas source line, not the generated file.
 

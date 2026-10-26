@@ -29,7 +29,7 @@ QBX64 is a modern re-implementation of the QB64-PE compiler and IDE stack, incor
 
 - Compiler pipeline: [src/compiler](src/compiler)
 - BASIC IDE sources: [src/ide](src/ide)
-- Runtime implementation: [lib/src](lib/src)
+- Runtime implementation: [src/runtime](src/runtime)
 - Language and implementation notes: [doc](doc)
 - Tests: [tests](tests)
 

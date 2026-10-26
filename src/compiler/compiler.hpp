@@ -529,7 +529,7 @@ namespace QBC {
             std::vector<std::string> args;
             args.push_back("clang++");
             args.push_back("-std=" + opts.cxxStd);
-            args.push_back("-I" + (repoRoot / "lib" / "src").string());
+            args.push_back("-I" + (repoRoot / "src" / "runtime").string());
             if (opts.optimizationLevel >= 0)
                 args.push_back("-O" + std::to_string(opts.optimizationLevel));
             else if (opts.optimise)
@@ -664,7 +664,7 @@ namespace QBC {
             } else {
                 args.push_back("-std=" + opts.cxxStd);
             }
-            args.push_back("-I" + (repoRoot / "lib" / "src").string());
+            args.push_back("-I" + (repoRoot / "src" / "runtime").string());
             if (opts.optimizationLevel >= 0) {
                 args.push_back("-O" + std::to_string(opts.optimizationLevel));
             } else if (opts.optimise) {

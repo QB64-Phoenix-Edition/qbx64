@@ -7,7 +7,7 @@
 // This header is independent of the Lexer class so parser/semantic/codegen
 // stages can use it without pulling in the full lexer.
 
-#include "../../lib/src/qbx_string_util.hpp"
+#include "../runtime/qbx_string_util.hpp"
 #include "token.hpp"
 #include <array>
 #include <cstdint>

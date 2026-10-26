@@ -174,7 +174,7 @@ PRINT Result   ' 60
 
 ## Related Files / Tests
 
-- `lib/src/qbx_array.hpp` / `lib/src/qbx_array_check.cpp` (`QBX::ArrayView`, `QBX::DArray`)
+- `src/runtime/qbx_array.hpp` / `src/runtime/qbx_array_check.cpp` (`QBX::ArrayView`, `QBX::DArray`)
 - `src/compiler/semantic_analyzer.hpp` (`AnalyzeDim`, array-mode handling)
 - `src/compiler/code_generator.hpp` (`GenArrayViewExpr`, `DArrayInitExpr`, array parameter emission)
 - `tests/compile_tests/arrays/`

@@ -16,10 +16,10 @@
 //  - The DefaultTypeTable is updated in-place when DEFINT / DEFSNG / etc.
 //    statements are encountered.
 
-#include "../../lib/src/qbx_clock.hpp"
-#include "../../lib/src/qbx_graphics.hpp"
-#include "../../lib/src/qbx_math.hpp"
-#include "../../lib/src/qbx_string.hpp"
+#include "../runtime/qbx_clock.hpp"
+#include "../runtime/qbx_graphics.hpp"
+#include "../runtime/qbx_math.hpp"
+#include "../runtime/qbx_string.hpp"
 
 #include "qbx_const.hpp"
 

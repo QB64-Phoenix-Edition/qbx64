@@ -45,12 +45,12 @@ PRINT _SHA256$("QB64 Phoenix Edition")
 
 ## Related Files / Tests
 
-- `lib/src/qbx_codec.hpp`
-- `lib/src/qbx_adler32.cpp`
-- `lib/src/qbx_crc32.cpp`
-- `lib/src/qbx_md5.cpp`
-- `lib/src/qbx_sha1.cpp`
-- `lib/src/qbx_sha256.cpp`
+- `src/runtime/qbx_codec.hpp`
+- `src/runtime/qbx_adler32.cpp`
+- `src/runtime/qbx_crc32.cpp`
+- `src/runtime/qbx_md5.cpp`
+- `src/runtime/qbx_sha1.cpp`
+- `src/runtime/qbx_sha256.cpp`
 - `src/compiler/keywords.hpp`
 - `src/compiler/builtins.hpp`
 - `src/compiler/code_generator.hpp`

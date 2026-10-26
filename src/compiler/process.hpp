@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "../../lib/src/qbx_process.hpp"
+#include "../runtime/qbx_process.hpp"
 
 #include <cstdint>
 #include <string>

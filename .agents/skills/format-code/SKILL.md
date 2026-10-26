@@ -16,7 +16,7 @@ make format
 
 ### C++ Code Formatting Only
 
-Formats all `.cpp` and `.hpp` files under `src/` and `lib/src/` using `clang-format` and the project `.clang-format` configuration:
+Formats all `.cpp` and `.hpp` files under `src/` using `clang-format` and the project `.clang-format` configuration:
 ```bash
 make format-cpp
 ```

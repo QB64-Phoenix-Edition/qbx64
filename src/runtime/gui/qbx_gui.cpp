@@ -24,7 +24,7 @@
 #    undef MessageBox
 #endif
 
-// macOS provides its own Objective-C++ implementation in lib/src/qbx_gui_mac.mm.
+// macOS provides its own Objective-C++ implementation in src/runtime/gui/qbx_gui_mac.mm.
 #if !defined(__APPLE__)
 
 namespace QBX {

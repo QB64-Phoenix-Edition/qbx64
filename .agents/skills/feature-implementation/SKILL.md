@@ -30,7 +30,7 @@ Use this skill when implementing new BASIC language statements, built-in functio
    - Follow emitted identifier conventions (`VAR_<CPPTYPE>_name`, `FUNC_Name`, `SUB_Name`).
 
 5. **Runtime Support** (if needed):
-   - Declare in `lib/src/qbx_*.hpp` and implement in `lib/src/*.cpp` or `lib/src/<subsystem>/*.cpp`.
+   - Declare in `src/runtime/qbx_*.hpp` and implement in `src/runtime/*.cpp` or `src/runtime/<subsystem>/*.cpp`.
    - Maintain the dependency hierarchy: C++20 standard library -> C standard library -> POSIX APIs -> compiler intrinsics -> OS APIs as last resort.
    - Ensure thread safety: GUI/OpenGL operations must route via `MainLoop::RunOnMainThread()`.
 

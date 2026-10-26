@@ -152,7 +152,7 @@ namespace QBC {
             std::filesystem::path cur = startPath;
             for (int i = 0; i < 12; ++i) {
                 if (std::filesystem::exists(cur / "inc") &&
-                    (std::filesystem::exists(cur / "lib" / "src" / "qbx.hpp") || std::filesystem::exists(cur / "lib" / "libqbx64.a"))) {
+                    (std::filesystem::exists(cur / "src" / "runtime" / "qbx.hpp") || std::filesystem::exists(cur / "lib" / "libqbx64.a"))) {
                     return cur;
                 }
                 if (!cur.has_parent_path())

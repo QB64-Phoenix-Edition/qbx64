@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../lib/src/qbx_string_util.hpp"
+#include "../runtime/qbx_string_util.hpp"
 
 namespace Util {
     // Safety notes:

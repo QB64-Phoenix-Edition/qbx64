@@ -61,7 +61,7 @@ else
     $(error Unsupported architecture: $(HOST_ARCH_RAW))
 endif
 
-CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD -Ilib/src
+CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD -Isrc/runtime
 
 ifeq ($(OS_NAME),Windows)
     CXXFLAGS += -DNOMINMAX -D_CRT_SECURE_NO_WARNINGS
@@ -92,11 +92,11 @@ ifeq ($(OS_NAME),Linux)
 endif
 
 RTL_TARGET := lib/libqbx64.a
-RTL_SRCS := $(wildcard lib/src/*.cpp lib/src/*/*.cpp lib/src/*/*/*.cpp)
+RTL_SRCS := $(wildcard src/runtime/*.cpp src/runtime/*/*.cpp src/runtime/*/*/*.cpp)
 ifeq ($(OS_NAME),Darwin)
-    RTL_SRCS += lib/src/qbx_clipboard_image_osx.mm
-    RTL_SRCS += lib/src/gui/qbx_gui_mac.mm
-    RTL_SRCS += lib/src/window/qbx_window_mac.mm
+    RTL_SRCS += src/runtime/qbx_clipboard_image_osx.mm
+    RTL_SRCS += src/runtime/gui/qbx_gui_mac.mm
+    RTL_SRCS += src/runtime/window/qbx_window_mac.mm
 endif
 RTL_OBJS := $(patsubst %.cpp,%.o,$(patsubst %.mm,%.o,$(RTL_SRCS)))
 
@@ -106,14 +106,14 @@ $(RTL_TARGET): $(RTL_OBJS)
 	@$(call MKDIR_P,$(dir $@))
 	$(AR) rcs $@ $^
 
-lib/src/network/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)
-lib/src/gui/qbx_gui.o: CXXFLAGS += $(GTK3_CFLAGS)
+src/runtime/network/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)
+src/runtime/gui/qbx_gui.o: CXXFLAGS += $(GTK3_CFLAGS)
 
-lib/src/%.o: lib/src/%.mm
+src/runtime/%.o: src/runtime/%.mm
 	@$(call MKDIR_P,$(dir $@))
 	$(CXX) -x objective-c++ $(CXXFLAGS) -c -o $@ $<
 
-lib/src/%.o: lib/src/%.cpp
+src/runtime/%.o: src/runtime/%.cpp
 	@$(call MKDIR_P,$(dir $@))
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
@@ -163,7 +163,7 @@ format: format-cpp format-basic
 
 format-cpp:
 	@command -v $(CLANG_FORMAT) >/dev/null 2>&1 || { echo "clang-format not found"; exit 1; }
-	@find src lib/src -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 | xargs -0 -r $(CLANG_FORMAT) -i --style=file
+	@find src -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 | xargs -0 -r $(CLANG_FORMAT) -i --style=file
 
 format-basic: $(COMPILER_BIN)
 	@test -x "$(BASIC_FORMATTER)" || { echo "BASIC formatter not found"; exit 1; }

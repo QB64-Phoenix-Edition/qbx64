@@ -1,6 +1,6 @@
 # QBX64 Runtime — Agent Instructions
 
-This file applies to the `lib/src/` subsystem. It provides specific instructions for working on the self-contained C++20 runtime library (`lib/libqbx64.a`).
+This file applies to the `src/runtime/` subsystem. It provides specific instructions for working on the self-contained C++20 runtime library (`lib/libqbx64.a`).
 
 ---
 

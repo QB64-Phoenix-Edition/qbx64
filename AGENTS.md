@@ -9,7 +9,7 @@ QBX64 is a self-contained, multi-platform QuickBASIC 4.5 and QB64-PE compatible 
 Always verify that commands run cleanly before and after making changes.
 
 ```bash
-make runtime      # Build lib/libqbx64.a from lib/src/
+make runtime      # Build lib/libqbx64.a from src/runtime/
 make compiler     # Build qbc (standalone CLI driver)
 make ide          # Compile src/qbx64.bas with qbc -> qbx64 (milestone gate)
 make all          # runtime + compiler + ide
@@ -55,7 +55,7 @@ Specific subsystem instructions are maintained in directory-scoped `AGENTS.md` f
 | Subsystem | Path | Scoped Instructions | Responsibilities |
 | --------- | ---- | ------------------- | ---------------- |
 | **Compiler** | `src/compiler/` | [src/compiler/AGENTS.md](src/compiler/AGENTS.md) | Header-only C++20 pipeline: lexer, parser, semantic analyzer, codegen, C API. |
-| **Runtime** | `lib/src/` | [lib/src/AGENTS.md](lib/src/AGENTS.md) | Self-contained C++20 runtime library (`lib/libqbx64.a`): graphics, audio, console, OS. |
+| **Runtime** | `src/runtime/` | [src/runtime/AGENTS.md](src/runtime/AGENTS.md) | Self-contained C++20 runtime library (`lib/libqbx64.a`): graphics, audio, console, OS. |
 | **IDE** | `src/ide/`, `src/qbx64.bas` | [src/ide/AGENTS.md](src/ide/AGENTS.md) | Modular interactive BASIC IDE (`.bi` files) consuming the compiler via C API. |
 | **Driver** | `src/qbc.cpp` | Root `AGENTS.md` | Standalone CLI driver orchestrating multi-TU compilation and linking. |
 | **Headers** | `inc/` | — | BASIC standard header files (`.bi`). |
@@ -76,8 +76,8 @@ Detailed guide: [src/compiler/AGENTS.md](src/compiler/AGENTS.md)
 - **AST Cloning for Global Thunks**: `ON ERROR GOTO` and `ON TIMER GOSUB` duplicate the main module AST in dispatch thunks (`QBC_GlobalErrorDispatch`) to prevent stack corruption during unstructured jumps.
 - **Emitted C++**: Functions use `FUNC_Name`, subroutines use `SUB_Name`, types use `TYPE_Name` with fields `mbr_FieldName`, variables use `VAR_<CPPTYPE>_name`. Emitted flush-left (0 leading indentation) for maximum compilation throughput.
 
-### Runtime Foundation (`lib/src/`)
-Detailed guide: [lib/src/AGENTS.md](lib/src/AGENTS.md)
+### Runtime Foundation (`src/runtime/`)
+Detailed guide: [src/runtime/AGENTS.md](src/runtime/AGENTS.md)
 
 - **Dependency Hierarchy**: C++20 stdlib -> C stdlib -> POSIX -> Clang intrinsics -> OS APIs as last resort. No external frameworks (no SDL, raylib, or GLFW). No assembly language.
 - **Threading Model**: Compiled BASIC user code runs on a secondary thread (`qbx_main`). Process main thread runs window event loop and OpenGL context. Window and OpenGL calls dispatch via `QBX::MainLoop::RunOnMainThread()`.
@@ -143,5 +143,5 @@ Workflows are codified as executable Agent Skills in `.agents/skills/`:
 - **Historical Learnings Archive**: Deep architectural notes, historical bug postmortems, platform quirks, and lessons learned are preserved in [doc/LEARNINGS.md](doc/LEARNINGS.md).
 - **Capturing New Learnings**:
   - When encountering subtle bugs, platform quirks (e.g. MinGW precision, macOS OpenGL flags, Windows socket differences), or core design decisions, **always document them in [doc/LEARNINGS.md](doc/LEARNINGS.md)**.
-  - If a rule directly affects day-to-day subsystem editing, add a concise rule to the relevant scoped `AGENTS.md` (`src/compiler/AGENTS.md`, `lib/src/AGENTS.md`, or `src/ide/AGENTS.md`).
+  - If a rule directly affects day-to-day subsystem editing, add a concise rule to the relevant scoped `AGENTS.md` (`src/compiler/AGENTS.md`, `src/runtime/AGENTS.md`, or `src/ide/AGENTS.md`).
 - **Keeping Root `AGENTS.md` Lean**: The root `AGENTS.md` must stay concise, actionable, and strictly under **16 KiB (16,384 bytes)** to prevent instruction truncation in AI agent contexts.
