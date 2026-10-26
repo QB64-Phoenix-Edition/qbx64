@@ -94,7 +94,7 @@ endif
 RTL_TARGET := lib/libqbx64.a
 RTL_SRCS := $(wildcard src/runtime/*.cpp src/runtime/*/*.cpp src/runtime/*/*/*.cpp)
 ifeq ($(OS_NAME),Darwin)
-    RTL_SRCS += src/runtime/qbx_clipboard_image_osx.mm
+    RTL_SRCS += src/runtime/clipboard/qbx_clipboard_image_osx.mm
     RTL_SRCS += src/runtime/gui/qbx_gui_mac.mm
     RTL_SRCS += src/runtime/window/qbx_window_mac.mm
 endif
