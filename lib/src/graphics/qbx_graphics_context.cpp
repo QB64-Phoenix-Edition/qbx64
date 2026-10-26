@@ -2051,7 +2051,7 @@ namespace QBX {
         if (Error::IsPending()) {
             return;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const std::size_t index = ImageHandleToIndex(target);
         if (index >= m_imageStates.size()) {
             Error::Raise(Error::Code::InvalidHandle);
@@ -2073,7 +2073,7 @@ namespace QBX {
         if (Error::IsPending()) {
             return;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const std::size_t index = ImageHandleToIndex(target);
         if (index >= m_imageStates.size()) {
             Error::Raise(Error::Code::InvalidHandle);
@@ -2091,7 +2091,7 @@ namespace QBX {
         if (Error::IsPending() || !data || availableCount <= 0) {
             return;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const std::size_t index = ImageHandleToIndex(target);
         if (index >= m_imageStates.size()) {
             Error::Raise(Error::Code::InvalidHandle);
@@ -2156,7 +2156,7 @@ namespace QBX {
         if (Error::IsPending()) {
             return 0;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const std::size_t index = ImageHandleToIndex(target);
         if (index >= m_imageStates.size()) {
             Error::Raise(Error::Code::InvalidHandle);
@@ -2174,7 +2174,7 @@ namespace QBX {
         if (Error::IsPending()) {
             return;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const std::size_t index = ImageHandleToIndex(target);
         if (index >= m_imageStates.size()) {
             Error::Raise(Error::Code::InvalidHandle);
@@ -2192,7 +2192,7 @@ namespace QBX {
         if (Error::IsPending()) {
             return -1;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const std::size_t index = ImageHandleToIndex(target);
         if (index >= m_imageStates.size()) {
             Error::Raise(Error::Code::InvalidHandle);
@@ -2206,7 +2206,7 @@ namespace QBX {
     }
 
     bool GraphicsContext::HasClearColor(int64_t handle) const {
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const std::size_t index = ImageHandleToIndex(target);
         if (index >= m_imageStates.size()) {
             return false;
@@ -2218,7 +2218,7 @@ namespace QBX {
         if (Error::IsPending()) {
             return;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const std::size_t index = ImageHandleToIndex(target);
         if (index >= m_imageStates.size() || index >= m_images.size() || index >= m_imageModes.size()) {
             Error::Raise(Error::Code::IllegalFunctionCall);
@@ -2291,7 +2291,7 @@ namespace QBX {
         if (Error::IsPending()) {
             return 0;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const std::size_t index = ImageHandleToIndex(target);
         if (index >= m_imageStates.size()) {
             Error::Raise(Error::Code::InvalidHandle);
@@ -2625,7 +2625,7 @@ namespace QBX {
             return;
         }
 
-        const int64_t target = (imageHandle < 0) ? m_writeHandle : imageHandle;
+        const int64_t target = (imageHandle == -1) ? m_writeHandle : imageHandle;
         if (!IsImageHandleValid(target)) {
             Error::Raise(Error::Code::InvalidHandle);
             return;
@@ -2686,7 +2686,7 @@ namespace QBX {
             return;
         }
 
-        const int64_t target = (imageHandle < 0) ? m_writeHandle : imageHandle;
+        const int64_t target = (imageHandle == -1) ? m_writeHandle : imageHandle;
         if (!IsImageHandleValid(target)) {
             Error::Raise(Error::Code::InvalidHandle);
             return;
@@ -2784,7 +2784,7 @@ namespace QBX {
         if (Error::IsPending()) {
             return 0;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const ImageState &state = GetImageState(target);
         return state.backgroundColor;
     }
@@ -2793,7 +2793,7 @@ namespace QBX {
         if (Error::IsPending()) {
             return 0;
         }
-        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const ImageState &state = GetImageState(target);
         return state.foregroundColor;
     }
@@ -2836,7 +2836,7 @@ namespace QBX {
         if (!text) {
             return 0;
         }
-        int64_t handle = (imageHandle < 0) ? m_writeHandle : imageHandle;
+        int64_t handle = (imageHandle == -1) ? m_writeHandle : imageHandle;
         const ImageState &state = GetImageState(handle);
         const FontData *fd = GetFontData(state.fontHandle);
         if (fd == nullptr || !fd->loaded) {
