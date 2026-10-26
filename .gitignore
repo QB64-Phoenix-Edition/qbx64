@@ -20,6 +20,7 @@ qbx64_start.command
 /scratch/
 /temp/
 /tmp/
+/dist/
 qbc
 qbc.exe
 /source/qbc
