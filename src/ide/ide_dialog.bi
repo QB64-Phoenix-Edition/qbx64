@@ -908,3 +908,239 @@ FUNCTION Tui_Prompt$ (BYVAL title AS STRING, BYVAL promptText AS STRING, BYVAL i
     IF resultId = __TUI_PROMPT_CANCEL_ID OR resultId = 0 THEN Tui_PromptCancelled = _TRUE
     Tui_Prompt = Tui_DialogInputValue(dlg, __TUI_PROMPT_INPUT_ID)
 END FUNCTION
+
+SUB IDEDialog_Find ()
+    DIM dlg AS Tui_DialogModel
+    DIM initialText AS STRING
+    DIM resultId AS LONG
+
+    initialText = IDESearch_LastFindText
+    IF LEN(initialText) = 0 THEN
+        initialText = IDEBuffer_CurrentWord
+    END IF
+
+    Tui_DialogBegin dlg, "Find", 48, 9
+    Tui_DialogAddLabel dlg, "Find text:", 3, 2, 12
+    Tui_DialogAddInput dlg, 1, initialText, 16, 2, 28
+    Tui_DialogAddCheckbox dlg, 2, "Match Case", IDESearch_MatchCase, 3, 4
+    Tui_DialogAddButton dlg, 10, "Find Next", 12, 6
+    Tui_DialogAddButton dlg, 11, "Cancel", 26, 6
+    Tui_DialogSetAcceptCancel dlg, 10, 11
+
+    resultId = Tui_DialogRun(dlg)
+    IF resultId = 10 THEN
+        IDESearch_LastFindText = Tui_DialogInputValue(dlg, 1)
+        IDESearch_MatchCase = Tui_DialogCheckboxValue(dlg, 2)
+        IF LEN(IDESearch_LastFindText) > 0 THEN
+            DIM dummy AS LONG
+            dummy = IDEDoc_FindNext
+        END IF
+    END IF
+END SUB
+
+SUB IDEDialog_Replace ()
+    DIM dlg AS Tui_DialogModel
+    DIM initialFind AS STRING
+    DIM resultId AS LONG
+    DIM findText AS STRING
+    DIM replaceText AS STRING
+    DIM matchCase AS _BYTE
+
+    initialFind = IDESearch_LastFindText
+    IF LEN(initialFind) = 0 THEN
+        initialFind = IDEBuffer_CurrentWord
+    END IF
+
+    Tui_DialogBegin dlg, "Replace", 54, 12
+    Tui_DialogAddLabel dlg, "Find text:", 3, 2, 14
+    Tui_DialogAddInput dlg, 1, initialFind, 18, 2, 32
+    Tui_DialogAddLabel dlg, "Replace with:", 3, 4, 14
+    Tui_DialogAddInput dlg, 2, IDESearch_LastReplaceText, 18, 4, 32
+    Tui_DialogAddCheckbox dlg, 3, "Match Case", IDESearch_MatchCase, 3, 6
+    Tui_DialogAddButton dlg, 10, "Find Next", 4, 9
+    Tui_DialogAddButton dlg, 11, "Replace All", 18, 9
+    Tui_DialogAddButton dlg, 12, "Cancel", 34, 9
+    Tui_DialogSetAcceptCancel dlg, 10, 12
+
+    resultId = Tui_DialogRun(dlg)
+    findText = Tui_DialogInputValue(dlg, 1)
+    replaceText = Tui_DialogInputValue(dlg, 2)
+    matchCase = Tui_DialogCheckboxValue(dlg, 3)
+
+    IF LEN(findText) > 0 THEN
+        IDESearch_LastFindText = findText
+        IDESearch_LastReplaceText = replaceText
+        IDESearch_MatchCase = matchCase
+
+        IF resultId = 10 THEN
+            DIM dummy AS LONG
+            dummy = IDEDoc_FindNext
+        ELSEIF resultId = 11 THEN
+            IDEDoc_ReplaceAll findText, replaceText, matchCase
+        END IF
+    END IF
+END SUB
+
+SUB IDEDialog_Project ()
+    IF NOT IDEProject.isActive THEN
+        IDEState_SetStatus "No project open. Use File -> Open Project (.MAK)"
+        EXIT SUB
+    END IF
+
+    DIM listItems(1 TO IDEDOC_MAX) AS STRING
+    DIM listSlots(1 TO IDEDOC_MAX) AS LONG
+    DIM count AS LONG
+    DIM i AS LONG
+    count = 0
+
+    FOR i = 1 TO IDEDOC_MAX
+        IF IDEDocs(i).isOpen THEN
+            count = count + 1
+            listSlots(count) = i
+            listItems(count) = _IIF(IDEDocs(i).isMainModule, "[Main] ", "       ") + _TOSTR$(IDEDocs(i).windowNumber) + ": " + IDEDocs(i).fileName
+        END IF
+    NEXT
+
+    IF count = 0 THEN EXIT SUB
+
+    DIM pop AS Tui_PopupModel
+    DIM popX AS LONG, popY AS LONG, popW AS LONG
+    popW = 48
+    popX = ((IDEState_ScreenW - popW) \ 2) + 1
+    popY = ((IDEState_ScreenH - (count + 4)) \ 2) + 1
+    IF popY < 2 THEN popY = 2
+
+    Tui_PopupBegin pop, 0, popX, popY, popW
+    FOR i = 1 TO count
+        Tui_PopupAddItem pop, listItems(i), "", i
+    NEXT
+
+    DIM selIdx AS LONG
+    selIdx = Tui_PopupRun(pop)
+    IF selIdx >= 1 AND selIdx <= count THEN
+        IDEDoc_Activate listSlots(selIdx)
+    END IF
+END SUB
+
+SUB IDEDialog_AsciiChart ()
+    DIM dlgW AS LONG, dlgH AS LONG
+    DIM dlgX AS LONG, dlgY AS LONG
+    dlgW = 54
+    dlgH = 22
+    dlgX = ((IDEState_ScreenW - dlgW) \ 2) + 1
+    dlgY = ((IDEState_ScreenH - dlgH) \ 2) + 1
+    IF dlgX < 1 THEN dlgX = 1
+    IF dlgY < 2 THEN dlgY = 2
+
+    DIM selRow AS LONG, selCol AS LONG
+    selRow = 4: selCol = 1
+
+    DIM r AS Tui_Rect
+    r.x = dlgX: r.y = dlgY: r.w = dlgW: r.h = dlgH
+
+    DIM keyCode AS LONG
+    DIM mouseRow AS LONG, mouseCol AS LONG, mouseBtn AS LONG, mouseClick AS _BYTE
+    DIM row AS LONG, col AS LONG
+    DIM charCode AS LONG
+    DIM hexDigits AS STRING
+    hexDigits = "0123456789ABCDEF"
+
+    DO
+        Tui_DrawBox r, " ASCII Chart ", TUI_CLR_BRIGHT, TUI_CLR_FRAME
+        Tui_DrawShadowV r.x + r.w, r.y + 1, r.y + r.h
+        Tui_DrawShadowH r.x + 1, r.y + r.h, r.w
+
+        DIM headerStr AS STRING
+        headerStr = "   "
+        FOR col = 0 TO 15
+            headerStr = headerStr + " " + MID$(hexDigits, col + 1, 1) + " "
+        NEXT
+        Tui_WriteAt r.x + 2, r.y + 1, headerStr, TUI_CLR_MUTED, TUI_CLR_BG
+
+        FOR row = 0 TO 15
+            DIM rowHeader AS STRING
+            rowHeader = MID$(hexDigits, row + 1, 1) + " "
+            Tui_WriteAt r.x + 3, r.y + 2 + row, rowHeader, TUI_CLR_MUTED, TUI_CLR_BG
+            FOR col = 0 TO 15
+                charCode = row * 16 + col
+                DIM cellX AS LONG, cellY AS LONG
+                cellX = r.x + 5 + col * 3
+                cellY = r.y + 2 + row
+                DIM cellChar AS STRING
+                IF charCode = 0 THEN
+                    cellChar = " "
+                ELSE
+                    cellChar = CHR$(charCode)
+                END IF
+
+                IF row = selRow AND col = selCol THEN
+                    Tui_WriteAt cellX, cellY, " " + cellChar + " ", 0, 7
+                ELSE
+                    Tui_WriteAt cellX, cellY, " " + cellChar + " ", TUI_CLR_TEXT, TUI_CLR_BG
+                END IF
+            NEXT
+        NEXT
+
+        Tui_WriteAt r.x, r.y + 18, CHR$(195) + STRING$(r.w - 2, 196) + CHR$(180), TUI_CLR_FRAME, TUI_CLR_BG
+
+        charCode = selRow * 16 + selCol
+        DIM charDisplay AS STRING
+        charDisplay = _IIF(charCode = 0, "NUL", CHR$(charCode))
+        DIM hexCode AS STRING
+        hexCode = MID$(hexDigits, (charCode \ 16) + 1, 1) + MID$(hexDigits, (charCode MOD 16) + 1, 1)
+        DIM statusInfo AS STRING
+        statusInfo = " Char: '" + charDisplay + "'   Dec: " + _TOSTR$(charCode) + "   Hex: " + hexCode
+        Tui_WriteAt r.x + 3, r.y + 19, Tui_PadRight(statusInfo, r.w - 6), TUI_CLR_BRIGHT, TUI_CLR_BG
+        Tui_WriteAt r.x + 3, r.y + 20, "[ Enter: Insert ]            [ Esc: Cancel ]", TUI_CLR_MUTED, TUI_CLR_BG
+
+        Tui_Present
+
+        __Tui_InternalReadMouse mouseRow, mouseCol, mouseBtn, mouseClick
+        IF mouseClick THEN
+            IF mouseRow >= r.y + 2 AND mouseRow <= r.y + 17 THEN
+                IF mouseCol >= r.x + 5 AND mouseCol < r.x + 5 + 48 THEN
+                    selRow = mouseRow - (r.y + 2)
+                    selCol = (mouseCol - (r.x + 5)) \ 3
+                    selRow = _CLAMP(selRow, 0, 15)
+                    selCol = _CLAMP(selCol, 0, 15)
+                END IF
+            ELSEIF mouseRow = r.y + 20 THEN
+                IF mouseCol >= r.x + 3 AND mouseCol <= r.x + 20 THEN
+                    keyCode = 13
+                ELSEIF mouseCol >= r.x + 30 AND mouseCol <= r.x + 46 THEN
+                    EXIT DO
+                END IF
+            ELSEIF NOT Tui_RectContains(r, mouseCol, mouseRow) THEN
+                EXIT DO
+            END IF
+        END IF
+
+        IF keyCode = 0 THEN keyCode = _KEYHIT
+        IF keyCode = 0 THEN
+            _LIMIT 30
+            _CONTINUE
+        END IF
+
+        SELECT CASE keyCode
+            CASE 27
+                EXIT DO
+            CASE 13
+                charCode = selRow * 16 + selCol
+                IF IDEDoc_Active > 0 THEN IDEDoc_PushUndo IDEDoc_Active
+                IDEBuffer_InsertText CHR$(charCode)
+                IDEState_SetStatus "Inserted ASCII character " + _TOSTR$(charCode)
+                EXIT DO
+            CASE _KEY_LEFT
+                selCol = _IIF(selCol > 0, selCol - 1, 15)
+            CASE _KEY_RIGHT
+                selCol = _IIF(selCol < 15, selCol + 1, 0)
+            CASE _KEY_UP
+                selRow = _IIF(selRow > 0, selRow - 1, 15)
+            CASE _KEY_DOWN
+                selRow = _IIF(selRow < 15, selRow + 1, 0)
+        END SELECT
+        keyCode = 0
+    LOOP
+
+    IDEState_RequestDraw
+END SUB

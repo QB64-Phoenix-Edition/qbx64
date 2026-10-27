@@ -17,6 +17,7 @@ DECLARE LIBRARY "qbc_api"
     FUNCTION QBC_ShouldFormat& ALIAS "QBC::ShouldFormat" (source AS STRING, BYVAL sourceLen AS LONG)
     FUNCTION QBC_CompileFile& ALIAS "QBC::CompileFile" (inputPath AS STRING, outputPath AS STRING, errOut AS STRING, BYVAL errOutMax AS LONG)
     FUNCTION QBC_CompileFileEx& ALIAS "QBC::CompileFileEx" (inputPath AS STRING, BYVAL inputPathLen AS LONG, outputPath AS STRING, BYVAL outputPathLen AS LONG, errOut AS STRING, BYVAL errOutMax AS LONG)
+    FUNCTION QBC_CompileFilesEx& ALIAS "QBC::CompileFilesEx" (inputPaths AS STRING, BYVAL inputPathsLen AS LONG, outputPath AS STRING, BYVAL outputPathLen AS LONG, errOut AS STRING, BYVAL errOutMax AS LONG)
     FUNCTION QBC_ReadSourceFile& ALIAS "QBC::ReadSourceFile" (inputPath AS STRING, outText AS STRING, BYVAL outMax AS LONG, formatOut AS LONG, errOut AS STRING, BYVAL errOutMax AS LONG)
     FUNCTION QBC_ReadSourceFileEx& ALIAS "QBC::ReadSourceFileEx" (inputPath AS STRING, BYVAL inputPathLen AS LONG, outText AS STRING, BYVAL outMax AS LONG, formatOut AS LONG, errOut AS STRING, BYVAL errOutMax AS LONG)
     FUNCTION QBC_Complete& ALIAS "QBC::Complete" (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)

@@ -1,7 +1,7 @@
 $CONSOLE:ONLY
 
-DEF FNHello$ (name$)
-    FNHello$ = "Hello, " + name$
+DEF FNHello$ (userName$)
+    FNHello$ = "Hello, " + userName$
 END DEF
 
 _ECHO FNHello$("World")

@@ -2211,6 +2211,9 @@ namespace QBC {
         }
 
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (var->builtinId == BuiltinId::Clipboard || var->builtinId == BuiltinId::ClipboardImage) {
+                return true;
+            }
             if (var->builtinId != BuiltinId::None) {
                 return false;
             }

@@ -69,6 +69,17 @@ SUB IDE_Start (BYVAL initialFile AS STRING)
     IDEState_Init
     IDEMenu_Init
     IDEBuffer_Init initialFile
+    IF CLI_SourceFilesCount > 1 THEN
+        DIM cliIdx AS LONG
+        FOR cliIdx = 2 TO CLI_SourceFilesCount
+            IF LEN(CLI_SourceFiles(cliIdx)) > 0 THEN
+                DIM cliSlot AS LONG
+                cliSlot = IDEDoc_Open(CLI_SourceFiles(cliIdx))
+            END IF
+        NEXT
+        IDEDoc_Tile
+        IDEDoc_Activate 1
+    END IF
 
     IDEState_CompilerExe = IDEBack_FindExe
     IDEState_LoadRecent

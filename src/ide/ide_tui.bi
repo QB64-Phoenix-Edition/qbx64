@@ -64,6 +64,12 @@ FUNCTION __Tui_InternalPointInRect%% (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL re
     __Tui_InternalPointInRect = _TRUE
 END FUNCTION
 
+FUNCTION Tui_RectContains%% (rect AS Tui_Rect, BYVAL col AS LONG, BYVAL row AS LONG)
+    IF col < rect.x _ORELSE row < rect.y THEN EXIT FUNCTION
+    IF col >= rect.x + rect.w _ORELSE row >= rect.y + rect.h THEN EXIT FUNCTION
+    Tui_RectContains = _TRUE
+END FUNCTION
+
 SUB __Tui_InternalReadMouse (BYVAL row AS LONG, BYVAL col AS LONG, BYVAL lButton AS LONG, BYVAL click AS _BYTE)
     STATIC prevLButton AS LONG
 

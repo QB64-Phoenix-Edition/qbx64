@@ -151,6 +151,88 @@ namespace QBC {
         return res.ok ? 0 : res.errorCount;
     }
 
+    inline int ApiCompileFilesEx(const char *inputPathsList, int inputPathsLen, const char *outputPath, int outputPathLen, char *errOut, int errOutMax) {
+        if (!inputPathsList || !outputPath || inputPathsLen <= 0 || outputPathLen <= 0)
+            return -1;
+        if (!CompilerInstance())
+            return -1;
+
+        std::string inList(inputPathsList, static_cast<std::size_t>(inputPathsLen));
+        std::string outPath(outputPath, static_cast<std::size_t>(outputPathLen));
+
+        std::size_t nulPos = inList.find('\0');
+        if (nulPos != std::string::npos)
+            inList.resize(nulPos);
+        nulPos = outPath.find('\0');
+        if (nulPos != std::string::npos)
+            outPath.resize(nulPos);
+
+        std::vector<std::string> filePaths;
+        std::string cur;
+        for (char ch : inList) {
+            if (ch == ';' || ch == '\n' || ch == '\r' || ch == '|') {
+                if (!cur.empty()) {
+                    filePaths.push_back(cur);
+                    cur.clear();
+                }
+            } else {
+                cur += ch;
+            }
+        }
+        if (!cur.empty()) {
+            filePaths.push_back(cur);
+        }
+
+        if (filePaths.empty())
+            return -1;
+
+        std::vector<std::string> allCppPaths;
+        PreprocessMetadata mainMetadata;
+        std::vector<std::string> extraLinkerFlags;
+        int totalErrorCount = 0;
+        bool allOk = true;
+
+        for (std::size_t i = 0; i < filePaths.size(); ++i) {
+            CompileResult res = CompilerInstance()->CompileFile(filePaths[i], outPath);
+            if (!res.ok) {
+                allOk = false;
+                totalErrorCount += res.errorCount;
+            } else {
+                allCppPaths.push_back(res.cppPath);
+                if (i == 0 || res.metadata.hasExeIcon || !res.metadata.versionInfo.empty()) {
+                    mainMetadata = res.metadata;
+                }
+                for (const auto &flag : res.extraLinkerFlags) {
+                    extraLinkerFlags.push_back(flag);
+                }
+            }
+        }
+
+        if (allOk && !allCppPaths.empty()) {
+            std::string nativeErr;
+            int nativeRc = CompilerInstance()->CompileGeneratedCpp(allCppPaths, outPath, mainMetadata, &nativeErr, extraLinkerFlags);
+            if (nativeRc != 0) {
+                allOk = false;
+                totalErrorCount += nativeRc;
+                if (errOut && errOutMax > 0) {
+                    int written = std::min(static_cast<int>(nativeErr.size()), errOutMax - 1);
+                    std::memcpy(errOut, nativeErr.c_str(), static_cast<std::size_t>(written));
+                    errOut[written] = '\0';
+                }
+                return totalErrorCount;
+            }
+        }
+
+        if (!allOk && errOut && errOutMax > 0 && errOut[0] == '\0') {
+            const char *msg = "compilation failed";
+            int written = std::min(static_cast<int>(std::strlen(msg)), errOutMax - 1);
+            std::memcpy(errOut, msg, static_cast<std::size_t>(written));
+            errOut[written] = '\0';
+        }
+
+        return allOk ? 0 : (totalErrorCount > 0 ? totalErrorCount : 1);
+    }
+
     inline int ApiCompileFile(const char *inputPath, const char *outputPath, char *errOut, int errOutMax) {
         if (!inputPath || !outputPath)
             return -1;
@@ -276,6 +358,10 @@ namespace QBC {
 
     inline int32_t CompileFile(char *inputPath, char *outputPath, char *errOut, int32_t errOutMax) {
         return static_cast<int32_t>(ApiCompileFile(inputPath, outputPath, errOut, errOutMax));
+    }
+
+    inline int32_t CompileFilesEx(char *inputPaths, int32_t inputPathsLen, char *outputPath, int32_t outputPathLen, char *errOut, int32_t errOutMax) {
+        return static_cast<int32_t>(ApiCompileFilesEx(inputPaths, inputPathsLen, outputPath, outputPathLen, errOut, errOutMax));
     }
 
     inline int32_t CompileFileEx(char *inputPath, int32_t inputPathLen, char *outputPath, int32_t outputPathLen, char *errOut, int32_t errOutMax) {

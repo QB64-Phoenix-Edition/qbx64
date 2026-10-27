@@ -111,34 +111,216 @@ FUNCTION __IDEInput_GutterW& ()
     __IDEInput_GutterW = digits + 2
 END FUNCTION
 
+FUNCTION __IDEInput_HitDocWindow& (BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
+    DIM bestSlot AS LONG
+    DIM bestZ AS LONG
+    DIM i AS LONG
+    bestSlot = 0
+    bestZ = -1
+
+    FOR i = 1 TO IDEDOC_MAX
+        IF IDEDocs(i).isOpen THEN
+            DIM r AS Tui_Rect
+            r = IDEDocs(i).rect
+            IF IDEDocs(i).isMaximized THEN
+                r.x = 1: r.y = 2: r.w = IDEState_ScreenW: r.h = IDEState_EditRect.h
+            END IF
+            IF Tui_RectContains(r, mouseCol, mouseRow) THEN
+                IF IDEDocs(i).zOrder > bestZ THEN
+                    bestZ = IDEDocs(i).zOrder
+                    bestSlot = i
+                END IF
+            END IF
+        END IF
+    NEXT
+    __IDEInput_HitDocWindow = bestSlot
+END FUNCTION
+
 SUB __IDEInput_ClickEditor (BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
-    DIM gutterW AS LONG
-    DIM contentX AS LONG
-    DIM contentYStart AS LONG
-    DIM contentYEnd AS LONG
-    DIM clickedLine AS LONG
-    DIM clickedCol AS LONG
+    DIM hitSlot AS LONG
+    hitSlot = __IDEInput_HitDocWindow(mouseCol, mouseRow)
+    IF hitSlot = 0 THEN EXIT SUB
 
-    gutterW = __IDEInput_GutterW
-    contentX = IDEState_EditRect.x + gutterW + 2
-    contentYStart = IDEState_EditRect.y + 1
-    contentYEnd = IDEState_EditRect.y + IDEState_EditRect.h - 2
+    IF hitSlot <> IDEDoc_Active THEN
+        IDEDoc_Activate hitSlot
+    END IF
 
-    IF mouseRow < contentYStart OR mouseRow > contentYEnd THEN EXIT SUB
-    IF mouseCol < contentX THEN EXIT SUB
+    DIM r AS Tui_Rect
+    r = IDEDocs(hitSlot).rect
+    IF IDEDocs(hitSlot).isMaximized THEN
+        r.x = 1: r.y = 2: r.w = IDEState_ScreenW: r.h = IDEState_EditRect.h
+    END IF
 
-    clickedLine = IDEBuffer_ScrollLine + (mouseRow - contentYStart)
-    clickedCol = IDEBuffer_ScrollCol + (mouseCol - contentX)
+    ' 1. Check title bar clicks (row r.y)
+    IF mouseRow = r.y THEN
+        ' Close box [■] at r.x + 2 .. r.x + 4
+        IF mouseCol >= r.x + 2 AND mouseCol <= r.x + 4 THEN
+            IDEDoc_Close hitSlot
+            EXIT SUB
+        END IF
 
-    IF clickedLine < 1 THEN clickedLine = 1
-    IF clickedLine > IDEBuffer_LineCount THEN clickedLine = IDEBuffer_LineCount
-    IF clickedCol < 1 THEN clickedCol = 1
+        ' Zoom box [↑] / [↕] at r.x + r.w - 5 .. r.x + r.w - 3
+        IF mouseCol >= r.x + r.w - 5 AND mouseCol <= r.x + r.w - 3 THEN
+            IDEDoc_ToggleZoom hitSlot
+            EXIT SUB
+        END IF
 
-    IDEBuffer_CurLine = clickedLine
-    IDEBuffer_CurCol = _CLAMP(clickedCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
-    IDEBuffer_PrefCol = IDEBuffer_CurCol
-    IDEState_Focus = IDESTATE_FOCUS_EDITOR
-    IDEState_RequestDraw
+        ' Title drag
+        IF NOT IDEDocs(hitSlot).isMaximized THEN
+            IDEDoc_DragSlot = hitSlot
+            IDEDoc_DragMode = 1
+            IDEDoc_DragAnchorCol = mouseCol
+            IDEDoc_DragAnchorRow = mouseRow
+            IDEDoc_DragOrigRect = IDEDocs(hitSlot).rect
+        END IF
+        EXIT SUB
+    END IF
+
+    ' 2. Check resize corner (r.x + r.w - 1, r.y + r.h - 1)
+    IF mouseRow = r.y + r.h - 1 AND mouseCol = r.x + r.w - 1 THEN
+        IF NOT IDEDocs(hitSlot).isMaximized THEN
+            IDEDoc_DragSlot = hitSlot
+            IDEDoc_DragMode = 2
+            IDEDoc_DragAnchorCol = mouseCol
+            IDEDoc_DragAnchorRow = mouseRow
+            IDEDoc_DragOrigRect = IDEDocs(hitSlot).rect
+        END IF
+        EXIT SUB
+    END IF
+
+    ' 3. Check vertical scrollbar on right border (col r.x + r.w - 1)
+    IF mouseCol = r.x + r.w - 1 AND mouseRow > r.y AND mouseRow < r.y + r.h - 1 THEN
+        IF mouseRow = r.y + 1 THEN
+            IDEDocs(hitSlot).scrollLine = _CLAMP(IDEDocs(hitSlot).scrollLine - 1, 1, IDEDocs(hitSlot).lineCount)
+        ELSEIF mouseRow = r.y + r.h - 2 THEN
+            IDEDocs(hitSlot).scrollLine = _CLAMP(IDEDocs(hitSlot).scrollLine + 1, 1, IDEDocs(hitSlot).lineCount)
+        ELSEIF mouseRow < r.y + ((r.h - 2) \ 2) THEN
+            IDEDocs(hitSlot).scrollLine = _CLAMP(IDEDocs(hitSlot).scrollLine - (r.h - 4), 1, IDEDocs(hitSlot).lineCount)
+        ELSE
+            IDEDocs(hitSlot).scrollLine = _CLAMP(IDEDocs(hitSlot).scrollLine + (r.h - 4), 1, IDEDocs(hitSlot).lineCount)
+        END IF
+        IDEDocs(hitSlot).detachedScroll = _TRUE
+        IDEDoc_SyncToBuffer hitSlot
+        IDEState_RequestDraw
+        EXIT SUB
+    END IF
+
+    ' 4. Check horizontal scrollbar on bottom border (row r.y + r.h - 1)
+    IF mouseRow = r.y + r.h - 1 AND mouseCol > r.x AND mouseCol < r.x + r.w - 1 THEN
+        IF mouseCol = r.x + 1 THEN
+            IDEDocs(hitSlot).scrollCol = _CLAMP(IDEDocs(hitSlot).scrollCol - 4, 1, 80)
+        ELSEIF mouseCol = r.x + r.w - 2 THEN
+            IDEDocs(hitSlot).scrollCol = _CLAMP(IDEDocs(hitSlot).scrollCol + 4, 1, 80)
+        END IF
+        IDEDocs(hitSlot).detachedScroll = _TRUE
+        IDEDoc_SyncToBuffer hitSlot
+        IDEState_RequestDraw
+        EXIT SUB
+    END IF
+
+    ' 5. Click in content area (code lines)
+    DIM gutterDigits AS LONG, gutterW AS LONG, contentX AS LONG
+    gutterDigits = LEN(_TOSTR$(IDEDocs(hitSlot).lineCount))
+    IF gutterDigits < 1 THEN gutterDigits = 1
+    gutterW = gutterDigits + 2
+    contentX = r.x + 1 + gutterW + 1
+
+    IF mouseCol >= contentX AND mouseCol < r.x + r.w - 1 AND mouseRow > r.y AND mouseRow < r.y + r.h - 1 THEN
+        DIM clickedLine AS LONG, clickedCol AS LONG
+        clickedLine = IDEDocs(hitSlot).scrollLine + (mouseRow - (r.y + 1))
+        clickedCol = IDEDocs(hitSlot).scrollCol + (mouseCol - contentX)
+        clickedLine = _CLAMP(clickedLine, 1, IDEDocs(hitSlot).lineCount)
+        clickedCol = _CLAMP(clickedCol, 1, LEN(IDEDocs(hitSlot).lines(clickedLine)) + 1)
+
+        IDEDocs(hitSlot).curLine = clickedLine
+        IDEDocs(hitSlot).curCol = clickedCol
+        IDEDocs(hitSlot).prefCol = clickedCol
+        IDEDocs(hitSlot).selActive = _FALSE
+        IDEDocs(hitSlot).selStartLine = clickedLine
+        IDEDocs(hitSlot).selStartCol = clickedCol
+        IDEDocs(hitSlot).selEndLine = clickedLine
+        IDEDocs(hitSlot).selEndCol = clickedCol
+
+        IDEDoc_DragSlot = hitSlot
+        IDEDoc_DragMode = 3
+        IDEDoc_SyncToBuffer hitSlot
+        IDEState_Focus = IDESTATE_FOCUS_EDITOR
+        IDEState_RequestDraw
+    END IF
+END SUB
+
+SUB __IDEInput_UpdateDocDrag (BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG, BYVAL btnNow AS _BYTE)
+    IF IDEDoc_DragMode = 0 OR IDEDoc_DragSlot = 0 THEN EXIT SUB
+    IF NOT IDEDocs(IDEDoc_DragSlot).isOpen THEN
+        IDEDoc_DragMode = 0
+        IDEDoc_DragSlot = 0
+        EXIT SUB
+    END IF
+
+    IF btnNow = _FALSE THEN
+        IDEDoc_DragMode = 0
+        IDEDoc_DragSlot = 0
+        EXIT SUB
+    END IF
+
+    SELECT CASE IDEDoc_DragMode
+        CASE 1 ' Move window
+            DIM newX AS LONG, newY AS LONG
+            newX = IDEDoc_DragOrigRect.x + (mouseCol - IDEDoc_DragAnchorCol)
+            newY = IDEDoc_DragOrigRect.y + (mouseRow - IDEDoc_DragAnchorRow)
+            IF newX < 1 THEN newX = 1
+            IF newY < 2 THEN newY = 2
+            IF newX + IDEDoc_DragOrigRect.w - 1 > IDEState_ScreenW THEN newX = IDEState_ScreenW - IDEDoc_DragOrigRect.w + 1
+            IF newY + IDEDoc_DragOrigRect.h - 1 > IDEState_EditRect.h + 1 THEN newY = IDEState_EditRect.h + 1 - IDEDoc_DragOrigRect.h + 1
+            IDEDocs(IDEDoc_DragSlot).rect.x = newX
+            IDEDocs(IDEDoc_DragSlot).rect.y = newY
+            IDEDocs(IDEDoc_DragSlot).normalRect = IDEDocs(IDEDoc_DragSlot).rect
+            IDEState_RequestDraw
+
+        CASE 2 ' Resize window
+            DIM newW AS LONG, newH AS LONG
+            newW = IDEDoc_DragOrigRect.w + (mouseCol - IDEDoc_DragAnchorCol)
+            newH = IDEDoc_DragOrigRect.h + (mouseRow - IDEDoc_DragAnchorRow)
+            IF newW < 24 THEN newW = 24
+            IF newH < 8 THEN newH = 8
+            IF IDEDocs(IDEDoc_DragSlot).rect.x + newW - 1 > IDEState_ScreenW THEN newW = IDEState_ScreenW - IDEDocs(IDEDoc_DragSlot).rect.x + 1
+            IF IDEDocs(IDEDoc_DragSlot).rect.y + newH - 1 > IDEState_EditRect.h + 1 THEN newH = IDEState_EditRect.h + 1 - IDEDocs(IDEDoc_DragSlot).rect.y + 1
+            IDEDocs(IDEDoc_DragSlot).rect.w = newW
+            IDEDocs(IDEDoc_DragSlot).rect.h = newH
+            IDEDocs(IDEDoc_DragSlot).normalRect = IDEDocs(IDEDoc_DragSlot).rect
+            IDEState_RequestDraw
+
+        CASE 3 ' Text selection drag
+            DIM slot AS LONG
+            slot = IDEDoc_DragSlot
+            DIM r AS Tui_Rect
+            r = IDEDocs(slot).rect
+            IF IDEDocs(slot).isMaximized THEN
+                r.x = 1: r.y = 2: r.w = IDEState_ScreenW: r.h = IDEState_EditRect.h
+            END IF
+            DIM gutterDigits AS LONG, gutterW AS LONG, contentX AS LONG
+            gutterDigits = LEN(_TOSTR$(IDEDocs(slot).lineCount))
+            IF gutterDigits < 1 THEN gutterDigits = 1
+            gutterW = gutterDigits + 2
+            contentX = r.x + 1 + gutterW + 1
+
+            DIM dragLine AS LONG, dragCol AS LONG
+            dragLine = IDEDocs(slot).scrollLine + (mouseRow - (r.y + 1))
+            dragCol = IDEDocs(slot).scrollCol + (mouseCol - contentX)
+            dragLine = _CLAMP(dragLine, 1, IDEDocs(slot).lineCount)
+            dragCol = _CLAMP(dragCol, 1, LEN(IDEDocs(slot).lines(dragLine)) + 1)
+
+            IDEDocs(slot).curLine = dragLine
+            IDEDocs(slot).curCol = dragCol
+            IDEDocs(slot).prefCol = dragCol
+            IDEDocs(slot).selEndLine = dragLine
+            IDEDocs(slot).selEndCol = dragCol
+            IF dragLine <> IDEDocs(slot).selStartLine OR dragCol <> IDEDocs(slot).selStartCol THEN
+                IDEDocs(slot).selActive = _TRUE
+            END IF
+            IF slot = IDEDoc_Active THEN IDEDoc_SyncToBuffer slot
+            IDEState_RequestDraw
+    END SELECT
 END SUB
 
 SUB __IDEMenu_NavSkipSep (BYVAL menuIdx AS LONG, BYVAL direction AS LONG)
@@ -695,6 +877,7 @@ SUB __IDEInput_HandleMouse
         btnNow = _MOUSEBUTTON(1)
 
         dragHandled = __IDEInput_UpdateScrollThumbDrag(mouseCol, mouseRow, btnNow)
+        __IDEInput_UpdateDocDrag mouseCol, mouseRow, btnNow
 
         ' Scroll wheel — only when no menu is open
         IF wheelDelta <> 0 AND IDEState_ActiveMenu = 0 THEN
@@ -1024,9 +1207,28 @@ END SUB
 SUB __IDEInput_HandleEditKey (BYVAL keyCode AS LONG)
     DIM insertText AS STRING
     DIM isCtrl AS _BYTE
+    DIM isShift AS _BYTE
     DIM typedChar AS STRING
 
     isCtrl = _KEYDOWN(_KEY_LCTRL) _ORELSE _KEYDOWN(_KEY_RCTRL)
+    isShift = _KEYDOWN(_KEY_LSHIFT) _ORELSE _KEYDOWN(_KEY_RSHIFT)
+
+    IF isShift THEN
+        IF IDEDoc_Active > 0 AND IDEDoc_Active <= IDEDOC_MAX THEN
+            IF NOT IDEDocs(IDEDoc_Active).selActive THEN
+                IDEDocs(IDEDoc_Active).selActive = _TRUE
+                IDEDocs(IDEDoc_Active).selStartLine = IDEBuffer_CurLine
+                IDEDocs(IDEDoc_Active).selStartCol = IDEBuffer_CurCol
+            END IF
+        END IF
+    ELSE
+        SELECT CASE keyCode
+            CASE _KEY_LEFT, _KEY_RIGHT, _KEY_UP, _KEY_DOWN, _KEY_HOME, _KEY_END, _KEY_PAGEUP, _KEY_PAGEDOWN
+                IF IDEDoc_Active > 0 AND IDEDoc_Active <= IDEDOC_MAX THEN
+                    IDEDocs(IDEDoc_Active).selActive = _FALSE
+                END IF
+        END SELECT
+    END IF
 
     SELECT CASE keyCode
         CASE _KEY_LEFT
@@ -1059,20 +1261,43 @@ SUB __IDEInput_HandleEditKey (BYVAL keyCode AS LONG)
             IDEBuffer_InsertMode = NOT IDEBuffer_InsertMode
             IDEState_SetStatus _IIF(IDEBuffer_InsertMode, "Insert mode", "Overwrite mode")
         CASE _KEY_DELETE
-            IDEBuffer_DeleteChar
+            IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+                IDEDoc_PushUndo IDEDoc_Active
+                IDEDoc_DeleteSelection IDEDoc_Active
+            ELSE
+                IF IDEDoc_Active > 0 THEN IDEDoc_PushUndo IDEDoc_Active
+                IDEBuffer_DeleteChar
+            END IF
             IDEBack_LiveSyntaxCheck
         CASE 8
-            IDEBuffer_Backspace
+            IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+                IDEDoc_PushUndo IDEDoc_Active
+                IDEDoc_DeleteSelection IDEDoc_Active
+            ELSE
+                IF IDEDoc_Active > 0 THEN IDEDoc_PushUndo IDEDoc_Active
+                IDEBuffer_Backspace
+            END IF
             IDEBack_LiveSyntaxCheck
         CASE 9
+            IF IDEDoc_Active > 0 THEN IDEDoc_PushUndo IDEDoc_Active
             insertText = SPACE$(4)
             IDEBuffer_InsertText insertText
         CASE 13
+            IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+                IDEDoc_PushUndo IDEDoc_Active
+                IDEDoc_DeleteSelection IDEDoc_Active
+            ELSE
+                IF IDEDoc_Active > 0 THEN IDEDoc_PushUndo IDEDoc_Active
+            END IF
             IDEBuffer_InsertLine
             IDEBuffer_LiveFormatLine IDEBuffer_CurLine - 1
             IDEBack_LiveSyntaxCheck
         CASE ELSE
             IF keyCode >= 32 AND keyCode <= 126 THEN
+                IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+                    IDEDoc_PushUndo IDEDoc_Active
+                    IDEDoc_DeleteSelection IDEDoc_Active
+                END IF
                 insertText = CHR$(keyCode)
                 IDEBuffer_InsertText insertText
                 typedChar = insertText
@@ -1082,6 +1307,16 @@ SUB __IDEInput_HandleEditKey (BYVAL keyCode AS LONG)
                 END IF
             END IF
     END SELECT
+
+    IF isShift THEN
+        IF IDEDoc_Active > 0 AND IDEDoc_Active <= IDEDOC_MAX THEN
+            IDEDocs(IDEDoc_Active).selEndLine = IDEBuffer_CurLine
+            IDEDocs(IDEDoc_Active).selEndCol = IDEBuffer_CurCol
+            IF IDEDocs(IDEDoc_Active).selStartLine = IDEDocs(IDEDoc_Active).selEndLine AND IDEDocs(IDEDoc_Active).selStartCol = IDEDocs(IDEDoc_Active).selEndCol THEN
+                IDEDocs(IDEDoc_Active).selActive = _FALSE
+            END IF
+        END IF
+    END IF
 
     IDEState_RequestDraw
 END SUB
@@ -1129,6 +1364,13 @@ SUB IDEInput_Handle
     ' Skip raw Alt key-down/up events
     IF keyCode = _KEY_LALT _ORELSE keyCode = _KEY_RALT _ORELSE _
        keyCode = -_KEY_LALT _ORELSE keyCode = -_KEY_RALT THEN
+        EXIT SUB
+    END IF
+
+    ' Alt+1..9: switch to document window directly
+    IF altHeld AND keyCode >= 49 AND keyCode <= 57 THEN
+        IDEDoc_ActivateByWindowNumber keyCode - 48
+        IDEState_RequestDraw
         EXIT SUB
     END IF
 
@@ -1191,7 +1433,11 @@ SUB IDEInput_Handle
             IDEState_RequestDraw
             EXIT SUB
         CASE _KEY_F6
-            IDEBack_Format
+            IF shiftHeld THEN
+                IDEDoc_Prev
+            ELSE
+                IDEDoc_Next
+            END IF
             IDEState_RequestDraw
             EXIT SUB
         CASE _KEY_F7
@@ -1207,6 +1453,11 @@ SUB IDEInput_Handle
             IDEState_RequestDraw
             EXIT SUB
         CASE _KEY_F10
+            IF ctrlHeld THEN
+                IF IDEDoc_Active > 0 THEN IDEDoc_ToggleZoom IDEDoc_Active
+                IDEState_RequestDraw
+                EXIT SUB
+            END IF
             wordText = IDEBuffer_CurrentWord
             IF LEN(wordText) > 0 THEN
                 IDEState_AddWatch wordText

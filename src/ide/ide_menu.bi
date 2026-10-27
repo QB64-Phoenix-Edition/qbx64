@@ -10,7 +10,7 @@ $INCLUDEONCE
 '$INCLUDE:'ide_menubar.bi'
 '$INCLUDE:'ide_util.bi'
 
-CONST IDEMENU_COUNT = 9
+CONST IDEMENU_COUNT = 10
 CONST IDEMENU_MAX_ITEMS = 22
 CONST IDEMENU_SUBMENU_NONE = 0
 CONST IDEMENU_SUBMENU_FILE_RECENT = 1
@@ -22,9 +22,28 @@ CONST IDEACTION_FILE_NEW = 101
 CONST IDEACTION_FILE_OPEN = 102
 CONST IDEACTION_FILE_SAVE = 103
 CONST IDEACTION_FILE_SAVEAS = 104
-CONST IDEACTION_FILE_RECENT_CLEAR = 108
-CONST IDEACTION_FILE_EXIT = 109
+CONST IDEACTION_FILE_CLOSE = 105
+CONST IDEACTION_FILE_OPENPROJ = 106
+CONST IDEACTION_FILE_SAVEPROJ = 107
+CONST IDEACTION_FILE_CLOSEPROJ = 108
+CONST IDEACTION_FILE_RECENT_CLEAR = 110
+CONST IDEACTION_FILE_EXIT = 111
 CONST IDEACTION_FILE_RECENT_BASE = 120 ' recent file N = 120 + N (1-based)
+
+' Window
+CONST IDEACTION_WIN_TILE = 901
+CONST IDEACTION_WIN_CASCADE = 902
+CONST IDEACTION_WIN_NEXT = 903
+CONST IDEACTION_WIN_PREV = 904
+CONST IDEACTION_WIN_CLOSE = 905
+CONST IDEACTION_WIN_CLOSEALL = 906
+CONST IDEACTION_WIN_ZOOM = 907
+CONST IDEACTION_WIN_PROJECT = 908
+CONST IDEACTION_WIN_BASE = 920
+
+' Help
+CONST IDEACTION_HLP_KEYWORD = 1001
+CONST IDEACTION_HLP_ABOUT = 1002
 
 ' Edit
 CONST IDEACTION_EDIT_UNDO = 201
@@ -70,9 +89,7 @@ CONST IDEACTION_OPT_PANE = 701
 CONST IDEACTION_TLS_KEYWORD = 801
 CONST IDEACTION_TLS_ASCII = 802
 
-' Help
-CONST IDEACTION_HLP_KEYWORD = 901
-CONST IDEACTION_HLP_ABOUT = 902
+
 
 DIM SHARED __IDEMenu_ItemCnt(1 TO IDEMENU_COUNT) AS LONG
 DIM SHARED __IDEMenu_ITitle(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS STRING
@@ -182,9 +199,14 @@ SUB __IDEMenu_BuildFileMenu
     __IDEMenu_ItemCnt(1) = 0
     __IDEMenu_AddItem 1, "&New", "Ctrl+N", IDEACTION_FILE_NEW
     __IDEMenu_AddItem 1, "&Open...", "Ctrl+O", IDEACTION_FILE_OPEN
-    __IDEMenu_Sep 1
     __IDEMenu_AddItem 1, "&Save", "F7/Ctrl+S", IDEACTION_FILE_SAVE
     __IDEMenu_AddItem 1, "Save &As...", "", IDEACTION_FILE_SAVEAS
+    __IDEMenu_AddItem 1, "&Close", "Ctrl+W", IDEACTION_FILE_CLOSE
+    __IDEMenu_Sep 1
+
+    __IDEMenu_AddItem 1, "Open &Project...", "", IDEACTION_FILE_OPENPROJ
+    __IDEMenu_AddItem 1, "Save Project", "", IDEACTION_FILE_SAVEPROJ
+    __IDEMenu_AddItem 1, "Close Project", "", IDEACTION_FILE_CLOSEPROJ
     __IDEMenu_Sep 1
 
     __IDEMenu_AddItemSubmenu 1, "&Recent Files", IDEMENU_SUBMENU_FILE_RECENT
@@ -193,6 +215,38 @@ SUB __IDEMenu_BuildFileMenu
     __IDEMenu_AddItem 1, "E&xit", "Esc", IDEACTION_FILE_EXIT
 
     __IDEMenu_BuildRecentSubmenu
+END SUB
+
+SUB __IDEMenu_BuildWindowMenu
+    __IDEMenu_ItemCnt(9) = 0
+    __IDEMenu_AddItem 9, "&Tile", "", IDEACTION_WIN_TILE
+    __IDEMenu_AddItem 9, "&Cascade", "", IDEACTION_WIN_CASCADE
+    __IDEMenu_AddItem 9, "&Next", "F6", IDEACTION_WIN_NEXT
+    __IDEMenu_AddItem 9, "&Previous", "Shift+F6", IDEACTION_WIN_PREV
+    __IDEMenu_AddItem 9, "&Close", "Ctrl+F4", IDEACTION_WIN_CLOSE
+    __IDEMenu_AddItem 9, "Close &All", "", IDEACTION_WIN_CLOSEALL
+    __IDEMenu_AddItem 9, "&Zoom", "Ctrl+F10", IDEACTION_WIN_ZOOM
+    __IDEMenu_Sep 9
+    __IDEMenu_AddItem 9, "&Project Window", "", IDEACTION_WIN_PROJECT
+
+    DIM openCount AS LONG
+    DIM i AS LONG
+    openCount = 0
+    FOR i = 1 TO IDEDOC_MAX
+        IF IDEDocs(i).isOpen THEN openCount = openCount + 1
+    NEXT
+
+    IF openCount > 0 THEN
+        __IDEMenu_Sep 9
+        FOR i = 1 TO IDEDOC_MAX
+            IF IDEDocs(i).isOpen THEN
+                DIM itemTitle AS STRING
+                itemTitle = "&" + _TOSTR$(IDEDocs(i).windowNumber) + " " + IDEDocs(i).fileName
+                IF i = IDEDoc_Active THEN itemTitle = "√ " + itemTitle
+                __IDEMenu_AddItem 9, itemTitle, "Alt+" + _TOSTR$(IDEDocs(i).windowNumber), IDEACTION_WIN_BASE + i
+            END IF
+        NEXT
+    END IF
 END SUB
 
 SUB IDEMenu_RefreshFileMenu
@@ -216,7 +270,8 @@ SUB IDEMenu_Init
     MnuBar_AddItem 6, "&Debug"
     MnuBar_AddItem 7, "&Options"
     MnuBar_AddItem 8, "&Tools"
-    MnuBar_AddItem 9, "&Help"
+    MnuBar_AddItem 9, "&Window"
+    MnuBar_AddItem 10, "&Help"
 
     ' File (rebuilt separately to include recent files)
     __IDEMenu_BuildFileMenu
@@ -276,10 +331,13 @@ SUB IDEMenu_Init
     __IDEMenu_Sep 8
     __IDEMenu_AddItem 8, "&ASCII Chart", "", IDEACTION_TLS_ASCII
 
+    ' Window
+    __IDEMenu_BuildWindowMenu
+
     ' Help
-    __IDEMenu_AddItem 9, "&Keyword Help", "F1", IDEACTION_HLP_KEYWORD
-    __IDEMenu_Sep 9
-    __IDEMenu_AddItem 9, "&About QB64-PE", "", IDEACTION_HLP_ABOUT
+    __IDEMenu_AddItem 10, "&Keyword Help", "F1", IDEACTION_HLP_KEYWORD
+    __IDEMenu_Sep 10
+    __IDEMenu_AddItem 10, "&About QBX64", "", IDEACTION_HLP_ABOUT
 END SUB
 
 FUNCTION __IDEMenu_DropW& (BYVAL menuIdx AS LONG)
@@ -354,6 +412,7 @@ SUB __IDEMenu_SubDropRect (BYVAL menuIdx AS LONG, BYVAL parentItem AS LONG, BYVA
 END SUB
 
 SUB IDEMenu_DrawDropdown (BYVAL menuIdx AS LONG)
+    IF menuIdx = 9 THEN __IDEMenu_BuildWindowMenu
     DIM dropRect AS Tui_Rect
     DIM subRect AS Tui_Rect
     DIM i AS LONG
@@ -503,26 +562,28 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
     DIM lineNum AS LONG
     DIM wordText AS STRING
     DIM recentIdx AS LONG
+    DIM winSlot AS LONG
 
     SELECT CASE actionId
         ' --- File ---
         CASE IDEACTION_FILE_NEW
-            IF IDEBuffer_Dirty THEN
-                IF __IDEMenu_Confirm("New File", "Discard unsaved changes?") = 0 THEN EXIT SUB
-            END IF
-            IDEBuffer_New ""
+            CALL IDEDoc_New("")
             IDEState_SetStatus "New file"
 
         CASE IDEACTION_FILE_OPEN
             pathText = _TRIM$(__IDEMenu_OpenSourcePath)
             IF LEN(pathText) > 0 THEN
-                IF IDEBuffer_LoadPath(pathText) THEN
-                    IDEState_AddRecent pathText
-                    IDEState_SaveRecent
-                    IDEMenu_RefreshFileMenu
-                    IDEState_SetStatus "Opened " + IDEBuffer_FilePath
+                IF UCASE$(RIGHT$(pathText, 4)) = ".MAK" THEN
+                    IDEProj_OpenMak pathText
                 ELSE
-                    IDEState_SetStatus "Could not open " + pathText
+                    IF IDEDoc_Open(pathText) > 0 THEN
+                        IDEState_AddRecent pathText
+                        IDEState_SaveRecent
+                        IDEMenu_RefreshFileMenu
+                        IDEState_SetStatus "Opened " + IDEBuffer_FilePath
+                    ELSE
+                        IDEState_SetStatus "Could not open " + pathText
+                    END IF
                 END IF
             END IF
 
@@ -532,6 +593,7 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
                 IF LEN(pathText) > 0 THEN
                     IDEBuffer_FilePath = pathText
                     IDEBuffer_FileName = __IDEBuffer_BaseName(IDEBuffer_FilePath)
+                    IF IDEDoc_Active > 0 THEN IDEDoc_SyncFromBuffer IDEDoc_Active
                 ELSE
                     EXIT SUB
                 END IF
@@ -550,6 +612,7 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
             IF LEN(pathText) > 0 THEN
                 IDEBuffer_FilePath = pathText
                 IDEBuffer_FileName = __IDEBuffer_BaseName(IDEBuffer_FilePath)
+                IF IDEDoc_Active > 0 THEN IDEDoc_SyncFromBuffer IDEDoc_Active
                 IF IDEBuffer_Save THEN
                     IDEState_AddRecent IDEBuffer_FilePath
                     IDEState_SaveRecent
@@ -560,9 +623,42 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
                 END IF
             END IF
 
+        CASE IDEACTION_FILE_CLOSE
+            IF IDEDoc_Active > 0 THEN
+                IDEDoc_Close IDEDoc_Active
+            END IF
+
+        CASE IDEACTION_FILE_OPENPROJ
+            pathText = _TRIM$(_OPENFILEDIALOG$("Open Project File", _STARTDIR$, "*.mak|*.MAK", "Project Files", 0))
+            IF LEN(pathText) > 0 THEN
+                IDEProj_OpenMak pathText
+            END IF
+
+        CASE IDEACTION_FILE_SAVEPROJ
+            IF IDEProject.isActive THEN
+                IDEProj_SaveMak
+            ELSE
+                pathText = _TRIM$(_SAVEFILEDIALOG$("Save Project File", "project.mak", "*.mak|*.MAK", "Project Files"))
+                IF LEN(pathText) > 0 THEN
+                    IDEProject.isActive = _TRUE
+                    IDEProject.makPath = pathText
+                    IDEProject.makName = __IDEBuffer_BaseName(pathText)
+                    IDEProj_SaveMak
+                END IF
+            END IF
+
+        CASE IDEACTION_FILE_CLOSEPROJ
+            IDEProj_Close
+
         CASE IDEACTION_FILE_EXIT
-            IF IDEBuffer_Dirty THEN
-                IF __IDEMenu_Confirm("Exit", "Discard unsaved changes?") = 0 THEN EXIT SUB
+            DIM unsavedCount AS LONG
+            DIM i AS LONG
+            unsavedCount = 0
+            FOR i = 1 TO IDEDOC_MAX
+                IF IDEDocs(i).isOpen AND IDEDocs(i).dirty THEN unsavedCount = unsavedCount + 1
+            NEXT
+            IF unsavedCount > 0 THEN
+                IF __IDEMenu_Confirm("Exit", "Discard unsaved changes in " + _TOSTR$(unsavedCount) + " file(s)?") = 0 THEN EXIT SUB
             END IF
             IDEState_ShouldQuit = _TRUE
 
@@ -579,40 +675,41 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
             recentIdx = actionId - IDEACTION_FILE_RECENT_BASE
             IF recentIdx >= 1 _ANDALSO recentIdx <= IDEState_RecentCount THEN
                 pathText = IDEState_RecentFiles(recentIdx)
-                IF IDEBuffer_Dirty THEN
-                    IF __IDEMenu_Confirm("Open Recent", "Discard unsaved changes?") = 0 THEN EXIT SUB
-                END IF
-                IF IDEBuffer_LoadPath(pathText) THEN
-                    IDEState_AddRecent pathText
-                    IDEState_SaveRecent
-                    IDEMenu_RefreshFileMenu
-                    IDEState_SetStatus "Opened " + IDEBuffer_FilePath
+                IF UCASE$(RIGHT$(pathText, 4)) = ".MAK" THEN
+                    IDEProj_OpenMak pathText
                 ELSE
-                    IDEState_RemoveRecentAt recentIdx
-                    IDEState_SaveRecent
-                    IDEMenu_RefreshFileMenu
-                    IDEState_SetStatus "Could not open " + pathText
+                    IF IDEDoc_Open(pathText) > 0 THEN
+                        IDEState_AddRecent pathText
+                        IDEState_SaveRecent
+                        IDEMenu_RefreshFileMenu
+                        IDEState_SetStatus "Opened " + IDEBuffer_FilePath
+                    ELSE
+                        IDEState_RemoveRecentAt recentIdx
+                        IDEState_SaveRecent
+                        IDEMenu_RefreshFileMenu
+                        IDEState_SetStatus "Could not open " + pathText
+                    END IF
                 END IF
             END IF
 
-            ' --- Edit ---
+        ' --- Edit ---
         CASE IDEACTION_EDIT_UNDO
-            __IDEMenu_NotImpl "Undo"
+            IF IDEDoc_Active > 0 THEN IDEDoc_Undo IDEDoc_Active
 
         CASE IDEACTION_EDIT_REDO
-            __IDEMenu_NotImpl "Redo"
+            IF IDEDoc_Active > 0 THEN IDEDoc_Redo IDEDoc_Active
 
         CASE IDEACTION_EDIT_CUT
-            __IDEMenu_NotImpl "Cut"
+            IF IDEDoc_Active > 0 THEN IDEDoc_Cut IDEDoc_Active
 
         CASE IDEACTION_EDIT_COPY
-            __IDEMenu_NotImpl "Copy"
+            IF IDEDoc_Active > 0 THEN IDEDoc_Copy IDEDoc_Active
 
         CASE IDEACTION_EDIT_PASTE
-            __IDEMenu_NotImpl "Paste"
+            IF IDEDoc_Active > 0 THEN IDEDoc_Paste IDEDoc_Active
 
         CASE IDEACTION_EDIT_SELALL
-            __IDEMenu_NotImpl "Select All"
+            IF IDEDoc_Active > 0 THEN IDEDoc_SelectAll IDEDoc_Active
 
         CASE IDEACTION_EDIT_DUPLINE
             IDEBuffer_DupLine
@@ -644,7 +741,7 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
                 IDEState_SetStatus "FUNCTION scaffold inserted"
             END IF
 
-            ' --- View ---
+        ' --- View ---
         CASE IDEACTION_VIEW_SUBS
             IDEState_CyclePane
 
@@ -652,15 +749,15 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
             IDEState_ShowPaneMode IDESTATE_PANE_DIAG
             IDEState_Focus = IDESTATE_FOCUS_PANE
 
-            ' --- Search ---
+        ' --- Search ---
         CASE IDEACTION_SRCH_FIND
-            __IDEMenu_NotImpl "Find"
+            IDEDialog_Find
 
         CASE IDEACTION_SRCH_NEXT
-            __IDEMenu_NotImpl "Find Next"
+            CALL IDEDoc_FindNext
 
         CASE IDEACTION_SRCH_REPLACE
-            __IDEMenu_NotImpl "Replace"
+            IDEDialog_Replace
 
         CASE IDEACTION_SRCH_GOTO
             pathText = _TRIM$(__IDEMenu_Prompt("Go to Line", "Enter line number", ""))
@@ -674,7 +771,7 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
                 END IF
             END IF
 
-            ' --- Run ---
+        ' --- Run ---
         CASE IDEACTION_RUN_START
             IDEBack_RunProgram
 
@@ -690,7 +787,7 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
         CASE IDEACTION_RUN_MAKEEXE
             IDEBack_CreateExecutableOnly
 
-            ' --- Debug ---
+        ' --- Debug ---
         CASE IDEACTION_DBG_PANE
             IDEState_CyclePane
 
@@ -713,7 +810,7 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
                 __IDEMenu_NotImpl "Add Watch (no symbol under cursor)"
             END IF
 
-            ' --- Options ---
+        ' --- Options ---
         CASE IDEACTION_OPT_PANE
             IF IDEState_PaneVisible THEN
                 IDEState_HidePane
@@ -722,19 +819,52 @@ SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
                 IDEState_Focus = IDESTATE_FOCUS_PANE
             END IF
 
-            ' --- Tools ---
+        ' --- Tools ---
         CASE IDEACTION_TLS_KEYWORD
             IDEHelp_ShowCurrent
 
         CASE IDEACTION_TLS_ASCII
-            __IDEMenu_NotImpl "ASCII Chart"
+            IDEDialog_AsciiChart
 
-            ' --- Help ---
+        ' --- Window ---
+        CASE IDEACTION_WIN_TILE
+            IDEDoc_Tile
+            IDEState_SetStatus "Windows tiled"
+
+        CASE IDEACTION_WIN_CASCADE
+            IDEDoc_Cascade
+            IDEState_SetStatus "Windows cascaded"
+
+        CASE IDEACTION_WIN_NEXT
+            IDEDoc_Next
+
+        CASE IDEACTION_WIN_PREV
+            IDEDoc_Prev
+
+        CASE IDEACTION_WIN_CLOSE
+            IF IDEDoc_Active > 0 THEN IDEDoc_Close IDEDoc_Active
+
+        CASE IDEACTION_WIN_CLOSEALL
+            IDEDoc_CloseAll
+
+        CASE IDEACTION_WIN_ZOOM
+            IF IDEDoc_Active > 0 THEN IDEDoc_ToggleZoom IDEDoc_Active
+
+        CASE IDEACTION_WIN_PROJECT
+            IDEDialog_Project
+
+        CASE IDEACTION_WIN_BASE + 1 TO IDEACTION_WIN_BASE + IDEDOC_MAX
+            winSlot = actionId - IDEACTION_WIN_BASE
+            IF winSlot >= 1 AND winSlot <= IDEDOC_MAX THEN
+                IF IDEDocs(winSlot).isOpen THEN IDEDoc_Activate winSlot
+            END IF
+
+        ' --- Help ---
         CASE IDEACTION_HLP_KEYWORD
             IDEHelp_ShowCurrent
 
         CASE IDEACTION_HLP_ABOUT
-            _MESSAGEBOX "About QBX64", "QBX64 Version " + QBX64_GetVersionInfo(0) + " " + _OS$, "info"
+            _MESSAGEBOX "About QBX64", "QBX64 IDE " + QBX64_GetVersionInfo(0) + " " + _OS$, "info"
 
         CASE ELSE
             IDEState_SetStatus "Unknown action " + _TOSTR$(actionId)

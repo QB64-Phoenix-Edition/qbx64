@@ -42,7 +42,12 @@ FUNCTION __IDEBack_DefaultExePath$ ()
     DIM i AS LONG
     DIM ch AS STRING
 
-    sourcePath = IDEBuffer_FilePath
+    IF IDEProject.isActive AND LEN(IDEProject.makPath) > 0 THEN
+        sourcePath = IDEProject.makPath
+    ELSE
+        sourcePath = IDEBuffer_FilePath
+    END IF
+
     IF LEN(sourcePath) = 0 THEN
         __IDEBack_DefaultExePath = __IDEBack_TempDir + "qbx_out"
         IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN __IDEBack_DefaultExePath = __IDEBack_DefaultExePath + ".exe"
@@ -105,19 +110,23 @@ FUNCTION IDEBack_FindExe$ ()
     DIM candidate AS STRING
     DIM result AS STRING
 
-    candidate = _STARTDIR$ + "qbx64"
+    candidate = _STARTDIR$ + "qbc.exe"
     IF _FILEEXISTS(candidate) THEN
         result = candidate
         GOTO IDEBack_FindExe_End
     END IF
 
-    candidate = _STARTDIR$ + "qbx64.exe"
+    candidate = _STARTDIR$ + "qbc"
     IF _FILEEXISTS(candidate) THEN
         result = candidate
         GOTO IDEBack_FindExe_End
     END IF
 
-    result = "qbx64"
+    IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN
+        result = "qbc.exe"
+    ELSE
+        result = "qbc"
+    END IF
 
     IDEBack_FindExe_End:
     IDEBack_FindExe = result
@@ -331,6 +340,7 @@ SUB IDEBack_RunProgram
     DIM savedOk AS _BYTE
     DIM rc AS LONG
     DIM errText AS STRING
+    DIM projPaths AS STRING
 
     __IDEBack_EnsureTempDir
     tempDir = __IDEBack_TempDir
@@ -339,27 +349,54 @@ SUB IDEBack_RunProgram
 
     IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN exePath = exePath + ".exe"
 
-    savedOk = IDEBuffer_SaveCopy(srcPath)
-    __IDEBack_EnsureCompilerApi
-    IF __IDEBack_CApiReady THEN
-        errText = SPACE$(8192)
-        rc = QBC_CompileFileEx(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
-        IF rc <> 0 THEN
-            statusMsg = __IDEBack_CStrTrim(errText)
-            IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+    IF IDEProject.isActive THEN
+        projPaths = IDEProject_GetCompilePaths
+        IF LEN(projPaths) > 0 THEN
+            __IDEBack_EnsureCompilerApi
+            IF __IDEBack_CApiReady THEN
+                errText = SPACE$(8192)
+                rc = QBC_CompileFilesEx(projPaths, LEN(projPaths), exePath, LEN(exePath), errText, LEN(errText))
+                IF rc <> 0 THEN
+                    statusMsg = __IDEBack_CStrTrim(errText)
+                    IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+                    IDEState_ClearDiag
+                    IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+                    IDEState_SetStatus statusMsg
+                    IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+                    EXIT SUB
+                END IF
+            ELSE
+                statusMsg = "Compiler API unavailable"
+                IDEState_ClearDiag
+                IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+                IDEState_SetStatus statusMsg
+                IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+                EXIT SUB
+            END IF
+        END IF
+    ELSE
+        savedOk = IDEBuffer_SaveCopy(srcPath)
+        __IDEBack_EnsureCompilerApi
+        IF __IDEBack_CApiReady THEN
+            errText = SPACE$(8192)
+            rc = QBC_CompileFileEx(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
+            IF rc <> 0 THEN
+                statusMsg = __IDEBack_CStrTrim(errText)
+                IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+                IDEState_ClearDiag
+                IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+                IDEState_SetStatus statusMsg
+                IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+                EXIT SUB
+            END IF
+        ELSE
+            statusMsg = "Compiler API unavailable"
             IDEState_ClearDiag
             IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
             IDEState_SetStatus statusMsg
             IDEState_ShowPaneMode IDESTATE_PANE_DIAG
             EXIT SUB
         END IF
-    ELSE
-        statusMsg = "Compiler API unavailable"
-        IDEState_ClearDiag
-        IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
-        IDEState_SetStatus statusMsg
-        IDEState_ShowPaneMode IDESTATE_PANE_DIAG
-        EXIT SUB
     END IF
 
     IDEState_RunBinary = exePath
@@ -388,33 +425,61 @@ SUB IDEBack_CreateExecutableOnly
     DIM savedOk AS _BYTE
     DIM rc AS LONG
     DIM errText AS STRING
+    DIM projPaths AS STRING
 
     __IDEBack_EnsureTempDir
     tempDir = __IDEBack_TempDir
     srcPath = tempDir + "build_only_input.bas"
     exePath = __IDEBack_DefaultExePath
 
-    savedOk = IDEBuffer_SaveCopy(srcPath)
-    __IDEBack_EnsureCompilerApi
-    IF __IDEBack_CApiReady THEN
-        errText = SPACE$(8192)
-        rc = QBC_CompileFileEx(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
-        IF rc <> 0 THEN
-            statusMsg = __IDEBack_CStrTrim(errText)
-            IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+    IF IDEProject.isActive THEN
+        projPaths = IDEProject_GetCompilePaths
+        IF LEN(projPaths) > 0 THEN
+            __IDEBack_EnsureCompilerApi
+            IF __IDEBack_CApiReady THEN
+                errText = SPACE$(8192)
+                rc = QBC_CompileFilesEx(projPaths, LEN(projPaths), exePath, LEN(exePath), errText, LEN(errText))
+                IF rc <> 0 THEN
+                    statusMsg = __IDEBack_CStrTrim(errText)
+                    IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+                    IDEState_ClearDiag
+                    IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+                    IDEState_SetStatus statusMsg
+                    IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+                    EXIT SUB
+                END IF
+            ELSE
+                statusMsg = "Compiler API unavailable"
+                IDEState_ClearDiag
+                IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+                IDEState_SetStatus statusMsg
+                IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+                EXIT SUB
+            END IF
+        END IF
+    ELSE
+        savedOk = IDEBuffer_SaveCopy(srcPath)
+        __IDEBack_EnsureCompilerApi
+        IF __IDEBack_CApiReady THEN
+            errText = SPACE$(8192)
+            rc = QBC_CompileFileEx(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
+            IF rc <> 0 THEN
+                statusMsg = __IDEBack_CStrTrim(errText)
+                IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+                IDEState_ClearDiag
+                IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+                IDEState_SetStatus statusMsg
+                IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+                EXIT SUB
+            END IF
+        ELSE
+            statusMsg = "Compiler API unavailable"
             IDEState_ClearDiag
             IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
             IDEState_SetStatus statusMsg
             IDEState_ShowPaneMode IDESTATE_PANE_DIAG
             EXIT SUB
         END IF
-    ELSE
-        statusMsg = "Compiler API unavailable"
-        IDEState_ClearDiag
-        IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
-        IDEState_SetStatus statusMsg
-        IDEState_ShowPaneMode IDESTATE_PANE_DIAG
-        EXIT SUB
     END IF
 
     IDEState_RunBinary = exePath
