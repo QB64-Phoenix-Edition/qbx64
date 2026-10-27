@@ -716,23 +716,27 @@ SUB IDERender_Draw
     IDEWM_DrawAll
 
 
-    IF IDEState_Focus = IDESTATE_FOCUS_EDITOR _ANDALSO IDEState_ActiveMenu = 0 AND IDEDoc_Active > 0 THEN
-        DIM actR AS Tui_Rect
-        actR = IDEDocs(IDEDoc_Active).rect
-        IF IDEDocs(IDEDoc_Active).isMaximized THEN
-            actR.x = 1: actR.y = 2: actR.w = IDEState_ScreenW: actR.h = IDEState_EditRect.h
-        END IF
-        gutterDigits = LEN(_TOSTR$(IDEDocs(IDEDoc_Active).lineCount))
-        IF gutterDigits < 1 THEN gutterDigits = 1
-        gutterW = gutterDigits + 2
-        contentX = actR.x + 1 + gutterW + 1
-        contentW = actR.w - gutterW - 4
-        IF contentW < 1 THEN contentW = 1
+    IF IDEState_Focus = IDESTATE_FOCUS_EDITOR _ANDALSO IDEState_ActiveMenu = 0 _ANDALSO IDEDoc_Active >= 1 _ANDALSO IDEDoc_Active <= IDEDOC_MAX THEN
+        IF IDEDocs(IDEDoc_Active).isOpen THEN
+            DIM actR AS Tui_Rect
+            actR = IDEDocs(IDEDoc_Active).rect
+            IF IDEDocs(IDEDoc_Active).isMaximized THEN
+                actR.x = 1: actR.y = 2: actR.w = IDEState_ScreenW: actR.h = IDEState_EditRect.h
+            END IF
+            gutterDigits = LEN(_TOSTR$(IDEDocs(IDEDoc_Active).lineCount))
+            IF gutterDigits < 1 THEN gutterDigits = 1
+            gutterW = gutterDigits + 2
+            contentX = actR.x + 1 + gutterW + 1
+            contentW = actR.w - gutterW - 4
+            IF contentW < 1 THEN contentW = 1
 
-        cursorX = contentX + IDEDocs(IDEDoc_Active).curCol - IDEDocs(IDEDoc_Active).scrollCol
-        cursorY = actR.y + 1 + IDEDocs(IDEDoc_Active).curLine - IDEDocs(IDEDoc_Active).scrollLine
-        IF cursorX >= contentX AND cursorX < contentX + contentW _ANDALSO cursorY > actR.y _ANDALSO cursorY < actR.y + actR.h - 1 THEN
-            LOCATE cursorY, cursorX, 1
+            cursorX = contentX + IDEDocs(IDEDoc_Active).curCol - IDEDocs(IDEDoc_Active).scrollCol
+            cursorY = actR.y + 1 + IDEDocs(IDEDoc_Active).curLine - IDEDocs(IDEDoc_Active).scrollLine
+            IF cursorX >= contentX AND cursorX < contentX + contentW _ANDALSO cursorY > actR.y _ANDALSO cursorY < actR.y + actR.h - 1 THEN
+                LOCATE cursorY, cursorX, 1
+            ELSE
+                LOCATE , , 0
+            END IF
         ELSE
             LOCATE , , 0
         END IF

@@ -1261,7 +1261,7 @@ SUB __IDEInput_HandleEditKey (BYVAL keyCode AS LONG)
             IDEBuffer_InsertMode = NOT IDEBuffer_InsertMode
             IDEState_SetStatus _IIF(IDEBuffer_InsertMode, "Insert mode", "Overwrite mode")
         CASE _KEY_DELETE
-            IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+            IF IDEDoc_Active > 0 _ANDALSO IDEDoc_HasSelection(IDEDoc_Active) THEN
                 IDEDoc_PushUndo IDEDoc_Active
                 IDEDoc_DeleteSelection IDEDoc_Active
             ELSE
@@ -1270,7 +1270,7 @@ SUB __IDEInput_HandleEditKey (BYVAL keyCode AS LONG)
             END IF
             IDEBack_LiveSyntaxCheck
         CASE 8
-            IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+            IF IDEDoc_Active > 0 _ANDALSO IDEDoc_HasSelection(IDEDoc_Active) THEN
                 IDEDoc_PushUndo IDEDoc_Active
                 IDEDoc_DeleteSelection IDEDoc_Active
             ELSE
@@ -1283,7 +1283,7 @@ SUB __IDEInput_HandleEditKey (BYVAL keyCode AS LONG)
             insertText = SPACE$(4)
             IDEBuffer_InsertText insertText
         CASE 13
-            IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+            IF IDEDoc_Active > 0 _ANDALSO IDEDoc_HasSelection(IDEDoc_Active) THEN
                 IDEDoc_PushUndo IDEDoc_Active
                 IDEDoc_DeleteSelection IDEDoc_Active
             ELSE
@@ -1294,7 +1294,7 @@ SUB __IDEInput_HandleEditKey (BYVAL keyCode AS LONG)
             IDEBack_LiveSyntaxCheck
         CASE ELSE
             IF keyCode >= 32 AND keyCode <= 126 THEN
-                IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+                IF IDEDoc_Active > 0 _ANDALSO IDEDoc_HasSelection(IDEDoc_Active) THEN
                     IDEDoc_PushUndo IDEDoc_Active
                     IDEDoc_DeleteSelection IDEDoc_Active
                 END IF

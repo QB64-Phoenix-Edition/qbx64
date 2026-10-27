@@ -296,7 +296,17 @@ FUNCTION IDEDoc_New& (BYVAL filePath AS STRING)
     IDEDocs(slot).normalRect.h = IDEState_EditRect.h - 4
     IF IDEDocs(slot).normalRect.h < 10 THEN IDEDocs(slot).normalRect.h = 10
 
-    IF count = 1 OR (IDEDoc_Active > 0 AND IDEDocs(IDEDoc_Active).isMaximized) THEN
+    DIM startMaximized AS _BYTE
+    startMaximized = _FALSE
+    IF count = 1 THEN
+        startMaximized = _TRUE
+    ELSEIF IDEDoc_Active >= 1 _ANDALSO IDEDoc_Active <= IDEDOC_MAX THEN
+        IF IDEDocs(IDEDoc_Active).isOpen THEN
+            IF IDEDocs(IDEDoc_Active).isMaximized THEN startMaximized = _TRUE
+        END IF
+    END IF
+
+    IF startMaximized THEN
         IDEDocs(slot).isMaximized = _TRUE
         IDEDocs(slot).rect.x = 1
         IDEDocs(slot).rect.y = 2
@@ -1603,7 +1613,7 @@ SUB IDEBuffer_Backspace
     DIM mergeCol AS LONG
     DIM i AS LONG
 
-    IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+    IF IDEDoc_Active > 0 _ANDALSO IDEDoc_HasSelection(IDEDoc_Active) THEN
         IDEDoc_PushUndo IDEDoc_Active
         IDEDoc_DeleteSelection IDEDoc_Active
         EXIT SUB
@@ -1636,7 +1646,7 @@ SUB IDEBuffer_DeleteChar
     IDEBuffer_DetachedScroll = _FALSE
     DIM i AS LONG
 
-    IF IDEDoc_Active > 0 AND IDEDoc_HasSelection(IDEDoc_Active) THEN
+    IF IDEDoc_Active > 0 _ANDALSO IDEDoc_HasSelection(IDEDoc_Active) THEN
         IDEDoc_PushUndo IDEDoc_Active
         IDEDoc_DeleteSelection IDEDoc_Active
         EXIT SUB
