@@ -191,7 +191,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K_CVL, "CVL", "CVL")                                                                                                            \
     X(TokenKind::KwExtBuiltin, K_CVS, "CVS", "CVS")                                                                                                            \
     X(TokenKind::KwExtBuiltin, K_CVSMBF, "CVSMBF", "CVSMBF")                                                                                                   \
-    X(TokenKind::KwExtBuiltin, K_DATE_DOLLAR, "DATE$", "Date$")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_DATE_DOLLAR, "DATE$", "Date$")                                                                                                \
     X(TokenKind::KwDef, K_DEF, "DEF", "Def")                                                                                                                   \
     X(TokenKind::KwDefDbl, K_DEFDBL, "DEFDBL", "DefDbl")                                                                                                       \
     X(TokenKind::KwDefInt, K_DEFINT, "DEFINT", "DefInt")                                                                                                       \
@@ -207,7 +207,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K_ERDEV_DOLLAR, "ERDEV$", "ErDev$")                                                                                             \
     X(TokenKind::KwExtBuiltin, K_ERL, "ERL", "Erl")                                                                                                            \
     X(TokenKind::KwExtBuiltin, K_ERR, "ERR", "Err")                                                                                                            \
-    X(TokenKind::KwExtBuiltin, K_EVERYCASE, "EVERYCASE", "EveryCase")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_EVERYCASE, "EVERYCASE", "EveryCase")                                                                                          \
     X(TokenKind::KwExtBuiltin, K_EXP, "EXP", "Exp")                                                                                                            \
     X(TokenKind::KwField, K_FIELD, "FIELD", "Field")                                                                                                           \
     X(TokenKind::KwExtBuiltin, K_FILEATTR, "FILEATTR", "FileAttr")                                                                                             \
@@ -223,7 +223,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K_INPUT_DOLLAR, "INPUT$", "Input$")                                                                                             \
     X(TokenKind::KwExtBuiltin, K_INSTR, "INSTR", "InStr")                                                                                                      \
     X(TokenKind::KwExtBuiltin, K_INT, "INT", "Int")                                                                                                            \
-    X(TokenKind::KwIoctl, K_IOCTL, "IOCTL", "IoCtl")                                                                                                             \
+    X(TokenKind::KwIoctl, K_IOCTL, "IOCTL", "IoCtl")                                                                                                           \
     X(TokenKind::KwExtBuiltin, K_IOCTL_DOLLAR, "IOCTL$", "IoCtl$")                                                                                             \
     X(TokenKind::KwKey, K_KEY, "KEY", "Key")                                                                                                                   \
     X(TokenKind::KwKill, K_KILL, "KILL", "Kill")                                                                                                               \
@@ -245,11 +245,11 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K_MID_DOLLAR, "MID$", "Mid$")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K_MKD_DOLLAR, "MKD$", "MKD$")                                                                                                   \
     X(TokenKind::KwMkdir, K_MKDIR, "MKDIR", "MkDir")                                                                                                           \
-    X(TokenKind::KwExtBuiltin, K_MKDMBF_DOLLAR, "MKDMBF$", "MKDMBF$")                                                                                         \
+    X(TokenKind::KwExtBuiltin, K_MKDMBF_DOLLAR, "MKDMBF$", "MKDMBF$")                                                                                          \
     X(TokenKind::KwExtBuiltin, K_MKI_DOLLAR, "MKI$", "MKI$")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K_MKL_DOLLAR, "MKL$", "MKL$")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K_MKS_DOLLAR, "MKS$", "MKS$")                                                                                                   \
-    X(TokenKind::KwExtBuiltin, K_MKSMBF_DOLLAR, "MKSMBF$", "MKSMBF$")                                                                                         \
+    X(TokenKind::KwExtBuiltin, K_MKSMBF_DOLLAR, "MKSMBF$", "MKSMBF$")                                                                                          \
     X(TokenKind::KwExtBuiltin, K_NAME, "NAME", "Name")                                                                                                         \
     X(TokenKind::KwExtBuiltin, K_OCT_DOLLAR, "OCT$", "Oct$")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K_ONLY, "ONLY", "Only")                                                                                                         \
@@ -298,7 +298,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K_STRING_DOLLAR, "STRING$", "String$")                                                                                          \
     X(TokenKind::KwExtBuiltin, K_TAB, "TAB", "Tab")                                                                                                            \
     X(TokenKind::KwExtBuiltin, K_TAN, "TAN", "Tan")                                                                                                            \
-    X(TokenKind::KwExtBuiltin, K_TIME_DOLLAR, "TIME$", "Time$")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_TIME_DOLLAR, "TIME$", "Time$")                                                                                                \
     X(TokenKind::KwExtBuiltin, K_TIMER, "TIMER", "Timer")                                                                                                      \
     X(TokenKind::KwExtBuiltin, K_TROFF, "TROFF", "Troff")                                                                                                      \
     X(TokenKind::KwExtBuiltin, K_TRON, "TRON", "Tron")                                                                                                         \
@@ -344,7 +344,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__BLINK, "_BLINK", "_Blink")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K__BLUE, "_BLUE", "_Blue")                                                                                                      \
     X(TokenKind::KwExtBuiltin, K__BLUE32, "_BLUE32", "_Blue32")                                                                                                \
-    X(TokenKind::KwExtBuiltin, K__BRIGHTNESS32, "_BRIGHTNESS32", "_Brightness32")                                                                             \
+    X(TokenKind::KwExtBuiltin, K__BRIGHTNESS32, "_BRIGHTNESS32", "_Brightness32")                                                                              \
     X(TokenKind::KwExtBuiltin, K__BUTTON, "_BUTTON", "_Button")                                                                                                \
     X(TokenKind::KwExtBuiltin, K__BUTTONCHANGE, "_BUTTONCHANGE", "_ButtonChange")                                                                              \
     X(TokenKind::KwExtBuiltin, K__CAPSLOCK, "_CAPSLOCK", "_CapsLock")                                                                                          \
@@ -353,7 +353,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__CINP, "_CINP", "_CInp")                                                                                                      \
     X(TokenKind::KwExtBuiltin, K__CLAMP, "_CLAMP", "_Clamp")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K__CLEAR, "_CLEAR", "_Clear")                                                                                                   \
-    X(TokenKind::KwExtBuiltin, K__CLEARCOLOR, "_CLEARCOLOR", "_ClearColor")                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__CLEARCOLOR, "_CLEARCOLOR", "_ClearColor")                                                                                    \
     X(TokenKind::KwClip, K__CLIP, "_CLIP", "_Clip")                                                                                                            \
     X(TokenKind::KwExtBuiltin, K__CLIPBOARD_DOLLAR, "_CLIPBOARD$", "_Clipboard$")                                                                              \
     X(TokenKind::KwExtBuiltin, K__CLIPBOARDIMAGE, "_CLIPBOARDIMAGE", "_ClipboardImage")                                                                        \
@@ -408,7 +408,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__ENVIRONCOUNT, "_ENVIRONCOUNT", "_EnvironCount")                                                                              \
     X(TokenKind::KwExtBuiltin, K__ERRORFILE_DOLLAR, "_ERRORFILE$", "_ErrorFile$")                                                                              \
     X(TokenKind::KwExtBuiltin, K__ERRORLINE, "_ERRORLINE", "_ErrorLine")                                                                                       \
-    X(TokenKind::KwExtBuiltin, K__ERRORMESSAGE_DOLLAR, "_ERRORMESSAGE$", "_ErrorMessage$")                                                                   \
+    X(TokenKind::KwExtBuiltin, K__ERRORMESSAGE_DOLLAR, "_ERRORMESSAGE$", "_ErrorMessage$")                                                                     \
     X(TokenKind::KwExtBuiltin, K__EXIT, "_EXIT", "_Exit")                                                                                                      \
     X(TokenKind::KwExtBuiltin, K__EXPLICIT, "_EXPLICIT", "_Explicit")                                                                                          \
     X(TokenKind::KwExtBuiltin, K__EXPLICITARRAY, "_EXPLICITARRAY", "_ExplicitArray")                                                                           \
@@ -583,7 +583,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__SNDSETPOS, "_SNDSETPOS", "_SndSetPos")                                                                                       \
     X(TokenKind::KwExtBuiltin, K__SNDSTOP, "_SNDSTOP", "_SndStop")                                                                                             \
     X(TokenKind::KwExtBuiltin, K__SNDVOL, "_SNDVOL", "_SndVol")                                                                                                \
-    X(TokenKind::KwExtBuiltin, K__SOFTWARE, "_SOFTWARE", "_Software")                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SOFTWARE, "_SOFTWARE", "_Software")                                                                                          \
     X(TokenKind::KwExtBuiltin, K__SQUAREPIXELS, "_SQUAREPIXELS", "_SquarePixels")                                                                              \
     X(TokenKind::KwExtBuiltin, K__STARTDIR_DOLLAR, "_STARTDIR$", "_StartDir$")                                                                                 \
     X(TokenKind::KwExtBuiltin, K__STATUSCODE, "_STATUSCODE", "_StatusCode")                                                                                    \

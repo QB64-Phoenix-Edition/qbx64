@@ -227,6 +227,7 @@ namespace {
             const char *displayName;
             bool *target;
         };
+
         const std::array<BoolSettingEntry, 7> boolSettings = {{
             {"DEBUGINFO", "DebugInfo", &opts.debugInfo},
             {"ABSOLUTEDEBUGPATHS", "AbsoluteDebugPaths", &opts.absoluteDebugPaths},
@@ -603,8 +604,7 @@ int main(int argc, char *argv[]) {
         std::string compileErr;
         int rc = compiler.CompileCppToObject(cPath, tempObj, &compileErr);
         if (rc != 0) {
-            cliSink.Error("native compile of '" + cPath + "' failed (" + std::to_string(rc) + ")" + (compileErr.empty() ? "" : ": ") + compileErr,
-                          {});
+            cliSink.Error("native compile of '" + cPath + "' failed (" + std::to_string(rc) + ")" + (compileErr.empty() ? "" : ": ") + compileErr, {});
             allOk = false;
             totalErrorCount += 1;
             std::error_code ec;

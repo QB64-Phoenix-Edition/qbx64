@@ -49,15 +49,15 @@ namespace QBC {
     struct CompilerOptions {
         bool showWarnings = false; // Print warnings to stderr
         std::string cxxStd = "gnu++20";
-        bool keepCpp = false;           // Keep generated .cpp file
-        bool optimise = false;          // Pass -O2
-        int32_t optimizationLevel = -1; // 0, 1, 2, 3 (-1 = not explicitly set)
+        bool keepCpp = false;            // Keep generated .cpp file
+        bool optimise = false;           // Pass -O2
+        int32_t optimizationLevel = -1;  // 0, 1, 2, 3 (-1 = not explicitly set)
         bool debugInfo = false;          // Pass -g
         bool absoluteDebugPaths = false; // Emit absolute #line paths instead of relative to main source
         bool stripDebugSymbols = false;  // Pass -s
-        bool enableLto = false;         // Pass -flto
-        bool quiet = false;             // Suppress informational messages
-        bool monochrome = false;        // Disable colorization in diagnostics
+        bool enableLto = false;          // Pass -flto
+        bool quiet = false;              // Suppress informational messages
+        bool monochrome = false;         // Disable colorization in diagnostics
         bool requireExplicitVariables = false;
         bool syntaxCheckOnly = false;
         bool dumpTokens = false;

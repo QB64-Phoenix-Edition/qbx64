@@ -261,8 +261,8 @@ namespace QBC {
                 return;
             }
 
-            (void)(match("~%&") || match("~&&") || match("~%%") || match("~%") || match("~&") || match("%&") || match("&&") || match("%%") ||
-                   match("##") || match("%") || match("&") || match("!") || match("#"));
+            (void)(match("~%&") || match("~&&") || match("~%%") || match("~%") || match("~&") || match("%&") || match("&&") || match("%%") || match("##") ||
+                   match("%") || match("&") || match("!") || match("#"));
         }
 
         [[nodiscard]] static bool IsColonPayloadMetacommand(TokenKind kwKind) {
@@ -329,19 +329,41 @@ namespace QBC {
 
         [[nodiscard]] static bool IsBuiltinPreprocDefine(std::string_view upper) {
             static const std::unordered_set<std::string_view> defines = {
-                "WIN",         "WINDOWS",          "MAC",      "MACOSX",      "MACOS",       "LNX",
-                "LINUX",       "32BIT",            "64BIT",    "_ARM_",       "_QBX64_",     "QBX64",
-                "_QB64PE_",    "VERSION",          "_CHECKING_", "_ASSERTS_", "_ASSERTS_CONSOLE_",
-                "_CONSOLE_",   "_DEBUG_",          "_SOCKETS_", "_ALIGN_",     "_DEFAULT_ARRAYS_DYNAMIC_",
-                "_EXPLICIT_",  "_EXPLICITARRAY_",  "_RESIZE_", "_RESIZE_MODE_", "_SCREENHIDE_",
+                "WIN",
+                "WINDOWS",
+                "MAC",
+                "MACOSX",
+                "MACOS",
+                "LNX",
+                "LINUX",
+                "32BIT",
+                "64BIT",
+                "_ARM_",
+                "_QBX64_",
+                "QBX64",
+                "_QB64PE_",
+                "VERSION",
+                "_CHECKING_",
+                "_ASSERTS_",
+                "_ASSERTS_CONSOLE_",
+                "_CONSOLE_",
+                "_DEBUG_",
+                "_SOCKETS_",
+                "_ALIGN_",
+                "_DEFAULT_ARRAYS_DYNAMIC_",
+                "_EXPLICIT_",
+                "_EXPLICITARRAY_",
+                "_RESIZE_",
+                "_RESIZE_MODE_",
+                "_SCREENHIDE_",
                 "_ERRORLOCATION_",
             };
             return defines.find(upper) != defines.end();
         }
 
         [[nodiscard]] static bool IsPolymorphicValueBuiltin(std::string_view upper) {
-            return upper == Keyword::K__CAST || upper == Keyword::K__IIF || upper == Keyword::K__ROL || upper == Keyword::K__ROR ||
-                   upper == Keyword::K__SHL || upper == Keyword::K__SHR;
+            return upper == Keyword::K__CAST || upper == Keyword::K__IIF || upper == Keyword::K__ROL || upper == Keyword::K__ROR || upper == Keyword::K__SHL ||
+                   upper == Keyword::K__SHR;
         }
 
         static void ClassifyWordToken(FmtToken &tok, bool isPreprocCondLine) {
@@ -571,10 +593,9 @@ namespace QBC {
                 // Decimal / floating-point literals (or .5 when dot isn't member access)
                 if (QBX::String::IsDecimalDigit(c) ||
                     (c == '.' && !afterDot && i + 1 < lineText.size() && QBX::String::IsDecimalDigit(lineText[i + 1]) &&
-                     (tokens.empty() ||
-                      (tokens.back().kind != FmtTokKind::Identifier && tokens.back().kind != FmtTokKind::Keyword &&
-                       tokens.back().kind != FmtTokKind::Builtin && tokens.back().kind != FmtTokKind::GlBuiltin &&
-                       tokens.back().kind != FmtTokKind::BuiltinConstant && tokens.back().kind != FmtTokKind::RParen)))) {
+                     (tokens.empty() || (tokens.back().kind != FmtTokKind::Identifier && tokens.back().kind != FmtTokKind::Keyword &&
+                                         tokens.back().kind != FmtTokKind::Builtin && tokens.back().kind != FmtTokKind::GlBuiltin &&
+                                         tokens.back().kind != FmtTokKind::BuiltinConstant && tokens.back().kind != FmtTokKind::RParen)))) {
                     const std::size_t start = i;
                     while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
                         ++i;
@@ -585,20 +606,19 @@ namespace QBC {
                             ++i;
                         }
                         // Support semantic version literals (e.g. 4.7.0) inside $IF / $ELSEIF
-                        while (isPreprocCondLine() && i + 1 < lineText.size() && lineText[i] == '.' &&
-                               QBX::String::IsDecimalDigit(lineText[i + 1])) {
+                        while (isPreprocCondLine() && i + 1 < lineText.size() && lineText[i] == '.' && QBX::String::IsDecimalDigit(lineText[i + 1])) {
                             ++i;
                             while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
                                 ++i;
                             }
                         }
                     }
-                    if (i < lineText.size() && (lineText[i] == 'E' || lineText[i] == 'e' || lineText[i] == 'D' || lineText[i] == 'd' ||
-                                                lineText[i] == 'F' || lineText[i] == 'f')) {
+                    if (i < lineText.size() &&
+                        (lineText[i] == 'E' || lineText[i] == 'e' || lineText[i] == 'D' || lineText[i] == 'd' || lineText[i] == 'F' || lineText[i] == 'f')) {
                         const std::size_t expPos = i;
-                        if (i + 1 < lineText.size() && (QBX::String::IsDecimalDigit(lineText[i + 1]) ||
-                                                        ((lineText[i + 1] == '+' || lineText[i + 1] == '-') && i + 2 < lineText.size() &&
-                                                         QBX::String::IsDecimalDigit(lineText[i + 2])))) {
+                        if (i + 1 < lineText.size() &&
+                            (QBX::String::IsDecimalDigit(lineText[i + 1]) ||
+                             ((lineText[i + 1] == '+' || lineText[i + 1] == '-') && i + 2 < lineText.size() && QBX::String::IsDecimalDigit(lineText[i + 2])))) {
                             ++i;
                             if (lineText[i] == '+' || lineText[i] == '-') {
                                 ++i;
@@ -825,8 +845,7 @@ namespace QBC {
             return std::nullopt;
         }
 
-        static void EmitUnchangedGroup(const std::vector<PhysicalLine> &lines, const LogicalGroup &group, const std::string &lineEnding,
-                                       std::string &out) {
+        static void EmitUnchangedGroup(const std::vector<PhysicalLine> &lines, const LogicalGroup &group, const std::string &lineEnding, std::string &out) {
             for (std::size_t k = 0; k < group.lineTokens.size(); ++k) {
                 const PhysicalLine &phys = lines[group.startLine + k];
                 out.append(phys.text);
@@ -997,8 +1016,7 @@ namespace QBC {
                                 stack.push_back(BlockEntry{FmtBlockKind::DeclareLibrary, true});
                                 return delta;
                             }
-                            if (toks[k].kind == FmtTokKind::Keyword &&
-                                (toks[k].kwKind == TokenKind::KwSub || toks[k].kwKind == TokenKind::KwFunction)) {
+                            if (toks[k].kind == FmtTokKind::Keyword && (toks[k].kwKind == TokenKind::KwSub || toks[k].kwKind == TokenKind::KwFunction)) {
                                 break;
                             }
                         }
@@ -1190,12 +1208,11 @@ namespace QBC {
             if (curr.kind == FmtTokKind::Comment || curr.kind == FmtTokKind::RemComment) {
                 return true;
             }
-            if (curr.kind == FmtTokKind::Comma || curr.kind == FmtTokKind::Semicolon || curr.kind == FmtTokKind::RParen ||
-                curr.kind == FmtTokKind::RBracket || curr.kind == FmtTokKind::Colon || curr.kind == FmtTokKind::Dot) {
+            if (curr.kind == FmtTokKind::Comma || curr.kind == FmtTokKind::Semicolon || curr.kind == FmtTokKind::RParen || curr.kind == FmtTokKind::RBracket ||
+                curr.kind == FmtTokKind::Colon || curr.kind == FmtTokKind::Dot) {
                 return false;
             }
-            if (prev.kind == FmtTokKind::LParen || prev.kind == FmtTokKind::LBracket || prev.kind == FmtTokKind::Dot ||
-                prev.kind == FmtTokKind::Hash) {
+            if (prev.kind == FmtTokKind::LParen || prev.kind == FmtTokKind::LBracket || prev.kind == FmtTokKind::Dot || prev.kind == FmtTokKind::Hash) {
                 return false;
             }
             if (prev.kind == FmtTokKind::Operator && IsUnarySignContext(toks, prevIdx)) {
@@ -1265,8 +1282,7 @@ namespace QBC {
         }
 
         void FormatPhysicalLine(const PhysicalLine &phys, const std::vector<FmtToken> &toks, int32_t indentLevel, bool isColonPayloadMeta,
-                                const std::string &lineEnding, std::unordered_map<std::string, std::string> &firstSeenIdentifiers,
-                                std::string &out) const {
+                                const std::string &lineEnding, std::unordered_map<std::string, std::string> &firstSeenIdentifiers, std::string &out) const {
             if (opts.autoIndent) {
                 const int32_t width = std::max<int32_t>(0, opts.autoIndentSize);
                 const std::size_t totalSpaces = static_cast<std::size_t>(std::max<int32_t>(0, indentLevel) * width);

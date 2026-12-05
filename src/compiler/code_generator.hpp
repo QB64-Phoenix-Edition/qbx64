@@ -74,9 +74,9 @@ namespace QBC {
 
     // Options that control code generation.
     struct CodeGenOptions {
-        bool emitLineDirectives = true;   // #line N "file.bas" directives
-        bool absoluteDebugPaths = false;  // Emit absolute paths in #line instead of relative to main source
-        bool debugMode = false;           // Emit extra runtime checks
+        bool emitLineDirectives = true;  // #line N "file.bas" directives
+        bool absoluteDebugPaths = false; // Emit absolute paths in #line instead of relative to main source
+        bool debugMode = false;          // Emit extra runtime checks
         bool isMainModule = true;
         const PreprocessMetadata *metadata = nullptr;
     };
