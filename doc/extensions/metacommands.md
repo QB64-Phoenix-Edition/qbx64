@@ -129,11 +129,13 @@ $END IF
 #### Advantages of Function Syntax
 
 - **Composable with Logical Operators**: `DEFINED(sym)` and `UNDEFINED(sym)` parse as primary boolean expressions returning `-1` (true) or `0` (false), allowing direct composition with `NOT`, `AND`, `OR`, and `XOR`:
+
   ```vb
   $IF DEFINED(FEATURE_A) AND NOT DEFINED(FEATURE_B) THEN
       ' Activated only when FEATURE_A is defined and FEATURE_B is undefined
   $END IF
   ```
+
 - **Cleaner Nested Conditions**: Avoids awkward syntax when combining multiple definition guards and relational conditions in a single `$IF` directive.
 
 ### Semantic Version Comparisons (QBX64 Extension)

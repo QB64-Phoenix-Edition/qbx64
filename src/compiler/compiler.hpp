@@ -65,11 +65,37 @@ namespace QBC {
         bool isMainModule = true;
         int32_t mainModuleExplicit = -1; // -1 = auto-detect, 0 = secondary, 1 = main
         std::string compilerExePath;
+        bool autoIndent = true;
         int32_t indentSize = 4;
+        bool indentSubs = true;
+        bool autoLayout = true;
+        bool keywordCapitals = true;
+        bool keywordLowercase = false;
+        bool hasKeywordCapitals = false;
+        bool hasKeywordLowercase = false;
         std::vector<std::string> extraCxxFlags;
         std::vector<std::string> extraLinkerFlags;
         std::vector<std::string> libraryPaths;
     };
+
+    [[nodiscard]] inline KeywordCaseStyle ResolveKeywordCase(const CompilerOptions &opts) {
+        if (opts.hasKeywordCapitals && opts.hasKeywordLowercase) {
+            if (opts.keywordCapitals == opts.keywordLowercase) {
+                return KeywordCaseStyle::Camel;
+            }
+            return opts.keywordCapitals ? KeywordCaseStyle::Upper : KeywordCaseStyle::Lower;
+        }
+        if (opts.hasKeywordCapitals) {
+            return opts.keywordCapitals ? KeywordCaseStyle::Upper : KeywordCaseStyle::Camel;
+        }
+        if (opts.hasKeywordLowercase) {
+            return opts.keywordLowercase ? KeywordCaseStyle::Lower : KeywordCaseStyle::Upper;
+        }
+        if (opts.keywordCapitals == opts.keywordLowercase) {
+            return KeywordCaseStyle::Camel;
+        }
+        return opts.keywordCapitals ? KeywordCaseStyle::Upper : KeywordCaseStyle::Lower;
+    }
 
     // Query pkg-config for network/HTTP link flags, with per-platform fallbacks.
     // Used when linking generated programs against libqbx64.a, which now uses
@@ -218,32 +244,12 @@ namespace QBC {
         CompileResult CompileFile(std::string_view inputPath, std::string_view outputPath) {
             CompileResult res;
 
-            CollectingDiagnosticSink quietSink;
-            StderrDiagnosticSink stderrSink;
-            DiagnosticSink &sink = opts.quiet ? static_cast<DiagnosticSink &>(quietSink) : static_cast<DiagnosticSink &>(stderrSink);
-
-            auto flushQuietDiagnostics = [&]() {
-                if (!opts.quiet) {
-                    return;
-                }
-                for (const Diagnostic &d : quietSink.Diagnostics()) {
-                    if (d.IsError()) {
-                        const char *sev = (d.severity == DiagnosticSeverity::FatalError) ? "fatal error" : "error";
-                        if (d.location.IsValid()) {
-                            std::fprintf(stderr, "%s:%d:%d: %s: %s\n", d.location.file.empty() ? "<stdin>" : d.location.file.c_str(), d.location.line,
-                                         d.location.col, sev, d.message.c_str());
-                        } else {
-                            std::fprintf(stderr, "%s: %s\n", sev, d.message.c_str());
-                        }
-                    }
-                }
-            };
+            StderrDiagnosticSink sink(opts.monochrome, /*suppressNotes=*/opts.quiet);
 
             SourceReader sourceReader;
             SourceReadResult sourceResult = sourceReader.ReadFile(inputPath);
             if (!sourceResult.ok) {
                 sink.Error(sourceResult.error.empty() ? "unable to read input file" : sourceResult.error, SourceLocation{std::string(inputPath), 1, 1});
-                flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
                 return res;
@@ -261,7 +267,6 @@ namespace QBC {
             PreprocessResult ppRes = preprocessor.Process(sourceText, inputPath);
             forwardDiagnostics(pipelineSink);
             if (!ppRes.ok || sink.HasErrors()) {
-                flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
                 return res;
@@ -271,7 +276,6 @@ namespace QBC {
             ParsePhaseResult parseRes = RunParsePhase(ppRes.source, std::string(inputPath), pipelineSink);
             forwardDiagnostics(pipelineSink);
             if (!parseRes.ok || sink.HasErrors()) {
-                flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
                 return res;
@@ -288,7 +292,6 @@ namespace QBC {
             pipelineSink.Clear();
             if (!RunSemanticPhase(parseRes.tu, pipelineSink, symbols, types, ppRes.metadata, opts.requireExplicitVariables)) {
                 forwardDiagnostics(pipelineSink);
-                flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
                 return res;
@@ -299,7 +302,6 @@ namespace QBC {
                 symbols.Dump();
             }
             if (sink.HasErrors()) {
-                flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
                 return res;
@@ -311,7 +313,6 @@ namespace QBC {
                 res.ok = !sink.HasErrors();
                 res.errorCount = sink.ErrorCount();
                 res.outputPath = std::string(outputPath);
-                flushQuietDiagnostics();
                 return res;
             }
 
@@ -323,7 +324,6 @@ namespace QBC {
             std::ofstream out(cppPath, std::ios::binary | std::ios::trunc);
             if (!out) {
                 sink.Error("unable to create generated C++ file", SourceLocation{std::string(inputPath), 1, 1});
-                flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
                 return res;
@@ -342,7 +342,6 @@ namespace QBC {
                     std::error_code ec;
                     std::filesystem::remove(cppPath, ec);
                 }
-                flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
                 return res;
@@ -353,6 +352,7 @@ namespace QBC {
             res.outputPath = std::string(outputPath);
             res.cppPath = std::move(cppPath);
             res.extraLinkerFlags = std::move(gen.extraLinkerFlags);
+            res.warningCount = sink.WarningCount();
             return res;
         }
 
@@ -500,21 +500,7 @@ namespace QBC {
             args.push_back("clang++");
             args.push_back("-std=" + opts.cxxStd);
             args.push_back("-I" + (repoRoot / "src" / "runtime").string());
-            if (opts.optimizationLevel >= 0)
-                args.push_back("-O" + std::to_string(opts.optimizationLevel));
-            else if (opts.optimise)
-                args.push_back("-O2");
-            if (opts.debugInfo || metadata.debugInfo)
-                args.push_back("-g");
-            if (opts.stripDebugSymbols)
-                args.push_back("-s");
-            if (opts.enableLto)
-                args.push_back("-flto");
-            // Disable UBSan for generated code to avoid false positives
-            args.push_back("-fno-sanitize=all");
-            for (const std::string &f : opts.extraCxxFlags) {
-                args.push_back(f);
-            }
+            AppendCommonCxxFlags(args, true, metadata.debugInfo, true);
             for (const std::string &path : cppPaths) {
                 args.push_back(path);
             }
@@ -635,21 +621,7 @@ namespace QBC {
                 args.push_back("-std=" + opts.cxxStd);
             }
             args.push_back("-I" + (repoRoot / "src" / "runtime").string());
-            if (opts.optimizationLevel >= 0) {
-                args.push_back("-O" + std::to_string(opts.optimizationLevel));
-            } else if (opts.optimise) {
-                args.push_back("-O2");
-            }
-            if (opts.debugInfo) {
-                args.push_back("-g");
-            }
-            if (opts.enableLto) {
-                args.push_back("-flto");
-            }
-            args.push_back("-fno-sanitize=all");
-            for (const std::string &f : opts.extraCxxFlags) {
-                args.push_back(f);
-            }
+            AppendCommonCxxFlags(args);
             args.push_back(cppPath);
             args.push_back("-o");
             args.push_back(std::string(outputPath));
@@ -664,16 +636,17 @@ namespace QBC {
             return rc;
         }
 
-        // Format source text according to canonical style.
+        // Format source text according to configured style and layout flags.
         FormatResult FormatSource(std::string_view source, std::string_view filename = "<stdin>") {
             FormatResult res;
-            if (!ShouldFormat(source, filename)) {
-                res.ok = true;
-                res.formatted = std::string(source);
-                return res;
-            }
-            CollectingDiagnosticSink fmtSink;
-            Formatter fmt(fmtSink, FormatterOptions{opts.indentSize, true});
+            StderrDiagnosticSink fmtSink(opts.monochrome, /*suppressNotes=*/opts.quiet);
+            FormatterOptions fmtOpts;
+            fmtOpts.autoIndent = opts.autoIndent;
+            fmtOpts.autoIndentSize = opts.indentSize;
+            fmtOpts.indentSubs = opts.indentSubs;
+            fmtOpts.autoLayout = opts.autoLayout;
+            fmtOpts.keywordCase = ResolveKeywordCase(opts);
+            Formatter fmt(fmtSink, fmtOpts);
             res.formatted = fmt.FormatSource(source, filename);
             res.ok = !fmtSink.HasErrors();
             return res;
@@ -687,6 +660,29 @@ namespace QBC {
 
       private:
         CompilerOptions opts;
+
+        void AppendCommonCxxFlags(std::vector<std::string> &args, bool includeDebugMetadata = false, bool metadataDebug = false,
+                                  bool allowStrip = false) const {
+            if (opts.optimizationLevel >= 0) {
+                args.push_back("-O" + std::to_string(opts.optimizationLevel));
+            } else if (opts.optimise) {
+                args.push_back("-O2");
+            }
+            if (opts.debugInfo || (includeDebugMetadata && metadataDebug)) {
+                args.push_back("-g");
+            }
+            if (allowStrip && opts.stripDebugSymbols) {
+                args.push_back("-s");
+            }
+            if (opts.enableLto) {
+                args.push_back("-flto");
+            }
+            // Disable UBSan for generated code to avoid false positives
+            args.push_back("-fno-sanitize=all");
+            for (const std::string &f : opts.extraCxxFlags) {
+                args.push_back(f);
+            }
+        }
 
         // Shared internal helpers
         struct ParsePhaseResult {

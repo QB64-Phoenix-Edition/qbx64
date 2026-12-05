@@ -147,7 +147,8 @@ TEST_SRCS := tests/catch2/catch_amalgamated.cpp \
              tests/test_main.cpp \
              tests/test_utils.cpp \
              tests/test_compile.cpp \
-             tests/test_qbasic.cpp
+             tests/test_qbasic.cpp \
+             tests/test_cli_formatter.cpp
 TEST_OBJS := $(patsubst %.cpp,%.o,$(TEST_SRCS))
 
 tests/catch2/catch_amalgamated.o: CXXFLAGS += -DCATCH_AMALGAMATED_CUSTOM_MAIN

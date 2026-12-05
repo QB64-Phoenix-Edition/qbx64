@@ -3,56 +3,1164 @@
 
 #pragma once
 
-// Formatter — pretty-prints BASIC source from the AST.
+// Formatter — source-preserving BASIC formatter.
 //
-// Reconstructs the source following a canonical style:
-//  - Keywords in UPPER CASE
-//  - Consistent indentation (4 spaces per level)
-//  - Blank lines between SUB/FUNCTION definitions
-//  - Spaces around binary operators
-//  - No trailing whitespace
+// Preserves comments (' and REM), blank lines, $METACOMMAND directives,
+// inactive $IF branches, $INCLUDE lines, and _ line continuations while
+// applying configurable structural indentation, spacing layout, and
+// keyword casing (UPPER, lower, or CamelCase).
 
 #include "ast.hpp"
+#include "builtins.hpp"
 #include "diagnostics.hpp"
-#include "parser.hpp"
+#include "keywords.hpp"
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <optional>
 #include <ostream>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace QBC {
 
     struct FormatterOptions {
-        int32_t indentSize = 4;
-        bool uppercaseKeys = true; // Emit keywords in UPPER CASE
+        bool autoIndent = true;
+        int32_t autoIndentSize = 4;
+        bool indentSubs = true;
+        bool autoLayout = true;
+        KeywordCaseStyle keywordCase = KeywordCaseStyle::Upper;
     };
 
     class Formatter {
       public:
         Formatter(DiagnosticSink &sink, FormatterOptions opts = {}) : sink(sink), opts(opts) {}
 
-        // Format a translation unit and write the result to 'out'.
-        // Returns false if a fatal error was emitted.
+        // Format raw BASIC source text and write the result to 'out'.
+        bool FormatText(std::string_view source, std::ostream &out) {
+            std::string formatted = FormatSource(source, "<stream>");
+            out.write(formatted.data(), static_cast<std::streamsize>(formatted.size()));
+            return !sink.HasErrors() && static_cast<bool>(out);
+        }
+
+        // Legacy AST entry point kept for interface compatibility.
         bool Format(const TranslationUnit &tu, std::ostream &out) {
             (void)tu;
             (void)out;
-            // TODO: implement full AST-to-source formatting
-            // Currently a passthrough - returns source unchanged
-            return true;
+            return !sink.HasErrors();
         }
 
-        // Convenience: format source text in memory, returning the result.
-        // Parses the source internally; returns an empty string on parse error.
-        std::string FormatSource(std::string_view source, std::string_view filename) {
+        // Format source text in memory, returning the formatted BASIC source.
+        [[nodiscard]] std::string FormatSource(std::string_view source, std::string_view filename) {
             (void)filename;
-            // TODO: implement full AST-to-source formatting
-            // Currently a passthrough - returns source unchanged
-            return std::string(source);
+            if (source.empty()) {
+                return {};
+            }
+
+            const std::string lineEnding = DetectLineEnding(source);
+            const std::vector<PhysicalLine> lines = SplitLines(source);
+            const std::vector<LogicalGroup> groups = GroupLogicalLines(lines);
+
+            std::vector<BlockEntry> blockStack;
+            bool formattingEnabled = true;
+
+            std::string output;
+            output.reserve(source.size() + 128);
+
+            for (std::size_t gIdx = 0; gIdx < groups.size(); ++gIdx) {
+                const LogicalGroup &group = groups[gIdx];
+                if (const auto formatToggle = DetectFormatToggle(group)) {
+                    formattingEnabled = *formatToggle;
+                    EmitUnchangedGroup(lines, group, lineEnding, output);
+                    continue;
+                }
+
+                if (!formattingEnabled) {
+                    EmitUnchangedGroup(lines, group, lineEnding, output);
+                    continue;
+                }
+
+                if (group.tokens.empty() && group.lineTokens.size() == 1 && !HasAnyCommentOrCode(group.lineTokens[0])) {
+                    // Blank line: strip stray whitespace, keep empty line
+                    if (lines[group.startLine].hasEol) {
+                        output.append(lineEnding);
+                    }
+                    continue;
+                }
+
+                const int32_t indentBefore = CountIndentedBlocks(blockStack);
+                const LineIndentDelta delta = ApplyBlockTransitions(group.tokens, blockStack);
+                const int32_t effectiveIndent = std::max<int32_t>(0, indentBefore - delta.preDedent);
+
+                for (std::size_t k = 0; k < group.lineTokens.size(); ++k) {
+                    const PhysicalLine &phys = lines[group.startLine + k];
+                    const std::vector<FmtToken> &toks = group.lineTokens[k];
+
+                    if (toks.empty()) {
+                        if (phys.hasEol) {
+                            output.append(lineEnding);
+                        }
+                        continue;
+                    }
+
+                    const int32_t lineLevel = (k == 0) ? effectiveIndent : (effectiveIndent + 1);
+                    FormatPhysicalLine(phys, toks, lineLevel, group.isColonPayloadMeta, lineEnding, output);
+                }
+            }
+
+            return output;
         }
 
       private:
-        [[maybe_unused]] DiagnosticSink &sink;
+        DiagnosticSink &sink;
         FormatterOptions opts;
+
+        enum class FmtTokKind : uint8_t {
+            Keyword,
+            Builtin,
+            Identifier,
+            Number,
+            String,
+            Metacommand,
+            Operator,
+            LParen,
+            RParen,
+            LBracket,
+            RBracket,
+            Comma,
+            Semicolon,
+            Colon,
+            Dot,
+            Hash,
+            Question,
+            Continuation,
+            RemComment,
+            Comment,
+            Raw,
+        };
+
+        struct FmtToken {
+            FmtTokKind kind = FmtTokKind::Raw;
+            TokenKind kwKind = TokenKind::Identifier;
+            std::string raw;
+            std::string upper;
+            std::string remTail; // Used for RemComment (text after REM)
+            std::string wsBefore;
+            bool afterDot = false;
+            bool isValueBuiltin = false;
+        };
+
+        struct PhysicalLine {
+            std::string text;
+            bool hasEol = false;
+        };
+
+        struct LogicalGroup {
+            std::size_t startLine = 0;
+            std::vector<std::vector<FmtToken>> lineTokens;
+            std::vector<FmtToken> tokens; // Flattened code tokens (without comments/continuations)
+            bool isColonPayloadMeta = false;
+        };
+
+        enum class FmtBlockKind : uint8_t {
+            Sub,
+            Function,
+            DeclareLibrary,
+            If,
+            Select,
+            CaseClause,
+            For,
+            Do,
+            While,
+            Type,
+            Enum,
+            Def,
+            MetaIf,
+        };
+
+        struct BlockEntry {
+            FmtBlockKind kind;
+            bool indented = true;
+        };
+
+        struct LineIndentDelta {
+            int32_t preDedent = 0;
+        };
+
+        [[nodiscard]] static std::string DetectLineEnding(std::string_view source) {
+            for (std::size_t i = 0; i + 1 < source.size(); ++i) {
+                if (source[i] == '\r' && source[i + 1] == '\n') {
+                    return "\r\n";
+                }
+            }
+            return "\n";
+        }
+
+        [[nodiscard]] static std::vector<PhysicalLine> SplitLines(std::string_view source) {
+            std::vector<PhysicalLine> lines;
+            std::size_t i = 0;
+            while (i < source.size()) {
+                std::size_t start = i;
+                while (i < source.size() && source[i] != '\r' && source[i] != '\n') {
+                    ++i;
+                }
+                PhysicalLine line;
+                line.text.assign(source.substr(start, i - start));
+                if (i < source.size()) {
+                    line.hasEol = true;
+                    if (source[i] == '\r' && i + 1 < source.size() && source[i + 1] == '\n') {
+                        i += 2;
+                    } else {
+                        ++i;
+                    }
+                }
+                lines.push_back(std::move(line));
+            }
+            return lines;
+        }
+
+        [[nodiscard]] static bool IsTypeSuffixStart(std::string_view text, std::size_t pos) {
+            if (pos >= text.size()) {
+                return false;
+            }
+            const char c = text[pos];
+            return c == '$' || c == '%' || c == '&' || c == '!' || c == '#' || c == '~' || c == '`';
+        }
+
+        static void ConsumeNumericOrNameSuffix(std::string_view text, std::size_t &pos, std::string &out) {
+            auto match = [&](std::string_view suffix) -> bool {
+                if (pos + suffix.size() > text.size() || text.compare(pos, suffix.size(), suffix) != 0) {
+                    return false;
+                }
+                out.append(suffix);
+                pos += suffix.size();
+                return true;
+            };
+
+            if (pos < text.size() && text[pos] == '$') {
+                out.push_back(text[pos++]);
+                while (pos < text.size() && QBX::String::IsDecimalDigit(text[pos])) {
+                    out.push_back(text[pos++]);
+                }
+                return;
+            }
+
+            if (match("~`") || match("`")) {
+                while (pos < text.size() && QBX::String::IsDecimalDigit(text[pos])) {
+                    out.push_back(text[pos++]);
+                }
+                return;
+            }
+
+            (void)(match("~%&") || match("~&&") || match("~%%") || match("~%") || match("~&") || match("%&") || match("&&") || match("%%") ||
+                   match("##") || match("%") || match("&") || match("!") || match("#"));
+        }
+
+        [[nodiscard]] static bool IsColonPayloadMetacommand(TokenKind kwKind) {
+            switch (kwKind) {
+            case TokenKind::MetaInclude:
+            case TokenKind::MetaIncludeOnce:
+            case TokenKind::MetaStatic:
+            case TokenKind::MetaDynamic:
+            case TokenKind::MetaFormat:
+            case TokenKind::MetaChecking:
+            case TokenKind::MetaAsserts:
+            case TokenKind::MetaConsole:
+            case TokenKind::MetaScreenhide:
+            case TokenKind::MetaScreenshow:
+            case TokenKind::MetaResize:
+            case TokenKind::MetaError:
+            case TokenKind::MetaErrorLocation:
+            case TokenKind::MetaColor:
+            case TokenKind::MetaExeIcon:
+            case TokenKind::MetaMidiSoundfont:
+            case TokenKind::MetaNoPrefix:
+            case TokenKind::MetaDebug:
+            case TokenKind::MetaEmbed:
+            case TokenKind::MetaUnstable:
+            case TokenKind::MetaUseLibrary:
+            case TokenKind::MetaVersionInfo:
+            case TokenKind::MetaAlign:
+                return true;
+            default:
+                return false;
+            }
+        }
+
+        [[nodiscard]] static std::vector<FmtToken> TokenizePhysicalLine(std::string_view lineText, bool &outColonPayloadMeta) {
+            outColonPayloadMeta = false;
+            std::vector<FmtToken> tokens;
+            std::size_t i = 0;
+
+            auto readWs = [&]() -> std::string {
+                const std::size_t start = i;
+                while (i < lineText.size() && (lineText[i] == ' ' || lineText[i] == '\t')) {
+                    ++i;
+                }
+                return std::string(lineText.substr(start, i - start));
+            };
+
+            while (i < lineText.size()) {
+                std::string ws = readWs();
+                if (i >= lineText.size()) {
+                    break;
+                }
+
+                const char c = lineText[i];
+                const bool afterDot = !tokens.empty() && tokens.back().kind == FmtTokKind::Dot;
+
+                // Line comment starting with '
+                if (c == '\'') {
+                    FmtToken tok;
+                    tok.kind = FmtTokKind::Comment;
+                    tok.wsBefore = std::move(ws);
+                    tok.raw.assign(lineText.substr(i));
+                    tokens.push_back(std::move(tok));
+                    break;
+                }
+
+                // String literal "..."
+                if (c == '"') {
+                    const std::size_t start = i++;
+                    while (i < lineText.size()) {
+                        if (lineText[i] == '"') {
+                            ++i;
+                            break;
+                        }
+                        ++i;
+                    }
+                    FmtToken tok;
+                    tok.kind = FmtTokKind::String;
+                    tok.wsBefore = std::move(ws);
+                    tok.raw.assign(lineText.substr(start, i - start));
+                    tokens.push_back(std::move(tok));
+                    continue;
+                }
+
+                // Metacommand starting with $ (when first non-whitespace token on line)
+                if (tokens.empty() && c == '$' && i + 1 < lineText.size() && QBX::String::IsAlphabetic(lineText[i + 1])) {
+                    const std::size_t start = i++;
+                    while (i < lineText.size() && (QBX::String::IsAlphanumeric(lineText[i]) || lineText[i] == '_')) {
+                        ++i;
+                    }
+                    FmtToken tok;
+                    tok.wsBefore = std::move(ws);
+                    tok.raw.assign(lineText.substr(start, i - start));
+                    tok.upper = QBX::String::ToUpper(tok.raw);
+                    tok.kwKind = LookupKeyword(tok.upper);
+                    tok.kind = (tok.kwKind != TokenKind::Identifier) ? FmtTokKind::Metacommand : FmtTokKind::Raw;
+                    const bool colonPayload = (tok.kind == FmtTokKind::Metacommand && IsColonPayloadMetacommand(tok.kwKind));
+                    tokens.push_back(std::move(tok));
+
+                    if (colonPayload && i < lineText.size()) {
+                        outColonPayloadMeta = true;
+                        // Keep rest of metacommand arguments intact (e.g. :ONLY, :'qb.bi') before optional trailing ' comment
+                        std::string tailWs = readWs();
+                        if (i < lineText.size()) {
+                            std::size_t tailEnd = i;
+                            bool inSingle = false;
+                            bool inDouble = false;
+                            while (tailEnd < lineText.size()) {
+                                const char tc = lineText[tailEnd];
+                                if (tc == '"' && !inSingle) {
+                                    inDouble = !inDouble;
+                                } else if (tc == '\'' && !inDouble && tokens.back().kwKind != TokenKind::MetaInclude &&
+                                           tokens.back().kwKind != TokenKind::MetaExeIcon && tokens.back().kwKind != TokenKind::MetaEmbed &&
+                                           tokens.back().kwKind != TokenKind::MetaMidiSoundfont && tokens.back().kwKind != TokenKind::MetaUseLibrary) {
+                                    // Unquoted comment after colon metacommand (e.g., $CONSOLE:ONLY 'comment)
+                                    break;
+                                } else if (tc == '\'' && !inDouble) {
+                                    // For quoted path metacommands ($INCLUDE:'file'), stop at ' only after whitespace unless opening string
+                                    if (inSingle) {
+                                        inSingle = false;
+                                    } else if (tailEnd > i && (lineText[tailEnd - 1] == ' ' || lineText[tailEnd - 1] == '\t')) {
+                                        break;
+                                    } else {
+                                        inSingle = true;
+                                    }
+                                }
+                                ++tailEnd;
+                            }
+
+                            std::size_t trimmedEnd = tailEnd;
+                            while (trimmedEnd > i && (lineText[trimmedEnd - 1] == ' ' || lineText[trimmedEnd - 1] == '\t')) {
+                                --trimmedEnd;
+                            }
+                            if (trimmedEnd > i) {
+                                FmtToken payload;
+                                payload.kind = FmtTokKind::Raw;
+                                payload.wsBefore = std::move(tailWs);
+                                payload.raw.assign(lineText.substr(i, trimmedEnd - i));
+                                tokens.push_back(std::move(payload));
+                            }
+                            if (tailEnd < lineText.size()) {
+                                FmtToken comment;
+                                comment.kind = FmtTokKind::Comment;
+                                comment.wsBefore = std::string(lineText.substr(trimmedEnd, tailEnd - trimmedEnd));
+                                comment.raw.assign(lineText.substr(tailEnd));
+                                tokens.push_back(std::move(comment));
+                            }
+                            break;
+                        }
+                    }
+                    continue;
+                }
+
+                // &H, &O, &B numeric literals
+                if (c == '&' && i + 1 < lineText.size()) {
+                    const char base = QBX::String::ToUpper(lineText[i + 1]);
+                    if (base == 'H' || base == 'O' || base == 'B') {
+                        const std::size_t start = i;
+                        i += 2;
+                        while (i < lineText.size() && QBX::String::IsAlphanumeric(lineText[i])) {
+                            ++i;
+                        }
+                        std::string numText(lineText.substr(start, i - start));
+                        ConsumeNumericOrNameSuffix(lineText, i, numText);
+                        FmtToken tok;
+                        tok.kind = FmtTokKind::Number;
+                        tok.wsBefore = std::move(ws);
+                        tok.raw = std::move(numText);
+                        tokens.push_back(std::move(tok));
+                        continue;
+                    }
+                }
+
+                // Decimal / floating-point literals (or .5 when dot isn't member access)
+                if (QBX::String::IsDecimalDigit(c) ||
+                    (c == '.' && !afterDot && i + 1 < lineText.size() && QBX::String::IsDecimalDigit(lineText[i + 1]) &&
+                     (tokens.empty() || (tokens.back().kind != FmtTokKind::Identifier && tokens.back().kind != FmtTokKind::Keyword &&
+                                          tokens.back().kind != FmtTokKind::Builtin && tokens.back().kind != FmtTokKind::RParen)))) {
+                    const std::size_t start = i;
+                    while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
+                        ++i;
+                    }
+                    if (i < lineText.size() && lineText[i] == '.') {
+                        ++i;
+                        while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
+                            ++i;
+                        }
+                    }
+                    if (i < lineText.size() && (lineText[i] == 'E' || lineText[i] == 'e' || lineText[i] == 'D' || lineText[i] == 'd' ||
+                                                lineText[i] == 'F' || lineText[i] == 'f')) {
+                        const std::size_t expPos = i;
+                        if (i + 1 < lineText.size() && (QBX::String::IsDecimalDigit(lineText[i + 1]) ||
+                                                        ((lineText[i + 1] == '+' || lineText[i + 1] == '-') && i + 2 < lineText.size() &&
+                                                         QBX::String::IsDecimalDigit(lineText[i + 2])))) {
+                            ++i;
+                            if (lineText[i] == '+' || lineText[i] == '-') {
+                                ++i;
+                            }
+                            while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
+                                ++i;
+                            }
+                        } else {
+                            i = expPos;
+                        }
+                    }
+                    std::string numText(lineText.substr(start, i - start));
+                    ConsumeNumericOrNameSuffix(lineText, i, numText);
+                    FmtToken tok;
+                    tok.kind = FmtTokKind::Number;
+                    tok.wsBefore = std::move(ws);
+                    tok.raw = std::move(numText);
+                    tokens.push_back(std::move(tok));
+                    continue;
+                }
+
+                // Standalone line continuation marker _ at end of code
+                if (c == '_' && (i + 1 >= lineText.size() || (!QBX::String::IsAlphanumeric(lineText[i + 1]) && lineText[i + 1] != '_'))) {
+                    std::size_t look = i + 1;
+                    while (look < lineText.size() && (lineText[look] == ' ' || lineText[look] == '\t')) {
+                        ++look;
+                    }
+                    if (look >= lineText.size() || lineText[look] == '\'') {
+                        FmtToken tok;
+                        tok.kind = FmtTokKind::Continuation;
+                        tok.wsBefore = std::move(ws);
+                        tok.raw = "_";
+                        ++i;
+                        tokens.push_back(std::move(tok));
+                        continue;
+                    }
+                }
+
+                // Identifier or keyword (starting with alpha or _)
+                if (QBX::String::IsAlphabetic(c) || c == '_') {
+                    const std::size_t start = i++;
+                    while (i < lineText.size() && (QBX::String::IsAlphanumeric(lineText[i]) || lineText[i] == '_')) {
+                        ++i;
+                    }
+                    std::string word(lineText.substr(start, i - start));
+                    std::string wordUpper = QBX::String::ToUpper(word);
+
+                    if (!afterDot) {
+                        TokenKind baseKw = LookupKeyword(wordUpper);
+                        if (baseKw == TokenKind::KwRem && !IsTypeSuffixStart(lineText, i)) {
+                            FmtToken rem;
+                            rem.kind = FmtTokKind::RemComment;
+                            rem.kwKind = TokenKind::KwRem;
+                            rem.wsBefore = std::move(ws);
+                            rem.raw = word;
+                            rem.upper = std::move(wordUpper);
+                            rem.remTail.assign(lineText.substr(i));
+                            tokens.push_back(std::move(rem));
+                            break;
+                        }
+
+                        if (IsTypeSuffixStart(lineText, i)) {
+                            std::string withSuffix = word;
+                            std::size_t suffixEnd = i;
+                            ConsumeNumericOrNameSuffix(lineText, suffixEnd, withSuffix);
+                            std::string withSuffixUpper = QBX::String::ToUpper(withSuffix);
+                            TokenKind suffixedKw = LookupKeyword(withSuffixUpper);
+                            i = suffixEnd;
+
+                            FmtToken tok;
+                            tok.wsBefore = std::move(ws);
+                            tok.raw = std::move(withSuffix);
+                            tok.upper = std::move(withSuffixUpper);
+                            tok.afterDot = afterDot;
+                            if (suffixedKw != TokenKind::Identifier) {
+                                tok.kind = (suffixedKw == TokenKind::KwExtBuiltin) ? FmtTokKind::Builtin : FmtTokKind::Keyword;
+                                tok.kwKind = suffixedKw;
+                                if (const BuiltinInfo *bi = Builtins::Get().Lookup(tok.upper)) {
+                                    tok.isValueBuiltin = (bi->returnType != nullptr);
+                                }
+                            } else {
+                                tok.kind = FmtTokKind::Identifier;
+                            }
+                            tokens.push_back(std::move(tok));
+                            continue;
+                        }
+
+                        FmtToken tok;
+                        tok.wsBefore = std::move(ws);
+                        tok.raw = std::move(word);
+                        tok.upper = std::move(wordUpper);
+                        tok.afterDot = afterDot;
+                        if (baseKw != TokenKind::Identifier) {
+                            tok.kind = (baseKw == TokenKind::KwExtBuiltin) ? FmtTokKind::Builtin : FmtTokKind::Keyword;
+                            tok.kwKind = baseKw;
+                            if (tok.kind == FmtTokKind::Builtin) {
+                                if (const BuiltinInfo *bi = Builtins::Get().Lookup(tok.upper)) {
+                                    tok.isValueBuiltin = (bi->returnType != nullptr);
+                                }
+                            }
+                        } else {
+                            tok.kind = FmtTokKind::Identifier;
+                        }
+                        tokens.push_back(std::move(tok));
+                        continue;
+                    }
+
+                    // Identifier immediately following '.': preserve as identifier (never keyword-case UDT members)
+                    std::string member = word;
+                    if (IsTypeSuffixStart(lineText, i)) {
+                        ConsumeNumericOrNameSuffix(lineText, i, member);
+                    }
+                    FmtToken tok;
+                    tok.kind = FmtTokKind::Identifier;
+                    tok.wsBefore = std::move(ws);
+                    tok.raw = std::move(member);
+                    tok.upper = QBX::String::ToUpper(tok.raw);
+                    tok.afterDot = true;
+                    tokens.push_back(std::move(tok));
+                    continue;
+                }
+
+                // Multi-char operators: <=, >=, <>
+                if (i + 1 < lineText.size()) {
+                    std::string_view two = lineText.substr(i, 2);
+                    if (two == "<=" || two == ">=" || two == "<>") {
+                        FmtToken tok;
+                        tok.kind = FmtTokKind::Operator;
+                        tok.wsBefore = std::move(ws);
+                        tok.raw.assign(two);
+                        tok.upper = tok.raw;
+                        i += 2;
+                        tokens.push_back(std::move(tok));
+                        continue;
+                    }
+                }
+
+                // Single-char punctuation & operators
+                FmtToken tok;
+                tok.wsBefore = std::move(ws);
+                tok.raw.assign(1, c);
+                tok.upper = tok.raw;
+                ++i;
+
+                switch (c) {
+                case '(':
+                    tok.kind = FmtTokKind::LParen;
+                    break;
+                case ')':
+                    tok.kind = FmtTokKind::RParen;
+                    break;
+                case '[':
+                    tok.kind = FmtTokKind::LBracket;
+                    break;
+                case ']':
+                    tok.kind = FmtTokKind::RBracket;
+                    break;
+                case ',':
+                    tok.kind = FmtTokKind::Comma;
+                    break;
+                case ';':
+                    tok.kind = FmtTokKind::Semicolon;
+                    break;
+                case ':':
+                    tok.kind = FmtTokKind::Colon;
+                    break;
+                case '.':
+                    tok.kind = FmtTokKind::Dot;
+                    break;
+                case '#':
+                    tok.kind = FmtTokKind::Hash;
+                    break;
+                case '?':
+                    tok.kind = FmtTokKind::Question;
+                    break;
+                case '+':
+                case '-':
+                case '*':
+                case '/':
+                case '\\':
+                case '^':
+                case '=':
+                case '<':
+                case '>':
+                    tok.kind = FmtTokKind::Operator;
+                    break;
+                default:
+                    tok.kind = FmtTokKind::Raw;
+                    break;
+                }
+                tokens.push_back(std::move(tok));
+            }
+
+            return tokens;
+        }
+
+        [[nodiscard]] static bool EndsWithContinuation(const std::vector<FmtToken> &toks) {
+            for (auto it = toks.rbegin(); it != toks.rend(); ++it) {
+                if (it->kind == FmtTokKind::Comment || it->kind == FmtTokKind::RemComment) {
+                    continue;
+                }
+                return it->kind == FmtTokKind::Continuation;
+            }
+            return false;
+        }
+
+        [[nodiscard]] static std::vector<LogicalGroup> GroupLogicalLines(const std::vector<PhysicalLine> &lines) {
+            std::vector<LogicalGroup> groups;
+            std::size_t i = 0;
+
+            while (i < lines.size()) {
+                LogicalGroup group;
+                group.startLine = i;
+
+                while (i < lines.size()) {
+                    bool colonPayload = false;
+                    std::vector<FmtToken> physTokens = TokenizePhysicalLine(lines[i].text, colonPayload);
+                    if (group.lineTokens.empty()) {
+                        group.isColonPayloadMeta = colonPayload;
+                    }
+
+                    const bool continued = EndsWithContinuation(physTokens);
+                    for (const FmtToken &tok : physTokens) {
+                        if (tok.kind != FmtTokKind::Comment && tok.kind != FmtTokKind::RemComment && tok.kind != FmtTokKind::Continuation) {
+                            group.tokens.push_back(tok);
+                        }
+                    }
+                    group.lineTokens.push_back(std::move(physTokens));
+                    ++i;
+
+                    if (!continued) {
+                        break;
+                    }
+                }
+
+                groups.push_back(std::move(group));
+            }
+
+            return groups;
+        }
+
+        [[nodiscard]] static bool HasAnyCommentOrCode(const std::vector<FmtToken> &toks) {
+            return !toks.empty();
+        }
+
+        [[nodiscard]] static std::optional<bool> DetectFormatToggle(const LogicalGroup &group) {
+            if (group.tokens.empty()) {
+                return std::nullopt;
+            }
+            const FmtToken &first = group.tokens[0];
+            if (first.kind != FmtTokKind::Metacommand || first.kwKind != TokenKind::MetaFormat) {
+                return std::nullopt;
+            }
+            if (group.tokens.size() < 2) {
+                return std::nullopt;
+            }
+            std::string arg = QBX::String::ToUpper(QBX::String::TrimCopy(group.tokens[1].raw));
+            if (!arg.empty() && arg.front() == ':') {
+                arg = QBX::String::TrimCopy(arg.substr(1));
+            }
+            if (arg == "OFF") {
+                return false;
+            }
+            if (arg == "ON") {
+                return true;
+            }
+            return std::nullopt;
+        }
+
+        static void EmitUnchangedGroup(const std::vector<PhysicalLine> &lines, const LogicalGroup &group, const std::string &lineEnding,
+                                       std::string &out) {
+            for (std::size_t k = 0; k < group.lineTokens.size(); ++k) {
+                const PhysicalLine &phys = lines[group.startLine + k];
+                out.append(phys.text);
+                if (phys.hasEol) {
+                    out.append(lineEnding);
+                }
+            }
+        }
+
+        [[nodiscard]] static int32_t CountIndentedBlocks(const std::vector<BlockEntry> &stack) {
+            int32_t count = 0;
+            for (const BlockEntry &entry : stack) {
+                if (entry.indented) {
+                    ++count;
+                }
+            }
+            return count;
+        }
+
+        static int32_t PopBlockKind(std::vector<BlockEntry> &stack, FmtBlockKind kind) {
+            for (std::size_t idx = stack.size(); idx > 0; --idx) {
+                if (stack[idx - 1].kind == kind) {
+                    int32_t dedent = 0;
+                    for (std::size_t j = idx - 1; j < stack.size(); ++j) {
+                        if (stack[j].indented) {
+                            ++dedent;
+                        }
+                    }
+                    stack.resize(idx - 1);
+                    return dedent;
+                }
+            }
+            return 0;
+        }
+
+        [[nodiscard]] static std::size_t SkipLeadingLineLabel(const std::vector<FmtToken> &toks) {
+            if (toks.empty()) {
+                return 0;
+            }
+            if (toks[0].kind == FmtTokKind::Number) {
+                return 1;
+            }
+            if (toks.size() >= 2 && toks[0].kind == FmtTokKind::Identifier && toks[1].kind == FmtTokKind::Colon) {
+                return 2;
+            }
+            return 0;
+        }
+
+        [[nodiscard]] static bool HasMatchingThenBlockStart(const std::vector<FmtToken> &toks, std::size_t ifIndex, std::size_t stmtEnd) {
+            int32_t parenDepth = 0;
+            for (std::size_t i = ifIndex + 1; i < stmtEnd; ++i) {
+                if (toks[i].kind == FmtTokKind::LParen) {
+                    ++parenDepth;
+                } else if (toks[i].kind == FmtTokKind::RParen && parenDepth > 0) {
+                    --parenDepth;
+                } else if (parenDepth == 0 && toks[i].kind == FmtTokKind::Keyword && toks[i].kwKind == TokenKind::KwThen) {
+                    // Multi-line IF iff nothing follows THEN on this logical statement
+                    return (i + 1) >= stmtEnd;
+                }
+            }
+            return false;
+        }
+
+        [[nodiscard]] LineIndentDelta ApplyBlockTransitions(const std::vector<FmtToken> &toks, std::vector<BlockEntry> &stack) const {
+            LineIndentDelta delta;
+            if (toks.empty()) {
+                return delta;
+            }
+
+            // Handle preprocessor directives first ($IF / $ELSEIF / $ELSE / $END IF / $ENDIF)
+            if (toks[0].kind == FmtTokKind::Metacommand) {
+                switch (toks[0].kwKind) {
+                case TokenKind::MetaIf:
+                    stack.push_back(BlockEntry{FmtBlockKind::MetaIf, true});
+                    return delta;
+                case TokenKind::MetaElseIf:
+                case TokenKind::MetaElse:
+                    if (!stack.empty() && stack.back().kind == FmtBlockKind::MetaIf) {
+                        delta.preDedent = 1;
+                    }
+                    return delta;
+                case TokenKind::MetaEndIf:
+                    // MetaEndIf covers both $ENDIF and $END (checked with IF)
+                    if (toks[0].upper == Keyword::K__DOLLARENDIF ||
+                        (toks.size() >= 2 && toks[1].kind == FmtTokKind::Keyword && toks[1].kwKind == TokenKind::KwIf)) {
+                        delta.preDedent = PopBlockKind(stack, FmtBlockKind::MetaIf);
+                    }
+                    return delta;
+                default:
+                    return delta;
+                }
+            }
+
+            std::size_t cursor = SkipLeadingLineLabel(toks);
+            bool appliedPreDedent = false;
+            auto addPreDedent = [&](int32_t n) {
+                if (!appliedPreDedent) {
+                    delta.preDedent += n;
+                }
+            };
+
+            while (cursor < toks.size()) {
+                if (toks[cursor].kind == FmtTokKind::Colon) {
+                    ++cursor;
+                    continue;
+                }
+
+                // Single-line IF ... THEN <stmt> consumes the rest of the logical line
+                std::size_t segEnd = cursor;
+                while (segEnd < toks.size() && toks[segEnd].kind != FmtTokKind::Colon) {
+                    ++segEnd;
+                }
+
+                const FmtToken &head = toks[cursor];
+                if (head.kind == FmtTokKind::Keyword) {
+                    switch (head.kwKind) {
+                    case TokenKind::KwElseIf:
+                        if (!stack.empty() && stack.back().kind == FmtBlockKind::If) {
+                            addPreDedent(1);
+                        }
+                        appliedPreDedent = true;
+                        break;
+
+                    case TokenKind::KwElse:
+                        if (!stack.empty() && stack.back().kind == FmtBlockKind::If) {
+                            addPreDedent(1);
+                        }
+                        appliedPreDedent = true;
+                        // Support `ELSE IF cond THEN` (two keywords instead of ELSEIF)
+                        if (cursor + 1 < toks.size() && toks[cursor + 1].kind == FmtTokKind::Keyword && toks[cursor + 1].kwKind == TokenKind::KwIf) {
+                            cursor = cursor + 1;
+                            continue;
+                        }
+                        break;
+
+                    case TokenKind::KwIf:
+                        if (HasMatchingThenBlockStart(toks, cursor, toks.size())) {
+                            stack.push_back(BlockEntry{FmtBlockKind::If, true});
+                        }
+                        return delta;
+
+                    case TokenKind::KwSub:
+                        stack.push_back(BlockEntry{FmtBlockKind::Sub, opts.indentSubs});
+                        return delta;
+
+                    case TokenKind::KwFunction:
+                        stack.push_back(BlockEntry{FmtBlockKind::Function, opts.indentSubs});
+                        return delta;
+
+                    case TokenKind::KwStatic:
+                        if (cursor + 1 < segEnd && toks[cursor + 1].kind == FmtTokKind::Keyword) {
+                            if (toks[cursor + 1].kwKind == TokenKind::KwSub) {
+                                stack.push_back(BlockEntry{FmtBlockKind::Sub, opts.indentSubs});
+                                return delta;
+                            }
+                            if (toks[cursor + 1].kwKind == TokenKind::KwFunction) {
+                                stack.push_back(BlockEntry{FmtBlockKind::Function, opts.indentSubs});
+                                return delta;
+                            }
+                        }
+                        break;
+
+                    case TokenKind::KwDeclare: {
+                        // DECLARE [STATIC|DYNAMIC|CUSTOMTYPE] LIBRARY opens a block closed by END DECLARE;
+                        // DECLARE SUB / DECLARE FUNCTION is single-line.
+                        for (std::size_t k = cursor + 1; k < segEnd; ++k) {
+                            if (toks[k].kind == FmtTokKind::Keyword && toks[k].kwKind == TokenKind::KwLibrary) {
+                                stack.push_back(BlockEntry{FmtBlockKind::DeclareLibrary, true});
+                                return delta;
+                            }
+                            if (toks[k].kind == FmtTokKind::Keyword &&
+                                (toks[k].kwKind == TokenKind::KwSub || toks[k].kwKind == TokenKind::KwFunction)) {
+                                break;
+                            }
+                        }
+                        break;
+                    }
+
+                    case TokenKind::KwSelect:
+                        stack.push_back(BlockEntry{FmtBlockKind::Select, true});
+                        break;
+
+                    case TokenKind::KwCase: {
+                        if (!stack.empty() && stack.back().kind == FmtBlockKind::CaseClause) {
+                            addPreDedent(PopBlockKind(stack, FmtBlockKind::CaseClause));
+                        }
+                        appliedPreDedent = true;
+                        stack.push_back(BlockEntry{FmtBlockKind::CaseClause, true});
+                        break;
+                    }
+
+                    case TokenKind::KwFor:
+                        stack.push_back(BlockEntry{FmtBlockKind::For, true});
+                        break;
+
+                    case TokenKind::KwNext: {
+                        int32_t count = 1;
+                        for (std::size_t k = cursor + 1; k < segEnd; ++k) {
+                            if (toks[k].kind == FmtTokKind::Comma) {
+                                ++count;
+                            }
+                        }
+                        int32_t dedent = 0;
+                        for (int32_t n = 0; n < count; ++n) {
+                            dedent += PopBlockKind(stack, FmtBlockKind::For);
+                        }
+                        addPreDedent(dedent);
+                        appliedPreDedent = true;
+                        break;
+                    }
+
+                    case TokenKind::KwDo:
+                        stack.push_back(BlockEntry{FmtBlockKind::Do, true});
+                        break;
+
+                    case TokenKind::KwLoop:
+                        addPreDedent(PopBlockKind(stack, FmtBlockKind::Do));
+                        appliedPreDedent = true;
+                        break;
+
+                    case TokenKind::KwWhile:
+                        stack.push_back(BlockEntry{FmtBlockKind::While, true});
+                        break;
+
+                    case TokenKind::KwWend:
+                        addPreDedent(PopBlockKind(stack, FmtBlockKind::While));
+                        appliedPreDedent = true;
+                        break;
+
+                    case TokenKind::KwType:
+                        stack.push_back(BlockEntry{FmtBlockKind::Type, true});
+                        break;
+
+                    case TokenKind::KwExtEnum:
+                        stack.push_back(BlockEntry{FmtBlockKind::Enum, true});
+                        break;
+
+                    case TokenKind::KwDef: {
+                        // Single-line `DEF FNfoo(x) = expr` has '=' outside parameter parens before EOL; multi-line uses END DEF
+                        bool hasEquals = false;
+                        int32_t parenDepth = 0;
+                        for (std::size_t k = cursor + 1; k < segEnd; ++k) {
+                            if (toks[k].kind == FmtTokKind::LParen) {
+                                ++parenDepth;
+                            } else if (toks[k].kind == FmtTokKind::RParen && parenDepth > 0) {
+                                --parenDepth;
+                            } else if (parenDepth == 0 && toks[k].kind == FmtTokKind::Operator && toks[k].raw == "=") {
+                                hasEquals = true;
+                                break;
+                            }
+                        }
+                        if (!hasEquals) {
+                            stack.push_back(BlockEntry{FmtBlockKind::Def, true});
+                        }
+                        break;
+                    }
+
+                    case TokenKind::KwEnd:
+                        if (cursor + 1 < segEnd && toks[cursor + 1].kind == FmtTokKind::Keyword) {
+                            switch (toks[cursor + 1].kwKind) {
+                            case TokenKind::KwIf:
+                                addPreDedent(PopBlockKind(stack, FmtBlockKind::If));
+                                break;
+                            case TokenKind::KwSelect: {
+                                int32_t dedent = 0;
+                                if (!stack.empty() && stack.back().kind == FmtBlockKind::CaseClause) {
+                                    dedent += PopBlockKind(stack, FmtBlockKind::CaseClause);
+                                }
+                                dedent += PopBlockKind(stack, FmtBlockKind::Select);
+                                addPreDedent(dedent);
+                                break;
+                            }
+                            case TokenKind::KwSub:
+                                addPreDedent(PopBlockKind(stack, FmtBlockKind::Sub));
+                                break;
+                            case TokenKind::KwFunction:
+                                addPreDedent(PopBlockKind(stack, FmtBlockKind::Function));
+                                break;
+                            case TokenKind::KwType:
+                                addPreDedent(PopBlockKind(stack, FmtBlockKind::Type));
+                                break;
+                            case TokenKind::KwExtEnum:
+                                addPreDedent(PopBlockKind(stack, FmtBlockKind::Enum));
+                                break;
+                            case TokenKind::KwDef:
+                                addPreDedent(PopBlockKind(stack, FmtBlockKind::Def));
+                                break;
+                            case TokenKind::KwDeclare:
+                                addPreDedent(PopBlockKind(stack, FmtBlockKind::DeclareLibrary));
+                                break;
+                            default:
+                                break;
+                            }
+                            appliedPreDedent = true;
+                        }
+                        break;
+
+                    default:
+                        break;
+                    }
+                } else if (head.kind == FmtTokKind::Builtin && head.upper == Keyword::K_ENDIF) {
+                    addPreDedent(PopBlockKind(stack, FmtBlockKind::If));
+                    appliedPreDedent = true;
+                }
+
+                appliedPreDedent = true;
+                cursor = segEnd;
+            }
+
+            return delta;
+        }
+
+        [[nodiscard]] bool IsProcDeclHeaderStart(const std::vector<FmtToken> &toks, std::size_t lparenIdx) const {
+            if (lparenIdx < 2) {
+                return false;
+            }
+            const FmtToken &procKw = toks[lparenIdx - 2];
+            return procKw.kind == FmtTokKind::Keyword &&
+                   (procKw.kwKind == TokenKind::KwSub || procKw.kwKind == TokenKind::KwFunction || procKw.kwKind == TokenKind::KwDef);
+        }
+
+        [[nodiscard]] static bool IsUnarySignContext(const std::vector<FmtToken> &toks, std::size_t idx) {
+            const FmtToken &tok = toks[idx];
+            if (tok.kind != FmtTokKind::Operator || (tok.raw != "+" && tok.raw != "-")) {
+                return false;
+            }
+            if (idx == 0) {
+                return true;
+            }
+            const FmtToken &prev = toks[idx - 1];
+            switch (prev.kind) {
+            case FmtTokKind::Number:
+            case FmtTokKind::String:
+            case FmtTokKind::Identifier:
+            case FmtTokKind::RParen:
+            case FmtTokKind::RBracket:
+                return false;
+            case FmtTokKind::Builtin:
+            case FmtTokKind::Keyword:
+                return !prev.isValueBuiltin;
+            default:
+                return true;
+            }
+        }
+
+        [[nodiscard]] static bool NeedsSpaceBetween(const std::vector<FmtToken> &toks, std::size_t prevIdx, std::size_t currIdx, bool isProcHeaderParen,
+                                                    bool isColonPayloadMeta) {
+            const FmtToken &prev = toks[prevIdx];
+            const FmtToken &curr = toks[currIdx];
+
+            if (isColonPayloadMeta && prev.kind == FmtTokKind::Metacommand && curr.kind != FmtTokKind::Comment) {
+                return false;
+            }
+
+            if (curr.kind == FmtTokKind::Comment || curr.kind == FmtTokKind::RemComment) {
+                return true;
+            }
+            if (curr.kind == FmtTokKind::Comma || curr.kind == FmtTokKind::Semicolon || curr.kind == FmtTokKind::RParen ||
+                curr.kind == FmtTokKind::RBracket || curr.kind == FmtTokKind::Colon || curr.kind == FmtTokKind::Dot) {
+                return false;
+            }
+            if (prev.kind == FmtTokKind::LParen || prev.kind == FmtTokKind::LBracket || prev.kind == FmtTokKind::Dot ||
+                prev.kind == FmtTokKind::Hash) {
+                return false;
+            }
+            if (prev.kind == FmtTokKind::Operator && IsUnarySignContext(toks, prevIdx)) {
+                return false;
+            }
+            if (curr.kind == FmtTokKind::Continuation) {
+                return true;
+            }
+            if (curr.kind == FmtTokKind::LParen || curr.kind == FmtTokKind::LBracket) {
+                if (isProcHeaderParen) {
+                    return true;
+                }
+                if (prev.kind == FmtTokKind::Identifier || prev.kind == FmtTokKind::RParen || prev.kind == FmtTokKind::RBracket) {
+                    return false;
+                }
+                if (prev.kind == FmtTokKind::Builtin && prev.isValueBuiltin) {
+                    return false;
+                }
+                if (prev.kind == FmtTokKind::Keyword && prev.upper == Keyword::K_SCREEN) {
+                    // SCREEN(y, x) vs statement SCREEN ... : check if followed by more expressions or function call
+                    return false;
+                }
+                return true;
+            }
+
+            return true;
+        }
+
+        [[nodiscard]] std::string RenderTokenText(const FmtToken &tok, const std::vector<FmtToken> &toks, std::size_t idx) const {
+            switch (tok.kind) {
+            case FmtTokKind::Keyword:
+            case FmtTokKind::Builtin:
+            case FmtTokKind::Metacommand:
+                return FormatKeywordText(tok.upper, opts.keywordCase);
+            case FmtTokKind::RemComment: {
+                std::string result = FormatKeywordText(Keyword::K_REM, opts.keywordCase);
+                result.append(tok.remTail);
+                return result;
+            }
+            case FmtTokKind::Question:
+                if (opts.autoLayout && (idx == 0 || toks[idx - 1].kind == FmtTokKind::Colon)) {
+                    return FormatKeywordText(Keyword::K_PRINT, opts.keywordCase);
+                }
+                return tok.raw;
+            default:
+                return tok.raw;
+            }
+        }
+
+        void FormatPhysicalLine(const PhysicalLine &phys, const std::vector<FmtToken> &toks, int32_t indentLevel, bool isColonPayloadMeta,
+                                const std::string &lineEnding, std::string &out) const {
+            if (opts.autoIndent) {
+                const int32_t width = std::max<int32_t>(0, opts.autoIndentSize);
+                const std::size_t totalSpaces = static_cast<std::size_t>(std::max<int32_t>(0, indentLevel) * width);
+                out.append(totalSpaces, ' ');
+            } else {
+                out.append(toks[0].wsBefore);
+            }
+
+            for (std::size_t idx = 0; idx < toks.size(); ++idx) {
+                if (idx > 0) {
+                    if (opts.autoLayout) {
+                        const bool isProcParen = (toks[idx].kind == FmtTokKind::LParen) && IsProcDeclHeaderStart(toks, idx);
+                        if (NeedsSpaceBetween(toks, idx - 1, idx, isProcParen, isColonPayloadMeta)) {
+                            out.push_back(' ');
+                        }
+                    } else {
+                        out.append(toks[idx].wsBefore);
+                    }
+                }
+                out.append(RenderTokenText(toks[idx], toks, idx));
+            }
+
+            if (phys.hasEol) {
+                out.append(lineEnding);
+            }
+        }
     };
 
 } // namespace QBC

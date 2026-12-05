@@ -9,7 +9,6 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -26,7 +25,7 @@ namespace {
                     "  -o <output>     Specify output filename\n"
                     "  -e              Enforce variable declaration (compilation-scoped)\n"
                     "  -w              Show warnings\n"
-                    "  -q              Quiet mode\n"
+                    "  -q              Quiet mode (no progress, but warnings/errors, if any)\n"
                     "  -m              Monochrome output (disable colorization)\n"
                     "  -y              Format BASIC source instead of compiling (-o required)\n"
                     "  -k              Syntax-check only\n"
@@ -47,13 +46,15 @@ namespace {
                     "  -f:EnableLTO=[true|false]           Enable link-time optimization (default: false)\n"
                     "  -f:ExtraCppFlags=[string]           Extra C++ compiler flags\n"
                     "  -f:ExtraLinkerFlags=[string]        Extra linker flags\n"
+                    "  -f:AutoIndent=[true|false]          Auto-indent lines (default: true)\n"
                     "  -f:AutoIndentSize=[integer]         Formatter indent width (default: 4)\n"
+                    "  -f:IndentSubs=[true|false]          Indent SUBs and FUNCTIONs (default: true)\n"
                     "  -f:AutoLayout=[true|false]          Formatter auto single-spacing (default: true)\n"
                     "  -f:KeywordCapitals=[true|false]     Upper-case keywords (default: true)\n"
                     "  -f:KeywordLowercase=[true|false]    Lower-case keywords (default: false)\n");
     }
 
-    bool ParseBoolSetting(const char *settingName, const std::string &value, bool &outValue) {
+    bool ParseBoolSetting(const char *settingName, const std::string &value, bool &outValue, QBC::DiagnosticSink &sink) {
         const std::string valueUpper = QBX::String::ToUpper(value);
         if (valueUpper == "TRUE" || valueUpper == "1") {
             outValue = true;
@@ -63,14 +64,97 @@ namespace {
             outValue = false;
             return true;
         }
-        std::fprintf(stderr, "error: invalid value for -f:%s: '%s'; expected true or false\n", settingName, value.c_str());
+        sink.Error(std::string("invalid value for -f:") + settingName + ": '" + value + "'; expected true or false", {});
         return false;
     }
 
-    bool ParseCompilerSetting(const std::string &arg, QBC::CompilerOptions &opts) {
+    bool ParseNonNegativeInt(const std::string &value, int32_t minVal, int32_t maxVal, int32_t &outVal) {
+        if (value.empty()) {
+            return false;
+        }
+        int64_t acc = 0;
+        for (char c : value) {
+            if (c < '0' || c > '9') {
+                return false;
+            }
+            acc = acc * 10 + (c - '0');
+            if (acc > maxVal) {
+                return false;
+            }
+        }
+        if (acc < minVal) {
+            return false;
+        }
+        outVal = static_cast<int32_t>(acc);
+        return true;
+    }
+
+    // Split whitespace-delimited compiler/linker flags while honoring single and double quotes.
+    bool SplitCommandFlags(std::string_view input, std::vector<std::string> &outFlags, const char *settingName, QBC::DiagnosticSink &sink) {
+        std::size_t i = 0;
+        const std::size_t n = input.size();
+        auto isWs = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
+
+        while (i < n) {
+            while (i < n && isWs(input[i])) {
+                ++i;
+            }
+            if (i >= n) {
+                break;
+            }
+
+            std::string token;
+            char quoteChar = '\0';
+            while (i < n) {
+                const char c = input[i];
+                if (quoteChar != '\0') {
+                    if (c == '\\' && i + 1 < n && input[i + 1] == quoteChar) {
+                        token.push_back(quoteChar);
+                        i += 2;
+                        continue;
+                    }
+                    if (c == quoteChar) {
+                        quoteChar = '\0';
+                        ++i;
+                        continue;
+                    }
+                    token.push_back(c);
+                    ++i;
+                } else {
+                    if (isWs(c)) {
+                        break;
+                    }
+                    if (c == '"' || c == '\'') {
+                        quoteChar = c;
+                        ++i;
+                        continue;
+                    }
+                    if (c == '\\' && i + 1 < n && (input[i + 1] == '"' || input[i + 1] == '\'')) {
+                        token.push_back(input[i + 1]);
+                        i += 2;
+                        continue;
+                    }
+                    token.push_back(c);
+                    ++i;
+                }
+            }
+
+            if (quoteChar != '\0') {
+                sink.Error(std::string("unterminated quote in -f:") + settingName, {});
+                return false;
+            }
+            if (!token.empty()) {
+                outFlags.push_back(std::move(token));
+            }
+        }
+
+        return true;
+    }
+
+    bool ParseCompilerSetting(const std::string &arg, QBC::CompilerOptions &opts, QBC::DiagnosticSink &sink) {
         const std::size_t eqPos = arg.find('=');
         if (eqPos == std::string::npos || eqPos <= 3 || eqPos + 1 >= arg.size()) {
-            std::fprintf(stderr, "warning: malformed compiler setting '%s' ignored\n", arg.c_str());
+            sink.Warning("malformed compiler setting '" + arg + "' ignored", {});
             return true;
         }
 
@@ -79,10 +163,40 @@ namespace {
 
         if (setting == "MAINMODULE") {
             bool flag = false;
-            if (!ParseBoolSetting("MainModule", value, flag)) {
+            if (!ParseBoolSetting("MainModule", value, flag, sink)) {
                 return false;
             }
             opts.mainModuleExplicit = flag ? 1 : 0;
+            return true;
+        }
+
+        if (setting == "OPTIMIZECPPPROGRAM") {
+            bool flag = false;
+            if (!ParseBoolSetting("OptimizeCppProgram", value, flag, sink)) {
+                return false;
+            }
+            opts.optimise = flag;
+            opts.optimizationLevel = flag ? 2 : -1;
+            return true;
+        }
+
+        if (setting == "KEYWORDCAPITALS") {
+            bool flag = false;
+            if (!ParseBoolSetting("KeywordCapitals", value, flag, sink)) {
+                return false;
+            }
+            opts.keywordCapitals = flag;
+            opts.hasKeywordCapitals = true;
+            return true;
+        }
+
+        if (setting == "KEYWORDLOWERCASE") {
+            bool flag = false;
+            if (!ParseBoolSetting("KeywordLowercase", value, flag, sink)) {
+                return false;
+            }
+            opts.keywordLowercase = flag;
+            opts.hasKeywordLowercase = true;
             return true;
         }
 
@@ -91,15 +205,17 @@ namespace {
             const char *displayName;
             bool *target;
         };
-        const std::array<BoolSettingEntry, 4> boolSettings = {{
+        const std::array<BoolSettingEntry, 6> boolSettings = {{
             {"DEBUGINFO", "DebugInfo", &opts.debugInfo},
             {"STRIPDEBUGSYMBOLS", "StripDebugSymbols", &opts.stripDebugSymbols},
-            {"OPTIMIZECPPPROGRAM", "OptimizeCppProgram", &opts.optimise},
             {"ENABLELTO", "EnableLTO", &opts.enableLto},
+            {"AUTOINDENT", "AutoIndent", &opts.autoIndent},
+            {"INDENTSUBS", "IndentSubs", &opts.indentSubs},
+            {"AUTOLAYOUT", "AutoLayout", &opts.autoLayout},
         }};
         for (const auto &entry : boolSettings) {
             if (setting == entry.upperKey) {
-                return ParseBoolSetting(entry.displayName, value, *entry.target);
+                return ParseBoolSetting(entry.displayName, value, *entry.target, sink);
             }
         }
 
@@ -107,23 +223,26 @@ namespace {
             opts.libraryPaths.push_back(value);
         } else if (setting == "OPTIMIZATIONLEVEL") {
             if (value == "0" || value == "1" || value == "2" || value == "3") {
-                opts.optimizationLevel = std::stoi(value);
+                const int32_t level = std::stoi(value);
+                opts.optimizationLevel = level;
+                opts.optimise = (level > 0);
             } else {
-                std::fprintf(stderr, "error: invalid optimization level '%s'; expected 0, 1, 2, or 3\n", value.c_str());
+                sink.Error("invalid optimization level '" + value + "'; expected 0, 1, 2, or 3", {});
                 return false;
             }
-        } else if (setting == "EXTRACPPFLAGS") {
-            opts.extraCxxFlags.push_back(value);
-        } else if (setting == "EXTRALINKERFLAGS") {
-            std::istringstream iss(value);
-            std::string flag;
-            while (iss >> flag) {
-                opts.extraLinkerFlags.push_back(flag);
+        } else if (setting == "AUTOINDENTSIZE") {
+            int32_t width = 4;
+            if (!ParseNonNegativeInt(value, 0, 16, width)) {
+                sink.Error("invalid indent width '" + value + "'; expected integer between 0 and 16", {});
+                return false;
             }
-        } else if (setting == "AUTOINDENTSIZE" || setting == "AUTOLAYOUT" || setting == "KEYWORDCAPITALS" || setting == "KEYWORDLOWERCASE") {
-            // Formatter-only settings; qbc accepts but ignores
+            opts.indentSize = width;
+        } else if (setting == "EXTRACPPFLAGS") {
+            return SplitCommandFlags(value, opts.extraCxxFlags, "ExtraCppFlags", sink);
+        } else if (setting == "EXTRALINKERFLAGS") {
+            return SplitCommandFlags(value, opts.extraLinkerFlags, "ExtraLinkerFlags", sink);
         } else {
-            std::fprintf(stderr, "warning: unknown compiler setting '%s' ignored\n", arg.c_str());
+            sink.Warning("unknown compiler setting '" + arg + "' ignored", {});
         }
 
         return true;
@@ -168,6 +287,14 @@ int main(int argc, char *argv[]) {
 
     QBC::CompilerOptions opts;
     opts.compilerExePath = argv[0];
+    for (int i = 1; i < argc; ++i) {
+        if (QBX::String::ToUpper(std::string_view(argv[i])) == "-M") {
+            opts.monochrome = true;
+            break;
+        }
+    }
+    QBC::StderrDiagnosticSink cliSink(opts.monochrome);
+
     std::vector<std::string> inputPaths;
     std::string outputPath;
     bool compileToObjectOnly = false;
@@ -203,19 +330,19 @@ int main(int argc, char *argv[]) {
         } else if (argUpper == "-Y") {
             formatOnly = true;
         } else if (argUpper == "-M") {
-            opts.monochrome = true; // Monochrome (no-color) - accepted (diagnostics are currently uncolored)
+            opts.monochrome = true;
         } else if (argUpper == "-E") {
             opts.requireExplicitVariables = true;
         } else if (argUpper == "-K") {
             opts.syntaxCheckOnly = true;
         } else if (argUpper == "-O") {
             if (i + 1 >= argc) {
-                std::fprintf(stderr, "error: missing filename after '-o'\n");
+                cliSink.Error("missing filename after '-o'", {});
                 return 1;
             }
             outputPath = argv[++i];
         } else if (QBX::String::BeginsWith(argUpper, "-F:")) {
-            if (!ParseCompilerSetting(arg, opts)) {
+            if (!ParseCompilerSetting(arg, opts, cliSink)) {
                 return 1;
             }
         } else if (argUpper == "--DUMP-TOKENS") {
@@ -227,36 +354,39 @@ int main(int argc, char *argv[]) {
         } else if (!arg.empty() && arg[0] != '-') {
             inputPaths.push_back(arg);
         } else {
-            std::fprintf(stderr, "warning: unknown option '%s' ignored\n", arg.c_str());
+            cliSink.Warning("unknown option '" + arg + "' ignored", {});
         }
     }
 
     if (inputPaths.empty()) {
-        std::fprintf(stderr, "error: no input file\n");
+        cliSink.Error("no input file", {});
         PrintUsage();
         return 1;
     }
 
     if (formatOnly) {
         if (outputPath.empty()) {
-            std::fprintf(stderr, "error: -y requires -o <output file>\n");
+            cliSink.Error("-y requires -o <output file>", {});
             return 1;
         }
         if (inputPaths.size() > 1) {
-            std::fprintf(stderr, "error: -y format mode only supports a single input file\n");
+            cliSink.Error("-y format mode only supports a single input file", {});
             return 1;
         }
         QBC::SourceReader sourceReader;
         QBC::SourceReadResult sourceResult = sourceReader.ReadFile(inputPaths[0]);
         if (!sourceResult.ok) {
-            std::fprintf(stderr, "%s\n", sourceResult.error.empty() ? "error: unable to read input file" : sourceResult.error.c_str());
+            cliSink.Error(sourceResult.error.empty() ? "unable to read input file" : sourceResult.error, {inputPaths[0], 1, 1});
             return 1;
         }
         QBC::Compiler compiler(opts);
         QBC::FormatResult formatResult = compiler.FormatSource(sourceResult.text, inputPaths[0]);
+        if (!formatResult.ok) {
+            return 1;
+        }
         std::ofstream outFile(outputPath, std::ios::binary | std::ios::trunc);
         if (!outFile) {
-            std::fprintf(stderr, "error: cannot write output file '%s'\n", outputPath.c_str());
+            cliSink.Error("cannot write output file '" + outputPath + "'", {});
             return 1;
         }
         outFile << formatResult.formatted;
@@ -298,20 +428,18 @@ int main(int argc, char *argv[]) {
     // Mode: Compile to object only (-c)
     if (compileToObjectOnly) {
         if (totalSourceInputs == 0) {
-            std::fprintf(stderr, "error: no source files specified for object compilation (-c)\n");
+            cliSink.Error("no source files specified for object compilation (-c)", {});
             return 1;
         }
         if (totalSourceInputs > 1 && !outputPath.empty()) {
-            std::fprintf(stderr, "error: cannot specify '-o' with '-c' when compiling multiple files\n");
+            cliSink.Error("cannot specify '-o' with '-c' when compiling multiple files", {});
             return 1;
         }
-        if (!opts.quiet) {
-            for (const auto &obj : objectInputs) {
-                std::fprintf(stderr, "warning: '%s' unused because linking is disabled (-c)\n", obj.c_str());
-            }
-            for (const auto &lib : archiveInputs) {
-                std::fprintf(stderr, "warning: '%s' unused because linking is disabled (-c)\n", lib.c_str());
-            }
+        for (const auto &obj : objectInputs) {
+            cliSink.Warning("'" + obj + "' unused because linking is disabled (-c)", {});
+        }
+        for (const auto &lib : archiveInputs) {
+            cliSink.Warning("'" + lib + "' unused because linking is disabled (-c)", {});
         }
 
         auto computeObjectTarget = [&](const std::string &srcPath) -> std::string {
@@ -325,6 +453,30 @@ int main(int argc, char *argv[]) {
         int totalErrorCount = 0;
         bool allOk = true;
 
+        auto compileOneToObject = [&](const std::string &srcPath, const std::string &targetObj, bool removeTempCpp) {
+            QBC::Compiler objCompiler(opts);
+            std::string compileErr;
+            int rc = objCompiler.CompileCppToObject(srcPath, targetObj, &compileErr);
+            if (rc != 0) {
+                cliSink.Error("native compile to object failed (" + std::to_string(rc) + ")" + (compileErr.empty() ? "" : ": ") + compileErr, {});
+                allOk = false;
+                totalErrorCount += 1;
+                std::error_code ec;
+                std::filesystem::remove(targetObj, ec);
+                if (removeTempCpp && !opts.keepCpp) {
+                    std::filesystem::remove(srcPath, ec);
+                }
+                return;
+            }
+            if (removeTempCpp && !opts.keepCpp) {
+                std::error_code ec;
+                std::filesystem::remove(srcPath, ec);
+            }
+            if (!opts.quiet) {
+                std::printf("compiled: %s\n", targetObj.c_str());
+            }
+        };
+
         for (const auto &basicPath : basicInputs) {
             std::string targetObj = computeObjectTarget(basicPath);
             QBC::Compiler compiler(opts);
@@ -333,66 +485,18 @@ int main(int argc, char *argv[]) {
                 allOk = false;
                 totalErrorCount += result.errorCount;
             } else if (!generateCppOnly && !opts.syntaxCheckOnly) {
-                std::string compileErr;
-                int rc = compiler.CompileCppToObject(result.cppPath, targetObj, &compileErr);
-                if (rc != 0) {
-                    std::fprintf(stderr, "error: native compile to object failed (%d)%s%s\n", rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
-                    allOk = false;
-                    totalErrorCount += 1;
-                    std::error_code ec;
-                    std::filesystem::remove(targetObj, ec);
-                    if (!opts.keepCpp) {
-                        std::filesystem::remove(result.cppPath, ec);
-                    }
-                } else {
-                    if (!opts.keepCpp) {
-                        std::error_code ec;
-                        std::filesystem::remove(result.cppPath, ec);
-                    }
-                    if (!opts.quiet) {
-                        std::printf("compiled: %s\n", targetObj.c_str());
-                    }
-                }
+                compileOneToObject(result.cppPath, targetObj, true);
             } else if (!opts.quiet && generateCppOnly && !opts.syntaxCheckOnly) {
                 std::printf("generated: %s\n", result.cppPath.c_str());
             }
         }
 
-        for (const auto &cPath : cInputs) {
-            if (opts.syntaxCheckOnly || generateCppOnly) {
-                continue;
+        if (!opts.syntaxCheckOnly && !generateCppOnly) {
+            for (const auto &cPath : cInputs) {
+                compileOneToObject(cPath, computeObjectTarget(cPath), false);
             }
-            std::string targetObj = computeObjectTarget(cPath);
-            QBC::Compiler compiler(opts);
-            std::string compileErr;
-            int rc = compiler.CompileCppToObject(cPath, targetObj, &compileErr);
-            if (rc != 0) {
-                std::fprintf(stderr, "error: native compile to object failed (%d)%s%s\n", rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
-                allOk = false;
-                totalErrorCount += 1;
-                std::error_code ec;
-                std::filesystem::remove(targetObj, ec);
-            } else if (!opts.quiet) {
-                std::printf("compiled: %s\n", targetObj.c_str());
-            }
-        }
-
-        for (const auto &cxxPath : cxxInputs) {
-            if (opts.syntaxCheckOnly || generateCppOnly) {
-                continue;
-            }
-            std::string targetObj = computeObjectTarget(cxxPath);
-            QBC::Compiler compiler(opts);
-            std::string compileErr;
-            int rc = compiler.CompileCppToObject(cxxPath, targetObj, &compileErr);
-            if (rc != 0) {
-                std::fprintf(stderr, "error: native compile to object failed (%d)%s%s\n", rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
-                allOk = false;
-                totalErrorCount += 1;
-                std::error_code ec;
-                std::filesystem::remove(targetObj, ec);
-            } else if (!opts.quiet) {
-                std::printf("compiled: %s\n", targetObj.c_str());
+            for (const auto &cxxPath : cxxInputs) {
+                compileOneToObject(cxxPath, computeObjectTarget(cxxPath), false);
             }
         }
 
@@ -470,7 +574,8 @@ int main(int argc, char *argv[]) {
         std::string compileErr;
         int rc = compiler.CompileCppToObject(cPath, tempObj, &compileErr);
         if (rc != 0) {
-            std::fprintf(stderr, "error: native compile of '%s' failed (%d)%s%s\n", cPath.c_str(), rc, compileErr.empty() ? "" : ": ", compileErr.c_str());
+            cliSink.Error("native compile of '" + cPath + "' failed (" + std::to_string(rc) + ")" + (compileErr.empty() ? "" : ": ") + compileErr,
+                          {});
             allOk = false;
             totalErrorCount += 1;
             std::error_code ec;
@@ -483,7 +588,7 @@ int main(int argc, char *argv[]) {
 
     if (allOk && !generateCppOnly && !opts.syntaxCheckOnly) {
         if (allCppPaths.empty() && objectInputs.empty()) {
-            std::fprintf(stderr, "error: no input code to link\n");
+            cliSink.Error("no input code to link", {});
             return 1;
         }
 
@@ -491,7 +596,7 @@ int main(int argc, char *argv[]) {
         std::string compileErr;
         int compileRc = compiler.CompileGeneratedCpp(allCppPaths, outputPath, mainMetadata, &compileErr, extraLinkerFlags, objectInputs, archiveInputs);
         if (compileRc != 0) {
-            std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc, compileErr.empty() ? "" : ": ", compileErr.c_str());
+            cliSink.Error("native compile failed (" + std::to_string(compileRc) + ")" + (compileErr.empty() ? "" : ": ") + compileErr, {});
             allOk = false;
             totalErrorCount += 1;
         }

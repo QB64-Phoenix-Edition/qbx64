@@ -9,6 +9,7 @@ QBX64 restores and modernizes the Microsoft QuickBASIC 4.5 / PDS 7.1 `CDECL` key
 ### Legacy QuickBASIC 4.5 Calling Convention
 
 In 16-bit real-mode MS-DOS:
+
 - Standard BASIC and Pascal procedures pushed parameters **Left-to-Right** and the callee stripped the stack on exit (`RET n`).
 - C language routines (`cdecl`) pushed parameters **Right-to-Left** and the caller adjusted the stack pointer (`ADD SP, n`).
 - QuickBASIC used `CDECL` in `DECLARE` statements to declare foreign C routines. Without `ALIAS`, `CDECL` stripped the type suffix and prepended a leading underscore (`_name`) to form the external symbol name.
@@ -16,6 +17,7 @@ In 16-bit real-mode MS-DOS:
 ### Modern 64-Bit Linkage Reality
 
 On modern 64-bit systems (x86-64 System V AMD64 ABI, x86-64 Windows ABI, and ARM64 AAPCS):
+
 - Register passing conventions and stack alignment rules are unified by the host OS ABI across both C and C++.
 - The fundamental distinction between C and C++ procedures is **symbol name mangling and language linkage**:
   - Pure C procedures have **C linkage** (`extern "C"`): symbols in object files and libraries are unmangled (e.g., `add_values`).
@@ -81,16 +83,19 @@ Linkage is evaluated on a per-declaration basis:
 ### Example 1: Linking Pure C and C++ Objects with CLI
 
 **`c_math.c`**:
+
 ```c
 int c_add(int a, int b) { return a + b; }
 ```
 
 **`cpp_math.cpp`**:
+
 ```cpp
 int cpp_multiply(int a, int b) { return a * b; }
 ```
 
 **`main.bas`**:
+
 ```basic
 $CONSOLE:ONLY
 
@@ -106,6 +111,7 @@ SYSTEM
 ```
 
 Compile and run:
+
 ```bash
 ./qbc main.bas c_math.c cpp_math.cpp -o main
 ./main
