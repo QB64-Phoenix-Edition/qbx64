@@ -24,6 +24,7 @@
 #    include <array>
 #    include <queue>
 #    include <string>
+#    include <vector>
 
 #    undef GetProcAddress
 
@@ -91,6 +92,7 @@ namespace QBX {
                 bool hidden = false;
                 bool resizable = true;
                 bool cursorHidden = false;
+                bool rawKeyboardRegistered = false;
 
                 std::bitset<KeyStateCount> keyDown{};
                 std::bitset<KeyboardButtonCount> keyboardButtons{};
@@ -343,6 +345,63 @@ namespace QBX {
                 }
             }
 
+            void ProcessRawKeyboard(const RAWKEYBOARD &kb) {
+                if (kb.MakeCode == KEYBOARD_OVERRUN_MAKE_CODE || (kb.Flags & RI_KEY_E1) != 0) {
+                    return;
+                }
+
+                int scanCode = static_cast<int>(kb.MakeCode & 0xFF);
+                if (scanCode == 0 && kb.VKey != 0) {
+                    scanCode = static_cast<int>(MapVirtualKeyW(kb.VKey, MAPVK_VK_TO_VSC));
+                }
+                if (scanCode <= 0 || scanCode > 255) {
+                    return;
+                }
+
+                const bool isExtended = (kb.Flags & RI_KEY_E0) != 0;
+                const bool isDown = (kb.Flags & RI_KEY_BREAK) == 0;
+                SetKeyboardButton(scanCode + (isExtended ? 256 : 0), isDown);
+            }
+
+            void ActivateWindow(HWND hwnd) {
+                if (hwnd == nullptr) {
+                    return;
+                }
+
+                ShowWindow(hwnd, IsIconic(hwnd) != FALSE ? SW_RESTORE : SW_SHOW);
+                UpdateWindow(hwnd);
+
+                if (GetForegroundWindow() == hwnd) {
+                    SetFocus(hwnd);
+                    return;
+                }
+
+                if (SetForegroundWindow(hwnd) == FALSE || GetForegroundWindow() != hwnd) {
+                    HWND fg = GetForegroundWindow();
+                    if (fg != nullptr && fg != hwnd) {
+                        const DWORD curThread = GetCurrentThreadId();
+                        const DWORD fgThread = GetWindowThreadProcessId(fg, nullptr);
+                        if (fgThread != 0 && fgThread != curThread && AttachThreadInput(curThread, fgThread, TRUE) != FALSE) {
+                            BringWindowToTop(hwnd);
+                            SetForegroundWindow(hwnd);
+                            SetActiveWindow(hwnd);
+                            SetFocus(hwnd);
+                            AttachThreadInput(curThread, fgThread, FALSE);
+                        }
+                    }
+
+                    if (GetForegroundWindow() != hwnd) {
+                        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                        SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                        BringWindowToTop(hwnd);
+                        SetForegroundWindow(hwnd);
+                        SetActiveWindow(hwnd);
+                    }
+                }
+
+                SetFocus(hwnd);
+            }
+
             void ResetInput() {
                 State &s = S();
                 s.keyDown.reset();
@@ -550,10 +609,34 @@ namespace QBX {
                     break;
                 case WM_KILLFOCUS:
                     s.focused = false;
+                    s.keyDown.reset();
+                    s.keyboardButtons.reset();
                     if (s.mouseLocked) {
                         ClipCursor(nullptr);
                     }
                     break;
+                case WM_INPUT: {
+                    if (GET_RAWINPUT_CODE_WPARAM(wParam) == RIM_INPUT) {
+                        UINT size = 0;
+                        HRAWINPUT rawHandle = reinterpret_cast<HRAWINPUT>(lParam);
+                        if (GetRawInputData(rawHandle, RID_INPUT, nullptr, &size, sizeof(RAWINPUTHEADER)) == 0 && size > 0) {
+                            std::array<BYTE, sizeof(RAWINPUT) + 64> stackBuffer{};
+                            std::vector<BYTE> heapBuffer;
+                            BYTE *dataPtr = stackBuffer.data();
+                            if (size > stackBuffer.size()) {
+                                heapBuffer.resize(size);
+                                dataPtr = heapBuffer.data();
+                            }
+                            if (GetRawInputData(rawHandle, RID_INPUT, dataPtr, &size, sizeof(RAWINPUTHEADER)) == size) {
+                                const RAWINPUT *raw = reinterpret_cast<const RAWINPUT *>(dataPtr);
+                                if (raw->header.dwType == RIM_TYPEKEYBOARD) {
+                                    ProcessRawKeyboard(raw->data.keyboard);
+                                }
+                            }
+                        }
+                    }
+                    break;
+                }
                 case WM_SIZE:
                     if (wParam == SIZE_MINIMIZED) {
                         s.minimized = true;
@@ -579,7 +662,9 @@ namespace QBX {
                 case WM_SYSKEYDOWN: {
                     const int scanCode = static_cast<int>((lParam >> 16) & 0xFF);
                     const bool isExtended = (lParam & 0x01000000) != 0;
-                    SetKeyboardButton(scanCode + (isExtended ? 256 : 0), true);
+                    if (!s.rawKeyboardRegistered) {
+                        SetKeyboardButton(scanCode + (isExtended ? 256 : 0), true);
+                    }
                     int vk = static_cast<int>(wParam);
                     if (vk == VK_SHIFT) {
                         int vsc = (lParam & 0x00FF0000) >> 16;
@@ -602,7 +687,9 @@ namespace QBX {
                 case WM_SYSKEYUP: {
                     const int scanCode = static_cast<int>((lParam >> 16) & 0xFF);
                     const bool isExtended = (lParam & 0x01000000) != 0;
-                    SetKeyboardButton(scanCode + (isExtended ? 256 : 0), false);
+                    if (!s.rawKeyboardRegistered) {
+                        SetKeyboardButton(scanCode + (isExtended ? 256 : 0), false);
+                    }
                     int vk = static_cast<int>(wParam);
                     if (vk == VK_SHIFT) {
                         int vsc = (lParam & 0x00FF0000) >> 16;
@@ -792,13 +879,18 @@ namespace QBX {
                 return false;
             }
 
+            RAWINPUTDEVICE rid{};
+            rid.usUsagePage = 0x01; // HID_USAGE_PAGE_GENERIC
+            rid.usUsage = 0x06;     // HID_USAGE_GENERIC_KEYBOARD
+            rid.dwFlags = 0;        // Active foreground window only; retain legacy WM_KEYDOWN/WM_KEYUP/WM_CHAR
+            rid.hwndTarget = s.hwnd;
+            s.rawKeyboardRegistered = (RegisterRawInputDevices(&rid, 1, sizeof(rid)) != FALSE);
+
             if (!hidden) {
-                ShowWindow(s.hwnd, SW_SHOW);
-                UpdateWindow(s.hwnd);
-                SetForegroundWindow(s.hwnd);
-                SetFocus(s.hwnd);
+                ActivateWindow(s.hwnd);
             }
 
+            PollEvents();
             ResetInput();
             return true;
         }
@@ -811,6 +903,16 @@ namespace QBX {
             State &s = S();
             if (s.hwnd == nullptr) {
                 return;
+            }
+
+            if (s.rawKeyboardRegistered) {
+                RAWINPUTDEVICE rid{};
+                rid.usUsagePage = 0x01;
+                rid.usUsage = 0x06;
+                rid.dwFlags = RIDEV_REMOVE;
+                rid.hwndTarget = nullptr;
+                RegisterRawInputDevices(&rid, 1, sizeof(rid));
+                s.rawKeyboardRegistered = false;
             }
 
             wglMakeCurrent(nullptr, nullptr);
@@ -927,8 +1029,7 @@ namespace QBX {
         void Show() {
             State &s = S();
             if (s.hwnd != nullptr) {
-                ShowWindow(s.hwnd, SW_SHOW);
-                UpdateWindow(s.hwnd);
+                ActivateWindow(s.hwnd);
                 s.hidden = false;
                 if (s.minimized) {
                     s.minimized = false;

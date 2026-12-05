@@ -218,6 +218,8 @@ namespace QBC::Test {
             return result;
         }
 
+        AllowSetForegroundWindow(pi.dwProcessId);
+
         // Read pipe non-blockingly with timeout
         DWORD startTick = GetTickCount();
         bool processExited = false;
