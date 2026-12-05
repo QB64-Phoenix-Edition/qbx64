@@ -11,6 +11,7 @@
 // keyword casing (UPPER, lower, or CamelCase).
 
 #include "ast.hpp"
+#include "builtin_constants.hpp"
 #include "builtins.hpp"
 #include "diagnostics.hpp"
 #include "keywords.hpp"
@@ -22,6 +23,8 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -65,6 +68,7 @@ namespace QBC {
             const std::vector<LogicalGroup> groups = GroupLogicalLines(lines);
 
             std::vector<BlockEntry> blockStack;
+            std::unordered_map<std::string, std::string> firstSeenIdentifiers;
             bool formattingEnabled = true;
 
             std::string output;
@@ -107,7 +111,7 @@ namespace QBC {
                     }
 
                     const int32_t lineLevel = (k == 0) ? effectiveIndent : (effectiveIndent + 1);
-                    FormatPhysicalLine(phys, toks, lineLevel, group.isColonPayloadMeta, lineEnding, output);
+                    FormatPhysicalLine(phys, toks, lineLevel, group.isColonPayloadMeta, lineEnding, firstSeenIdentifiers, output);
                 }
             }
 
@@ -121,6 +125,8 @@ namespace QBC {
         enum class FmtTokKind : uint8_t {
             Keyword,
             Builtin,
+            GlBuiltin,
+            BuiltinConstant,
             Identifier,
             Number,
             String,
@@ -290,10 +296,123 @@ namespace QBC {
             }
         }
 
+        [[nodiscard]] static std::string MakeGlProperCase(std::string_view upperName, std::string_view cppStem) {
+            if (QBX::String::BeginsWith(upperName, "_GLU")) {
+                std::string res("_glu");
+                if (cppStem.size() > 3) {
+                    res.append(cppStem.substr(3));
+                }
+                return res;
+            }
+            std::string res("_gl");
+            res.append(cppStem);
+            return res;
+        }
+
+        [[nodiscard]] static std::string_view LookupGlCamelName(std::string_view upper) {
+            static const std::unordered_map<std::string_view, std::string> table = [] {
+                std::unordered_map<std::string_view, std::string> m;
+                m.reserve(400);
+#define QBC_GL_BUILTIN(id, name, cpp, min, max, ...) m.emplace(name, MakeGlProperCase(name, #cpp));
+#define QBC_GL_FUNCTION(id, name, cpp, typeRef, min, max, ...) m.emplace(name, MakeGlProperCase(name, #cpp));
+#include "gl_builtins.inc"
+#undef QBC_GL_BUILTIN
+#undef QBC_GL_FUNCTION
+                m.emplace("_GLGETSTRING$", "_glGetString$");
+                m.emplace("_GLUERRORSTRING$", "_gluErrorString$");
+                m.emplace("_GLUGETSTRING$", "_gluGetString$");
+                return m;
+            }();
+            auto it = table.find(upper);
+            return it == table.end() ? std::string_view{} : std::string_view(it->second);
+        }
+
+        [[nodiscard]] static bool IsBuiltinPreprocDefine(std::string_view upper) {
+            static const std::unordered_set<std::string_view> defines = {
+                "WIN",         "WINDOWS",          "MAC",      "MACOSX",      "MACOS",       "LNX",
+                "LINUX",       "32BIT",            "64BIT",    "_ARM_",       "_QBX64_",     "QBX64",
+                "_QB64PE_",    "VERSION",          "_CHECKING_", "_ASSERTS_", "_ASSERTS_CONSOLE_",
+                "_CONSOLE_",   "_DEBUG_",          "_SOCKETS_", "_ALIGN_",     "_DEFAULT_ARRAYS_DYNAMIC_",
+                "_EXPLICIT_",  "_EXPLICITARRAY_",  "_RESIZE_", "_RESIZE_MODE_", "_SCREENHIDE_",
+                "_ERRORLOCATION_",
+            };
+            return defines.find(upper) != defines.end();
+        }
+
+        [[nodiscard]] static bool IsPolymorphicValueBuiltin(std::string_view upper) {
+            return upper == Keyword::K__CAST || upper == Keyword::K__IIF || upper == Keyword::K__ROL || upper == Keyword::K__ROR ||
+                   upper == Keyword::K__SHL || upper == Keyword::K__SHR;
+        }
+
+        static void ClassifyWordToken(FmtToken &tok, bool isPreprocCondLine) {
+            if (tok.afterDot) {
+                tok.kind = FmtTokKind::Identifier;
+                return;
+            }
+
+            if (isPreprocCondLine) {
+                const TokenKind kw = LookupKeyword(tok.upper);
+                if (kw != TokenKind::Identifier) {
+                    tok.kind = (kw == TokenKind::KwExtBuiltin) ? FmtTokKind::Builtin : FmtTokKind::Keyword;
+                    tok.kwKind = kw;
+                    return;
+                }
+                if (tok.upper == "DEFINED" || tok.upper == "UNDEFINED") {
+                    tok.kind = FmtTokKind::Builtin;
+                    tok.isValueBuiltin = true;
+                    return;
+                }
+                if (IsBuiltinPreprocDefine(tok.upper) || IsBuiltinConstantName(tok.upper)) {
+                    tok.kind = FmtTokKind::BuiltinConstant;
+                    return;
+                }
+                tok.kind = FmtTokKind::Identifier;
+                return;
+            }
+
+            const TokenKind kw = LookupKeyword(tok.upper);
+            if (kw != TokenKind::Identifier) {
+                tok.kind = (kw == TokenKind::KwExtBuiltin) ? FmtTokKind::Builtin : FmtTokKind::Keyword;
+                tok.kwKind = kw;
+                if (const BuiltinInfo *bi = Builtins::Get().Lookup(tok.upper)) {
+                    tok.isValueBuiltin = (bi->returnType != nullptr);
+                }
+                if (IsPolymorphicValueBuiltin(tok.upper)) {
+                    tok.isValueBuiltin = true;
+                }
+                return;
+            }
+
+            if (tok.upper == Keyword::K__GL) {
+                tok.kind = FmtTokKind::Keyword;
+                return;
+            }
+
+            if (!LookupGlCamelName(tok.upper).empty()) {
+                tok.kind = FmtTokKind::GlBuiltin;
+                if (const BuiltinInfo *bi = Builtins::Get().Lookup(tok.upper)) {
+                    tok.isValueBuiltin = (bi->returnType != nullptr);
+                }
+                return;
+            }
+
+            if (IsBuiltinConstantName(tok.upper)) {
+                tok.kind = FmtTokKind::BuiltinConstant;
+                return;
+            }
+
+            tok.kind = FmtTokKind::Identifier;
+        }
+
         [[nodiscard]] static std::vector<FmtToken> TokenizePhysicalLine(std::string_view lineText, bool &outColonPayloadMeta) {
             outColonPayloadMeta = false;
             std::vector<FmtToken> tokens;
             std::size_t i = 0;
+
+            auto isPreprocCondLine = [&]() -> bool {
+                return !tokens.empty() && tokens[0].kind == FmtTokKind::Metacommand &&
+                       (tokens[0].kwKind == TokenKind::MetaIf || tokens[0].kwKind == TokenKind::MetaElseIf);
+            };
 
             auto readWs = [&]() -> std::string {
                 const std::size_t start = i;
@@ -429,11 +548,33 @@ namespace QBC {
                     }
                 }
 
+                // Preprocessor architecture defines beginning with digits (e.g. 32BIT, 64BIT in $IF/$ELSEIF)
+                if (isPreprocCondLine() && QBX::String::IsDecimalDigit(c)) {
+                    std::size_t scan = i;
+                    while (scan < lineText.size() && (QBX::String::IsAlphanumeric(lineText[scan]) || lineText[scan] == '_')) {
+                        ++scan;
+                    }
+                    std::string candidate(lineText.substr(i, scan - i));
+                    std::string candidateUpper = QBX::String::ToUpper(candidate);
+                    if (candidateUpper == "32BIT" || candidateUpper == "64BIT") {
+                        i = scan;
+                        FmtToken tok;
+                        tok.kind = FmtTokKind::BuiltinConstant;
+                        tok.wsBefore = std::move(ws);
+                        tok.raw = std::move(candidate);
+                        tok.upper = std::move(candidateUpper);
+                        tokens.push_back(std::move(tok));
+                        continue;
+                    }
+                }
+
                 // Decimal / floating-point literals (or .5 when dot isn't member access)
                 if (QBX::String::IsDecimalDigit(c) ||
                     (c == '.' && !afterDot && i + 1 < lineText.size() && QBX::String::IsDecimalDigit(lineText[i + 1]) &&
-                     (tokens.empty() || (tokens.back().kind != FmtTokKind::Identifier && tokens.back().kind != FmtTokKind::Keyword &&
-                                          tokens.back().kind != FmtTokKind::Builtin && tokens.back().kind != FmtTokKind::RParen)))) {
+                     (tokens.empty() ||
+                      (tokens.back().kind != FmtTokKind::Identifier && tokens.back().kind != FmtTokKind::Keyword &&
+                       tokens.back().kind != FmtTokKind::Builtin && tokens.back().kind != FmtTokKind::GlBuiltin &&
+                       tokens.back().kind != FmtTokKind::BuiltinConstant && tokens.back().kind != FmtTokKind::RParen)))) {
                     const std::size_t start = i;
                     while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
                         ++i;
@@ -442,6 +583,14 @@ namespace QBC {
                         ++i;
                         while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
                             ++i;
+                        }
+                        // Support semantic version literals (e.g. 4.7.0) inside $IF / $ELSEIF
+                        while (isPreprocCondLine() && i + 1 < lineText.size() && lineText[i] == '.' &&
+                               QBX::String::IsDecimalDigit(lineText[i + 1])) {
+                            ++i;
+                            while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
+                                ++i;
+                            }
                         }
                     }
                     if (i < lineText.size() && (lineText[i] == 'E' || lineText[i] == 'e' || lineText[i] == 'D' || lineText[i] == 'd' ||
@@ -488,7 +637,9 @@ namespace QBC {
                     }
                 }
 
-                // Identifier or keyword (starting with alpha or _)
+                // Identifier, keyword, builtin, or constant (starting with alpha or _)
+                // Wait: numeric/preproc tokens starting with digits like 32BIT/64BIT in $IF can also reach decimal rule unless handled;
+                // handled below in ClassifyWordToken when needed. Here read alpha/_ identifiers and optional suffix.
                 if (QBX::String::IsAlphabetic(c) || c == '_') {
                     const std::size_t start = i++;
                     while (i < lineText.size() && (QBX::String::IsAlphanumeric(lineText[i]) || lineText[i] == '_')) {
@@ -510,64 +661,19 @@ namespace QBC {
                             tokens.push_back(std::move(rem));
                             break;
                         }
-
-                        if (IsTypeSuffixStart(lineText, i)) {
-                            std::string withSuffix = word;
-                            std::size_t suffixEnd = i;
-                            ConsumeNumericOrNameSuffix(lineText, suffixEnd, withSuffix);
-                            std::string withSuffixUpper = QBX::String::ToUpper(withSuffix);
-                            TokenKind suffixedKw = LookupKeyword(withSuffixUpper);
-                            i = suffixEnd;
-
-                            FmtToken tok;
-                            tok.wsBefore = std::move(ws);
-                            tok.raw = std::move(withSuffix);
-                            tok.upper = std::move(withSuffixUpper);
-                            tok.afterDot = afterDot;
-                            if (suffixedKw != TokenKind::Identifier) {
-                                tok.kind = (suffixedKw == TokenKind::KwExtBuiltin) ? FmtTokKind::Builtin : FmtTokKind::Keyword;
-                                tok.kwKind = suffixedKw;
-                                if (const BuiltinInfo *bi = Builtins::Get().Lookup(tok.upper)) {
-                                    tok.isValueBuiltin = (bi->returnType != nullptr);
-                                }
-                            } else {
-                                tok.kind = FmtTokKind::Identifier;
-                            }
-                            tokens.push_back(std::move(tok));
-                            continue;
-                        }
-
-                        FmtToken tok;
-                        tok.wsBefore = std::move(ws);
-                        tok.raw = std::move(word);
-                        tok.upper = std::move(wordUpper);
-                        tok.afterDot = afterDot;
-                        if (baseKw != TokenKind::Identifier) {
-                            tok.kind = (baseKw == TokenKind::KwExtBuiltin) ? FmtTokKind::Builtin : FmtTokKind::Keyword;
-                            tok.kwKind = baseKw;
-                            if (tok.kind == FmtTokKind::Builtin) {
-                                if (const BuiltinInfo *bi = Builtins::Get().Lookup(tok.upper)) {
-                                    tok.isValueBuiltin = (bi->returnType != nullptr);
-                                }
-                            }
-                        } else {
-                            tok.kind = FmtTokKind::Identifier;
-                        }
-                        tokens.push_back(std::move(tok));
-                        continue;
                     }
 
-                    // Identifier immediately following '.': preserve as identifier (never keyword-case UDT members)
-                    std::string member = word;
+                    std::string fullWord = std::move(word);
                     if (IsTypeSuffixStart(lineText, i)) {
-                        ConsumeNumericOrNameSuffix(lineText, i, member);
+                        ConsumeNumericOrNameSuffix(lineText, i, fullWord);
                     }
+
                     FmtToken tok;
-                    tok.kind = FmtTokKind::Identifier;
                     tok.wsBefore = std::move(ws);
-                    tok.raw = std::move(member);
+                    tok.raw = std::move(fullWord);
                     tok.upper = QBX::String::ToUpper(tok.raw);
-                    tok.afterDot = true;
+                    tok.afterDot = afterDot;
+                    ClassifyWordToken(tok, isPreprocCondLine());
                     tokens.push_back(std::move(tok));
                     continue;
                 }
@@ -1054,12 +1160,18 @@ namespace QBC {
             switch (prev.kind) {
             case FmtTokKind::Number:
             case FmtTokKind::String:
+            case FmtTokKind::BuiltinConstant:
             case FmtTokKind::Identifier:
             case FmtTokKind::RParen:
             case FmtTokKind::RBracket:
                 return false;
+            case FmtTokKind::GlBuiltin:
+                return !prev.isValueBuiltin;
             case FmtTokKind::Builtin:
             case FmtTokKind::Keyword:
+                if (prev.kwKind == TokenKind::Shl || prev.kwKind == TokenKind::Shr || prev.kwKind == TokenKind::Rol || prev.kwKind == TokenKind::Ror) {
+                    return true;
+                }
                 return !prev.isValueBuiltin;
             default:
                 return true;
@@ -1099,7 +1211,10 @@ namespace QBC {
                 if (prev.kind == FmtTokKind::Identifier || prev.kind == FmtTokKind::RParen || prev.kind == FmtTokKind::RBracket) {
                     return false;
                 }
-                if (prev.kind == FmtTokKind::Builtin && prev.isValueBuiltin) {
+                if ((prev.kind == FmtTokKind::Builtin || prev.kind == FmtTokKind::GlBuiltin) && prev.isValueBuiltin) {
+                    return false;
+                }
+                if (prev.kind == FmtTokKind::Keyword && prev.isValueBuiltin) {
                     return false;
                 }
                 if (prev.kind == FmtTokKind::Keyword && prev.upper == Keyword::K_SCREEN) {
@@ -1112,12 +1227,28 @@ namespace QBC {
             return true;
         }
 
-        [[nodiscard]] std::string RenderTokenText(const FmtToken &tok, const std::vector<FmtToken> &toks, std::size_t idx) const {
+        [[nodiscard]] std::string RenderTokenText(const FmtToken &tok, const std::vector<FmtToken> &toks, std::size_t idx,
+                                                  std::unordered_map<std::string, std::string> &firstSeenIdentifiers) const {
             switch (tok.kind) {
             case FmtTokKind::Keyword:
             case FmtTokKind::Builtin:
             case FmtTokKind::Metacommand:
                 return FormatKeywordText(tok.upper, opts.keywordCase);
+            case FmtTokKind::GlBuiltin:
+                if (opts.keywordCase == KeywordCaseStyle::Upper) {
+                    return tok.upper;
+                }
+                if (opts.keywordCase == KeywordCaseStyle::Lower) {
+                    return QBX::String::ToLower(tok.upper);
+                }
+                return std::string(LookupGlCamelName(tok.upper));
+            case FmtTokKind::BuiltinConstant:
+                return tok.upper;
+            case FmtTokKind::Identifier: {
+                const auto [it, inserted] = firstSeenIdentifiers.emplace(tok.upper, tok.raw);
+                (void)inserted;
+                return it->second;
+            }
             case FmtTokKind::RemComment: {
                 std::string result = FormatKeywordText(Keyword::K_REM, opts.keywordCase);
                 result.append(tok.remTail);
@@ -1134,7 +1265,8 @@ namespace QBC {
         }
 
         void FormatPhysicalLine(const PhysicalLine &phys, const std::vector<FmtToken> &toks, int32_t indentLevel, bool isColonPayloadMeta,
-                                const std::string &lineEnding, std::string &out) const {
+                                const std::string &lineEnding, std::unordered_map<std::string, std::string> &firstSeenIdentifiers,
+                                std::string &out) const {
             if (opts.autoIndent) {
                 const int32_t width = std::max<int32_t>(0, opts.autoIndentSize);
                 const std::size_t totalSpaces = static_cast<std::size_t>(std::max<int32_t>(0, indentLevel) * width);
@@ -1154,7 +1286,7 @@ namespace QBC {
                         out.append(toks[idx].wsBefore);
                     }
                 }
-                out.append(RenderTokenText(toks[idx], toks, idx));
+                out.append(RenderTokenText(toks[idx], toks, idx, firstSeenIdentifiers));
             }
 
             if (phys.hasEol) {

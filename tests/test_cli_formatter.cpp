@@ -408,3 +408,154 @@ TEST_CASE("formatter/options_and_idempotency", "[formatter]") {
         }
     }
 }
+
+TEST_CASE("formatter/opengl_constants_extensions_and_user_identifiers", "[formatter]") {
+    auto &cfg = QBC::Test::GetConfig();
+    std::filesystem::path dir = MakeCliWorkDir("fmt_gl_const_ident");
+    std::filesystem::path inPath = dir / "raw_gl.bas";
+    std::filesystem::path outPath = dir / "fmt_gl.bas";
+    std::filesystem::path outPath2 = dir / "fmt_gl2.bas";
+
+    const std::string rawSource =
+        "$let myFlag = 1\n"
+        "$if defined(MYFLAG) and not undefined(win) and 64bit and version >= 4.7.0 then\n"
+        "$end if\n"
+        "\n"
+        "$format:off\n"
+        "DIM ignoredIdent AS INTEGER\n"
+        "$format:on\n"
+        "dim IgnoredIdent as integer\n"
+        "\n"
+        "const AliceBlue~& = 4293982463\n"
+        "type RectBox\n"
+        "leftX as integer\n"
+        "end type\n"
+        "_enum PaletteEnum\n"
+        "ColorRed = 1\n"
+        "end _enum\n"
+        "\n"
+        "dim fooBAR as long\n"
+        "foobar = _true\n"
+        "FOOBAR = _false + _gl_one - 1 + _e - 1\n"
+        "dim piVal#: piVal# = _pi + _pi(2)\n"
+        "dim eVal##: eVal## = _e##\n"
+        "dim bMax%%: bMax%% = _byte_max%%\n"
+        "dim keyEsc%: keyEsc% = _key_esc\n"
+        "dim errOk%: errOk% = _err_none\n"
+        "dim ascSp%: ascSp% = _asc_space\n"
+        "dim box as RectBox\n"
+        "box.LEFTX = paletteenum.colorred\n"
+        "declare sub myProc(n as long)\n"
+        "fooStr$ = \"foobar aliceBlue\"\n"
+        "FooStr% = 7\n"
+        "def fnCalc(v as long) = _cast(_byte, _iif(v > 0, _shl(v, 1), v _shl -1))\n"
+        "_echo aliceblue~&; fooStr$; FooStr%; FNCALC(2); MYPROC(1)\n"
+        "BackLabel:\n"
+        "if fooBAR then goto BACKLABEL\n"
+        "if _false then goto ForwardLabel\n"
+        "forwardlabel:\n"
+        "\n"
+        "sub myProc(n as long)\n"
+        "_glrender _behind\n"
+        "end sub\n"
+        "\n"
+        "sub _gl\n"
+        "dim glErr&: glErr& = _glgeterror\n"
+        "dim glVer$: glVer$ = _glgetstring$(_gl_vendor)\n"
+        "dim qPtr~%&: qPtr~%& = _glunewquadric\n"
+        "dim projOk&: projOk& = _gluproject(0, 0, 0, 0, 0, 0, 0, 0, 0)\n"
+        "_glenable _gl_depth_test\n"
+        "_gluperspective 45, 1.33, 0.1, 100\n"
+        "_glbegin _gl_triangles\n"
+        "_glvertex3f 0, 1, 0\n"
+        "_glend\n"
+        "_gludeletequadric qPtr~%&\n"
+        "end sub\n";
+    REQUIRE(QBC::Test::WriteAllText(inPath, rawSource));
+
+    auto runFmt = [&](const std::vector<std::string> &flags) -> std::string {
+        std::vector<std::string> args1 = {cfg.qbcPath.string(), "-y", "-q", "-m"};
+        args1.insert(args1.end(), flags.begin(), flags.end());
+        args1.push_back(inPath.string());
+        args1.push_back("-o");
+        args1.push_back(outPath.string());
+        auto r1 = QBC::Test::RunProcessAndCapture(args1, dir);
+        INFO(r1.output);
+        REQUIRE(r1.exitCode == 0);
+        std::string first = QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(outPath));
+
+        std::vector<std::string> args2 = {cfg.qbcPath.string(), "-y", "-q", "-m"};
+        args2.insert(args2.end(), flags.begin(), flags.end());
+        args2.push_back(outPath.string());
+        args2.push_back("-o");
+        args2.push_back(outPath2.string());
+        auto r2 = QBC::Test::RunProcessAndCapture(args2, dir);
+        INFO(r2.output);
+        REQUIRE(r2.exitCode == 0);
+        std::string second = QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(outPath2));
+
+        CHECK(first == second);
+        return first;
+    };
+
+    SECTION("CamelCase (ProperCase) formats OpenGL/GLU, _PI, constants uppercase, and first-seen identifiers") {
+        std::string out = runFmt({"-f:KeywordCapitals=false", "-f:KeywordLowercase=false"});
+        CHECK(out.find("$If Defined(myFlag) And Not Undefined(WIN) And 64BIT And VERSION >= 4.7.0 Then\n") != std::string::npos);
+        CHECK(out.find("Dim IgnoredIdent As Integer\n") != std::string::npos);
+        CHECK(out.find("fooBAR = _TRUE\n") != std::string::npos);
+        CHECK(out.find("FOOBAR = ") == std::string::npos);
+        CHECK(out.find("fooBAR = _FALSE + _GL_ONE - 1 + _E - 1\n") != std::string::npos);
+        CHECK(out.find("piVal# = _Pi + _Pi(2)\n") != std::string::npos);
+        CHECK(out.find("eVal## = _E##\n") != std::string::npos);
+        CHECK(out.find("bMax%% = _BYTE_MAX%%\n") != std::string::npos);
+        CHECK(out.find("keyEsc% = _KEY_ESC\n") != std::string::npos);
+        CHECK(out.find("errOk% = _ERR_NONE\n") != std::string::npos);
+        CHECK(out.find("ascSp% = _ASC_SPACE\n") != std::string::npos);
+        CHECK(out.find("box.leftX = PaletteEnum.ColorRed\n") != std::string::npos);
+        CHECK(out.find("_Cast(_Byte, _IIF(v > 0, _ShL(v, 1), v _ShL -1))\n") != std::string::npos);
+        CHECK(out.find("_Echo AliceBlue~&; fooStr$; FooStr%; fnCalc(2); myProc(1)\n") != std::string::npos);
+        CHECK(out.find("If fooBAR Then GoTo BackLabel\n") != std::string::npos);
+        CHECK(out.find("If _FALSE Then GoTo ForwardLabel\n") != std::string::npos);
+        CHECK(out.find("ForwardLabel:\n") != std::string::npos);
+        CHECK(out.find("Sub myProc (n As Long)\n") != std::string::npos);
+        CHECK(out.find("_GLRender _Behind\n") != std::string::npos);
+        CHECK(out.find("Sub _GL\n") != std::string::npos);
+        CHECK(out.find("    Dim glErr&: glErr& = _glGetError\n") != std::string::npos);
+        CHECK(out.find("    Dim glVer$: glVer$ = _glGetString$(_GL_VENDOR)\n") != std::string::npos);
+        CHECK(out.find("    Dim qPtr~%&: qPtr~%& = _gluNewQuadric\n") != std::string::npos);
+        CHECK(out.find("    Dim projOk&: projOk& = _gluProject(0, 0, 0, 0, 0, 0, 0, 0, 0)\n") != std::string::npos);
+        CHECK(out.find("    _glEnable _GL_DEPTH_TEST\n") != std::string::npos);
+        CHECK(out.find("    _gluPerspective 45, 1.33, 0.1, 100\n") != std::string::npos);
+        CHECK(out.find("    _glBegin _GL_TRIANGLES\n") != std::string::npos);
+        CHECK(out.find("    _glVertex3f 0, 1, 0\n") != std::string::npos);
+        CHECK(out.find("    _glEnd\n") != std::string::npos);
+        CHECK(out.find("    _gluDeleteQuadric qPtr~%&\n") != std::string::npos);
+    }
+
+    SECTION("Lowercase formats keywords/OpenGL lowercase while constants remain UPPERCASE and SUB _gl lowercases") {
+        std::string out = runFmt({"-f:KeywordLowercase=true"});
+        CHECK(out.find("$if defined(myFlag) and not undefined(WIN) and 64BIT and VERSION >= 4.7.0 then\n") != std::string::npos);
+        CHECK(out.find("piVal# = _pi + _pi(2)\n") != std::string::npos);
+        CHECK(out.find("fooBAR = _TRUE\n") != std::string::npos);
+        CHECK(out.find("eVal## = _E##\n") != std::string::npos);
+        CHECK(out.find("sub _gl\n") != std::string::npos);
+        CHECK(out.find("    glErr& = _glgeterror\n") == std::string::npos);
+        CHECK(out.find("    dim glErr&: glErr& = _glgeterror\n") != std::string::npos);
+        CHECK(out.find("    dim glVer$: glVer$ = _glgetstring$(_GL_VENDOR)\n") != std::string::npos);
+        CHECK(out.find("    dim qPtr~%&: qPtr~%& = _glunewquadric\n") != std::string::npos);
+        CHECK(out.find("    _glbegin _GL_TRIANGLES\n") != std::string::npos);
+        CHECK(out.find("    _gluperspective 45, 1.33, 0.1, 100\n") != std::string::npos);
+    }
+
+    SECTION("Uppercase formats keywords, OpenGL, SUB _GL, and constants UPPERCASE while preserving first-seen user identifiers") {
+        std::string out = runFmt({});
+        CHECK(out.find("$IF DEFINED(myFlag) AND NOT UNDEFINED(WIN) AND 64BIT AND VERSION >= 4.7.0 THEN\n") != std::string::npos);
+        CHECK(out.find("piVal# = _PI + _PI(2)\n") != std::string::npos);
+        CHECK(out.find("fooBAR = _TRUE\n") != std::string::npos);
+        CHECK(out.find("SUB _GL\n") != std::string::npos);
+        CHECK(out.find("    DIM glVer$: glVer$ = _GLGETSTRING$(_GL_VENDOR)\n") != std::string::npos);
+        CHECK(out.find("    DIM qPtr~%&: qPtr~%& = _GLUNEWQUADRIC\n") != std::string::npos);
+        CHECK(out.find("    _GLBEGIN _GL_TRIANGLES\n") != std::string::npos);
+        CHECK(out.find("    _GLUPERSPECTIVE 45, 1.33, 0.1, 100\n") != std::string::npos);
+    }
+}
