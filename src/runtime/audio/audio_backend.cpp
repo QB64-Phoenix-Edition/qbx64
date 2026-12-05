@@ -6,6 +6,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstring>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -38,6 +39,29 @@ namespace QBX {
 
 #if defined(__linux__)
 
+        namespace {
+
+            void SilentAlsaErrorHandler(const char *, int, const char *, int, const char *, ...) {}
+
+            struct ScopedAlsaErrorSilencer {
+                std::lock_guard<std::mutex> lock;
+
+                explicit ScopedAlsaErrorSilencer(std::mutex &mutex) : lock(mutex) {
+                    snd_lib_error_set_handler(&SilentAlsaErrorHandler);
+                }
+
+                ~ScopedAlsaErrorSilencer() {
+                    snd_lib_error_set_handler(nullptr);
+                }
+            };
+
+            std::mutex &AlsaErrorMutex() {
+                static std::mutex mutex;
+                return mutex;
+            }
+
+        } // namespace
+
         class AlsaBackend : public OutputBackend {
           public:
             AlsaBackend() = default;
@@ -51,40 +75,44 @@ namespace QBX {
                     return true;
                 }
 
-                int err = snd_pcm_open(&handle, "default", SND_PCM_STREAM_PLAYBACK, 0);
-                if (err < 0) {
-                    return false;
-                }
-
-                snd_pcm_hw_params_t *params = nullptr;
-                snd_pcm_hw_params_malloc(&params);
-                snd_pcm_hw_params_any(handle, params);
-                snd_pcm_hw_params_set_access(handle, params, SND_PCM_ACCESS_RW_INTERLEAVED);
-                snd_pcm_hw_params_set_format(handle, params, SND_PCM_FORMAT_FLOAT_LE);
-                snd_pcm_hw_params_set_channels(handle, params, 2);
-
                 uint32_t rate = 44100;
-                int dir = 0;
-                snd_pcm_hw_params_set_rate_near(handle, params, &rate, &dir);
-                snd_pcm_uframes_t bufferFrames = 2048;
-                snd_pcm_hw_params_set_buffer_size_near(handle, params, &bufferFrames);
+                {
+                    ScopedAlsaErrorSilencer silencer(AlsaErrorMutex());
 
-                err = snd_pcm_hw_params(handle, params);
-                snd_pcm_hw_params_free(params);
-                if (err < 0) {
-                    snd_pcm_close(handle);
-                    handle = nullptr;
-                    return false;
+                    int err = snd_pcm_open(&handle, "default", SND_PCM_STREAM_PLAYBACK, 0);
+                    if (err < 0) {
+                        return false;
+                    }
+
+                    snd_pcm_hw_params_t *params = nullptr;
+                    snd_pcm_hw_params_malloc(&params);
+                    snd_pcm_hw_params_any(handle, params);
+                    snd_pcm_hw_params_set_access(handle, params, SND_PCM_ACCESS_RW_INTERLEAVED);
+                    snd_pcm_hw_params_set_format(handle, params, SND_PCM_FORMAT_FLOAT_LE);
+                    snd_pcm_hw_params_set_channels(handle, params, 2);
+
+                    int dir = 0;
+                    snd_pcm_hw_params_set_rate_near(handle, params, &rate, &dir);
+                    snd_pcm_uframes_t bufferFrames = 2048;
+                    snd_pcm_hw_params_set_buffer_size_near(handle, params, &bufferFrames);
+
+                    err = snd_pcm_hw_params(handle, params);
+                    snd_pcm_hw_params_free(params);
+                    if (err < 0) {
+                        snd_pcm_close(handle);
+                        handle = nullptr;
+                        return false;
+                    }
+
+                    err = snd_pcm_prepare(handle);
+                    if (err < 0) {
+                        snd_pcm_close(handle);
+                        handle = nullptr;
+                        return false;
+                    }
                 }
 
                 actualSampleRate = rate;
-
-                err = snd_pcm_prepare(handle);
-                if (err < 0) {
-                    snd_pcm_close(handle);
-                    handle = nullptr;
-                    return false;
-                }
 
                 running = true;
                 periodFrames = 1024;

@@ -9,12 +9,12 @@ l = StrLen&("hello")
 _ECHO l
 
 c = StrCmp&("abc", "abc")
-_ECHO c
+_ECHO SGN(c)
 
 c = StrCmp&("abc", "aaa")
-_ECHO c
+_ECHO SGN(c)
 
 c = StrCmp&("aaa", "abc")
-_ECHO c
+_ECHO SGN(c)
 
 SYSTEM

@@ -6,6 +6,7 @@
 #include "qbx_gl.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
+#include "qbx_input_state.hpp"
 #include "qbx_mainloop.hpp"
 #include "qbx_unicode.hpp"
 #include "window/qbx_window.hpp"
@@ -171,6 +172,11 @@ namespace QBX {
 
     } // namespace
 
+    static void SetWindowSizeProgrammatic(int width, int height) {
+        Window::SetSize(width, height);
+        InputState::ResetResizeBaseline(width, height);
+    }
+
     static const GraphicsContext::CachedGlyph *GetOrCacheUnicodeGlyph(const GraphicsContext::FontData &fd, char32_t cp) {
         if (fd.ttfData.empty()) {
             return nullptr;
@@ -198,12 +204,13 @@ namespace QBX {
         int gh = iy1 - iy0;
 
         GraphicsContext::CachedGlyph cg;
-        cg.advanceX = static_cast<int32_t>(std::lround(advanceX * scale));
+        const float rawAdvance = static_cast<float>(advanceX) * scale;
         if (fd.monospace) {
-            cg.advanceX = fd.cellWidth;
-            cg.offsetX = static_cast<int32_t>(std::lround((fd.cellWidth - gw) / 2.0f));
+            cg.advanceX = static_cast<float>(fd.cellWidth);
+            cg.offsetX = ix0 + (fd.cellWidth / 2) - (static_cast<int32_t>(std::lround(rawAdvance)) / 2);
         } else {
-            cg.offsetX = static_cast<int32_t>(std::lround(leftSideBearing * scale));
+            cg.advanceX = rawAdvance;
+            cg.offsetX = ix0;
         }
         cg.offsetY = iy0;
         cg.width = gw;
@@ -370,8 +377,8 @@ namespace QBX {
                     const int kern = stbtt_GetCodepointKernAdvance(&info, static_cast<int>(prev), static_cast<int>(ch));
                     advance += kern * scale;
                 }
-                const int32_t drawX = cursorX + cg->offsetX;
-                const int32_t drawY = cursorY + fd.ascent;
+                const int32_t drawX = cursorX;
+                const int32_t drawY = cursorY + fd.uAscent;
                 DrawTextCodepointCpu(dst, fd, cg, static_cast<int32_t>(ch), drawX, drawY, color, bgColor, printMode, blend);
                 cursorX += static_cast<int32_t>(std::lround(advance));
             } else {
@@ -386,8 +393,8 @@ namespace QBX {
                 int32_t index = (mappedCh < fd.glyphCount) ? static_cast<int32_t>(mappedCh) : '?';
                 if (index >= 0 && index < fd.glyphCount) {
                     const GlyphInfo &g = fd.font.glyphs[index];
-                    const int32_t drawX = cursorX + g.offsetX;
-                    const int32_t drawY = cursorY + fd.ascent;
+                    const int32_t drawX = cursorX;
+                    const int32_t drawY = cursorY + fd.uAscent;
                     DrawTextCodepointCpu(dst, fd, nullptr, index, drawX, drawY, color, bgColor, printMode, blend);
                     cursorX += static_cast<int32_t>(std::lround(g.advanceX));
                 }
@@ -439,7 +446,7 @@ namespace QBX {
                     const int kern = stbtt_GetCodepointKernAdvance(&info, prev, ch);
                     advance += kern * scale;
                 }
-                const int32_t drawX = cursorX + g.offsetX;
+                const int32_t drawX = cursorX;
                 const int32_t drawY = cursorY + fd.ascent;
                 DrawTextCodepointCpu(dst, fd, nullptr, index, drawX, drawY, color, bgColor, printMode, blend);
                 cursorX += static_cast<int32_t>(std::lround(advance));
@@ -448,11 +455,29 @@ namespace QBX {
         }
     }
 
+    static int32_t AdjustLastGlyphWidth(int32_t advRounded, int32_t width, int32_t offsetX) {
+        int32_t adjust = advRounded;
+        if (adjust < width) {
+            adjust = width;
+        }
+        if (offsetX > 0 && (width + offsetX) > adjust) {
+            adjust = width + offsetX;
+        }
+        if (offsetX < 0) {
+            adjust += -offsetX;
+        }
+        return adjust;
+    }
+
     static int64_t MeasureUnicodeText(const GraphicsContext::FontData &fd, const std::u32string &text) {
         if (text.empty())
             return 0;
         float total = 0.0f;
         char32_t prev = 0;
+        bool hasLast = false;
+        float lastAdvance = 0.0f;
+        int32_t lastWidth = 0;
+        int32_t lastOffsetX = 0;
         stbtt_fontinfo info{};
         bool infoValid = false;
         float scale = 0.0f;
@@ -471,6 +496,10 @@ namespace QBX {
                     advance += kern * scale;
                 }
                 total += static_cast<float>(std::lround(advance));
+                hasLast = true;
+                lastAdvance = advance;
+                lastWidth = cg->width;
+                lastOffsetX = cg->offsetX;
             } else {
                 int32_t mappedCh = '?';
                 for (int32_t i = 0; i < 256; i++) {
@@ -481,10 +510,19 @@ namespace QBX {
                 }
                 int32_t index = (mappedCh < fd.glyphCount) ? static_cast<int32_t>(mappedCh) : '?';
                 if (index >= 0 && index < fd.glyphCount) {
-                    total += static_cast<float>(std::lround(fd.font.glyphs[index].advanceX));
+                    const GlyphInfo &g = fd.font.glyphs[index];
+                    total += static_cast<float>(std::lround(g.advanceX));
+                    hasLast = true;
+                    lastAdvance = g.advanceX;
+                    lastWidth = static_cast<int32_t>(fd.font.recs[index].width);
+                    lastOffsetX = g.offsetX;
                 }
             }
             prev = ch;
+        }
+        if (!fd.monospace && hasLast) {
+            const int32_t advRounded = static_cast<int32_t>(std::lround(lastAdvance));
+            total += static_cast<float>(AdjustLastGlyphWidth(advRounded, lastWidth, lastOffsetX) - advRounded);
         }
         return static_cast<int64_t>(std::lround(total));
     }
@@ -496,6 +534,10 @@ namespace QBX {
 
         float total = 0.0f;
         int32_t prev = -1;
+        bool hasLast = false;
+        float lastAdvance = 0.0f;
+        int32_t lastWidth = 0;
+        int32_t lastOffsetX = 0;
         stbtt_fontinfo info{};
         bool infoValid = false;
         float scale = 0.0f;
@@ -520,8 +562,16 @@ namespace QBX {
                     advance += kern * scale;
                 }
                 total += static_cast<float>(std::lround(advance));
+                hasLast = true;
+                lastAdvance = advance;
+                lastWidth = static_cast<int32_t>(fd.font.recs[index].width);
+                lastOffsetX = g.offsetX;
             }
             prev = static_cast<int32_t>(ch);
+        }
+        if (!fd.monospace && hasLast) {
+            const int32_t advRounded = static_cast<int32_t>(std::lround(lastAdvance));
+            total += static_cast<float>(AdjustLastGlyphWidth(advRounded, lastWidth, lastOffsetX) - advRounded);
         }
 
         return static_cast<int64_t>(std::lround(total));
@@ -532,10 +582,11 @@ namespace QBX {
         return s_instance;
     }
 
-    void GraphicsContext::CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data) {
+    void GraphicsContext::CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data, int32_t stride, int32_t rowOffset) {
         constexpr int32_t gridCols = 16;
         constexpr int32_t gridRows = 16;
         constexpr int32_t charWidth = 8;
+        const int32_t effectiveStride = (stride > 0) ? stride : charHeight;
         const int32_t atlasW = gridCols * charWidth;
         const int32_t atlasH = gridRows * charHeight;
 
@@ -544,7 +595,7 @@ namespace QBX {
             const int32_t gridCol = ch % gridCols;
             const int32_t gridRow = ch / gridCols;
             for (int32_t row = 0; row < charHeight; ++row) {
-                const uint8_t bits = static_cast<uint8_t>(data[ch * charHeight + row]);
+                const uint8_t bits = static_cast<uint8_t>(data[ch * effectiveStride + rowOffset + row]);
                 for (int32_t bit = 0; bit < charWidth; ++bit) {
                     if ((bits & (0x80 >> bit)) != 0) {
                         const int32_t x = gridCol * charWidth + bit;
@@ -595,6 +646,7 @@ namespace QBX {
         bf.cellWidth = charWidth;
         bf.charHeight = charHeight;
         bf.ascent = 0;
+        bf.uAscent = 0;
         bf.glyphCount = 256;
         bf.monospace = true;
         bf.loaded = true;
@@ -605,7 +657,8 @@ namespace QBX {
             CreateBuiltinFont(m_font8, 8, vga8x8);
         }
         if (!m_font14.loaded) {
-            CreateBuiltinFont(m_font14, 14, vga8x14);
+            // QB64-PE derives the 8x14 font by slicing rows 1..14 from the 8x16 charset.
+            CreateBuiltinFont(m_font14, 14, vga8x16, 16, 1);
         }
         if (!m_font16.loaded) {
             CreateBuiltinFont(m_font16, 16, vga8x16);
@@ -721,6 +774,7 @@ namespace QBX {
                 Error::Raise();
                 return;
             }
+            InputState::ResetResizeBaseline(-1, -1);
             Renderer::Init(640, 480);
             m_rendererInitialized = true;
 
@@ -794,6 +848,7 @@ namespace QBX {
             Renderer::Shutdown();
             m_rendererInitialized = false;
             Window::Shutdown();
+            InputState::ResetResizeBaseline(-1, -1);
             m_active.store(false);
         } else {
             MainLoop::RunOnMainThread([]() { GraphicsContext::Instance().Cleanup(); });
@@ -1522,7 +1577,7 @@ namespace QBX {
                 CreateScreenPagesForMode(0);
                 const std::size_t index0 = static_cast<std::size_t>(m_pages[0]);
                 const ImageState &state = m_imageStates[index0];
-                Window::SetSize(static_cast<int>(state.textCols * state.fontWidth), static_cast<int>(state.textRows * state.fontHeight));
+                SetWindowSizeProgrammatic(static_cast<int>(state.textCols * state.fontWidth), static_cast<int>(state.textRows * state.fontHeight));
                 m_writeHandle = ImageHandleFromIndex(index0);
                 m_readHandle = m_writeHandle;
                 m_displayHandle = m_writeHandle;
@@ -1534,7 +1589,7 @@ namespace QBX {
                 const std::size_t index0 = static_cast<std::size_t>(m_pages[0]);
                 const int64_t w = m_imageStates[index0].width;
                 const int64_t h = m_imageStates[index0].height;
-                Window::SetSize(static_cast<int>(w), static_cast<int>(h));
+                SetWindowSizeProgrammatic(static_cast<int>(w), static_cast<int>(h));
                 m_writeHandle = ImageHandleFromIndex(index0);
                 m_readHandle = m_writeHandle;
                 m_displayHandle = m_writeHandle;
@@ -1556,7 +1611,7 @@ namespace QBX {
                     w = m_imageStates[index].textCols * m_imageStates[index].fontWidth;
                     h = m_imageStates[index].textRows * m_imageStates[index].fontHeight;
                 }
-                Window::SetSize(static_cast<int>(w), static_cast<int>(h));
+                SetWindowSizeProgrammatic(static_cast<int>(w), static_cast<int>(h));
                 const int64_t internalHandle = ImageHandleFromIndex(index);
                 m_writeHandle = internalHandle;
                 m_readHandle = internalHandle;
@@ -2421,7 +2476,7 @@ namespace QBX {
             state.textDirty = true;
         }
 
-        Window::SetSize(static_cast<int>(cols * state.fontWidth), static_cast<int>(rows * state.fontHeight));
+        SetWindowSizeProgrammatic(static_cast<int>(cols * state.fontWidth), static_cast<int>(rows * state.fontHeight));
     }
 
     void GraphicsContext::Locate(int64_t row, int64_t col, int32_t visible) {
@@ -2514,7 +2569,7 @@ namespace QBX {
         state.textDirty = true;
 
         if (handle == 0 && state.mode == 0) {
-            Window::SetSize(static_cast<int>(state.textCols * state.fontWidth), static_cast<int>(state.textRows * state.fontHeight));
+            SetWindowSizeProgrammatic(static_cast<int>(state.textCols * state.fontWidth), static_cast<int>(state.textRows * state.fontHeight));
         }
     }
 
@@ -3363,14 +3418,28 @@ namespace QBX {
         bf.font.texture.mipmaps = 1;
         bf.font.texture.format = atlas.format;
 
-        const int32_t ascentPix = static_cast<int32_t>(std::lround(ascent * scale));
-        const int32_t uHeight = static_cast<int32_t>(std::lround((ascent - descent + lineGap) * scale));
+        int unitsPerEm = 0;
+        stbtt_GetFontVMetrics(&info, &ascent, &descent, &lineGap);
+        if (info.head != 0) {
+            // head table offset 18 stores uint16 unitsPerEm (big-endian)
+            const uint8_t *headPtr = info.data + info.head;
+            unitsPerEm = (static_cast<int>(headPtr[18]) << 8) | static_cast<int>(headPtr[19]);
+        }
+        const int32_t uAscentPix = (unitsPerEm > 0) ? static_cast<int32_t>((static_cast<int64_t>(ascent) * size) / unitsPerEm)
+                                                    : static_cast<int32_t>(ascent * scale);
+        const int32_t legacyBaselinePix =
+            (ascent - descent != 0) ? static_cast<int32_t>(std::lround((static_cast<double>(ascent) * static_cast<double>(fontSize)) /
+                                                                      static_cast<double>(ascent - descent)))
+                                    : uAscentPix;
+        const int32_t uHeight = static_cast<int32_t>(std::lround((ascent - descent) * scale));
+        const int32_t lineSpacingPix = static_cast<int32_t>(std::lround((ascent - descent + lineGap) * scale));
 
         bf.baseSize = static_cast<int32_t>(size);
         bf.charHeight = static_cast<int32_t>(size);
         bf.uFontHeight = uHeight;
-        bf.lineSpacing = uHeight;
-        bf.ascent = ascentPix;
+        bf.lineSpacing = lineSpacingPix;
+        bf.ascent = legacyBaselinePix;
+        bf.uAscent = uAscentPix;
         bf.glyphCount = 256;
         bf.glyphStorage = std::make_unique<GlyphInfo[]>(256);
         bf.recStorage = std::make_unique<Rectangle[]>(256);
@@ -3382,30 +3451,33 @@ namespace QBX {
 
         float minAdvance = std::numeric_limits<float>::max();
         float maxAdvance = 0.0f;
-        float maxAdvanceAlnum = 0.0f;
         for (int32_t i = 0; i < numChars; ++i) {
             const float xadv = packed[static_cast<std::size_t>(i)].xadvance;
             minAdvance = std::min(minAdvance, xadv);
             maxAdvance = std::max(maxAdvance, xadv);
-            const int32_t cp = firstCodepoint + i;
-            const bool alnum = (cp >= '0' && cp <= '9') || (cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z');
-            if (alnum) {
-                maxAdvanceAlnum = std::max(maxAdvanceAlnum, xadv);
-            }
-        }
-        if (maxAdvanceAlnum <= 0.0f) {
-            maxAdvanceAlnum = maxAdvance;
         }
 
         const int32_t maxAdvanceI = static_cast<int32_t>(std::lround(maxAdvance));
         const int32_t minAdvanceI = static_cast<int32_t>(std::lround(minAdvance));
-        const int32_t cellWidth = static_cast<int32_t>(std::lround(maxAdvanceAlnum));
 
         const bool forceMonospace = StyleContains(style, "monospace");
         const bool autoMono = StyleContains(style, "automono");
         const bool isMonospace = forceMonospace || (autoMono && std::abs(maxAdvanceI - minAdvanceI) <= 1);
 
+        int32_t cellWidth = maxAdvanceI;
         if (isMonospace) {
+            int advW = 0;
+            int lsbW = 0;
+            stbtt_GetCodepointHMetrics(&info, 'W', &advW, &lsbW);
+            int wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
+            stbtt_GetCodepointBox(&info, 'W', &wx0, &wy0, &wx1, &wy1);
+            const int32_t wAdv = static_cast<int32_t>(std::lround(static_cast<float>(advW) * scale));
+            const int32_t wBmp = static_cast<int32_t>(std::lround(static_cast<float>(wx1) * scale)) -
+                                 static_cast<int32_t>(std::lround(static_cast<float>(wx0) * scale));
+            const int32_t wWidth = std::max(wAdv, wBmp);
+            if (wWidth > 0) {
+                cellWidth = wWidth;
+            }
             bf.cellWidth = cellWidth;
             bf.fontWidth = cellWidth;
         } else {
@@ -3431,7 +3503,8 @@ namespace QBX {
                 g.offsetY = static_cast<int32_t>(std::lround(p.yoff));
 
                 if (isMonospace) {
-                    g.offsetX = static_cast<int32_t>(std::lround((cellWidth - gw) / 2.0f));
+                    const int32_t glyphAdvI = static_cast<int32_t>(std::lround(p.xadvance));
+                    g.offsetX = static_cast<int32_t>(std::lround(p.xoff)) + (cellWidth / 2) - (glyphAdvI / 2);
                     g.advanceX = static_cast<float>(cellWidth);
                 } else {
                     g.advanceX = p.xadvance;

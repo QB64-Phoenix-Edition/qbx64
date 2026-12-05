@@ -331,7 +331,7 @@ namespace QBX {
         void UnloadBuiltinFonts();
         void InitializeHardwareLayers();
         Color GetTextColor(uint32_t attr, const ImageState &state) const;
-        void CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data);
+        void CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data, int32_t stride = 0, int32_t rowOffset = 0);
         bool BuildFontFromTtf(FontData &bf, std::vector<uint8_t> data, int64_t size, const char *style);
         bool StyleContains(const char *style, std::string_view option) const;
         void UpdatePalettedTexture(std::size_t index);
@@ -383,7 +383,7 @@ namespace QBX {
 
       public:
         struct CachedGlyph {
-            int32_t advanceX = 0;
+            float advanceX = 0.0f;
             int32_t offsetX = 0;
             int32_t offsetY = 0;
             int32_t width = 0;
@@ -405,7 +405,8 @@ namespace QBX {
             int32_t fontWidth = 0;   // 0 for proportional, else monospace cell width
             int32_t cellWidth = 0;   // max advance used for text mode grid
             int32_t charHeight = 0;  // same as baseSize
-            int32_t ascent = 0;      // baseline offset from cell top (pixels)
+            int32_t ascent = 0;      // legacy baseline offset from cell top (pixels)
+            int32_t uAscent = 0;     // Unicode ascender offset from cell top (pixels)
             int32_t glyphCount = 0;
             bool loaded = false;
             bool monospace = false;

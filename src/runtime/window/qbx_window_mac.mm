@@ -32,6 +32,7 @@ struct State {
   bool cursorHidden = false;
 
   std::bitset<QBX::Window::KeyStateCount> keyDown{};
+  std::bitset<QBX::Window::KeyboardButtonCount> keyboardButtons{};
   std::queue<int> keyPressed;
   std::queue<int> charPressed;
 
@@ -150,9 +151,122 @@ namespace Window {
 
 namespace {
 
+int MapMacKeyCodeToButton0(unsigned short code) {
+  switch (code) {
+  case 53: return 0x01; // Esc
+  case 18: return 0x02; // 1
+  case 19: return 0x03; // 2
+  case 20: return 0x04; // 3
+  case 21: return 0x05; // 4
+  case 23: return 0x06; // 5
+  case 22: return 0x07; // 6
+  case 26: return 0x08; // 7
+  case 28: return 0x09; // 8
+  case 25: return 0x0A; // 9
+  case 29: return 0x0B; // 0
+  case 27: return 0x0C; // -
+  case 24: return 0x0D; // =
+  case 51: return 0x0E; // Backspace
+  case 48: return 0x0F; // Tab
+  case 12: return 0x10; // Q
+  case 13: return 0x11; // W
+  case 14: return 0x12; // E
+  case 15: return 0x13; // R
+  case 17: return 0x14; // T
+  case 16: return 0x15; // Y
+  case 32: return 0x16; // U
+  case 34: return 0x17; // I
+  case 31: return 0x18; // O
+  case 35: return 0x19; // P
+  case 33: return 0x1A; // [
+  case 30: return 0x1B; // ]
+  case 36: return 0x1C; // Return
+  case 59: return 0x1D; // Left Control
+  case 0: return 0x1E;  // A
+  case 1: return 0x1F;  // S
+  case 2: return 0x20;  // D
+  case 3: return 0x21;  // F
+  case 5: return 0x22;  // G
+  case 4: return 0x23;  // H
+  case 38: return 0x24; // J
+  case 40: return 0x25; // K
+  case 37: return 0x26; // L
+  case 41: return 0x27; // ;
+  case 39: return 0x28; // '
+  case 50: return 0x29; // `
+  case 56: return 0x2A; // Left Shift
+  case 42: return 0x2B; // Backslash
+  case 6: return 0x2C;  // Z
+  case 7: return 0x2D;  // X
+  case 8: return 0x2E;  // C
+  case 9: return 0x2F;  // V
+  case 11: return 0x30; // B
+  case 45: return 0x31; // N
+  case 46: return 0x32; // M
+  case 43: return 0x33; // ,
+  case 47: return 0x34; // .
+  case 44: return 0x35; // /
+  case 60: return 0x36; // Right Shift
+  case 67: return 0x37; // Keypad *
+  case 58: return 0x38; // Left Option
+  case 49: return 0x39; // Space
+  case 57: return 0x3A; // Caps Lock
+  case 122: return 0x3B; // F1
+  case 120: return 0x3C; // F2
+  case 99: return 0x3D;  // F3
+  case 118: return 0x3E; // F4
+  case 96: return 0x3F;  // F5
+  case 97: return 0x40;  // F6
+  case 98: return 0x41;  // F7
+  case 100: return 0x42; // F8
+  case 101: return 0x43; // F9
+  case 109: return 0x44; // F10
+  case 71: return 0x45;  // Keypad Clear / NumLock
+  case 89: return 0x47;  // Keypad 7
+  case 91: return 0x48;  // Keypad 8
+  case 92: return 0x49;  // Keypad 9
+  case 78: return 0x4A;  // Keypad -
+  case 86: return 0x4B;  // Keypad 4
+  case 87: return 0x4C;  // Keypad 5
+  case 88: return 0x4D;  // Keypad 6
+  case 69: return 0x4E;  // Keypad +
+  case 83: return 0x4F;  // Keypad 1
+  case 84: return 0x50;  // Keypad 2
+  case 85: return 0x51;  // Keypad 3
+  case 82: return 0x52;  // Keypad 0
+  case 65: return 0x53;  // Keypad .
+  case 103: return 0x57; // F11
+  case 111: return 0x58; // F12
+  case 76: return 256 + 0x1C;  // Keypad Enter
+  case 62: return 256 + 0x1D;  // Right Control
+  case 75: return 256 + 0x35;  // Keypad /
+  case 61: return 256 + 0x38;  // Right Option
+  case 115: return 256 + 0x47; // Home
+  case 126: return 256 + 0x48; // Up
+  case 116: return 256 + 0x49; // Page Up
+  case 123: return 256 + 0x4B; // Left
+  case 124: return 256 + 0x4D; // Right
+  case 119: return 256 + 0x4F; // End
+  case 125: return 256 + 0x50; // Down
+  case 121: return 256 + 0x51; // Page Down
+  case 114: return 256 + 0x52; // Help / Insert
+  case 117: return 256 + 0x53; // Forward Delete
+  case 55: return 256 + 0x5B;  // Left Command
+  case 54: return 256 + 0x5C;  // Right Command
+  default: return -1;
+  }
+}
+
+void SetKeyboardButton(int button0, bool down) {
+  if (button0 >= 0 && static_cast<std::size_t>(button0) < QBX::Window::KeyboardButtonCount) {
+    S().keyboardButtons.set(static_cast<std::size_t>(button0), down);
+  }
+}
+
 void ResetInput() {
   State &s = S();
   s.keyDown.reset();
+  s.keyboardButtons.reset();
   while (!s.keyPressed.empty()) {
     s.keyPressed.pop();
   }
@@ -451,7 +565,9 @@ void UpdateMousePosition(NSEvent *event) {
 } // namespace
 
 void ProcessKeyEvent(NSEvent *event, bool down) {
-  int key = MapKeyCode([event keyCode]);
+  const unsigned short code = [event keyCode];
+  SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
+  int key = MapKeyCode(code);
   SetKeyState(key, down);
 
   if (down) {
@@ -466,34 +582,54 @@ void ProcessKeyEvent(NSEvent *event, bool down) {
 }
 
 void ProcessFlagsChanged(NSEvent *event) {
+  const unsigned short code = [event keyCode];
   NSEventModifierFlags flags = [event modifierFlags];
-  switch ([event keyCode]) {
+  bool down = false;
+  switch (code) {
   case 57:
-    SetKeyState(280, (flags & NSEventModifierFlagCapsLock) != 0);
+    down = (flags & NSEventModifierFlagCapsLock) != 0;
+    SetKeyState(280, down);
+    SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
     break;
   case 56:
-    SetKeyState(340, (flags & NSEventModifierFlagShift) != 0);
+    down = (flags & NSEventModifierFlagShift) != 0;
+    SetKeyState(340, down);
+    SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
     break;
   case 60:
-    SetKeyState(344, (flags & NSEventModifierFlagShift) != 0);
+    down = (flags & NSEventModifierFlagShift) != 0;
+    SetKeyState(344, down);
+    SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
     break;
   case 59:
-    SetKeyState(341, (flags & NSEventModifierFlagControl) != 0);
+    down = (flags & NSEventModifierFlagControl) != 0;
+    SetKeyState(341, down);
+    SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
     break;
   case 62:
-    SetKeyState(345, (flags & NSEventModifierFlagControl) != 0);
+    down = (flags & NSEventModifierFlagControl) != 0;
+    SetKeyState(345, down);
+    SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
     break;
   case 58:
-    SetKeyState(342, (flags & NSEventModifierFlagOption) != 0);
+    down = (flags & NSEventModifierFlagOption) != 0;
+    SetKeyState(342, down);
+    SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
     break;
   case 61:
-    SetKeyState(346, (flags & NSEventModifierFlagOption) != 0);
+    down = (flags & NSEventModifierFlagOption) != 0;
+    SetKeyState(346, down);
+    SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
     break;
   case 55:
-    SetKeyState(343, (flags & NSEventModifierFlagCommand) != 0);
+    down = (flags & NSEventModifierFlagCommand) != 0;
+    SetKeyState(343, down);
+    SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
     break;
   case 54:
-    SetKeyState(347, (flags & NSEventModifierFlagCommand) != 0);
+    down = (flags & NSEventModifierFlagCommand) != 0;
+    SetKeyState(347, down);
+    SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
     break;
   default:
     break;
@@ -537,7 +673,9 @@ bool Initialize(int width, int height, const std::string &title, bool hidden,
     // Request the legacy (OpenGL 2.1) profile.  The renderer uses the
     // fixed-function immediate-mode pipeline, which is not available in
     // core profiles on macOS.
-    NSOpenGLPixelFormatAttribute attribs[] = {
+    // Try hardware-accelerated first, then software fallbacks so headless/VM
+    // runners without GPU acceleration can still create an OpenGL context.
+    static constexpr NSOpenGLPixelFormatAttribute kHwAttribs[] = {
         NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersionLegacy,
         NSOpenGLPFAColorSize,     24,
         NSOpenGLPFAAlphaSize,     8,
@@ -546,8 +684,34 @@ bool Initialize(int width, int height, const std::string &title, bool hidden,
         NSOpenGLPFADoubleBuffer,  NSOpenGLPFAAccelerated,
         NSOpenGLPFAClosestPolicy, 0};
 
-    NSOpenGLPixelFormat *pixelFormat =
-        [[NSOpenGLPixelFormat alloc] initWithAttributes:attribs];
+    static constexpr NSOpenGLPixelFormatAttribute kSwFullAttribs[] = {
+        NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersionLegacy,
+        NSOpenGLPFAColorSize,     24,
+        NSOpenGLPFAAlphaSize,     8,
+        NSOpenGLPFADepthSize,     24,
+        NSOpenGLPFAStencilSize,   8,
+        NSOpenGLPFADoubleBuffer,  NSOpenGLPFAClosestPolicy,
+        0};
+
+    static constexpr NSOpenGLPixelFormatAttribute kSwDoubleAttribs[] = {
+        NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersionLegacy,
+        NSOpenGLPFADoubleBuffer,  NSOpenGLPFAClosestPolicy,
+        0};
+
+    static constexpr NSOpenGLPixelFormatAttribute kSwMinimalAttribs[] = {
+        NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersionLegacy,
+        NSOpenGLPFAClosestPolicy, 0};
+
+    const NSOpenGLPixelFormatAttribute *const kCandidates[] = {
+        kHwAttribs, kSwFullAttribs, kSwDoubleAttribs, kSwMinimalAttribs};
+
+    NSOpenGLPixelFormat *pixelFormat = nil;
+    for (const NSOpenGLPixelFormatAttribute *candidate : kCandidates) {
+      pixelFormat = [[NSOpenGLPixelFormat alloc] initWithAttributes:candidate];
+      if (pixelFormat != nil) {
+        break;
+      }
+    }
 
     if (pixelFormat == nil) {
       return false;
@@ -990,6 +1154,10 @@ bool IsKeyDown(int key) {
 
 void GetKeysDown(std::bitset<KeyStateCount> &out) {
   out = S().keyDown;
+}
+
+void GetKeyboardButtonsDown(std::bitset<KeyboardButtonCount> &out) {
+  out = S().keyboardButtons;
 }
 
 bool IsKeyPressed(int /*key*/) {

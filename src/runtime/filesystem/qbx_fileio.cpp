@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -57,6 +58,15 @@ namespace QBX {
                 fl.l_whence = SEEK_SET;
                 fl.l_start = static_cast<off_t>(byteOffset);
                 fl.l_len = static_cast<off_t>(byteCount);
+#    ifdef F_OFD_SETLK
+                fl.l_pid = 0;
+                if (fcntl(fd, F_OFD_SETLK, &fl) != -1) {
+                    return true;
+                }
+                if (errno != EINVAL) {
+                    return false;
+                }
+#    endif
                 return fcntl(fd, F_SETLK, &fl) != -1;
 #endif
             }
@@ -86,6 +96,16 @@ namespace QBX {
                 fl.l_whence = SEEK_SET;
                 fl.l_start = static_cast<off_t>(byteOffset);
                 fl.l_len = static_cast<off_t>(byteCount);
+#    ifdef F_OFD_SETLK
+                fl.l_pid = 0;
+                if (fcntl(fd, F_OFD_SETLK, &fl) != -1) {
+                    return true;
+                }
+                if (errno != EINVAL) {
+                    outErr = errno;
+                    return false;
+                }
+#    endif
                 if (fcntl(fd, F_SETLK, &fl) == -1) {
                     outErr = errno;
                     return false;
@@ -199,6 +219,30 @@ namespace QBX {
                 return (it != openFiles.end() && it->second) ? it->second.get() : nullptr;
             }
 
+#ifndef _WIN32
+            bool SameUnderlyingFile(int fdA, int fdB) {
+                if (fdA < 0 || fdB < 0) {
+                    return false;
+                }
+                struct stat stA = {};
+                struct stat stB = {};
+                if (fstat(fdA, &stA) != 0 || fstat(fdB, &stB) != 0) {
+                    return false;
+                }
+                return stA.st_dev == stB.st_dev && stA.st_ino == stB.st_ino;
+            }
+
+            bool ByteRangesOverlap(uint64_t offA, uint64_t countA, uint64_t offB, uint64_t countB) {
+                const uint64_t endA = (countA == 0 || offA > std::numeric_limits<uint64_t>::max() - countA)
+                                          ? std::numeric_limits<uint64_t>::max()
+                                          : (offA + countA);
+                const uint64_t endB = (countB == 0 || offB > std::numeric_limits<uint64_t>::max() - countB)
+                                          ? std::numeric_limits<uint64_t>::max()
+                                          : (offB + countB);
+                return offA < endB && offB < endA;
+            }
+#endif
+
         } // namespace
 
         void OpenLegacyMode(int64_t fileNum, std::string_view path, const DString &modeStr) {
@@ -311,6 +355,26 @@ namespace QBX {
                 byteOffset = static_cast<uint64_t>(start - 1);
                 byteCount = static_cast<uint64_t>(end - start + 1);
             }
+
+#ifndef _WIN32
+            // POSIX fcntl(F_SETLK) locks are per-process rather than per-handle, and
+            // non-OFD fallbacks do not conflict across distinct handles in the same process.
+            const int curFd = state->GetFileDescriptor();
+            for (const auto &[otherNum, otherState] : openFiles) {
+                if (otherNum == fileNum || !otherState) {
+                    continue;
+                }
+                if (!SameUnderlyingFile(curFd, otherState->GetFileDescriptor())) {
+                    continue;
+                }
+                for (const auto &otherLock : otherState->activeLocks) {
+                    if (ByteRangesOverlap(byteOffset, byteCount, otherLock.byteOffset, otherLock.byteCount)) {
+                        Error::Raise(Error::Code::PermissionDenied);
+                        return;
+                    }
+                }
+            }
+#endif
 
             int err = 0;
             if (!RawLock(state->GetFileDescriptor(), byteOffset, byteCount, err)) {

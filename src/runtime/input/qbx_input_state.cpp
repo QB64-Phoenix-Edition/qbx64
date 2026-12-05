@@ -37,7 +37,6 @@ namespace QBX {
         constexpr std::size_t MaxGamepads = 4;
         constexpr std::size_t MaxGamepadButtons = 32;
         constexpr std::size_t MaxGamepadAxes = 8;
-        constexpr std::size_t KeyCount = 512;
         constexpr std::size_t MouseButtonCount = 3;
         constexpr std::size_t MouseWheelCount = 3;
         constexpr float AxisDeadzone = 0.01f;
@@ -56,6 +55,8 @@ namespace QBX {
     std::queue<int32_t> InputState::s_keyHits;
     std::queue<int32_t> InputState::s_charQueue;
     std::bitset<Window::KeyStateCount> InputState::s_keys{};
+    static_assert(QBX::KeyboardButtonCount == Window::KeyboardButtonCount, "Keyboard button count mismatch");
+    std::bitset<KeyboardButtonCount> InputState::s_keyboardButtons{};
 
     std::queue<MouseEvent> s_mouseEvents;
     MouseEvent s_lastMouseState{};
@@ -64,12 +65,14 @@ namespace QBX {
     int64_t s_resizeHeight = 0;
     int64_t s_prevWindowWidth = -1;
     int64_t s_prevWindowHeight = -1;
+    int64_t s_suppressResizeWidth = -1;
+    int64_t s_suppressResizeHeight = -1;
 
     // Extended device state.
     namespace {
 
-        std::array<bool, KeyCount> s_prevKeys{};
-        std::array<int32_t, KeyCount> s_keyChanges{};
+        std::array<bool, Window::KeyboardButtonCount> s_prevKeyboardButtons{};
+        std::array<int32_t, Window::KeyboardButtonCount> s_keyboardButtonChanges{};
 
         std::array<int32_t, MouseButtonCount> s_prevMouseButtons{};
         std::array<int32_t, MouseButtonCount> s_mouseButtonChanges{};
@@ -150,16 +153,16 @@ namespace QBX {
     void InputState::Poll() {
         std::lock_guard<std::mutex> lock(s_mutex);
 
-        // Keyboard state and change detection.
+        // Keyboard state and change detection (1..512 AT Set-1 scancode buttons for device 1;
+        // s_keys retains decoded keycodes for _KEYDOWN).
         Window::GetKeysDown(s_keys);
-        for (std::size_t i = 0; i < s_prevKeys.size(); ++i) {
-            bool down = s_keys.test(i);
-            if (down != s_prevKeys[i]) {
-                s_prevKeys[i] = down;
-                s_keyChanges[i] = down ? -1 : 1;
+        Window::GetKeyboardButtonsDown(s_keyboardButtons);
+        for (std::size_t i = 0; i < Window::KeyboardButtonCount; ++i) {
+            const bool down = s_keyboardButtons.test(i);
+            if (down != s_prevKeyboardButtons[i]) {
+                s_prevKeyboardButtons[i] = down;
+                s_keyboardButtonChanges[i] = down ? -1 : 1;
                 s_deviceActive[1] = true;
-            } else if (s_keyChanges[i] == 0) {
-                // leave already-read changes alone so _BUTTONCHANGE can consume them
             }
         }
 
@@ -223,13 +226,31 @@ namespace QBX {
         s_mouseHWheel = hwheel;
         s_mouseButtons = buttons;
 
-        Window::Vec2 size = Window::Size();
-        if (s_prevWindowWidth != static_cast<int64_t>(size.x) || s_prevWindowHeight != static_cast<int64_t>(size.y)) {
-            s_resizePending = true;
-            s_resizeWidth = static_cast<int64_t>(size.x);
-            s_resizeHeight = static_cast<int64_t>(size.y);
-            s_prevWindowWidth = s_resizeWidth;
-            s_prevWindowHeight = s_resizeHeight;
+        if (Window::IsInitialized() && !Window::IsMinimized()) {
+            Window::Vec2 size = Window::Size();
+            const int64_t curWidth = static_cast<int64_t>(size.x);
+            const int64_t curHeight = static_cast<int64_t>(size.y);
+            if (curWidth > 0 && curHeight > 0) {
+                if (s_prevWindowWidth < 0 || s_prevWindowHeight < 0) {
+                    s_prevWindowWidth = curWidth;
+                    s_prevWindowHeight = curHeight;
+                } else if (curWidth == s_suppressResizeWidth && curHeight == s_suppressResizeHeight) {
+                    s_prevWindowWidth = curWidth;
+                    s_prevWindowHeight = curHeight;
+                    s_suppressResizeWidth = -1;
+                    s_suppressResizeHeight = -1;
+                } else if (curWidth != s_prevWindowWidth || curHeight != s_prevWindowHeight) {
+                    s_suppressResizeWidth = -1;
+                    s_suppressResizeHeight = -1;
+                    s_prevWindowWidth = curWidth;
+                    s_prevWindowHeight = curHeight;
+                    if (Graphics::GetResizeMode() != 0) {
+                        s_resizePending = true;
+                        s_resizeWidth = curWidth;
+                        s_resizeHeight = curHeight;
+                    }
+                }
+            }
         }
 
         // Gamepad state and change detection.
@@ -370,6 +391,22 @@ namespace QBX {
         return s_resizeHeight;
     }
 
+    void InputState::ResetResizeBaseline(int64_t width, int64_t height) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        s_resizePending = false;
+        s_resizeWidth = 0;
+        s_resizeHeight = 0;
+        if (width <= 0 || height <= 0) {
+            s_prevWindowWidth = -1;
+            s_prevWindowHeight = -1;
+            s_suppressResizeWidth = -1;
+            s_suppressResizeHeight = -1;
+        } else {
+            s_suppressResizeWidth = width;
+            s_suppressResizeHeight = height;
+        }
+    }
+
     int32_t InputState::KeyHit() {
         std::lock_guard<std::mutex> lock(s_mutex);
         if (s_keyHits.empty()) {
@@ -492,7 +529,7 @@ namespace QBX {
             return 0;
         }
         if (device == 1) {
-            return static_cast<int32_t>(KeyCount);
+            return static_cast<int32_t>(Window::KeyboardButtonCount);
         }
         if (device == 2) {
             return static_cast<int32_t>(MouseButtonCount);
@@ -576,10 +613,10 @@ namespace QBX {
             return QBFalse;
         }
         if (s_currentDevice == 1) {
-            if (button < 0 || static_cast<std::size_t>(button) >= Window::KeyStateCount) {
+            if (static_cast<std::size_t>(button) > Window::KeyboardButtonCount) {
                 return QBFalse;
             }
-            return ToQBBool(s_keys.test(static_cast<std::size_t>(button)));
+            return ToQBBool(s_keyboardButtons.test(static_cast<std::size_t>(button - 1)));
         }
         if (s_currentDevice == 2) {
             if (button < 1 || button > 3) {
@@ -607,12 +644,12 @@ namespace QBX {
             return 0;
         }
         if (s_currentDevice == 1) {
-            if (button >= static_cast<int32_t>(s_keyChanges.size())) {
+            if (static_cast<std::size_t>(button) > s_keyboardButtonChanges.size()) {
                 return 0;
             }
-            const std::size_t idx = static_cast<std::size_t>(button);
-            const int32_t value = s_keyChanges[idx];
-            s_keyChanges[idx] = 0;
+            const std::size_t idx = static_cast<std::size_t>(button - 1);
+            const int32_t value = s_keyboardButtonChanges[idx];
+            s_keyboardButtonChanges[idx] = 0;
             return value;
         }
         if (s_currentDevice == 2) {

@@ -12,6 +12,7 @@
 namespace QBX {
 
     constexpr std::size_t KeyStateCount = 131072;
+    constexpr std::size_t KeyboardButtonCount = 512;
 
     class InputState {
       public:
@@ -41,6 +42,7 @@ namespace QBX {
         static QBBool Resize();
         static int64_t ResizeWidth();
         static int64_t ResizeHeight();
+        static void ResetResizeBaseline(int64_t width = -1, int64_t height = -1);
 
         // Returns the next key code from the key-hit queue, or 0 if empty.
         static int32_t KeyHit();
@@ -87,6 +89,7 @@ namespace QBX {
         static std::queue<int32_t> s_keyHits;
         static std::queue<int32_t> s_charQueue;
         static std::bitset<KeyStateCount> s_keys;
+        static std::bitset<KeyboardButtonCount> s_keyboardButtons;
     };
 
     // Runtime callable wrappers used by generated BASIC code.

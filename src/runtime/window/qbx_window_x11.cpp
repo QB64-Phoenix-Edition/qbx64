@@ -45,6 +45,7 @@ namespace QBX {
                 Cursor customCursor = 0;
 
                 std::bitset<KeyStateCount> keyDown{};
+                std::bitset<KeyboardButtonCount> keyboardButtons{};
                 std::queue<int> keyPressed;
                 std::queue<int> charPressed;
 
@@ -196,9 +197,68 @@ namespace QBX {
                 }
             }
 
+            int MapXKeyEventToButton0(const XKeyEvent &ev, KeySym rawSym) {
+                switch (rawSym) {
+                case XK_KP_Enter:
+                    return 256 + 0x1C;
+                case XK_Control_R:
+                    return 256 + 0x1D;
+                case XK_KP_Divide:
+                    return 256 + 0x35;
+                case XK_Print:
+                    return 0x54;
+                case XK_Alt_R:
+                case XK_ISO_Level3_Shift:
+                    return 256 + 0x38;
+                case XK_Pause:
+                    return 0x45;
+                case XK_Home:
+                    return 256 + 0x47;
+                case XK_Up:
+                    return 256 + 0x48;
+                case XK_Page_Up:
+                    return 256 + 0x49;
+                case XK_Left:
+                    return 256 + 0x4B;
+                case XK_Right:
+                    return 256 + 0x4D;
+                case XK_End:
+                    return 256 + 0x4F;
+                case XK_Down:
+                    return 256 + 0x50;
+                case XK_Page_Down:
+                    return 256 + 0x51;
+                case XK_Insert:
+                    return 256 + 0x52;
+                case XK_Delete:
+                    return 256 + 0x53;
+                case XK_Super_L:
+                    return 256 + 0x5B;
+                case XK_Super_R:
+                    return 256 + 0x5C;
+                case XK_Menu:
+                    return 256 + 0x5D;
+                default:
+                    break;
+                }
+                // Linux/X11 evdev keycodes match AT Set-1 scancodes with an offset of 8 for keys 1..88.
+                const int evdev = static_cast<int>(ev.keycode) - 8;
+                if (evdev >= 1 && evdev <= 88) {
+                    return evdev;
+                }
+                return -1;
+            }
+
+            void SetKeyboardButton(int button0, bool down) {
+                if (button0 >= 0 && static_cast<std::size_t>(button0) < KeyboardButtonCount) {
+                    S().keyboardButtons.set(static_cast<std::size_t>(button0), down);
+                }
+            }
+
             void ResetInput() {
                 State &s = S();
                 s.keyDown.reset();
+                s.keyboardButtons.reset();
                 while (!s.keyPressed.empty()) {
                     s.keyPressed.pop();
                 }
@@ -223,6 +283,8 @@ namespace QBX {
 
             void ProcessKeyEvent(const XKeyEvent &ev, bool down) {
                 State &s = S();
+                const KeySym rawSym = (ev.display != nullptr) ? XkbKeycodeToKeysym(ev.display, static_cast<KeyCode>(ev.keycode), 0, 0) : 0;
+                SetKeyboardButton(MapXKeyEventToButton0(ev, rawSym), down);
                 char buffer[32] = {};
                 KeySym keysym = 0;
                 int len = XLookupString(const_cast<XKeyEvent *>(&ev), buffer, sizeof(buffer) - 1, &keysym, nullptr);
@@ -978,6 +1040,10 @@ namespace QBX {
 
         void GetKeysDown(std::bitset<KeyStateCount> &out) {
             out = S().keyDown;
+        }
+
+        void GetKeyboardButtonsDown(std::bitset<KeyboardButtonCount> &out) {
+            out = S().keyboardButtons;
         }
 
         bool IsKeyPressed(int key) {

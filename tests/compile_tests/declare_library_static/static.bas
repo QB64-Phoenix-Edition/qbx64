@@ -28,15 +28,35 @@ $IF WIN THEN
 
 $ELSEIF MAC THEN
 
-    DECLARE STATIC LIBRARY "./lib-osx"
-        FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
-    END DECLARE
+    $IF _ARM_ THEN
+
+        DECLARE STATIC LIBRARY "./lib-osx"
+            FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
+        END DECLARE
+
+    $ELSE
+
+        DECLARE STATIC LIBRARY "./lib-osx-x64"
+            FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
+        END DECLARE
+
+    $END IF
 
 $ELSEIF LINUX THEN
 
-    DECLARE STATIC LIBRARY "./lib-linux"
-        FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
-    END DECLARE
+    $IF _ARM_ THEN
+
+        DECLARE STATIC LIBRARY "./lib-linux-arm64"
+            FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
+        END DECLARE
+
+    $ELSE
+
+        DECLARE STATIC LIBRARY "./lib-linux"
+            FUNCTION add_values& CDECL (BYVAL v1 AS LONG, BYVAL v2 AS LONG)
+        END DECLARE
+
+    $END IF
 
 $END IF
 

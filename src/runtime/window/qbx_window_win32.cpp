@@ -93,6 +93,7 @@ namespace QBX {
                 bool cursorHidden = false;
 
                 std::bitset<KeyStateCount> keyDown{};
+                std::bitset<KeyboardButtonCount> keyboardButtons{};
                 std::queue<int> keyPressed;
                 std::queue<int> charPressed;
 
@@ -336,9 +337,16 @@ namespace QBX {
                 }
             }
 
+            void SetKeyboardButton(int button0, bool down) {
+                if (button0 >= 0 && static_cast<std::size_t>(button0) < KeyboardButtonCount) {
+                    S().keyboardButtons.set(static_cast<std::size_t>(button0), down);
+                }
+            }
+
             void ResetInput() {
                 State &s = S();
                 s.keyDown.reset();
+                s.keyboardButtons.reset();
                 while (!s.keyPressed.empty()) {
                     s.keyPressed.pop();
                 }
@@ -562,8 +570,16 @@ namespace QBX {
                 case WM_CLOSE:
                     s.shouldClose = true;
                     return 0;
+                case WM_SYSCOMMAND:
+                    if ((wParam & 0xFFF0) == SC_KEYMENU) {
+                        return 0;
+                    }
+                    break;
                 case WM_KEYDOWN:
                 case WM_SYSKEYDOWN: {
+                    const int scanCode = static_cast<int>((lParam >> 16) & 0xFF);
+                    const bool isExtended = (lParam & 0x01000000) != 0;
+                    SetKeyboardButton(scanCode + (isExtended ? 256 : 0), true);
                     int vk = static_cast<int>(wParam);
                     if (vk == VK_SHIFT) {
                         int vsc = (lParam & 0x00FF0000) >> 16;
@@ -572,17 +588,21 @@ namespace QBX {
                             vk = resolvedVk;
                         }
                     } else if (vk == VK_CONTROL) {
-                        bool extended = (lParam & 0x01000000) != 0;
-                        vk = extended ? VK_RCONTROL : VK_LCONTROL;
+                        vk = isExtended ? VK_RCONTROL : VK_LCONTROL;
                     } else if (vk == VK_MENU) {
-                        bool extended = (lParam & 0x01000000) != 0;
-                        vk = extended ? VK_RMENU : VK_LMENU;
+                        vk = isExtended ? VK_RMENU : VK_LMENU;
                     }
                     ProcessKeyEvent(vk, true);
-                    break;
+                    if (msg == WM_SYSKEYDOWN && vk == VK_F4 && (lParam & 0x20000000) != 0) {
+                        break;
+                    }
+                    return 0;
                 }
                 case WM_KEYUP:
                 case WM_SYSKEYUP: {
+                    const int scanCode = static_cast<int>((lParam >> 16) & 0xFF);
+                    const bool isExtended = (lParam & 0x01000000) != 0;
+                    SetKeyboardButton(scanCode + (isExtended ? 256 : 0), false);
                     int vk = static_cast<int>(wParam);
                     if (vk == VK_SHIFT) {
                         int vsc = (lParam & 0x00FF0000) >> 16;
@@ -591,19 +611,19 @@ namespace QBX {
                             vk = resolvedVk;
                         }
                     } else if (vk == VK_CONTROL) {
-                        bool extended = (lParam & 0x01000000) != 0;
-                        vk = extended ? VK_RCONTROL : VK_LCONTROL;
+                        vk = isExtended ? VK_RCONTROL : VK_LCONTROL;
                     } else if (vk == VK_MENU) {
-                        bool extended = (lParam & 0x01000000) != 0;
-                        vk = extended ? VK_RMENU : VK_LMENU;
+                        vk = isExtended ? VK_RMENU : VK_LMENU;
                     }
                     ProcessKeyEvent(vk, false);
-                    break;
+                    return 0;
                 }
                 case WM_CHAR:
+                    ProcessCharEvent(wParam);
+                    return 0;
                 case WM_SYSCHAR:
                     ProcessCharEvent(wParam);
-                    break;
+                    return 0;
                 case WM_LBUTTONDOWN:
                     ProcessMouseButton(0, true, lParam);
                     break;
@@ -775,6 +795,8 @@ namespace QBX {
             if (!hidden) {
                 ShowWindow(s.hwnd, SW_SHOW);
                 UpdateWindow(s.hwnd);
+                SetForegroundWindow(s.hwnd);
+                SetFocus(s.hwnd);
             }
 
             ResetInput();
@@ -1493,6 +1515,10 @@ namespace QBX {
 
         void GetKeysDown(std::bitset<KeyStateCount> &out) {
             out = S().keyDown;
+        }
+
+        void GetKeyboardButtonsDown(std::bitset<KeyboardButtonCount> &out) {
+            out = S().keyboardButtons;
         }
 
         bool IsKeyPressed(int /*key*/) {

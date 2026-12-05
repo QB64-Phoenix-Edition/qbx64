@@ -10,6 +10,7 @@ namespace QBX {
     namespace Window {
 
         constexpr std::size_t KeyStateCount = 131072;
+        constexpr std::size_t KeyboardButtonCount = 512;
 
         struct Vec2 {
             float x = 0.0f;
@@ -84,6 +85,7 @@ namespace QBX {
         // Keyboard input.
         bool IsKeyDown(int key);
         void GetKeysDown(std::bitset<KeyStateCount> &out);
+        void GetKeyboardButtonsDown(std::bitset<KeyboardButtonCount> &out);
         bool IsKeyPressed(int key);
         int GetKeyPressed();  // Returns the next key code or 0 when the queue is empty.
         int GetCharPressed(); // Returns the next Unicode char or 0 when the queue is empty.
