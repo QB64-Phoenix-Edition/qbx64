@@ -32,7 +32,7 @@ Use this skill when preparing and building release distributions for QBX64 acros
      ```
 
 5. **Build Release Binaries**:
-   - Build optimized, stripped binaries (`qbc` CLI, `libqbx64.a` runtime library, and `qbx64` IDE):
+   - Build optimized, stripped binaries (`qbc` CLI and `libqbx64.a` runtime library):
      ```bash
      make release
      ```
@@ -47,7 +47,6 @@ Use this skill when preparing and building release distributions for QBX64 acros
      ./qbc -v
      ```
    - Verify `lib/libqbx64.a` was created.
-   - Verify `qbx64` (or `qbx64.exe`) was successfully generated and passes the milestone gate.
 
 7. **Tagging & Documentation**:
    - Update `CHANGELOG.md` or release notes.

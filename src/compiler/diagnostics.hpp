@@ -68,8 +68,8 @@ namespace QBC {
     // ── Sink interface ────────────────────────────────────────────────────────────
 
     // All pipeline stages emit diagnostics through a DiagnosticSink.
-    // Callers can provide a custom sink (e.g. to collect JSON for the IDE API) or
-    // use the default implementation that formats to stderr.
+    // Callers can provide a custom sink or use the default implementation that
+    // formats to stderr.
     class DiagnosticSink {
       public:
         virtual ~DiagnosticSink() = default;
@@ -140,7 +140,7 @@ namespace QBC {
         }
     };
 
-    // ── Collecting sink (used by qbx64_check_syntax and IDE integration) ─────────
+    // ── Collecting sink ───────────────────────────────────────────────────────────
 
     class CollectingDiagnosticSink final : public DiagnosticSink {
       public:
@@ -157,60 +157,6 @@ namespace QBC {
             diagnostics.clear();
             errorCount = 0;
             warningCount = 0;
-        }
-
-        // Serialise all collected diagnostics to a compact JSON array string.
-        // Format: [{"severity":"error","message":"...","file":"...","line":1,"col":5}, ...]
-        [[nodiscard]] std::string ToJson() const {
-            auto jsonEscape = [](const std::string &s) {
-                std::string out;
-                out.reserve(s.size());
-                for (unsigned char c : s) {
-                    switch (c) {
-                    case '"':
-                        out += "\\\"";
-                        break;
-                    case '\\':
-                        out += "\\\\";
-                        break;
-                    case '\n':
-                        out += "\\n";
-                        break;
-                    case '\r':
-                        out += "\\r";
-                        break;
-                    case '\t':
-                        out += "\\t";
-                        break;
-                    default:
-                        if (c < 0x20) {
-                            char buf[8];
-                            std::snprintf(buf, sizeof(buf), "\\u%04x", c);
-                            out += buf;
-                        } else {
-                            out += static_cast<char>(c);
-                        }
-                    }
-                }
-                return out;
-            };
-
-            std::string out = "[";
-            for (std::size_t i = 0; i < diagnostics.size(); ++i) {
-                if (i > 0)
-                    out += ',';
-                const Diagnostic &d = diagnostics[i];
-                const char *sev = "note";
-                if (d.severity == DiagnosticSeverity::Warning)
-                    sev = "warning";
-                else if (d.severity == DiagnosticSeverity::Error || d.severity == DiagnosticSeverity::FatalError)
-                    sev = "error";
-
-                out += "{\"severity\":\"" + std::string(sev) + "\"" + ",\"message\":\"" + jsonEscape(d.message) + "\"" + ",\"file\":\"" +
-                       jsonEscape(d.location.file) + "\"" + ",\"line\":" + std::to_string(d.location.line) + ",\"col\":" + std::to_string(d.location.col) + "}";
-            }
-            out += "]";
-            return out;
         }
 
       private:

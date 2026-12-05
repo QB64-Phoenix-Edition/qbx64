@@ -1,8 +1,8 @@
 // QBX64 Compiler
 // Copyright (c) 2026 Samuel Gomes
 
-#include "compiler/compiler.hpp"
-#include "compiler/qbc_api.hpp"
+#include "compiler.hpp"
+#include "version.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -107,15 +107,7 @@ int main(int argc, char *argv[]) {
             return 0;
         }
         if (argUpper == "--VERSION" || argUpper == "-V") {
-            uint32_t versionMajor = 0;
-            uint32_t versionMinor = 0;
-            uint32_t versionRevision = 0;
-            auto needed = QBC::ApiGetVersion(nullptr, 0, &versionMajor, &versionMinor, &versionRevision);
-            if (needed > 0) {
-                std::string versionText(static_cast<std::size_t>(needed) + 1, '\0');
-                QBC::ApiGetVersion(versionText.data(), needed + 1, &versionMajor, &versionMinor, &versionRevision);
-                std::printf("QBC version %s\n", versionText.c_str());
-            }
+            std::printf("QBC version %s\n", QBC::VersionString);
             return 0;
         }
 

@@ -5,8 +5,7 @@
 
 // Formatter — pretty-prints BASIC source from the AST.
 //
-// Used for IDE "format on save". Reconstructs the source following a
-// canonical style:
+// Reconstructs the source following a canonical style:
 //  - Keywords in UPPER CASE
 //  - Consistent indentation (4 spaces per level)
 //  - Blank lines between SUB/FUNCTION definitions

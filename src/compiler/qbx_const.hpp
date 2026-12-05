@@ -4,9 +4,8 @@
 #pragma once
 
 // QBX64 compile-time constant helpers used by EvalConstExpr.
-// These live in the QBX::Const namespace so they do not conflict with the
-// runtime implementations in libqbx64.a when the compiler is embedded into
-// the IDE.
+// These live in the QBX::Const namespace so compile-time constant folding
+// does not conflict with the runtime implementations in libqbx64.a.
 
 // They intentionally implement only the parts of the runtime that are needed
 // to fold CONST expressions and simple built-in calls at compile time.

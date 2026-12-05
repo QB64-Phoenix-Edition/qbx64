@@ -1,4 +1,4 @@
-# QBX64 Compiler & IDE
+# QBX64 Compiler
 # Copyright (c) 2026 Samuel Gomes
 
 CXX := clang++
@@ -120,23 +120,13 @@ src/runtime/%.o: src/runtime/%.cpp
 COMPILER_BIN := qbc$(EXE)
 BASIC_FORMATTER ?= ./$(COMPILER_BIN)
 COMPILER_DEP := $(basename $(COMPILER_BIN)).d
-COMPILER_SRCS := src/qbc.cpp
+COMPILER_SRCS := src/compiler/qbc.cpp
 COMPILER_HDRS := $(wildcard src/compiler/*.hpp)
 
 compiler: $(COMPILER_BIN)
 
 $(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS)
 	$(CXX) $(CXXFLAGS) -o $@ $(COMPILER_SRCS) $(CXXLIBS)
-
-IDE_BIN := qbx64$(EXE)
-IDE_FLAGS := -x -e -w
-
-ifneq ($(RELEASE),0)
-    IDE_FLAGS += -f:OptimizeCppProgram=true
-endif
-
-ide: $(COMPILER_BIN) $(RTL_TARGET)
-	./$(COMPILER_BIN) $(IDE_FLAGS) src/qbx64.bas -o $(IDE_BIN)
 
 TEST_BIN := test_runner$(EXE)
 TEST_SRCS := tests/catch2/catch_amalgamated.cpp \
@@ -169,7 +159,7 @@ format-basic: $(COMPILER_BIN)
 	@test -x "$(BASIC_FORMATTER)" || { echo "BASIC formatter not found"; exit 1; }
 	@find src inc -type f \( -name '*.bas' -o -name '*.bi' -o -name '*.bm' \) -exec $(BASIC_FORMATTER) -y {} -o {} \;
 
-all: runtime compiler ide
+all: runtime compiler
 
 release: clean
 	$(MAKE) RELEASE=1 all
@@ -177,7 +167,6 @@ release: clean
 clean:
 	-$(RM) $(call FIXPATH,$(COMPILER_BIN))
 	-$(RM) $(call FIXPATH,$(COMPILER_DEP))
-	-$(RM) $(call FIXPATH,$(IDE_BIN))
 	-$(RM) $(call FIXPATH,$(TEST_BIN))
 	-$(RM) $(call FIXPATH,$(RTL_TARGET))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS))
@@ -189,4 +178,4 @@ clean:
 -include $(RTL_OBJS:.o=.d)
 -include $(TEST_OBJS:.o=.d)
 
-.PHONY: all runtime compiler ide test test_runner format format-cpp format-basic release clean
+.PHONY: all runtime compiler test test_runner format format-cpp format-basic release clean

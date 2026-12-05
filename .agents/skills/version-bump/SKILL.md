@@ -1,6 +1,6 @@
 ---
 name: version-bump
-description: Bump QBX64 compiler and IDE version following Semantic Versioning rules
+description: Bump QBX64 compiler version following Semantic Versioning rules
 ---
 
 # QBX64 Version Bump Guide
@@ -15,9 +15,9 @@ QBX64 follows **Semantic Versioning (`Major.Minor.Revision`)**:
 
 | Tier | Format Change | Criteria |
 | ---- | ------------- | -------- |
-| **Revision (Patch)** | `4.7.x` $\rightarrow$ `4.7.x+1` | • Bug fixes in compiler, runtime, or IDE.<br>• Performance improvements or internal refactoring.<br>• Build system (`Makefile`), test harness, or CI enhancements.<br>• Asset or font updates (e.g. authentic VGA font tables). |
-| **Minor** | `0.x.y` $\rightarrow$ `0.x+1.0` | • New BASIC statements, functions, or metacommands.<br>• New runtime subsystems or major library extensions.<br>• Significant IDE tools, menus, or dialogs.<br>• *Note: Resets `Revision` to 0.* |
-| **Major** | `x.y.z` $\rightarrow$ `x+1.0.0` | • Breaking changes to the public C API (`qbc_api.hpp` / `qbc_api.bi`).<br>• Breaking language/syntax redesign.<br>• Milestone release readiness (e.g., v1.0.0).<br>• *Note: Resets `Minor` and `Revision` to 0.* |
+| **Revision (Patch)** | `4.7.x` $\rightarrow$ `4.7.x+1` | • Bug fixes in compiler or runtime.<br>• Performance improvements or internal refactoring.<br>• Build system (`Makefile`), test harness, or CI enhancements.<br>• Asset or font updates (e.g. authentic VGA font tables). |
+| **Minor** | `0.x.y` $\rightarrow$ `0.x+1.0` | • New BASIC statements, functions, or metacommands.<br>• New runtime subsystems or major library extensions.<br>• New CLI flags or compiler options.<br>• *Note: Resets `Revision` to 0.* |
+| **Major** | `x.y.z` $\rightarrow$ `x+1.0.0` | • Breaking changes to the CLI driver or runtime ABI.<br>• Breaking language/syntax redesign.<br>• Milestone release readiness (e.g., v1.0.0).<br>• *Note: Resets `Minor` and `Revision` to 0.* |
 
 ---
 
@@ -57,23 +57,14 @@ Expected output:
 QBC version 4.7.1
 ```
 
-### Step 4: Verify IDE Compilation Gate
-The IDE embeds the compiler version via `QBC_GetVersion` in `qbc_api.hpp`:
-
-```bash
-make ide
-```
-
-Verify that `qbx64` (or `qbx64.exe`) compiles with zero errors and zero warnings.
-
-### Step 5: Run Regression Tests
+### Step 4: Run Regression Tests
 Ensure all test cases pass:
 
 ```bash
 make test
 ```
 
-### Step 6: Git Tagging (For Releases)
+### Step 5: Git Tagging (For Releases)
 When creating a release:
 * Git tag format is `vX.Y.Z` (e.g. `git tag -a v4.7.1 -m "Release v4.7.1"`).
 * Pushing tag `v*` to `origin` triggers `.github/workflows/release.yml`, which packages and publishes distribution archives across all 6 target platforms.

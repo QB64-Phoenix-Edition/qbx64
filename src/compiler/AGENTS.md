@@ -6,7 +6,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 ## Architecture Overview
 
-`src/compiler/*.hpp` is a **header-only C++20 pipeline** consumed by both the standalone CLI driver (`src/qbc.cpp`) and the BASIC IDE (via `src/compiler/qbc_api.hpp`).
+`src/compiler/` contains the **header-only C++20 compiler pipeline** (`*.hpp`) and standalone CLI driver (`src/compiler/qbc.cpp`, compiled to `qbc[.exe]` at the repo root).
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
@@ -24,7 +24,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 | Codegen | `code_generator.hpp` | Flush-left C++20 emission targeting `libqbx64.a`. |
 | Format | `formatter.hpp` | BASIC pretty-printer. |
 | Top-level | `compiler.hpp` | `Compiler` pipeline orchestration. |
-| C API | `qbc_api.hpp` / `qbc_api.bi` | Header-only C API (`QBC::*`) consumed by the IDE. |
+| Driver | `qbc.cpp` | Standalone CLI driver compiling to `qbc[.exe]` in repo root. |
 
 ---
 

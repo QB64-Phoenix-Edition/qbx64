@@ -2,7 +2,7 @@
 
 QBX64 handles metacommands during preprocessing, before lexing and parsing the active source file.
 
-Most of the metacommands listed below are standard QB64-PE directives. This page primarily documents QBX64-specific behavior and deviations from the QB64-PE baseline, particularly the `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook used by the IDE. Standard metacommands are included for completeness so that the QBX64-specific interactions are visible in context.
+Most of the metacommands listed below are standard QB64-PE directives. This page primarily documents QBX64-specific behavior and deviations from the QB64-PE baseline, particularly `$USELIBRARY` resolution and `$FORMAT` control. Standard metacommands are included for completeness so that the QBX64-specific interactions are visible in context.
 
 ## Legacy Metacommands
 
@@ -31,8 +31,7 @@ QBX64 extension:
 String arguments to metacommands should be written with **single quotes** (`'`).
 Doubled quotes inside a string are escaped in the usual BASIC way (`''` becomes
 one quote character). Double quotes are also accepted for compatibility, but
-single quotes are the canonical style used throughout QBX64 tests and IDE
-sources.
+single quotes are the canonical style used throughout QBX64 tests and examples.
 
 ```vb
 $LET PLATFORM_NAME = 'QBX64'
@@ -95,7 +94,7 @@ Notes:
 - `$IF/$ELSEIF/$ELSE/$END IF` are compile-time branch controls, not runtime statements.
 - `$PRINT expr` and `$WARNING expr` are QBX64-specific diagnostic directives. They evaluate `expr` using the same preprocessor expression evaluator as `$LET` and `$IF`, and emit a note or warning diagnostic, respectively. They are skipped inside inactive `$IF` branches. The expression must be present.
 - `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.
-- `$FORMAT:ON` / `$FORMAT:OFF` is surfaced through compiler services so the IDE can decide whether to invoke formatting.
+- `$FORMAT:ON` / `$FORMAT:OFF` controls whether formatting is applied to the source file (and can be overridden with `-f:FORMAT=...`).
 
 ## Preprocessor Conditional Expressions ($IF / $ELSEIF)
 

@@ -3,7 +3,7 @@
 <!-- markdownlint-disable-next-line MD033 -->
 <img src="src/qbx64.png" alt="QBX64 Logo" width="128" />
 
-QBX64 is a modern re-implementation of the QB64-PE compiler and IDE stack, incorporating selected PDS 7.1 and VBDOS 1.0 language extensions, built on a C++20 compiler pipeline.
+QBX64 is a modern re-implementation of the QB64-PE CLI compiler and runtime stack, incorporating selected PDS 7.1 and VBDOS 1.0 language extensions, built on a C++20 compiler pipeline.
 
 ---
 
@@ -18,7 +18,7 @@ QBX64 is a modern re-implementation of the QB64-PE compiler and IDE stack, incor
 
 ## **What this project is**
 
-- A modern QB64-PE compiler and IDE rewrite.
+- A modern QB64-PE CLI compiler rewrite.
 - A C++20-based compiler pipeline with a standalone `qbc` driver.
 - A runtime built on standard C++20 libraries.
 - A growing test suite covering compile-time and runtime behavior.
@@ -27,8 +27,7 @@ QBX64 is a modern re-implementation of the QB64-PE compiler and IDE stack, incor
 
 ## **Key areas**
 
-- Compiler pipeline: [src/compiler](src/compiler)
-- BASIC IDE sources: [src/ide](src/ide)
+- Compiler pipeline and CLI driver: [src/compiler](src/compiler)
 - Runtime implementation: [src/runtime](src/runtime)
 - Language and implementation notes: [doc](doc)
 - Tests: [tests](tests)
@@ -45,8 +44,8 @@ QBX64 is a modern re-implementation of the QB64-PE compiler and IDE stack, incor
 ### **Build**
 
 ```bash
+make runtime
 make compiler
-make ide
 ```
 
 ### **Test**

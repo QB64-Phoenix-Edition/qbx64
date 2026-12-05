@@ -44,7 +44,7 @@ namespace QBC::Test {
 
         // Determine root directory (look up from current working dir or executable location)
         std::filesystem::path root = std::filesystem::current_path();
-        while (!root.empty() && !std::filesystem::exists(root / "src" / "qbc.cpp")) {
+        while (!root.empty() && !std::filesystem::exists(root / "src" / "compiler" / "qbc.cpp")) {
             if (root == root.parent_path()) {
                 // Reached filesystem root without finding repo
                 root = std::filesystem::current_path();

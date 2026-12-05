@@ -40,10 +40,10 @@ namespace QBC {
         const Token &Peek();
 
         // Produce all remaining tokens (including the final Eof) in one call.
-        // Useful for testing and for IDEs that need a full token stream upfront.
+        // Useful for tests or tools that need a full token stream upfront.
         std::vector<Token> TokenizeAll();
 
-        // Fast keyword classifier for IDE services and tooling.
+        // Fast keyword classifier.
         static KeywordClass ClassifyWord(std::string_view word);
 
         // Current source position (useful for parser error recovery).

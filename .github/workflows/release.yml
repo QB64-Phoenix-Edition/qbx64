@@ -75,10 +75,10 @@ jobs:
           if (Test-Path "$dist/tests/results") { Remove-Item -Recurse -Force "$dist/tests/results" }
 
           if ($IsWindows) {
-              Copy-Item "qbc.exe", "qbx64.exe" -Destination $dist
+              Copy-Item "qbc.exe" -Destination $dist
               Compress-Archive -Path "$dist" -DestinationPath "$archiveName.zip"
           } else {
-              Copy-Item "qbc", "qbx64" -Destination $dist
+              Copy-Item "qbc" -Destination $dist
               tar -czf "$archiveName.tar.gz" -C dist $archiveName
           }
 

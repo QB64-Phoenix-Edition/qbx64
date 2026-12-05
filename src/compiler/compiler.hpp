@@ -41,33 +41,9 @@ namespace QBC {
         std::vector<std::string> extraLinkerFlags; // Collected from DECLARE STATIC LIBRARY
     };
 
-    struct SyntaxCheckResult {
-        bool ok = false;
-        std::vector<Diagnostic> diagnostics;
-        // JSON serialisation (for qbx64_check_syntax C API)
-        std::string json;
-    };
-
     struct FormatResult {
         bool ok = false;
         std::string formatted;
-    };
-
-    struct HoverResult {
-        bool ok = false;
-        std::string text; // Markdown text for hover tooltip
-        std::string typeInfo;
-    };
-
-    struct CompletionResult {
-        struct Item {
-            std::string label;
-            std::string detail;
-            std::string kind; // "keyword" / "variable" / "function" / "type"
-        };
-
-        bool ok = false;
-        std::vector<Item> items;
     };
 
     struct CompilerOptions {
@@ -694,52 +670,6 @@ namespace QBC {
             return rc;
         }
 
-        // Syntax check without code generation. Fast path for live diagnostics.
-        SyntaxCheckResult CheckSyntax(std::string_view source, std::string_view filename = "<stdin>") {
-            SyntaxCheckResult res;
-            CollectingDiagnosticSink pipelineSink;
-
-            Preprocessor preprocessor(pipelineSink, FindRepoRoot());
-            auto ppResult = preprocessor.Process(source, filename);
-            if (!ppResult.ok) {
-                res.diagnostics = pipelineSink.Diagnostics();
-                res.json = pipelineSink.ToJson();
-                res.ok = !pipelineSink.HasErrors();
-                return res;
-            }
-
-            CollectingDiagnosticSink parseSink;
-            Parser parser(ppResult.source, std::string(filename), parseSink);
-            auto tu = parser.Parse();
-            tu.fileName = std::string(filename);
-            if (parseSink.HasErrors()) {
-                res.diagnostics = parseSink.Diagnostics();
-                res.json = parseSink.ToJson();
-                res.ok = false;
-                return res;
-            }
-
-            if (opts.mainModuleExplicit >= 0) {
-                opts.isMainModule = (opts.mainModuleExplicit != 0);
-            } else {
-                opts.isMainModule = HasModuleLevelExecutableStatements(tu);
-            }
-
-            SymbolTable symbols;
-            TypeSystem types;
-            CollectingDiagnosticSink semSink;
-            if (!RunSemanticPhase(tu, semSink, symbols, types, ppResult.metadata, opts.requireExplicitVariables)) {
-                res.diagnostics = semSink.Diagnostics();
-                res.json = semSink.ToJson();
-                res.ok = false;
-                return res;
-            }
-            res.diagnostics = semSink.Diagnostics();
-            res.json = semSink.ToJson();
-            res.ok = !semSink.HasErrors();
-            return res;
-        }
-
         // Format source text according to canonical style.
         FormatResult FormatSource(std::string_view source, std::string_view filename = "<stdin>") {
             FormatResult res;
@@ -752,28 +682,6 @@ namespace QBC {
             Formatter fmt(fmtSink, FormatterOptions{opts.indentSize, opts.formatPolicy != FormatPolicy::Disabled});
             res.formatted = fmt.FormatSource(source, filename);
             res.ok = !fmtSink.HasErrors();
-            return res;
-        }
-
-        // Hover info for the token at (line, col) in source.
-        HoverResult Hover(std::string_view source, std::string_view filename, int32_t line, int32_t col) {
-            (void)source;
-            (void)filename;
-            (void)line;
-            (void)col;
-            HoverResult res;
-            res.ok = true;
-            return res;
-        }
-
-        // Completion suggestions at (line, col) in source.
-        CompletionResult Complete(std::string_view source, std::string_view filename, int32_t line, int32_t col) {
-            (void)source;
-            (void)filename;
-            (void)line;
-            (void)col;
-            CompletionResult res;
-            res.ok = true;
             return res;
         }
 
