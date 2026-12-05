@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:57}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:39}}
 The '''PMAP''' function returns the physical or [[WINDOW]] view port coordinates.
 
 

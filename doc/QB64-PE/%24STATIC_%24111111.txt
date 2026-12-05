@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:19:03}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:52:44}}
 The [[$STATIC]] [[Metacommand|metacommand]] allows the creation of static (unresizable) arrays.
 
 

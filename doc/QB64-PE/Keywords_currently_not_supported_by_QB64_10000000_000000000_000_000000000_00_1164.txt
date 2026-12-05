@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:40}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:26}}
 '''QB64''' is meant to be compatible with '''QB 4.5 or lower''' versions. '''PDS (7.1) is not supported'''. The keywords listed below are currently not supported in '''QB64'''. However, older code that uses these keywords won't generate errors, as these are ignored by the compiler.
 
 
@@ -8,15 +8,14 @@
 |}
 == Keywords not supported in all versions ==
 * [[ALIAS]] (supported in [[DECLARE LIBRARY]] only)
-* ANY
+* ANY (supported in [[DECLARE]] if the type is set later by a [[SUB]]/[[FUNCTION]] definition)
 * [[BYVAL]] (supported in [[DECLARE LIBRARY]] only)
 * CALLS
 * CDECL
 * DATE$ (statement) (reading the current [[DATE$]] is supported)
-* DECLARE (non-BASIC statement)
 * DEF FN, EXIT DEF, END DEF (must be reworked into actual [[FUNCTION]]s)
 * ERDEV, ERDEV$
-* FILEATTR
+* FILEATTR (use [[_GETATTR]] instead)
 * FRE
 * IOCTL, IOCTL$
 * [[OPEN]] with devices like '''LPT:''', '''CON:''', '''KBRD:''', and other devices is not supported. [[LPRINT]] and [[OPEN COM]] are supported.

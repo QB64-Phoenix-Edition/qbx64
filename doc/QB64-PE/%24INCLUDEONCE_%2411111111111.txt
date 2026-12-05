@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:18:55}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:52:37}}
 The '''$INCLUDEONCE''' metacommand, when placed in include files, prevents that the file's contents is injected multiple times into a program, even if the file is [[$INCLUDE|included]] multiple times directly or indirectly through other include files.
 
 

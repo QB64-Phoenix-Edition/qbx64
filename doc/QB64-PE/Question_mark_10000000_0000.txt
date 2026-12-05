@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:14}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:56}}
 A '''question mark''' can be used as a substitute shortcut to typing PRINT when creating code.
 
 

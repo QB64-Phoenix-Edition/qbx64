@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:12}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:57}}
 '''GET''' reads unformatted (raw) data from an open TCP/IP connection opened with [[_OPENCLIENT]], [[_OPENHOST]] or [[_OPENCONNECTION]].
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:58}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:42}}
 The '''LOF''' function is used to find the length of an [[OPEN]] file in bytes, or content length of an HTTP response.
 
 

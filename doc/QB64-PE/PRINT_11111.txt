@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:03}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:46}}
 The [[PRINT]] statement prints numeric or string expressions to the program screen. Typing shortcut '''?'''  will convert to PRINT.
 
 

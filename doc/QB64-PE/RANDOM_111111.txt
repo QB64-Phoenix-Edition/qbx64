@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:20}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:02:02}}
 '''RANDOM''' is used in an [[OPEN]] statement to read([[GET]]) from or write([[PUT]]) to a file.
 
 

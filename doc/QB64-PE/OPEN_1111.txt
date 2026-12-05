@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:37}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:20}}
 The [[OPEN]] statement is used to open a file or [[OPEN COM|COM]] serial communications port for program input or output.
 
 

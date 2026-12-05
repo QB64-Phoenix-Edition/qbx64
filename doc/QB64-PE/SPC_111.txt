@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:54}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:02:36}}
 The [[SPC]] function is used in [[PRINT]] and [[LPRINT]] statements to print or output a number of space characters.
 
 

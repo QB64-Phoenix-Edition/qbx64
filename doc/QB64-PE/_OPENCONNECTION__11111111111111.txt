@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:43}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:26}}
 {{DISPLAYTITLE:_OPENCONNECTION}}
 The [[_OPENCONNECTION]] function opens a connection from a client that the host has detected and returns a status handle.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:20:12}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:53:53}}
 {{DISPLAYTITLE:_COMPILETIME$}}
 The '''_COMPILETIME$''' function returns the time in the day when a program was compiled.
 

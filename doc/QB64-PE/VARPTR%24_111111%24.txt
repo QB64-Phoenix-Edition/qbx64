@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:33}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:12}}
 '''VARPTR$''' is a memory function that returns a [[STRING]] representation of a variable's memory address value for use in a [[DRAW]] or [[PLAY]] statement.
 
 

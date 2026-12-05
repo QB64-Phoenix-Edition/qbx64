@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:35}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:18}}
 {{DISPLAYTITLE:_NEWIMAGE}}
 The [[_NEWIMAGE]] function prepares a window image surface and returns the [[LONG]] [[handle]] value.
 

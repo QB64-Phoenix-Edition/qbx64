@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:20:04}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:53:45}}
 {{DISPLAYTITLE:_CLIPBOARD$}}
 The '''_CLIPBOARD$''' statement copies the [[STRING]] value into the system clipboard.
 

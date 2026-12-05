@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:32}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:17}}
 [[INTEGER]] is a 2-byte number type definition that can hold whole numerical values.
 
 

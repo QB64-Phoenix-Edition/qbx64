@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:40}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:24}}
 {{DISPLAYTITLE:_WINDOWSIZELIMIT}}
 The '''_WINDOWSIZELIMIT''' statement restricts the user-resizable dimensions of the program window to a minimum and/or maximum width and height.
 

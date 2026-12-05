@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:27}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:10}}
 {{DISPLAYTITLE:_MOUSEMOVE}}
 The '''_MOUSEMOVE''' statement moves the mouse pointer to a new position on the screen as determined by the column and row coordinates.
 

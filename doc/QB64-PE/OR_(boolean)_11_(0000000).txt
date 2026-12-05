@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:43}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:25}}
 The '''OR''' conditional operator evaluates an expression to true (-1) if any of the arguments is also true.
 
 

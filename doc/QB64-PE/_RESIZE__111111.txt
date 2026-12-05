@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:10}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:53}}
 {{DISPLAYTITLE:_RESIZE}}
 The [[_RESIZE]] statement sets resizing of the window ON or OFF and sets the method as _STRETCH or _SMOOTH.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:38}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:17}}
 The [[WAIT]] statement waits until the value read from an I/O port has certain bits set.
 
 

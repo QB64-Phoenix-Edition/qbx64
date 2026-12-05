@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:38}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:21}}
 The [[OPEN COM]] statement is used to access a computer's serial port COM.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:01}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:43}}
 The '''PRESET''' graphic [[SCREEN]] statement turns a pixel at a coordinate to the background color or a designated color attribute.
 
 

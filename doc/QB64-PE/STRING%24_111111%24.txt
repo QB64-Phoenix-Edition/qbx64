@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:04}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:02:46}}
 The [[STRING$]] function returns a [[STRING]] consisting of a single character repeated a number of times.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:58}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:42}}
 {{DISPLAYTITLE:_SNDPAUSED}}
 The [[_SNDPAUSED]] function checks if a sound is paused. Uses a handle parameter passed from [[_SNDOPEN]].
 

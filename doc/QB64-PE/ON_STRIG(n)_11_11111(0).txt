@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:35}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:17}}
 The [[ON STRIG(n)]] statement is an event procedure that directs program flow upon the press of a specified joystick button.
 
 

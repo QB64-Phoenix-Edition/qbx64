@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:22}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:05}}
 {{DISPLAYTITLE:_SATURATION32}}
 The [[_SATURATION32]] function returns the saturation value ([https://www.learnui.design/blog/the-hsb-color-system-practicioners-primer.html HSB colorspace]) of a given 32-bit ''ARGB'' color.
 

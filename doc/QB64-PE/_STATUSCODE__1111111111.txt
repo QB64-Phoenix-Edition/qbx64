@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:17}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:01}}
 {{DISPLAYTITLE:_STATUSCODE}}
 '''_STATUSCODE''' gives the HTTP status code of an HTTP response that was opened using [[_OPENCLIENT]].
 

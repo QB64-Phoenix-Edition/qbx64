@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:20:21}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:02}}
 {{DISPLAYTITLE:_CONTROLCHR (function)}}
 
 The [[_CONTROLCHR (function)|_CONTROLCHR]] function returns the current state of the [[_CONTROLCHR]] statement as -1 when OFF and 0 when ON.

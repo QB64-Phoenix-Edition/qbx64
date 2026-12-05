@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:39}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:22}}
 The [[DEFSTR]] statement defines all variables with names starting with the specified letter (or letter range) AS [[STRING]] variables instead of the [[SINGLE]] type default.
 
 

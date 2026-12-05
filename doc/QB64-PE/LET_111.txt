@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:49}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:35}}
 [[LET]] is a needless statement today. It was designed for the very early BASIC dialects to assign a value to a variable.
 
 

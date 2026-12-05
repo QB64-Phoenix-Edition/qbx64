@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:28}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:14}}
 The [[INPUT]] statement requests a [[STRING]] or numerical keyboard entry from the user.
 
 

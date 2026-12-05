@@ -1,17 +1,18 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:18:50}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:52:31}}
 The '''$ERRORLOCATION''' metacommand is used to enable additional diagnostics for ''Critical Errors''. It allows the compiler to inject additional source line tracking code into your program.
 
 
 {{PageSyntax}}
-: [[$ERRORLOCATION]]
+: [[$ERRORLOCATION]]:{ON|OFF}
 
 
 {{PageDescription}}
 * Usually ''Critical Errors'' such as ''Division by zero'' cannot provide you with a meaningful line number in your program. That is, because of it's severeness the program can in most cases not be continued until reaching the regular QB64(PE) error handling logic which determines the line.
 * The only way around is to inject additional code which continously keeps track of the currently executed line, so that the line is already known in the moment the ''Critical Error'' happens.
 * As this means to have additional code to be executed for every single line in your program, it's obvious that this causes bloat and execution speed loss, hence this behavior is disabled by default.
-* Enabling this extra diagnosis is considered a short term '''debug''' option only, once you fixed all bugs and your program is running as expected, you should remove the '''$ERRORLOCATION''' metacommand.
+* Enabling this extra diagnosis with '''$ERRORLOCATION:ON''' is considered a short term '''debug''' option only, once you fixed all errors and your program is running as expected, you should either remove the '''$ERRORLOCATION''' metacommand completely or at least set it to '''OFF''' again.
+* Note this is a whole-program option, you cannot switch it '''ON''' for one program section and '''OFF''' for another section.
 
 
 {{PageAvailability}}

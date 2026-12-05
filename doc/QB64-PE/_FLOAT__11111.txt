@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:08}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:51}}
 {{DISPLAYTITLE:_FLOAT}}
 '''_FLOAT''' variables are 80-bits floating point numerical values up to nineteen digits precision ([[Wikipedia:Extended_precision|see IEEE 754 Extended precision]]). This variable type is new to QB64(PE), it is not available in QuickBASIC/QBasic.
 

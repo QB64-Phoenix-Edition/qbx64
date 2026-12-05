@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:19:48}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:53:29}}
 {{DISPLAYTITLE:_BLUE32}}
 The [[_BLUE32]] function returns the blue component intensity of a 32-bit image or surface color.
 

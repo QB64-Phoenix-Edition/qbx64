@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:02}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:45}}
 {{DISPLAYTITLE:_ERRORMESSAGE$}}
 The [[_ERRORMESSAGE$]] function returns a human-readable description of the most recent runtime error, or the description of an arbitrary error code passed to it.
 

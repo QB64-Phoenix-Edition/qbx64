@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:56}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:39}}
 {{DISPLAYTITLE:_MAPUNICODE (function)}}
 The [[_MAPUNICODE]] function returns the [[Unicode]] (UTF-32) code point value of a mapped [[ASCII]] character code.
 

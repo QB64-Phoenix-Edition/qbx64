@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:28}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:11}}
 {{DISPLAYTITLE:_SCREENICON (function)}}
 The [[_SCREENICON (function)|_SCREENICON]] function returns true (-1) or false (0) to indicate whether the window has been minimized to an icon on the taskbar.
 

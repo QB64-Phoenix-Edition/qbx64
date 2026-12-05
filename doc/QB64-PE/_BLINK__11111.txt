@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:19:46}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:53:27}}
 {{DISPLAYTITLE:_BLINK}}
 The [[_BLINK]] statement toggles blinking colors in text mode (SCREEN 0). Default state is ON.
 

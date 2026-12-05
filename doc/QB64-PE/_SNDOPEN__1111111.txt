@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:55}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:39}}
 {{DISPLAYTITLE:_SNDOPEN}}
 The [[_SNDOPEN]] function loads a sound file into memory and returns a [[LONG]] handle value above 0.
 

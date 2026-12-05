@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:39}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:22}}
 {{DISPLAYTITLE:_SELECTFOLDERDIALOG$}}
 The '''_SELECTFOLDERDIALOG$''' function displays a dialog box that enables the user to select a folder (directory). The returned string is a folder path or an empty string ('''""''') if the user cancelled.
 

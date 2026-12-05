@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:36}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:21}}
 {{DISPLAYTITLE:_WIDTH (function)}}
 The [[_WIDTH (function)|_WIDTH]] function returns the width of an image handle or of the current write page.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:19:24}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:53:05}}
 {{DISPLAYTITLE:_ALPHA}}
 The [[_ALPHA]] function returns the alpha channel transparency level of a color value used on a screen page or image.
 

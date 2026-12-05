@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:05}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:49}}
 {{DISPLAYTITLE:_SNDRAW}}
 The '''_SNDRAW''' statement plays sound from a PCM (Pulse Coded Modulation) waveform created by a program.
 

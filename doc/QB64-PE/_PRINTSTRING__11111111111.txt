@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:58}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:41}}
 {{DISPLAYTITLE:_PRINTSTRING}}
 The [[_PRINTSTRING]] statement prints text [[STRING|strings]] using graphic column and row coordinate positions.
 

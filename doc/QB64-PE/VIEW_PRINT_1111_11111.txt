@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:37}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:16}}
 The [[VIEW PRINT]] statement defines the boundaries of a text viewport [[PRINT]] area.
 
 

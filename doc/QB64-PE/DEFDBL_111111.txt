@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:35}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:18}}
 The [[DEFDBL]] statement defines all variables with names starting with the specified letter (or letter range) AS [[DOUBLE]] variables instead of the [[SINGLE]] type default.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:17}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:59}}
 {{DISPLAYTITLE:_RGBA}}
 The [[_RGBA]] function returns the closest palette index (legacy SCREEN modes) OR the 32-bit [[LONG]] color value (32-bit screens).
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:07}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:50}}
 {{DISPLAYTITLE:_FINISHDROP}}
 The [[_FINISHDROP]] statement resets [[_TOTALDROPPEDFILES]] and clears the [[_DROPPEDFILE]] list of items (files/folders).
 

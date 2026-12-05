@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:08}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:50}}
 {{DISPLAYTITLE:_MEMGET (function)}}
 The [[_MEMGET]] function returns a value from a specific memory block name at the specified OFFSET using a certain variable type.
 

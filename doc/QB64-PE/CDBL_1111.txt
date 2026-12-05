@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:02}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:46}}
 [[CDBL]] converts a value to the closest [[DOUBLE]]-precision value.
 
 

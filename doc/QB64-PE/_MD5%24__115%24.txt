@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:59}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:42}}
 {{DISPLAYTITLE: _MD5$}}
 The '''_MD5$''' function returns the [[Wikipedia:MD5|MD5]] hash value of any arbitrary string.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:33}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:16}}
 {{DISPLAYTITLE:_MOUSEY}}
 The '''_MOUSEY''' function returns the current vertical (row) mouse cursor position when read after [[_MOUSEINPUT]].
 

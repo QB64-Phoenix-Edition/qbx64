@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:47}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:26}}
 {{FixedStart}}
          Table 3: The relational operations for condition checking.
 

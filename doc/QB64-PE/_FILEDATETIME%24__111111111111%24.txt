@@ -1,0 +1,80 @@
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:27}}
+{{DISPLAYTITLE: _FILEDATETIME$}}
+The '''_FILEDATETIME$''' function returns the date and time when a file was last modified as a string. The format is "mm-dd-yyyy hh:mm:ss", which matches the format used by [[DATE$]] and [[TIME$]] functions.
+
+
+{{PageSyntax}}
+: {{Parameter|datetime$}} = [[_FILEDATETIME$]]({{Parameter|fileSpec$}})
+
+
+{{PageParameters}}
+* {{Parameter|datetime$}} is the returned date/time string in format "mm-dd-yyyy hh:mm:ss" (19 characters total).
+* {{Parameter|fileSpec$}} is the name of the file as literal or variable [[STRING]], if required inclusive a full or relative path.
+
+
+{{PageDescription}}
+* This function is useful for displaying file modification information, comparing file timestamps, or implementing file backup/restore logic.
+* The returned date/time is in the local time zone of the system where the program is running.
+* If the file does not exist or cannot be accessed, the function generates an appropriate error message.
+* The format matches QB64's built-in [[DATE$]] and [[TIME$]] functions for consistency.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.8.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+;Example 1: Compare file modification times.
+{{CodeStart}}
+f1$ = {{Text|<nowiki>"file1.txt"</nowiki>|#FFB100}}
+f2$ = {{Text|<nowiki>"file2.txt"</nowiki>|#FFB100}}
+
+dt1$ = {{Cl|_FILEDATETIME$}}(f1$)
+dt2$ = {{Cl|_FILEDATETIME$}}(f2$)
+
+dt1cmp$ = {{Cl|MID$ (function)|MID$}}(dt1$, {{Text|7|#F580B1}}, {{Text|4|#F580B1}}) + {{Text|<nowiki>"-"</nowiki>|#FFB100}} + {{Cl|LEFT$}}(dt1$, {{Text|2|#F580B1}}) + {{Text|<nowiki>"-"</nowiki>|#FFB100}} + {{Cl|MID$ (function)|MID$}}(dt1$, {{Text|4|#F580B1}}, {{Text|2|#F580B1}}) + {{Cl|MID$ (function)|MID$}}(dt1$, {{Text|11|#F580B1}})
+dt2cmp$ = {{Cl|MID$ (function)|MID$}}(dt2$, {{Text|7|#F580B1}}, {{Text|4|#F580B1}}) + {{Text|<nowiki>"-"</nowiki>|#FFB100}} + {{Cl|LEFT$}}(dt2$, {{Text|2|#F580B1}}) + {{Text|<nowiki>"-"</nowiki>|#FFB100}} + {{Cl|MID$ (function)|MID$}}(dt2$, {{Text|4|#F580B1}}, {{Text|2|#F580B1}}) + {{Cl|MID$ (function)|MID$}}(dt2$, {{Text|11|#F580B1}})
+
+{{Cl|IF}} dt1cmp$ < dt2cmp$ {{Cl|THEN}}
+    {{Cl|PRINT}} f1$; {{Text|<nowiki>" is older than "</nowiki>|#FFB100}}; f2$
+{{Cl|ELSEIF}} dt1cmp$ > dt2cmp$ {{Cl|THEN}}
+    {{Cl|PRINT}} f1$; {{Text|<nowiki>" is newer than "</nowiki>|#FFB100}}; f2$
+{{Cl|ELSE}}
+    {{Cl|PRINT}} {{Text|<nowiki>"Files have the same modification time"</nowiki>|#FFB100}}
+{{Cl|END IF}}
+{{CodeEnd}}
+
+----
+
+;Example 2: Display file information in a formatted way.
+{{CodeStart}}
+f$ = {{Text|<nowiki>"data.dat"</nowiki>|#FFB100}}
+size&& = {{Cl|_FILELEN}}(f$)
+attr& = {{Cl|_GETATTR}}(f$)
+dt$ = {{Cl|_FILEDATETIME$}}(f$)
+
+{{Cl|PRINT}} {{Text|<nowiki>"File: "</nowiki>|#FFB100}}; f$
+{{Cl|PRINT}} {{Text|<nowiki>"Size: "</nowiki>|#FFB100}}; size&&; {{Text|<nowiki>" bytes"</nowiki>|#FFB100}}
+{{Cl|PRINT}} {{Text|<nowiki>"Attributes: "</nowiki>|#FFB100}}; attr&
+{{Cl|PRINT}} {{Text|<nowiki>"Modified: "</nowiki>|#FFB100}}; dt$
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [[_FILELEN]], [[_GETATTR]]
+* [[_FILEEXISTS]], [[_DIREXISTS]]
+* [[_FILES$]], [[_DIR$]]
+* [[DATE$]], [[TIME$]]
+
+
+{{PageNavigation}}

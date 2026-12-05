@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:20:26}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:07}}
 {{DISPLAYTITLE: _CRC32}}
 The '''_CRC32''' function returns the [[Wikipedia:Cyclic redundancy check|Crc-32]] checksum of any arbitrary string.
 

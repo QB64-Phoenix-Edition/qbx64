@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:17}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:01}}
 The '''CONST''' statement globally defines one or more named numeric or string values which will not change while the program is running.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:46}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:29}}
 {{DISPLAYTITLE:_LIMIT}}
 The [[_LIMIT]] statement sets the loop repeat rate of a program to so many per second, relinquishing spare CPU cycles to other applications.
 

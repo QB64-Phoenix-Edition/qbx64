@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:15}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:59}}
 {{DISPLAYTITLE:_STARTDIR$}}
 The [[_STARTDIR$]] function returns the path a user called a QB64 program from as a string value without a trailing path separator (see also '''Availabitlity''' below).
 

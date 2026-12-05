@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:03}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:46}}
 {{DISPLAYTITLE:_READBIT}}
 The [[_READBIT]] function is used to check the state of a specified bit of a integer value.
 

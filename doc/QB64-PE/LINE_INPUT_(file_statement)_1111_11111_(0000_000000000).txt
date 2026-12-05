@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:52}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:37}}
 The '''LINE INPUT #''' file statement reads an entire line from a text file into a string variable.
 
 

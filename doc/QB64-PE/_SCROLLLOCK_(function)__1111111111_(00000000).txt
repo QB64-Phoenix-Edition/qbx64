@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:37}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:20}}
 {{DISPLAYTITLE:_SCROLLLOCK (function)}}
 The '''_SCROLLLOCK''' function returns the current state of the Scroll Lock key as ''on'' or ''off''.
 

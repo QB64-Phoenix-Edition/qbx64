@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:33}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:17}}
 [[DEF SEG]] is used to define the area in memory to access QB64's emulated conventional memory.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:20:41}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:23}}
 {{DISPLAYTITLE:_DEST (function)}}
 The [[_DEST]] function returns the handle value of the current write page (the image used for drawing).
 

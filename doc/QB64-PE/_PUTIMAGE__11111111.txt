@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:00}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:43}}
 {{DISPLAYTITLE:_PUTIMAGE}}
 [[_PUTIMAGE]] puts an area of a source image to an area of a destination image in one operation, like [[GET (graphics statement)|GET]] and [[PUT (graphics statement)|PUT]].
 

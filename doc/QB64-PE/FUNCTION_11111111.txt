@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:09}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:54}}
 A [[FUNCTION]] block statement is used to create a function procedure to return a calculated value to a program.
 
 

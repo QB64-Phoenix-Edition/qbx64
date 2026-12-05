@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:20:43}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:25}}
 {{DISPLAYTITLE:_DEVICE$}}
 The '''_DEVICE$''' function returns a [[STRING]] value holding the controller type, name and input types of the input devices on a computer.
 

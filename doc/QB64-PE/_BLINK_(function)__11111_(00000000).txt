@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:19:45}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:53:26}}
 {{DISPLAYTITLE:_BLINK (function)}}
 The [[_BLINK]] function returns the current blink setting for SCREEN 0 colors. If enabled, returns -1 (default), otherwise returns 0.
 

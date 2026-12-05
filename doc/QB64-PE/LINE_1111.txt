@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:51}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:36}}
 The [[LINE]] statement is used in graphic [[SCREEN]] modes to create lines or boxes.
 
 
@@ -24,6 +24,19 @@ The [[LINE]] statement is used in graphic [[SCREEN]] modes to create lines or bo
 ** '''BF''' ignores the {{Parameter|style%}} parameter. See examples 2, 3 and 4 below.
 * The graphic cursor is set to the center of the program window on program start. Using the [[STEP]] keyword makes the coordinates relative to the current graphic cursor.
 * [[LINE]] '''can be used in any graphic screen mode, but cannot be used in the default screen mode 0 as it is text only.'''
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''all'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
 
 
 {{PageExamples}}

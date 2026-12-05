@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:44}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:27}}
 {{DISPLAYTITLE:_LASTBUTTON}}
 The [[_LASTBUTTON]] function returns the number of buttons a specified INPUT device on your computer has.
 

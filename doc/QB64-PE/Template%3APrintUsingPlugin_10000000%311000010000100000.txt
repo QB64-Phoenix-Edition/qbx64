@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:15}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:02:56}}
 {{FixedStart}}
    Table 5: The formatting symbols used by the [L][[PRINT USING]][#] commands.
   ┌───────┬────────────────────────────────────────────────────────────────┐

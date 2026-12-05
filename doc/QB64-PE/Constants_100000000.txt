@@ -1,0 +1,265 @@
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:02}}
+Starting with '''QB64-PE v4.0.0''' the compiler provides a huge set of preset [[CONST]] values. The list of constants shown below is available for use in every compiled program. Note that the names of all these preset constants have to be preceeded with an underscore, just like all the other QB64(PE) specific keywords.
+
+Library makers can use the the also new '''_QB64PE_''' [[$IF|precompiler]] flag in their include files to find out if these new preset constants are available for use or not.
+
+----
+
+; Note
+:* You cannot copy and paste the following list into the IDE. Due to the use of underscore names the IDE would immediately throw {{Text|"Invalid name"|red}} errors. Those names can only be defined internally.
+:* We just made the list in this familiar program like format, so you can easily see how the constants are defined and which OS/BITS relevant distinctions are made.
+{{CodeStart}}
+{{Text|<nowiki>'Boolean values</nowiki>|#919191}}
+{{Cl|CONST}} _TRUE = {{Text|-1|#F580B1}}, _FALSE = {{Text|0|#F580B1}}
+{{Text|<nowiki>'Relations (e.g. SGN and _STRCMP, _STRICMP)</nowiki>|#919191}}
+{{Cl|CONST}} _LESS = {{Text|-1|#F580B1}}, _EQUAL = {{Text|0|#F580B1}}, _GREATER = {{Text|1|#F580B1}}
+{{Text|<nowiki>'State values (_OPENHOST/CLIENT/CONNECTION, _LOAD/COPYIMAGE, _LOADFONT, _SNDOPEN[RAW])</nowiki>|#919191}}
+{{Cl|CONST}} _HOST_FAILED = {{Text|0|#F580B1}}, _CLIENT_FAILED = {{Text|0|#F580B1}}, _CONNECTION_FAILED = {{Text|0|#F580B1}}
+{{Cl|CONST}} _INVALID_IMAGE = {{Text|-1|#F580B1}}, _LOADFONT_FAILED = {{Text|0|#F580B1}}, _SNDOPEN_FAILED = {{Text|0|#F580B1}}
+{{Text|<nowiki>'Some strings (see also _ASC* and _CHR* section below)</nowiki>|#919191}}
+{{Cl|CONST}} _STR_EMPTY = {{Text|<nowiki>""</nowiki>|#FFB100}}
+{{Cl|CONST}} _STR_CRLF = {{Cl|CHR$}}({{Text|13|#F580B1}}) + {{Cl|CHR$}}({{Text|10|#F580B1}}), _STR_LF = {{Cl|CHR$}}({{Text|10|#F580B1}}) {{Text|<nowiki>'for native use _STR_NAT_EOL below</nowiki>|#919191}}
+{{Cm|$IF}} {{Text|WIN|#55FF55}} {{Cm|THEN}}
+    {{Cl|CONST}} _STR_NAT_EOL = {{Cl|CHR$}}({{Text|13|#F580B1}}) + {{Cl|CHR$}}({{Text|10|#F580B1}})
+{{Cm|$ELSE}}
+    {{Cl|CONST}} _STR_NAT_EOL = {{Cl|CHR$}}({{Text|10|#F580B1}})
+{{Cm|$END IF}}
+{{Text|<nowiki>'Some math</nowiki>|#919191}}
+{{Cl|CONST}} _E## = {{Cl|EXP}}({{Text|1.0##|#F580B1}})
+
+{{Text|<nowiki>'Logging values for _LOGMINLEVEL</nowiki>|#919191}}
+{{Cl|CONST}} _LOG_TRACE = {{Text|1|#F580B1}}
+{{Cl|CONST}} _LOG_INFO = {{Text|2|#F580B1}}
+{{Cl|CONST}} _LOG_WARN = {{Text|3|#F580B1}}
+{{Cl|CONST}} _LOG_ERROR = {{Text|4|#F580B1}}
+{{Cl|CONST}} _LOG_NONE = {{Text|5|#F580B1}}
+
+{{Text|<nowiki>'Base time values</nowiki>|#919191}}
+{{Cl|CONST}} _SECS_IN_MIN = {{Text|60|#F580B1}}, _MINS_IN_HOUR = {{Text|60|#F580B1}}, _HOURS_IN_DAY = {{Text|24|#F580B1}}
+{{Cl|CONST}} _DAYS_IN_WEEK = {{Text|7|#F580B1}}, _DAYS_IN_YEAR = {{Text|365|#F580B1}}
+{{Text|<nowiki>'Derived time values</nowiki>|#919191}}
+{{Cl|CONST}} _SECS_IN_HOUR = _MINS_IN_HOUR * _SECS_IN_MIN
+{{Cl|CONST}} _SECS_IN_DAY = _HOURS_IN_DAY * _SECS_IN_HOUR
+{{Cl|CONST}} _SECS_IN_WEEK = _DAYS_IN_WEEK * _SECS_IN_DAY
+{{Cl|CONST}} _SECS_IN_YEAR = _DAYS_IN_YEAR * _SECS_IN_DAY
+{{Cl|CONST}} _SECS_IN_LEAPYEAR = _SECS_IN_YEAR + _SECS_IN_DAY
+{{Cl|CONST}} _MINS_IN_DAY = _HOURS_IN_DAY * _MINS_IN_HOUR
+{{Cl|CONST}} _MINS_IN_WEEK = _DAYS_IN_WEEK * _MINS_IN_DAY
+{{Cl|CONST}} _MINS_IN_YEAR = _DAYS_IN_YEAR * _MINS_IN_DAY
+{{Cl|CONST}} _MINS_IN_LEAPYEAR = _MINS_IN_YEAR + _MINS_IN_DAY
+{{Cl|CONST}} _HOURS_IN_WEEK = _DAYS_IN_WEEK * _HOURS_IN_DAY
+{{Cl|CONST}} _HOURS_IN_YEAR = _DAYS_IN_YEAR * _HOURS_IN_DAY
+{{Cl|CONST}} _HOURS_IN_LEAPYEAR = _HOURS_IN_YEAR + _HOURS_IN_DAY
+{{Cl|CONST}} _DAYS_IN_LEAPYEAR = _DAYS_IN_YEAR + {{Text|1|#F580B1}}
+{{Cl|CONST}} _WEEKS_IN_YEAR = _DAYS_IN_YEAR / _DAYS_IN_WEEK
+{{Cl|CONST}} _WEEKS_IN_LEAPYEAR = _DAYS_IN_LEAPYEAR / _DAYS_IN_WEEK
+
+{{Text|<nowiki>'Binary size factors</nowiki>|#919191}}
+{{Cl|CONST}} _ONE_KB = {{Text|1024|#F580B1}} {{Text|<nowiki>'            ' 2^10</nowiki>|#919191}}
+{{Cl|CONST}} _ONE_MB = _ONE_KB * _ONE_KB {{Text|<nowiki>' 2^20</nowiki>|#919191}}
+{{Cl|CONST}} _ONE_GB = _ONE_MB * _ONE_KB {{Text|<nowiki>' 2^30</nowiki>|#919191}}
+{{Cl|CONST}} _ONE_TB = _ONE_GB * _ONE_KB {{Text|<nowiki>' 2^40</nowiki>|#919191}}
+{{Cl|CONST}} _ONE_PB = _ONE_TB * _ONE_KB {{Text|<nowiki>' 2^50</nowiki>|#919191}}
+{{Cl|CONST}} _ONE_EB = _ONE_PB * _ONE_KB {{Text|<nowiki>' 2^60</nowiki>|#919191}}
+
+{{Text|<nowiki>'Sizes of elementary integer types (in bytes)</nowiki>|#919191}}
+{{Cl|CONST}} _SIZE_OF_BYTE = {{Text|1|#F580B1}}
+{{Cl|CONST}} _SIZE_OF_INTEGER = {{Text|2|#F580B1}}
+{{Cl|CONST}} _SIZE_OF_LONG = {{Text|4|#F580B1}}
+{{Cl|CONST}} _SIZE_OF_INTEGER64 = {{Text|8|#F580B1}}
+{{Text|<nowiki>'Sizes of elementary floating point types (in bytes)</nowiki>|#919191}}
+{{Cl|CONST}} _SIZE_OF_SINGLE = {{Text|4|#F580B1}}
+{{Cl|CONST}} _SIZE_OF_DOUBLE = {{Text|8|#F580B1}}
+{{Cl|CONST}} _SIZE_OF_FLOAT = {{Text|32|#F580B1}}
+{{Text|<nowiki>'Sizes of elementary pointer types (in bytes)</nowiki>|#919191}}
+{{Cm|$IF}} {{Text|32BIT|#55FF55}} {{Cm|THEN}}
+    {{Cl|CONST}} _SIZE_OF_OFFSET = {{Text|4|#F580B1}}
+{{Cm|$ELSE}}
+    {{Cl|CONST}} _SIZE_OF_OFFSET = {{Text|8|#F580B1}}
+{{Cm|$END IF}}
+
+{{Text|<nowiki>'Limits of elementary integer types (min/max values)</nowiki>|#919191}}
+{{Cl|CONST}} _BIT_MIN` = {{Text|-1|#F580B1}}, _BIT_MAX` = {{Text|0|#F580B1}}
+{{Cl|CONST}} _UBIT_MIN~` = {{Text|0|#F580B1}}, _UBIT_MAX~` = {{Text|1|#F580B1}}
+{{Cl|CONST}} _BYTE_MIN%% = {{Text|-128|#F580B1}}, _BYTE_MAX%% = {{Text|127|#F580B1}}
+{{Cl|CONST}} _UBYTE_MIN~%% = {{Text|0|#F580B1}}, _UBYTE_MAX~%% = {{Text|255|#F580B1}}
+{{Cl|CONST}} _INTEGER_MIN% = {{Text|-32768|#F580B1}}, _INTEGER_MAX% = {{Text|32767|#F580B1}}
+{{Cl|CONST}} _UINTEGER_MIN~% = {{Text|0|#F580B1}}, _UINTEGER_MAX~% = {{Text|65535|#F580B1}}
+{{Cl|CONST}} _LONG_MIN& = {{Text|-2147483648|#F580B1}}, _LONG_MAX& = {{Text|2147483647|#F580B1}}
+{{Cl|CONST}} _ULONG_MIN~& = {{Text|0|#F580B1}}, _ULONG_MAX~& = {{Text|4294967295|#F580B1}}
+{{Cl|CONST}} _INTEGER64_MIN&& = {{Text|-9223372036854775808|#F580B1}}, _INTEGER64_MAX&& = {{Text|9223372036854775807|#F580B1}}
+{{Cl|CONST}} _UINTEGER64_MIN~&& = {{Text|0|#F580B1}}, _UINTEGER64_MAX~&& = {{Text|18446744073709551615|#F580B1}}
+{{Text|<nowiki>'Limits of elementary floating point types (min/max values)</nowiki>|#919191}}
+{{Cl|CONST}} _SINGLE_MIN! = {{Text|-3.402823E|#F580B1}}+{{Text|38|#F580B1}}, _SINGLE_MAX! = {{Text|3.402823E|#F580B1}}+{{Text|38|#F580B1}}
+{{Cl|CONST}} _SINGLE_MIN_FRAC! = {{Text|1.175494E|#F580B1}}-{{Text|38|#F580B1}}
+{{Cl|CONST}} _DOUBLE_MIN# = {{Text|-1.797693134862315D|#F580B1}}+{{Text|308|#F580B1}}, _DOUBLE_MAX# = {{Text|1.797693134862315D|#F580B1}}+{{Text|308|#F580B1}}
+{{Cl|CONST}} _DOUBLE_MIN_FRAC# = {{Text|2.225073858507201D|#F580B1}}-{{Text|308|#F580B1}}
+{{Cl|CONST}} _FLOAT_MIN## = {{Text|-1.189731495357231765F|#F580B1}}+{{Text|4932|#F580B1}}, _FLOAT_MAX## = {{Text|1.189731495357231765F|#F580B1}}+{{Text|4932|#F580B1}}
+{{Cl|CONST}} _FLOAT_MIN_FRAC## = {{Text|3.362103143112093506F|#F580B1}}-{{Text|4932|#F580B1}}
+{{Text|<nowiki>'Limits of elementary pointer types (min/max values)</nowiki>|#919191}}
+{{Cm|$IF}} {{Text|32BIT|#55FF55}} {{Cm|THEN}}
+    {{Cl|CONST}} _OFFSET_MIN& = {{Text|-2147483648|#F580B1}}, _OFFSET_MAX& = {{Text|2147483647|#F580B1}}
+    {{Cl|CONST}} _UOFFSET_MIN~& = {{Text|0|#F580B1}}, _UOFFSET_MAX~& = {{Text|4294967295|#F580B1}}
+{{Cm|$ELSE}}
+    {{Cl|CONST}} _OFFSET_MIN&& = {{Text|-9223372036854775808|#F580B1}}, _OFFSET_MAX&& = {{Text|9223372036854775807|#F580B1}}
+    {{Cl|CONST}} _UOFFSET_MIN~&& = {{Text|0|#F580B1}}, _UOFFSET_MAX~&& = {{Text|18446744073709551615|#F580B1}}
+{{Cm|$END IF}}
+
+{{Text|<nowiki>'Control char codes (ASC + CHR$)</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_NUL = {{Text|0|#F580B1}}, _CHR_NUL = {{Cl|CHR$}}({{Text|0|#F580B1}}) {{Text|<nowiki>'     Null</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_SOH = {{Text|1|#F580B1}}, _CHR_SOH = {{Cl|CHR$}}({{Text|1|#F580B1}}) {{Text|<nowiki>'     Start of Heading</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_STX = {{Text|2|#F580B1}}, _CHR_STX = {{Cl|CHR$}}({{Text|2|#F580B1}}) {{Text|<nowiki>'     Start of Text</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_ETX = {{Text|3|#F580B1}}, _CHR_ETX = {{Cl|CHR$}}({{Text|3|#F580B1}}) {{Text|<nowiki>'     End of Text</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_EOT = {{Text|4|#F580B1}}, _CHR_EOT = {{Cl|CHR$}}({{Text|4|#F580B1}}) {{Text|<nowiki>'     End of Transmission</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_ENQ = {{Text|5|#F580B1}}, _CHR_ENQ = {{Cl|CHR$}}({{Text|5|#F580B1}}) {{Text|<nowiki>'     Enquiry</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_ACK = {{Text|6|#F580B1}}, _CHR_ACK = {{Cl|CHR$}}({{Text|6|#F580B1}}) {{Text|<nowiki>'     Acknowledge</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_BEL = {{Text|7|#F580B1}}, _CHR_BEL = {{Cl|CHR$}}({{Text|7|#F580B1}}) {{Text|<nowiki>'     Bell</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_BS = {{Text|8|#F580B1}}, _CHR_BS = {{Cl|CHR$}}({{Text|8|#F580B1}}) {{Text|<nowiki>'       Backspace</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_HT = {{Text|9|#F580B1}}, _CHR_HT = {{Cl|CHR$}}({{Text|9|#F580B1}}) {{Text|<nowiki>'       Horizontal Tab</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_LF = {{Text|10|#F580B1}}, _CHR_LF = {{Cl|CHR$}}({{Text|10|#F580B1}}) {{Text|<nowiki>'     Line Feed</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_VT = {{Text|11|#F580B1}}, _CHR_VT = {{Cl|CHR$}}({{Text|11|#F580B1}}) {{Text|<nowiki>'     Vertical Tab</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_FF = {{Text|12|#F580B1}}, _CHR_FF = {{Cl|CHR$}}({{Text|12|#F580B1}}) {{Text|<nowiki>'     Form Feed</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_CR = {{Text|13|#F580B1}}, _CHR_CR = {{Cl|CHR$}}({{Text|13|#F580B1}}) {{Text|<nowiki>'     Carriage Return</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_SO = {{Text|14|#F580B1}}, _CHR_SO = {{Cl|CHR$}}({{Text|14|#F580B1}}) {{Text|<nowiki>'     Shift Out</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_SI = {{Text|15|#F580B1}}, _CHR_SI = {{Cl|CHR$}}({{Text|15|#F580B1}}) {{Text|<nowiki>'     Shift In</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_DLE = {{Text|16|#F580B1}}, _CHR_DLE = {{Cl|CHR$}}({{Text|16|#F580B1}}) {{Text|<nowiki>'   Data Link Escape</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_DC1 = {{Text|17|#F580B1}}, _CHR_DC1 = {{Cl|CHR$}}({{Text|17|#F580B1}}) {{Text|<nowiki>'   Device Control 1</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_DC2 = {{Text|18|#F580B1}}, _CHR_DC2 = {{Cl|CHR$}}({{Text|18|#F580B1}}) {{Text|<nowiki>'   Device Control 2</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_DC3 = {{Text|19|#F580B1}}, _CHR_DC3 = {{Cl|CHR$}}({{Text|19|#F580B1}}) {{Text|<nowiki>'   Device Control 3</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_DC4 = {{Text|20|#F580B1}}, _CHR_DC4 = {{Cl|CHR$}}({{Text|20|#F580B1}}) {{Text|<nowiki>'   Device Control 4</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_NAK = {{Text|21|#F580B1}}, _CHR_NAK = {{Cl|CHR$}}({{Text|21|#F580B1}}) {{Text|<nowiki>'   Negative Acknowledge</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_SYN = {{Text|22|#F580B1}}, _CHR_SYN = {{Cl|CHR$}}({{Text|22|#F580B1}}) {{Text|<nowiki>'   Synchronous Idle</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_ETB = {{Text|23|#F580B1}}, _CHR_ETB = {{Cl|CHR$}}({{Text|23|#F580B1}}) {{Text|<nowiki>'   End of Transmission Block</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_CAN = {{Text|24|#F580B1}}, _CHR_CAN = {{Cl|CHR$}}({{Text|24|#F580B1}}) {{Text|<nowiki>'   Cancel</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_EM = {{Text|25|#F580B1}}, _CHR_EM = {{Cl|CHR$}}({{Text|25|#F580B1}}) {{Text|<nowiki>'     End of Medium</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_SUB = {{Text|26|#F580B1}}, _CHR_SUB = {{Cl|CHR$}}({{Text|26|#F580B1}}) {{Text|<nowiki>'   Substitute</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_ESC = {{Text|27|#F580B1}}, _CHR_ESC = {{Cl|CHR$}}({{Text|27|#F580B1}}) {{Text|<nowiki>'   Escape</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_FS = {{Text|28|#F580B1}}, _CHR_FS = {{Cl|CHR$}}({{Text|28|#F580B1}}) {{Text|<nowiki>'     File Separator</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_GS = {{Text|29|#F580B1}}, _CHR_GS = {{Cl|CHR$}}({{Text|29|#F580B1}}) {{Text|<nowiki>'     Group Separator</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_RS = {{Text|30|#F580B1}}, _CHR_RS = {{Cl|CHR$}}({{Text|30|#F580B1}}) {{Text|<nowiki>'     Record Separator</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_US = {{Text|31|#F580B1}}, _CHR_US = {{Cl|CHR$}}({{Text|31|#F580B1}}) {{Text|<nowiki>'     Unit Separator</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_DEL = {{Text|127|#F580B1}}, _CHR_DEL = {{Cl|CHR$}}({{Text|127|#F580B1}}) {{Text|<nowiki>' Delete</nowiki>|#919191}}
+{{Text|<nowiki>'Normal char codes (exluding 0-9/Aa-Zz)</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_SPACE = {{Text|32|#F580B1}}, _CHR_SPACE = {{Cl|CHR$}}({{Text|32|#F580B1}})
+{{Cl|CONST}} _ASC_EXCLAMATION = {{Text|33|#F580B1}}, _CHR_EXCLAMATION = {{Cl|CHR$}}({{Text|33|#F580B1}}) {{Text|<nowiki>'               !</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_QUOTE = {{Text|34|#F580B1}}, _CHR_QUOTE = {{Cl|CHR$}}({{Text|34|#F580B1}}) {{Text|<nowiki>'                           "</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_HASH = {{Text|35|#F580B1}}, _CHR_HASH = {{Cl|CHR$}}({{Text|35|#F580B1}}) {{Text|<nowiki>'                             #</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_DOLLAR = {{Text|36|#F580B1}}, _CHR_DOLLAR = {{Cl|CHR$}}({{Text|36|#F580B1}}) {{Text|<nowiki>'                         $</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_PERCENT = {{Text|37|#F580B1}}, _CHR_PERCENT = {{Cl|CHR$}}({{Text|37|#F580B1}}) {{Text|<nowiki>'                       %</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_AMPERSAND = {{Text|38|#F580B1}}, _CHR_AMPERSAND = {{Cl|CHR$}}({{Text|38|#F580B1}}) {{Text|<nowiki>'                   &</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_APOSTROPHE = {{Text|39|#F580B1}}, _CHR_APOSTROPHE = {{Cl|CHR$}}({{Text|39|#F580B1}}) {{Text|<nowiki>'                 '</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_LEFTBRACKET = {{Text|40|#F580B1}}, _CHR_LEFTBRACKET = {{Cl|CHR$}}({{Text|40|#F580B1}}) {{Text|<nowiki>'               (</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_RIGHTBRACKET = {{Text|41|#F580B1}}, _CHR_RIGHTBRACKET = {{Cl|CHR$}}({{Text|41|#F580B1}}) {{Text|<nowiki>'             )</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_ASTERISK = {{Text|42|#F580B1}}, _CHR_ASTERISK = {{Cl|CHR$}}({{Text|42|#F580B1}}) {{Text|<nowiki>'                     *</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_PLUS = {{Text|43|#F580B1}}, _CHR_PLUS = {{Cl|CHR$}}({{Text|43|#F580B1}}) {{Text|<nowiki>'                             +</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_COMMA = {{Text|44|#F580B1}}, _CHR_COMMA = {{Cl|CHR$}}({{Text|44|#F580B1}}) {{Text|<nowiki>'                           ,</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_MINUS = {{Text|45|#F580B1}}, _CHR_MINUS = {{Cl|CHR$}}({{Text|45|#F580B1}}) {{Text|<nowiki>'                           -</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_FULLSTOP = {{Text|46|#F580B1}}, _CHR_FULLSTOP = {{Cl|CHR$}}({{Text|46|#F580B1}}) {{Text|<nowiki>'                     .</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_FORWARDSLASH = {{Text|47|#F580B1}}, _CHR_FORWARDSLASH = {{Cl|CHR$}}({{Text|47|#F580B1}}) {{Text|<nowiki>'             /</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_COLON = {{Text|58|#F580B1}}, _CHR_COLON = {{Cl|CHR$}}({{Text|58|#F580B1}}) {{Text|<nowiki>'                           :</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_SEMICOLON = {{Text|59|#F580B1}}, _CHR_SEMICOLON = {{Cl|CHR$}}({{Text|59|#F580B1}}) {{Text|<nowiki>'                   ;</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_LESSTHAN = {{Text|60|#F580B1}}, _CHR_LESSTHAN = {{Cl|CHR$}}({{Text|60|#F580B1}}) {{Text|<nowiki>'                     <</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_EQUAL = {{Text|61|#F580B1}}, _CHR_EQUAL = {{Cl|CHR$}}({{Text|61|#F580B1}}) {{Text|<nowiki>'                           =</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_GREATERTHAN = {{Text|62|#F580B1}}, _CHR_GREATERTHAN = {{Cl|CHR$}}({{Text|62|#F580B1}}) {{Text|<nowiki>'               ></nowiki>|#919191}}
+{{Cl|CONST}} _ASC_QUESTION = {{Text|63|#F580B1}}, _CHR_QUESTION = {{Cl|CHR$}}({{Text|63|#F580B1}}) {{Text|<nowiki>'                     ?</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_ATSIGN = {{Text|64|#F580B1}}, _CHR_ATSIGN = {{Cl|CHR$}}({{Text|64|#F580B1}}) {{Text|<nowiki>'                         @</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_LEFTSQUAREBRACKET = {{Text|91|#F580B1}}, _CHR_LEFTSQUAREBRACKET = {{Cl|CHR$}}({{Text|91|#F580B1}}) {{Text|<nowiki>'   [</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_BACKSLASH = {{Text|92|#F580B1}}, _CHR_BACKSLASH = {{Cl|CHR$}}({{Text|92|#F580B1}}) {{Text|<nowiki>'                   \</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_RIGHTSQUAREBRACKET = {{Text|93|#F580B1}}, _CHR_RIGHTSQUAREBRACKET = {{Cl|CHR$}}({{Text|93|#F580B1}}) {{Text|<nowiki>' ]</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_CARET = {{Text|94|#F580B1}}, _CHR_CARET = {{Cl|CHR$}}({{Text|94|#F580B1}}) {{Text|<nowiki>'                           ^</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_UNDERSCORE = {{Text|95|#F580B1}}, _CHR_UNDERSCORE = {{Cl|CHR$}}({{Text|95|#F580B1}}) {{Text|<nowiki>'                 _</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_GRAVE = {{Text|96|#F580B1}}, _CHR_GRAVE = {{Cl|CHR$}}({{Text|96|#F580B1}}) {{Text|<nowiki>'                           `</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_LEFTCURLYBRACKET = {{Text|123|#F580B1}}, _CHR_LEFTCURLYBRACKET = {{Cl|CHR$}}({{Text|123|#F580B1}}) {{Text|<nowiki>'   {</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_VERTICALBAR = {{Text|124|#F580B1}}, _CHR_VERTICALBAR = {{Cl|CHR$}}({{Text|124|#F580B1}}) {{Text|<nowiki>'             |</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_RIGHTCURLYBRACKET = {{Text|125|#F580B1}}, _CHR_RIGHTCURLYBRACKET = {{Cl|CHR$}}({{Text|125|#F580B1}}) {{Text|<nowiki>' }</nowiki>|#919191}}
+{{Cl|CONST}} _ASC_TILDE = {{Text|126|#F580B1}}, _CHR_TILDE = {{Cl|CHR$}}({{Text|126|#F580B1}}) {{Text|<nowiki>'                         ~</nowiki>|#919191}}
+
+{{Text|<nowiki>'_KEYDOWN/_KEYHIT codes</nowiki>|#919191}}
+{{Cl|CONST}} _KEY_LSHIFT = {{Text|100304|#F580B1}}, _KEY_RSHIFT = {{Text|100303|#F580B1}}
+{{Cl|CONST}} _KEY_LCTRL = {{Text|100306|#F580B1}}, _KEY_RCTRL = {{Text|100305|#F580B1}}
+{{Cl|CONST}} _KEY_LALT = {{Text|100308|#F580B1}}, _KEY_RALT = {{Text|100307|#F580B1}}
+{{Cl|CONST}} _KEY_LAPPLE = {{Text|100310|#F580B1}}, _KEY_RAPPLE = {{Text|100309|#F580B1}}
+{{Cl|CONST}} _KEY_F1 = {{Text|15104|#F580B1}}, _KEY_F2 = {{Text|15360|#F580B1}}, _KEY_F3 = {{Text|15616|#F580B1}}, _KEY_F4 = {{Text|15872|#F580B1}}
+{{Cl|CONST}} _KEY_F5 = {{Text|16128|#F580B1}}, _KEY_F6 = {{Text|16384|#F580B1}}, _KEY_F7 = {{Text|16640|#F580B1}}, _KEY_F8 = {{Text|16896|#F580B1}}
+{{Cl|CONST}} _KEY_F9 = {{Text|17152|#F580B1}}, _KEY_F10 = {{Text|17408|#F580B1}}, _KEY_F11 = {{Text|34048|#F580B1}}, _KEY_F12 = {{Text|34304|#F580B1}}
+{{Cl|CONST}} _KEY_INSERT = {{Text|20992|#F580B1}}, _KEY_DELETE = {{Text|21248|#F580B1}}
+{{Cl|CONST}} _KEY_HOME = {{Text|18176|#F580B1}}, _KEY_END = {{Text|20224|#F580B1}}
+{{Cl|CONST}} _KEY_PAGEUP = {{Text|18688|#F580B1}}, _KEY_PAGEDOWN = {{Text|20736|#F580B1}}
+{{Cl|CONST}} _KEY_LEFT = {{Text|19200|#F580B1}}, _KEY_RIGHT = {{Text|19712|#F580B1}}, _KEY_UP = {{Text|18432|#F580B1}}, _KEY_DOWN = {{Text|20480|#F580B1}}
+{{Cl|CONST}} _KEY_BACKSPACE = {{Text|8|#F580B1}}, _KEY_TAB = {{Text|9|#F580B1}}, _KEY_ENTER = {{Text|13|#F580B1}}, _KEY_ESC = {{Text|27|#F580B1}}
+
+{{Text|<nowiki>'ERROR codes (ERROR n triggers an error, n = ERR will return the last occurred error)</nowiki>|#919191}}
+{{Cl|CONST}} _ERR_NONE = {{Text|0|#F580B1}} {{Text|<nowiki>'for compare with ERR only !!</nowiki>|#919191}}
+{{Cl|CONST}} _ERR_NEXT_WITHOUT_FOR = {{Text|1|#F580B1}}
+{{Cl|CONST}} _ERR_SYNTAX_ERROR = {{Text|2|#F580B1}}
+{{Cl|CONST}} _ERR_RETURN_WITHOUT_GOSUB = {{Text|3|#F580B1}}
+{{Cl|CONST}} _ERR_OUT_OF_DATA = {{Text|4|#F580B1}}
+{{Cl|CONST}} _ERR_ILLEGAL_FUNCTION_CALL = {{Text|5|#F580B1}}
+{{Cl|CONST}} _ERR_OVERFLOW = {{Text|6|#F580B1}}
+{{Cl|CONST}} _ERR_OUT_OF_MEMORY = {{Text|7|#F580B1}}
+{{Cl|CONST}} _ERR_LABEL_NOT_DEFINED = {{Text|8|#F580B1}}
+{{Cl|CONST}} _ERR_SUBSCRIPT_OUT_OF_RANGE = {{Text|9|#F580B1}}
+{{Cl|CONST}} _ERR_DUPLICATE_DEFINITION = {{Text|10|#F580B1}}
+{{Cl|CONST}} _ERR_DIVISION_BY_ZERO = {{Text|11|#F580B1}}
+{{Cl|CONST}} _ERR_ILLEGAL_IN_DIRECT_MODE = {{Text|12|#F580B1}}
+{{Cl|CONST}} _ERR_TYPE_MISMATCH = {{Text|13|#F580B1}}
+{{Cl|CONST}} _ERR_OUT_OF_STRING_SPACE = {{Text|14|#F580B1}}
+{{Cl|CONST}} _ERR_STRING_FORMULA_TOO_COMPLEX = {{Text|16|#F580B1}}
+{{Cl|CONST}} _ERR_CANNOT_CONTINUE = {{Text|17|#F580B1}}
+{{Cl|CONST}} _ERR_FUNCTION_NOT_DEFINED = {{Text|18|#F580B1}}
+{{Cl|CONST}} _ERR_NO_RESUME = {{Text|19|#F580B1}}
+{{Cl|CONST}} _ERR_RESUME_WITHOUT_ERROR = {{Text|20|#F580B1}}
+{{Cl|CONST}} _ERR_DEVICE_TIMEOUT = {{Text|24|#F580B1}}
+{{Cl|CONST}} _ERR_DEVICE_FAULT = {{Text|25|#F580B1}}
+{{Cl|CONST}} _ERR_FOR_WITHOUT_NEXT = {{Text|26|#F580B1}}
+{{Cl|CONST}} _ERR_OUT_OF_PAPER = {{Text|27|#F580B1}}
+{{Cl|CONST}} _ERR_WHILE_WITHOUT_WEND = {{Text|29|#F580B1}}
+{{Cl|CONST}} _ERR_WEND_WITHOUT_WHILE = {{Text|30|#F580B1}}
+{{Cl|CONST}} _ERR_DUPLICATE_LABEL = {{Text|33|#F580B1}}
+{{Cl|CONST}} _ERR_SUBPROGRAM_NOT_DEFINED = {{Text|35|#F580B1}}
+{{Cl|CONST}} _ERR_ARGUMENT_COUNT_MISMATCH = {{Text|37|#F580B1}}
+{{Cl|CONST}} _ERR_ARRAY_NOT_DEFINED = {{Text|38|#F580B1}}
+{{Cl|CONST}} _ERR_VARIABLE_REQUIRED = {{Text|40|#F580B1}}
+{{Cl|CONST}} _ERR_FIELD_OVERFLOW = {{Text|50|#F580B1}}
+{{Cl|CONST}} _ERR_INTERNAL_ERROR = {{Text|51|#F580B1}}
+{{Cl|CONST}} _ERR_BAD_FILE_NAME_OR_NUMBER = {{Text|52|#F580B1}}
+{{Cl|CONST}} _ERR_FILE_NOT_FOUND = {{Text|53|#F580B1}}
+{{Cl|CONST}} _ERR_BAD_FILE_MODE = {{Text|54|#F580B1}}
+{{Cl|CONST}} _ERR_FILE_ALREADY_OPEN = {{Text|55|#F580B1}}
+{{Cl|CONST}} _ERR_FIELD_STATEMENT_ACTIVE = {{Text|56|#F580B1}}
+{{Cl|CONST}} _ERR_DEVICE_IO_ERROR = {{Text|57|#F580B1}}
+{{Cl|CONST}} _ERR_FILE_ALREADY_EXISTS = {{Text|58|#F580B1}}
+{{Cl|CONST}} _ERR_BAD_RECORD_LENGTH = {{Text|59|#F580B1}}
+{{Cl|CONST}} _ERR_DISK_FULL = {{Text|61|#F580B1}}
+{{Cl|CONST}} _ERR_INPUT_PAST_END_OF_FILE = {{Text|62|#F580B1}}
+{{Cl|CONST}} _ERR_BAD_RECORD_NUMBER = {{Text|63|#F580B1}}
+{{Cl|CONST}} _ERR_BAD_FILE_NAME = {{Text|64|#F580B1}}
+{{Cl|CONST}} _ERR_TOO_MANY_FILES = {{Text|67|#F580B1}}
+{{Cl|CONST}} _ERR_DEVICE_UNAVAILABLE = {{Text|68|#F580B1}}
+{{Cl|CONST}} _ERR_COMMUNICATION_BUFFER_OVERFLOW = {{Text|69|#F580B1}}
+{{Cl|CONST}} _ERR_PERMISSION_DENIED = {{Text|70|#F580B1}}
+{{Cl|CONST}} _ERR_DISK_NOT_READY = {{Text|71|#F580B1}}
+{{Cl|CONST}} _ERR_DISK_MEDIA_ERROR = {{Text|72|#F580B1}}
+{{Cl|CONST}} _ERR_FEATURE_UNAVAILABLE = {{Text|73|#F580B1}}
+{{Cl|CONST}} _ERR_RENAME_ACROSS_DISKS = {{Text|74|#F580B1}}
+{{Cl|CONST}} _ERR_PATH_FILE_ACCESS_ERROR = {{Text|75|#F580B1}}
+{{Cl|CONST}} _ERR_PATH_NOT_FOUND = {{Text|76|#F580B1}}
+{{Cl|CONST}} _ERR_INVALID_HANDLE = {{Text|258|#F580B1}}
+{{CodeEnd}}
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.0.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageReferences}}

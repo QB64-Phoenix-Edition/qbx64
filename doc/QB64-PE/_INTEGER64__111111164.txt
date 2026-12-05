@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:39}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:22}}
 {{DISPLAYTITLE:_INTEGER64}}
 [[_INTEGER64]] is an 8 byte number type definition that can hold whole numerical values.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:04}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:47}}
 {{DISPLAYTITLE:_MEMEXISTS}}
 The [[_MEMEXISTS]] function returns true (-1) if the memory block variable name specified exists in memory and false (0) if it does not.
 

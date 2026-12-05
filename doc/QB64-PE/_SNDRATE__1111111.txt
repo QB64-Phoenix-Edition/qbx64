@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:04}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:48}}
 {{DISPLAYTITLE:_SNDRATE}}
 The [[_SNDRATE]] function returns the sample rate frequency per second of the current computer's sound card.
 

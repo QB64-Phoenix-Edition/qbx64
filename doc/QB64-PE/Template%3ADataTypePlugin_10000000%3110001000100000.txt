@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:31}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:11}}
 {{FixedStart}}
          Table 1: The variable types supported by the QB64 language.
 ┌───────────────────────────────────────────────────────────────────────────┐

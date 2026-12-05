@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:44}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:23}}
 The [[WRITE (file statement)|WRITE #]] file statement writes a list of comma separated variable values to a sequential file or port.
 
 

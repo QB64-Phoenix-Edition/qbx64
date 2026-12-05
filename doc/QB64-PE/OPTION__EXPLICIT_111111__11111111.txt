@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:39}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:22}}
 {{DISPLAYTITLE:OPTION _EXPLICIT}}
 [[OPTION _EXPLICIT]] instructs the compiler to require variable declaration with [[DIM]], [[REDIM]] or an equivalent statement.
 

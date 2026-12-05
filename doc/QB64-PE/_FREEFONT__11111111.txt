@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:13}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:56}}
 {{DISPLAYTITLE:_FREEFONT}}
 The [[_FREEFONT]] statement frees a font handle that was created by [[_LOADFONT]].
 

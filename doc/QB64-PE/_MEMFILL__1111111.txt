@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:06}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:48}}
 {{DISPLAYTITLE:_MEMFILL}}
 The [[_MEMFILL]] statement converts a value to a specified type, then fills memory with that type including any non-whole remainder.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:34}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:13}}
 The '''VARPTR''' function returns an [[INTEGER]] value that is the offset part of the variable or array memory address within it's segment.
 
 

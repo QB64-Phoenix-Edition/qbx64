@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:26}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:06}}
 An '''underscore''' can be used at the end of a line of code to continue a code line to the next line.
 
 

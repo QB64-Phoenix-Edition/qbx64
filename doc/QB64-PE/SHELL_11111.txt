@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:47}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:02:30}}
 The [[SHELL]] statement allows a program to run external programs or command line statements in Windows, macOS and Linux.
 
 

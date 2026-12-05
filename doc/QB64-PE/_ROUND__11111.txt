@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:21}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:04}}
 {{DISPLAYTITLE:_ROUND}}
 The '''_ROUND''' function rounds [[SINGLE]], [[DOUBLE]] and [[_FLOAT]] decimal point numbers to the nearest [[INTEGER]], [[LONG]] or [[_INTEGER64]] value with one exception. If the fraction of the decimal point number is exactly .5, then it is '''always''' rounded to the nearest '''even''' integer value.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:35}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:19}}
 {{DISPLAYTITLE:_INFLATE$}}
 The [[_INFLATE$]] function decompresses a [[STRING|string]] compressed by the [[_DEFLATE$]] function.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:26}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:11}}
 The [[INPUT$]] function is used to receive data from the user's keyboard, an open file or an open port.
 
 

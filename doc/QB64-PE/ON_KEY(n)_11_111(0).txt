@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:34}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:16}}
 The [[ON KEY(n)]] statement defines a line number or label to go to (or a [[SUB]] to run) when a specified key is pressed.
 
 

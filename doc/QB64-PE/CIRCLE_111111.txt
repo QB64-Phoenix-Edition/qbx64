@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:08}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:52}}
 The [[CIRCLE]] statement is used in graphic [[SCREEN]] modes to create circles, arcs or ellipses.
 
 
@@ -23,6 +23,19 @@ The [[CIRCLE]] statement is used in graphic [[SCREEN]] modes to create circles, 
 * Commas after the {{Parameter|drawColor%}} parameter are not required when creating a normal circle. {{Parameter|drawColor%}} can also be omitted to use the last color used in a draw statement.
 * The graphic cursor is set to the center of the program window on program start for [[STEP]] relative coordinates.
 * '''CIRCLE can be used in any graphic screen mode, but cannot be used in the default screen mode 0 as it is text only.'''
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''all'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
 
 
 {{PageExamples}}

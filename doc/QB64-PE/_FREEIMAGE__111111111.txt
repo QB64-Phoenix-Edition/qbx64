@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:14}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:57}}
 {{DISPLAYTITLE:_FREEIMAGE}}
 The '''_FREEIMAGE''' statement releases the designated file image created by the [[_LOADIMAGE]], [[_NEWIMAGE]] or [[_COPYIMAGE]] functions from memory when they are no longer needed.
 

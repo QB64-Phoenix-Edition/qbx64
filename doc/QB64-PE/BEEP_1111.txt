@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:54}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:38}}
 The '''BEEP''' statement produces a beep sound through the sound card.
 
 

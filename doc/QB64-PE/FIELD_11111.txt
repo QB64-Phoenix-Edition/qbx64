@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:03}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:48}}
 The [[FIELD]] statement creates a [[STRING]] type definition for a [[RANDOM|random]]-access file buffer.
 
 

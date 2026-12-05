@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:28}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:11}}
 {{DISPLAYTITLE:_MOUSEMOVEMENTX}}
 The '''_MOUSEMOVEMENTX''' function returns the relative horizontal position of the mouse cursor as a positive or negative value.
 

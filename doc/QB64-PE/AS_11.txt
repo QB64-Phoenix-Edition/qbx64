@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:50}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:34}}
 The [[AS]] keyword defines a variable data [[Variable Types|type]].
 
 

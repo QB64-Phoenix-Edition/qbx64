@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:24}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:08}}
 [[NOT]] is a [[Boolean|boolean]] logical operator that will change a false statement to a true one and vice-versa.
 
 

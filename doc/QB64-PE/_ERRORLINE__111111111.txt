@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:01}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:44}}
 {{DISPLAYTITLE:_ERRORLINE}}
 The [[_ERRORLINE]] function returns the source code line number that caused the most recent runtime error.
 

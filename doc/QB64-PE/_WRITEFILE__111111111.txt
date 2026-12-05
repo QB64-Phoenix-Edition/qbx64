@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:41}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:25}}
 {{DISPLAYTITLE: _WRITEFILE}}
 The '''_WRITEFILE''' statement writes a string into a new file, overwriting an existing file of the same name. It does [[OPEN]], [[PUT]] and [[CLOSE]] the file in one run. It's the counterpart to the [[_READFILE$]] function.
 

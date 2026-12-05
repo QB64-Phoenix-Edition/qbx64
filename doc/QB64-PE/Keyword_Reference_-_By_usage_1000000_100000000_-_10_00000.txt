@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:39}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:25}}
 {| align="Right"
 |  __TOC__
 |}
@@ -195,6 +195,9 @@ See also: [[Arrays]]
 * [[_CWD$]] (function) {{Text|returns the current working directory path as a [[STRING]].}}
 * [[_DONTWAIT]] (SHELL action) {{Text|allows the program to continue without waiting for the other program to close.}}
 * [[_FILEEXISTS]] (function) {{Text|returns -1 if the file name [[STRING|string]] parameter exists. Zero if it does not.}}
+* [[_FILEDATETIME$]] (function) {{Text|returns a [[STRING]] that indicates the date and time when a file was created or last modified.}}
+* [[_FILELEN]] (function) {{Text|returns an [[_UNSIGNED]] [[_INTEGER64]] specifying the length of a file in bytes.}}
+* [[_GETATTR]] (function) {{Text|returns a [[LONG]] representing the attributes of a file, directory, or folder.}}
 * [[_FINISHDROP]] (statement) {{Text| resets [[_TOTALDROPPEDFILES]] and clears the [[_DROPPEDFILE]] list of items (files/folders).}}
 * [[_HIDE]] (SHELL action) {{Text|hides the DOS screen output during a shell.}}
 * [[_LASTBUTTON]] (function) {{Text|returns the number of buttons available on a specified number device listed by [[DEVICE$]].}}
@@ -288,6 +291,9 @@ See also: [[Arrays]]
 
 * [[_DIREXISTS]] (function) {{Text|returns -1 if the directory folder name [[STRING|string]] parameter exists. Zero if it does not.}}
 * [[_FILEEXISTS]] (function) {{Text|returns -1 if the file name [[STRING|string]] parameter exists. Zero if it does not.}}
+* [[_FILEDATETIME$]] (function) {{Text|returns a [[STRING]] that indicates the date and time when a file was created or last modified.}}
+* [[_FILELEN]] (function) {{Text|returns an [[_UNSIGNED]] [[_INTEGER64]] specifying the length of a file in bytes.}}
+* [[_GETATTR]] (function) {{Text|returns a [[LONG]] representing the attributes of a file, directory, or folder.}}
 * [[_READFILE$]] (function) {{Text|directly read a file into a string, without [[OPEN]]/[[CLOSE]] overhead.}}
 * [[_WRITEFILE]] (statement) {{Text|directly write a string into a file, without [[OPEN]]/[[CLOSE]] overhead.}}
 * [[ACCESS]] (clause) {{Text|used in a networking [[OPEN]] statement to allow READ or WRITE access to files.}}

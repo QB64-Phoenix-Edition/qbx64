@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:55}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:02:37}}
 The '''SQR''' function returns the square root of a numerical value.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:21:49}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:55:33}}
 {{DISPLAYTITLE:_LOGERROR}}
 The '''_LOGERROR''' statement writes a log message at the Error level with an accompanying stacktrace.
 

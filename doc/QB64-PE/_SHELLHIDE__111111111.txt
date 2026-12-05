@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:42}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:26}}
 {{DISPLAYTITLE:_SHELLHIDE}}
 The [[_SHELLHIDE]] function hides the console window and returns any [[INTEGER]] code sent when a program exits.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:19}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:04}}
 [[CSNG]] converts a numerical value to the closest [[SINGLE]]-precision number.
 
 

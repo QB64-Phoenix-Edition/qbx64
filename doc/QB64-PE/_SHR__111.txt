@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:23:44}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:28}}
 {{DISPLAYTITLE:_SHR}}
 The [[_SHR]] function is used to shift the bits of a numerical value to the right.
 

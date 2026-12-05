@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:23}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:03}}
 The '''UBOUND''' function returns the largest valid index (upper bound) of an array dimension.
 
 

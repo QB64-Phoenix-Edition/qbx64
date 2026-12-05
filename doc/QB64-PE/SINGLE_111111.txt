@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:50}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:02:32}}
 '''SINGLE''' variables are 32-bits floating point numerical values up to seven digits precision ([[Wikipedia:Single-precision_floating-point_format|see IEEE 754 Single precision]]).
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:20:24}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:05}}
 {{DISPLAYTITLE:_COPYIMAGE}}
 This function creates an identical designated image in memory with a different negative [[LONG]] handle value.
 

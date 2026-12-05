@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:04}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:48}}
 The [[CHDIR]] statement changes the program's location from one working directory to another by specifying a literal or variable [[STRING]] path.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:20:47}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:29}}
 {{DISPLAYTITLE:_DIR$}}
 The '''_DIR$''' function returns common paths such as Documents, Pictures, Music, Desktop, etc.
 

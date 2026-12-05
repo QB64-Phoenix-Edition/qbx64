@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:20:38}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:54:20}}
 {{DISPLAYTITLE:_DESKTOPHEIGHT}}
 The [[_DESKTOPHEIGHT]] function returns the height of the users current desktop.
 

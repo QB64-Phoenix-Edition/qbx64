@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:19:17}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:52:59}}
 {{DISPLAYTITLE:_ACCEPTFILEDROP (function)}}
 The '''_ACCEPTFILEDROP''' function returns a boolean value according to the current drag'n'drop state (on/off).
 

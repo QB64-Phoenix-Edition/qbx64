@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:02}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:45}}
 The [[PRINT (file statement)|PRINT #]] statement prints numeric or string expressions to a sequential file, IO port or device.
 
 

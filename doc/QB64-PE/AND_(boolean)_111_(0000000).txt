@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:45}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:29}}
 The [[AND (boolean)|AND]] conditonal operator is used to include another evaluation in an [[IF...THEN]] or [[Boolean]] statement.
 
 

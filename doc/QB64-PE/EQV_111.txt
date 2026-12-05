@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:54}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:59:38}}
 The [[EQV]] operator returns a value based on the ''equivalence'' of two conditions or values.
 
 

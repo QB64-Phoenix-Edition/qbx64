@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:35}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:20}}
 {{DISPLAYTITLE:_WHEEL}}
 The '''_WHEEL''' function returns the relative position of a specified wheel number on a controller device.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:03}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:47}}
 [[CHAIN]] is used to change seamlessly from one module to another one in a program.
 
 

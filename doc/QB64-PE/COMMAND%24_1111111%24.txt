@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:25:15}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:58:59}}
 The '''COMMAND$''' function returns the command line argument(s) passed when a program is run.
 
 

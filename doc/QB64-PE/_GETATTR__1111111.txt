@@ -1,0 +1,101 @@
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:03:29}}
+{{DISPLAYTITLE: _GETATTR}}
+The '''_GETATTR''' function returns the attributes of a file or directory as a bitmask. It provides information about file properties such as read-only status, hidden status, and whether it's a directory.
+
+
+{{PageSyntax}}
+: {{Parameter|attributes&}} = [[_GETATTR]]({{Parameter|fileSpec$}})
+
+
+{{PageParameters}}
+* {{Parameter|attributes&}} is the returned attribute bitmask as a [[LONG]]. The value is the sum of the applicable attribute values.
+* {{Parameter|fileSpec$}} is the name of the file or directory as literal or variable [[STRING]], if required inclusive a full or relative path.
+
+
+{{PageDescription}}
+* This function is useful for checking file or directory properties before performing operations on them.
+* The return value is a bitmask where each bit represents a specific attribute. You can use bitwise [[AND]] to check for specific attributes.
+* If the file or directory does not exist or cannot be accessed, the function generates an appropriate error message.
+
+{{FixedStart}}
+The following attribute values can be returned (summed if multiple attributes apply):
+
+'''Value''' | '''Attribute'''        | '''Description'''
+<nowiki>------+------------------+------------------------------</nowiki>
+    0 | Normal           | No special attributes
+    1 | Read-only        | File cannot be modified
+    2 | Hidden           | File is hidden
+    4 | System           | File is a system file (Windows only)
+   16 | Directory        | Path is a directory
+   32 | Archive          | File has been modified since last backup (Windows only)
+   64 | Symlink/Junction | Path is a symbolic link, junction, or hard link
+{{FixedEnd}}
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.8.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* On Unix-like OSes, hidden files are detected by checking if the filename starts with a dot "'''.'''".
+
+
+{{PageExamples}}
+;Example 1: Check if a file is read-only.
+{{CodeStart}}
+f$ = {{Text|<nowiki>"config.dat"</nowiki>|#FFB100}}
+attr& = {{Cl|_GETATTR}}(f$)
+
+{{Cl|IF}} attr& {{Cl|AND (boolean)|AND}} {{Text|1|#F580B1}} {{Cl|THEN}}
+    {{Cl|PRINT}} {{Text|<nowiki>"File is read-only"</nowiki>|#FFB100}}
+{{Cl|ELSE}}
+    {{Cl|PRINT}} {{Text|<nowiki>"File is writable"</nowiki>|#FFB100}}
+{{Cl|END IF}}
+{{CodeEnd}}
+
+----
+
+;Example 2: Check if a path is a directory.
+{{CodeStart}}
+p$ = {{Text|<nowiki>"./data"</nowiki>|#FFB100}}
+attr& = {{Cl|_GETATTR}}(p$)
+
+{{Cl|IF}} attr& {{Cl|AND (boolean)|AND}} {{Text|16|#F580B1}} {{Cl|THEN}}
+    {{Cl|PRINT}} {{Text|<nowiki>"Path is a directory"</nowiki>|#FFB100}}
+{{Cl|ELSE}}
+    {{Cl|PRINT}} {{Text|<nowiki>"Path is a file"</nowiki>|#FFB100}}
+{{Cl|END IF}}
+{{CodeEnd}}
+
+----
+
+;Example 3: Display all attributes of a file.
+{{CodeStart}}
+f$ = {{Text|<nowiki>"test.txt"</nowiki>|#FFB100}}
+attr& = {{Cl|_GETATTR}}(f$)
+
+{{Cl|PRINT}} {{Text|<nowiki>"Attributes: "</nowiki>|#FFB100}}; attr&
+
+{{Cl|IF}} attr& {{Cl|AND (boolean)|AND}} {{Text|1|#F580B1}} {{Cl|THEN}} {{Cl|PRINT}} {{Text|<nowiki>"  Read-only"</nowiki>|#FFB100}}
+{{Cl|IF}} attr& {{Cl|AND (boolean)|AND}} {{Text|2|#F580B1}} {{Cl|THEN}} {{Cl|PRINT}} {{Text|<nowiki>"  Hidden"</nowiki>|#FFB100}}
+{{Cl|IF}} attr& {{Cl|AND (boolean)|AND}} {{Text|4|#F580B1}} {{Cl|THEN}} {{Cl|PRINT}} {{Text|<nowiki>"  System"</nowiki>|#FFB100}}
+{{Cl|IF}} attr& {{Cl|AND (boolean)|AND}} {{Text|16|#F580B1}} {{Cl|THEN}} {{Cl|PRINT}} {{Text|<nowiki>"  Directory"</nowiki>|#FFB100}}
+{{Cl|IF}} attr& {{Cl|AND (boolean)|AND}} {{Text|32|#F580B1}} {{Cl|THEN}} {{Cl|PRINT}} {{Text|<nowiki>"  Archive"</nowiki>|#FFB100}}
+{{Cl|IF}} attr& {{Cl|AND (boolean)|AND}} {{Text|64|#F580B1}} {{Cl|THEN}} {{Cl|PRINT}} {{Text|<nowiki>"  Symlink/Junction"</nowiki>|#FFB100}}
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [[_FILELEN]], [[_FILEDATETIME$]]
+* [[_FILEEXISTS]], [[_DIREXISTS]]
+* [[_FILES$]], [[_DIR$]]
+
+
+{{PageNavigation}}

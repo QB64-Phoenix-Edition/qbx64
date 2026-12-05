@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:26:15}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:00:01}}
 The [[GOTO]] statement sends the procedure to a line label or a line number in the program.
 
 

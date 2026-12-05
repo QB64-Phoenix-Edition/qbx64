@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:24:08}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:57:52}}
 {{DISPLAYTITLE:_SNDRAWLEN}}
 The [[_SNDRAWLEN]] function returns the length, in seconds, of a [[_SNDRAW]]/[[_SNDRAWBATCH]] sound currently queued.
 

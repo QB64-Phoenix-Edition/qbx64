@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:48}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:30}}
 The [[PAINT]] statement is used to fill a delimited area in a graphic screen mode with color.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:29:02}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:02:44}}
 The [[STRIG(n)]] statement controls event trapping for a particular joystick or game pad device button.
 
 

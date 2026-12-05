@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:55}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:37}}
 The '''PLAY''' function returns the amount of time (in seconds) in the background music queue.
 
 

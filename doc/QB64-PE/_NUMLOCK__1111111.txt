@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:39}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:22}}
 {{DISPLAYTITLE: _NUMLOCK}}
 The [[_NUMLOCK]] statement sets the state of the Num Lock key.
 

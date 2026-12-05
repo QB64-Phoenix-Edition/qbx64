@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:28:39}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:02:22}}
 The '''SEEK''' function returns the byte or record position in a file, which is read or written next.
 
 

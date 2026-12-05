@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:22:47}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:15:56:30}}
 {{DISPLAYTITLE:_ORELSE}}
 '''_ORELSE''' is a [[Boolean|boolean]] logical operator that performs short-circuiting inclusive logical disjunction on two expressions.
 

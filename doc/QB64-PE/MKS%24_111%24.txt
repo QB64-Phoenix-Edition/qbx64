@@ -1,5 +1,5 @@
-{{QBDLDATE:10-26-2026}}
-{{QBDLTIME:00:27:19}}
+{{QBDLDATE:12-05-2026}}
+{{QBDLTIME:16:01:03}}
 The [[MKS$]] function encodes a [[SINGLE]] numerical value into a 4-byte [[ASCII]] [[STRING]] value.
 
 
