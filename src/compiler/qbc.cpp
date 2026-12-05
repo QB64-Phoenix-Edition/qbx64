@@ -15,13 +15,13 @@
 namespace {
 
     void PrintUsage() {
-        std::printf("Usage: qbc [options] <main.bas> [modules/objects/libs...] [-o <output>]\n"
+        std::printf("Usage: qbc [options] <source.bas> [modules/objects/libs...] [-o <output>]\n"
                     "\n"
                     "Options:\n"
                     "  -?, -h, --help  Show help text\n"
                     "  -v, --version   Show version information\n"
                     "  -x              Compile to executable (default)\n"
-                    "  -c              Compile to object file only (no link)\n"
+                    "  -c              Compile to object file(s) only (no link)\n"
                     "  -o <output>     Specify output filename\n"
                     "  -e              Enforce variable declaration (compilation-scoped)\n"
                     "  -w              Show warnings\n"
@@ -37,21 +37,23 @@ namespace {
                     "  --dump-symbols  Dump the symbol table to stdout\n"
                     "\n"
                     "Compiler/formatter settings (-f:<name>=<v>):\n"
-                    "  -f:MainModule=[true|false]          Override main module role (default: auto)\n"
-                    "  -f:LibraryPath=[dir]                Add library search directory\n"
-                    "  -f:DebugInfo=[true|false]           Embed C++ debug info (default: false)\n"
-                    "  -f:StripDebugSymbols=[true|false]   Strip debug symbols from output (default: false)\n"
-                    "  -f:OptimizationLevel=[0|1|2|3]      Native optimization level (default: none)\n"
-                    "  -f:OptimizeCppProgram=[true|false]  Enable high-level optimization (default: false)\n"
-                    "  -f:EnableLTO=[true|false]           Enable link-time optimization (default: false)\n"
-                    "  -f:ExtraCppFlags=[string]           Extra C++ compiler flags\n"
-                    "  -f:ExtraLinkerFlags=[string]        Extra linker flags\n"
-                    "  -f:AutoIndent=[true|false]          Auto-indent lines (default: true)\n"
-                    "  -f:AutoIndentSize=[integer]         Formatter indent width (default: 4)\n"
-                    "  -f:IndentSubs=[true|false]          Indent SUBs and FUNCTIONs (default: true)\n"
-                    "  -f:AutoLayout=[true|false]          Formatter auto single-spacing (default: true)\n"
-                    "  -f:KeywordCapitals=[true|false]     Upper-case keywords (default: true)\n"
-                    "  -f:KeywordLowercase=[true|false]    Lower-case keywords (default: false)\n");
+                    "  -f:MainModule=[auto|true|false]       Set main module role (default: auto)\n"
+                    "  -f:LibraryPath=[dir]                  Add library search directory (repeatable)\n"
+                    "  -f:DebugInfo=[true|false]             Embed C++ debug info (default: false)\n"
+                    "  -f:AbsoluteDebugPaths=[true|false]    Use absolute #line debug paths (default: false)\n"
+                    "  -f:StripDebugSymbols=[true|false]     Strip debug symbols from output (default: false)\n"
+                    "  -f:OptimizationLevel=[none|0|1|2|3]   Native optimization level (default: none)\n"
+                    "  -f:OptimizeCppProgram=[true|false]    Enable -O2 C++ optimization (default: false)\n"
+                    "  -f:EnableLTO=[true|false]             Enable link-time optimization (default: false)\n"
+                    "  -f:ExtraCppFlags=[string]             Extra C++ compiler flags (repeatable)\n"
+                    "  -f:ExtraLinkerFlags=[string]          Extra linker flags (repeatable)\n"
+                    "  -f:AutoIndent=[true|false]            Auto-indent lines (default: true)\n"
+                    "  -f:AutoIndentSize=[integer]           Formatter indent width (0-16, default: 4)\n"
+                    "  -f:IndentSubs=[true|false]            Indent SUBs and FUNCTIONs (default: true)\n"
+                    "  -f:AutoLayout=[true|false]            Formatter auto single-spacing (default: true)\n"
+                    "  -f:KeywordCapitals=[true|false]       Upper-case keywords (default: true)\n"
+                    "  -f:KeywordLowercase=[true|false]      Lower-case keywords (default: false)\n"
+                    "  Note: Equal KeywordCapitals/KeywordLowercase values select CamelCase.\n");
     }
 
     bool ParseBoolSetting(const char *settingName, const std::string &value, bool &outValue, QBC::DiagnosticSink &sink) {
@@ -162,12 +164,21 @@ namespace {
         const std::string value = arg.substr(eqPos + 1);                            // Extract value (preserve case)
 
         if (setting == "MAINMODULE") {
-            bool flag = false;
-            if (!ParseBoolSetting("MainModule", value, flag, sink)) {
-                return false;
+            const std::string valueUpper = QBX::String::ToUpper(value);
+            if (valueUpper == "AUTO") {
+                opts.mainModuleExplicit = -1;
+                return true;
             }
-            opts.mainModuleExplicit = flag ? 1 : 0;
-            return true;
+            if (valueUpper == "TRUE" || valueUpper == "1") {
+                opts.mainModuleExplicit = 1;
+                return true;
+            }
+            if (valueUpper == "FALSE" || valueUpper == "0") {
+                opts.mainModuleExplicit = 0;
+                return true;
+            }
+            sink.Error("invalid value for -f:MainModule: '" + value + "'; expected auto, true, or false", {});
+            return false;
         }
 
         if (setting == "OPTIMIZECPPPROGRAM") {
@@ -205,8 +216,9 @@ namespace {
             const char *displayName;
             bool *target;
         };
-        const std::array<BoolSettingEntry, 6> boolSettings = {{
+        const std::array<BoolSettingEntry, 7> boolSettings = {{
             {"DEBUGINFO", "DebugInfo", &opts.debugInfo},
+            {"ABSOLUTEDEBUGPATHS", "AbsoluteDebugPaths", &opts.absoluteDebugPaths},
             {"STRIPDEBUGSYMBOLS", "StripDebugSymbols", &opts.stripDebugSymbols},
             {"ENABLELTO", "EnableLTO", &opts.enableLto},
             {"AUTOINDENT", "AutoIndent", &opts.autoIndent},
@@ -222,18 +234,22 @@ namespace {
         if (setting == "LIBRARYPATH") {
             opts.libraryPaths.push_back(value);
         } else if (setting == "OPTIMIZATIONLEVEL") {
-            if (value == "0" || value == "1" || value == "2" || value == "3") {
+            const std::string valueUpper = QBX::String::ToUpper(value);
+            if (valueUpper == "NONE") {
+                opts.optimizationLevel = -1;
+                opts.optimise = false;
+            } else if (value == "0" || value == "1" || value == "2" || value == "3") {
                 const int32_t level = std::stoi(value);
                 opts.optimizationLevel = level;
                 opts.optimise = (level > 0);
             } else {
-                sink.Error("invalid optimization level '" + value + "'; expected 0, 1, 2, or 3", {});
+                sink.Error("invalid value for -f:OptimizationLevel: '" + value + "'; expected none, 0, 1, 2, or 3", {});
                 return false;
             }
         } else if (setting == "AUTOINDENTSIZE") {
             int32_t width = 4;
             if (!ParseNonNegativeInt(value, 0, 16, width)) {
-                sink.Error("invalid indent width '" + value + "'; expected integer between 0 and 16", {});
+                sink.Error("invalid value for -f:AutoIndentSize: '" + value + "'; expected integer between 0 and 16", {});
                 return false;
             }
             opts.indentSize = width;

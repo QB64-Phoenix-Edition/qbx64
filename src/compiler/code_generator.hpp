@@ -24,6 +24,7 @@
 #include "version.hpp"
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -62,13 +63,21 @@ namespace QBC {
             }
             return text;
         }
+
+        inline std::filesystem::path ResolveCanonicalPath(const std::filesystem::path &path) {
+            std::error_code ec;
+            std::filesystem::path absPath = path.is_absolute() ? path : (std::filesystem::current_path(ec) / path);
+            std::filesystem::path canPath = std::filesystem::weakly_canonical(absPath, ec);
+            return (!ec && !canPath.empty()) ? canPath : absPath.lexically_normal();
+        }
     } // namespace
 
     // Options that control code generation.
     struct CodeGenOptions {
-        bool emitLineDirectives = true; // #line N "file.bas" directives
-        bool keepCppFile = false;       // Set by -fkeep-cpp CLI flag
-        bool debugMode = false;         // Emit extra runtime checks
+        bool emitLineDirectives = true;   // #line N "file.bas" directives
+        bool absoluteDebugPaths = false;  // Emit absolute paths in #line instead of relative to main source
+        bool keepCppFile = false;         // Set by -fkeep-cpp CLI flag
+        bool debugMode = false;           // Emit extra runtime checks
         bool isMainModule = true;
         const PreprocessMetadata *metadata = nullptr;
     };
@@ -115,6 +124,8 @@ namespace QBC {
         bool localErrGuardEmittedInProc = false;
         int32_t localErrGuardCounter = 0; // unique suffix for guard variable names
         std::string sourcePath;
+        std::filesystem::path mainSourceDir;
+        std::unordered_map<std::string, std::string> debugPathCache;
         // per-function error dispatch function name
         // FOR-loop generation index (reset per procedure for two-pass temp matching)
         int32_t forLoopGenIndex = 0;
@@ -128,6 +139,7 @@ namespace QBC {
 
         void Emit(std::string_view text);
         void EmitLine(std::string_view text = "");
+        [[nodiscard]] std::string FormatDebugPath(std::string_view filePath);
         void EmitLineDirective(const SourceLocation &loc);
 
         // ── Header / preamble ─────────────────────────────────────────────────────
@@ -374,6 +386,13 @@ namespace QBC {
     inline bool CodeGenerator::Generate(const TranslationUnit &tu, std::ostream &outStream) {
         out = &outStream;
         sourcePath = tu.fileName;
+        debugPathCache.clear();
+        if (!sourcePath.empty() && sourcePath != "<stdin>" && sourcePath != "<unknown>") {
+            mainSourceDir = ResolveCanonicalPath(std::filesystem::path(sourcePath)).parent_path();
+        } else {
+            std::error_code ec;
+            mainSourceDir = std::filesystem::current_path(ec);
+        }
         constInlineScopes.clear();
         constInlineScopes.emplace_back();
         stmtIdCounter = 0;
@@ -475,13 +494,44 @@ namespace QBC {
         Emit("\n");
     }
 
+    inline std::string CodeGenerator::FormatDebugPath(std::string_view filePath) {
+        const std::string rawKey(filePath);
+        auto it = debugPathCache.find(rawKey);
+        if (it != debugPathCache.end()) {
+            return it->second;
+        }
+
+        auto cacheAndReturn = [&](std::string result) -> std::string {
+            debugPathCache.emplace(rawKey, result);
+            return result;
+        };
+
+        if (rawKey.empty() || rawKey == "<stdin>" || rawKey == "<unknown>") {
+            return cacheAndReturn(rawKey);
+        }
+
+        const std::filesystem::path absTarget = ResolveCanonicalPath(std::filesystem::path(rawKey));
+
+        if (opts.absoluteDebugPaths || mainSourceDir.empty()) {
+            return cacheAndReturn(absTarget.generic_string());
+        }
+
+        std::error_code ec;
+        std::filesystem::path relTarget = std::filesystem::relative(absTarget, mainSourceDir, ec);
+        if (!ec && !relTarget.empty()) {
+            return cacheAndReturn(relTarget.generic_string());
+        }
+
+        return cacheAndReturn(absTarget.generic_string());
+    }
+
     inline void CodeGenerator::EmitLineDirective(const SourceLocation &loc) {
         if (!opts.emitLineDirectives || !loc.IsValid()) {
             return;
         }
-        std::string escapedFile = loc.file;
-        std::replace(escapedFile.begin(), escapedFile.end(), '\\', '/');
-        EmitLine("#line " + std::to_string(loc.line) + " \"" + escapedFile + "\"");
+        const std::string &rawFile = loc.file.empty() ? sourcePath : loc.file;
+        const std::string formattedPath = FormatDebugPath(rawFile);
+        EmitLine("#line " + std::to_string(loc.line) + " \"" + EscapeCppStringLiteral(formattedPath) + "\"");
     }
 
     inline void CodeGenerator::IndexProcedures(const TranslationUnit &tu) {

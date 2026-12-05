@@ -88,6 +88,13 @@ TEST_CASE("cli/optimizer_precedence", "[cli]") {
         INFO(res.output);
         CHECK(res.output.find("\"-O3\"") != std::string::npos);
     }
+
+    SECTION("OptimizationLevel=none clears earlier OptimizationLevel=3") {
+        auto res = runWithFlags({"-f:OptimizationLevel=3", "-f:OptimizationLevel=none"}, cfg.isWindows ? "o4.exe" : "o4");
+        INFO(res.output);
+        CHECK(res.output.find("\"-O3\"") == std::string::npos);
+        CHECK(res.output.find("\"-O2\"") == std::string::npos);
+    }
 }
 
 TEST_CASE("cli/flag_splitting_and_validation", "[cli]") {
@@ -131,9 +138,12 @@ TEST_CASE("cli/flag_splitting_and_validation", "[cli]") {
             {"-f:AutoLayout=maybe", "invalid value for -f:AutoLayout"},
             {"-f:KeywordCapitals=maybe", "invalid value for -f:KeywordCapitals"},
             {"-f:KeywordLowercase=maybe", "invalid value for -f:KeywordLowercase"},
-            {"-f:AutoIndentSize=-1", "invalid indent width"},
-            {"-f:AutoIndentSize=17", "invalid indent width"},
-            {"-f:AutoIndentSize=abc", "invalid indent width"},
+            {"-f:AutoIndentSize=-1", "invalid value for -f:AutoIndentSize"},
+            {"-f:AutoIndentSize=17", "invalid value for -f:AutoIndentSize"},
+            {"-f:AutoIndentSize=abc", "invalid value for -f:AutoIndentSize"},
+            {"-f:MainModule=maybe", "invalid value for -f:MainModule"},
+            {"-f:AbsoluteDebugPaths=maybe", "invalid value for -f:AbsoluteDebugPaths"},
+            {"-f:OptimizationLevel=4", "invalid value for -f:OptimizationLevel"},
         };
 
         for (const auto &[flag, errSub] : badFlags) {
@@ -152,6 +162,57 @@ TEST_CASE("cli/flag_splitting_and_validation", "[cli]") {
         auto noColRes = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-k", (dir / "missing_file.bas").string()}, dir, {{"NO_COLOR", "1"}});
         CHECK(noColRes.exitCode != 0);
         CHECK(noColRes.output.find("\x1b[") == std::string::npos);
+    }
+}
+
+TEST_CASE("cli/absolute_debug_paths_and_main_module_auto", "[cli]") {
+    auto &cfg = QBC::Test::GetConfig();
+    std::filesystem::path dir = MakeCliWorkDir("debug_paths");
+    std::filesystem::path srcSub = dir / "sub";
+    std::filesystem::path outSub = dir / "out";
+    std::filesystem::create_directories(srcSub);
+    std::filesystem::create_directories(outSub);
+
+    std::filesystem::path incPath = dir / "helper.bi";
+    std::filesystem::path mainPath = srcSub / "prog.bas";
+    std::filesystem::path libPath = dir / "modonly.bas";
+    REQUIRE(QBC::Test::WriteAllText(incPath, "DIM x AS INTEGER\nx = 1\n"));
+    REQUIRE(QBC::Test::WriteAllText(mainPath, "$CONSOLE:ONLY\n$INCLUDE:'../helper.bi'\n_ECHO \"ok\"\nSYSTEM\n"));
+    REQUIRE(QBC::Test::WriteAllText(libPath, "SUB HelperSub\n_ECHO \"helper\"\nEND SUB\n"));
+
+    std::filesystem::path cppPath = outSub / "prog.bas.cpp";
+
+    SECTION("Default AbsoluteDebugPaths=false emits #line paths relative to main source file") {
+        std::filesystem::path exePath = outSub / (cfg.isWindows ? "prog.exe" : "prog");
+        auto res = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-z", "-q", "-m", mainPath.string(), "-o", exePath.string()}, dir);
+        INFO(res.output);
+        REQUIRE(res.exitCode == 0);
+        std::string cppText = QBC::Test::ReadAllText(cppPath);
+        CHECK(cppText.find("#line 3 \"prog.bas\"") != std::string::npos);
+        CHECK(cppText.find("#line 2 \"../helper.bi\"") != std::string::npos);
+    }
+
+    SECTION("AbsoluteDebugPaths=true emits canonical absolute #line paths") {
+        std::filesystem::path exePath = outSub / (cfg.isWindows ? "prog_abs.exe" : "prog_abs");
+        auto res = QBC::Test::RunProcessAndCapture(
+            {cfg.qbcPath.string(), "-z", "-q", "-m", "-f:AbsoluteDebugPaths=true", mainPath.string(), "-o", exePath.string()}, dir);
+        INFO(res.output);
+        REQUIRE(res.exitCode == 0);
+        std::string cppText = QBC::Test::ReadAllText(cppPath);
+        std::string absMainFwd = std::filesystem::weakly_canonical(mainPath).generic_string();
+        std::string absIncFwd = std::filesystem::weakly_canonical(incPath).generic_string();
+        CHECK(cppText.find("\"" + absMainFwd + "\"") != std::string::npos);
+        CHECK(cppText.find("\"" + absIncFwd + "\"") != std::string::npos);
+    }
+
+    SECTION("MainModule=auto restores auto-detection after MainModule=true") {
+        std::filesystem::path libObj = outSub / "mod.o";
+        auto res = QBC::Test::RunProcessAndCapture(
+            {cfg.qbcPath.string(), "-c", "-z", "-q", "-m", "-f:MainModule=true", "-f:MainModule=auto", libPath.string(), "-o", libObj.string()}, dir);
+        INFO(res.output);
+        REQUIRE(res.exitCode == 0);
+        std::string cppText = QBC::Test::ReadAllText(outSub / "modonly.bas.cpp");
+        CHECK(cppText.find("void qbx_main()") == std::string::npos);
     }
 }
 
