@@ -1,5 +1,5 @@
 // QBX64 Compiler
-// Copyright (c) 2026 Samuel Gomes
+// Copyright (c) 2026, Samuel Gomes
 
 #pragma once
 
@@ -15,7 +15,7 @@
 
 #define QBC_COMPANY_NAME "Samuel Gomes"
 #define QBC_PRODUCT_NAME "QBX64"
-#define QBC_LEGAL_COPYRIGHT "Copyright (c) 2026 Samuel Gomes"
+#define QBC_LEGAL_COPYRIGHT "Copyright (c) 2026, Samuel Gomes"
 
 #ifndef RC_INVOKED
 

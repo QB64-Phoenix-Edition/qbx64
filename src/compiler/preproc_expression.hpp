@@ -1,5 +1,5 @@
 // QBX64 Compiler
-// Copyright (c) 2026 Samuel Gomes
+// Copyright (c) 2026, Samuel Gomes
 
 #pragma once
 
@@ -704,8 +704,10 @@ namespace QBC {
             for (size_t i = 0; i < count; ++i) {
                 const int64_t p1 = (i < v1.size()) ? v1[i] : 0;
                 const int64_t p2 = (i < v2.size()) ? v2[i] : 0;
-                if (p1 < p2) return -1;
-                if (p1 > p2) return 1;
+                if (p1 < p2)
+                    return -1;
+                if (p1 > p2)
+                    return 1;
             }
             return 0;
         }
