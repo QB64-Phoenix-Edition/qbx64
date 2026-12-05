@@ -333,7 +333,6 @@ namespace QBC {
             CodeGenOptions codeGenOpts;
             codeGenOpts.emitLineDirectives = true;
             codeGenOpts.absoluteDebugPaths = opts.absoluteDebugPaths;
-            codeGenOpts.keepCppFile = opts.keepCpp;
             codeGenOpts.debugMode = false;
             codeGenOpts.isMainModule = opts.isMainModule;
             codeGenOpts.metadata = &res.metadata;

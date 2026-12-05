@@ -67,7 +67,7 @@ Specific subsystem instructions are maintained in directory-scoped `AGENTS.md` f
 Detailed guide: [src/compiler/AGENTS.md](src/compiler/AGENTS.md)
 
 - **Header-Only C++20 Pipeline**: Single source of truth for types, diagnostics, and code emission.
-- **CLI Switches**: `-x` (executable, default), `-c` (compile only), `-o <out>`, `-e` (`OPTION _EXPLICIT`), `-w` (warnings), `-q` (quiet), `-m` (monochrome), `-y` (format source), `-k` (syntax check), `-z`/`-z0` (C++ only), `-z1` (keep C++), `-f:<key>=<val>`.
+- **CLI Switches**: `-x` (executable, default), `-c` (compile only), `-o <out>`, `-e` (`OPTION _EXPLICIT`), `-w` (warnings), `-q` (quiet), `-m` (monochrome), `-y` (format source), `-k` (syntax check), `-z` (C++ only), `-f:<key>=<val>`.
 - **Strict Procedure Dichotomy**: Procedures returning values are strictly `FUNCTION`s; statement calls without receiving the return value are rejected unless invoked via `CALL[S]` to discard.
 - **Reserved Keywords**: All keywords and built-in names are strictly reserved (no exemptions for variables, types, or members).
 - **AST Cloning for Global Thunks**: `ON ERROR GOTO` and `ON TIMER GOSUB` duplicate the main module AST in dispatch thunks (`QBC_GlobalErrorDispatch`) to prevent stack corruption during unstructured jumps.

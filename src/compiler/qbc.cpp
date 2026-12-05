@@ -29,19 +29,20 @@ namespace {
                     "  -m              Monochrome output (disable colorization)\n"
                     "  -y              Format BASIC source instead of compiling (-o required)\n"
                     "  -k              Syntax-check only\n"
-                    "  -z, -z0         Generate C++ only (no native compile/link)\n"
-                    "  -z1             Compile and keep generated C++\n"
+                    "  -z              Generate C++ only (no native compile/link)\n"
                     "  -f:<name>=<v>   Compiler/formatter setting\n"
                     "  --dump-tokens   Dump lexer tokens to stdout\n"
                     "  --dump-ast      Dump the abstract syntax tree to stdout\n"
                     "  --dump-symbols  Dump the symbol table to stdout\n"
                     "\n"
-                    "Compiler/formatter settings (-f:<name>=<v>):\n"
+                    "Compiler/formatter settings (-f:<name>=<v>):"
+                    "\n"
                     "  -f:MainModule=[auto|true|false]       Set main module role (default: auto)\n"
                     "  -f:LibraryPath=[dir]                  Add library search directory (repeatable)\n"
                     "  -f:DebugInfo=[true|false]             Embed C++ debug info (default: false)\n"
                     "  -f:AbsoluteDebugPaths=[true|false]    Use absolute #line debug paths (default: false)\n"
                     "  -f:StripDebugSymbols=[true|false]     Strip debug symbols from output (default: false)\n"
+                    "  -f:KeepCpp=[true|false]               Keep generated C++/RC files (default: false)\n"
                     "  -f:OptimizationLevel=[none|0|1|2|3]   Native optimization level (default: none)\n"
                     "  -f:OptimizeCppProgram=[true|false]    Enable -O2 C++ optimization (default: false)\n"
                     "  -f:EnableLTO=[true|false]             Enable link-time optimization (default: false)\n"
@@ -153,7 +154,7 @@ namespace {
         return true;
     }
 
-    bool ParseCompilerSetting(const std::string &arg, QBC::CompilerOptions &opts, QBC::DiagnosticSink &sink) {
+    bool ParseCompilerSetting(const std::string &arg, QBC::CompilerOptions &opts, bool &keepCppExplicit, QBC::DiagnosticSink &sink) {
         const std::size_t eqPos = arg.find('=');
         if (eqPos == std::string::npos || eqPos <= 3 || eqPos + 1 >= arg.size()) {
             sink.Warning("malformed compiler setting '" + arg + "' ignored", {});
@@ -188,6 +189,16 @@ namespace {
             }
             opts.optimise = flag;
             opts.optimizationLevel = flag ? 2 : -1;
+            return true;
+        }
+
+        if (setting == "KEEPCPP") {
+            bool flag = false;
+            if (!ParseBoolSetting("KeepCpp", value, flag, sink)) {
+                return false;
+            }
+            opts.keepCpp = flag;
+            keepCppExplicit = true;
             return true;
         }
 
@@ -315,6 +326,7 @@ int main(int argc, char *argv[]) {
     std::string outputPath;
     bool compileToObjectOnly = false;
     bool generateCppOnly = false;
+    bool keepCppExplicit = false;
     bool formatOnly = false;
 
     for (int i = 1; i < argc; ++i) {
@@ -336,11 +348,8 @@ int main(int argc, char *argv[]) {
             compileToObjectOnly = false;
         } else if (argUpper == "-W") {
             opts.showWarnings = true;
-        } else if (argUpper == "-Z" || argUpper == "-Z0") {
-            opts.keepCpp = true;
+        } else if (argUpper == "-Z") {
             generateCppOnly = true;
-        } else if (argUpper == "-Z1") {
-            opts.keepCpp = true;
         } else if (argUpper == "-Q") {
             opts.quiet = true;
         } else if (argUpper == "-Y") {
@@ -358,7 +367,7 @@ int main(int argc, char *argv[]) {
             }
             outputPath = argv[++i];
         } else if (QBX::String::BeginsWith(argUpper, "-F:")) {
-            if (!ParseCompilerSetting(arg, opts, cliSink)) {
+            if (!ParseCompilerSetting(arg, opts, keepCppExplicit, cliSink)) {
                 return 1;
             }
         } else if (argUpper == "--DUMP-TOKENS") {
@@ -378,6 +387,10 @@ int main(int argc, char *argv[]) {
         cliSink.Error("no input file", {});
         PrintUsage();
         return 1;
+    }
+
+    if (generateCppOnly && !opts.syntaxCheckOnly && keepCppExplicit && !opts.keepCpp) {
+        cliSink.Warning("'-f:KeepCpp=false' ignored with '-z' (C++ generation mode)", {});
     }
 
     if (formatOnly) {

@@ -20,7 +20,7 @@ namespace QBC::Test {
         std::vector<std::string> compileArgs;
         compileArgs.push_back(cfg.qbcPath.string());
         compileArgs.push_back("-x");
-        compileArgs.push_back("-z1");
+        compileArgs.push_back("-f:KeepCpp=true");
         compileArgs.push_back(basPath.string());
         compileArgs.push_back("-o");
         compileArgs.push_back(exePath.string());

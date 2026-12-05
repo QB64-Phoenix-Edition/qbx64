@@ -41,7 +41,7 @@ namespace QBC::Test {
         compileArgs.push_back("-q");
         compileArgs.push_back("-m");
         compileArgs.push_back("-x");
-        compileArgs.push_back("-z1");
+        compileArgs.push_back("-f:KeepCpp=true");
 
         if (compileFromBase) {
             compileArgs.push_back(basPath.string());

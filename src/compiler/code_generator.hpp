@@ -76,7 +76,6 @@ namespace QBC {
     struct CodeGenOptions {
         bool emitLineDirectives = true;   // #line N "file.bas" directives
         bool absoluteDebugPaths = false;  // Emit absolute paths in #line instead of relative to main source
-        bool keepCppFile = false;         // Set by -fkeep-cpp CLI flag
         bool debugMode = false;           // Emit extra runtime checks
         bool isMainModule = true;
         const PreprocessMetadata *metadata = nullptr;

@@ -143,6 +143,7 @@ TEST_CASE("cli/flag_splitting_and_validation", "[cli]") {
             {"-f:AutoIndentSize=abc", "invalid value for -f:AutoIndentSize"},
             {"-f:MainModule=maybe", "invalid value for -f:MainModule"},
             {"-f:AbsoluteDebugPaths=maybe", "invalid value for -f:AbsoluteDebugPaths"},
+            {"-f:KeepCpp=maybe", "invalid value for -f:KeepCpp"},
             {"-f:OptimizationLevel=4", "invalid value for -f:OptimizationLevel"},
         };
 
@@ -213,6 +214,84 @@ TEST_CASE("cli/absolute_debug_paths_and_main_module_auto", "[cli]") {
         REQUIRE(res.exitCode == 0);
         std::string cppText = QBC::Test::ReadAllText(outSub / "modonly.bas.cpp");
         CHECK(cppText.find("void qbx_main()") == std::string::npos);
+    }
+}
+
+TEST_CASE("cli/keep_cpp_and_z", "[cli]") {
+    auto &cfg = QBC::Test::GetConfig();
+    std::filesystem::path dir = MakeCliWorkDir("keep_cpp_and_z");
+    std::filesystem::path basPath = dir / "sample.bas";
+    std::filesystem::path cppPath = dir / "sample.bas.cpp";
+    std::filesystem::path exePath = dir / (cfg.isWindows ? "sample.exe" : "sample");
+    std::filesystem::path objPath = dir / "sample.o";
+    REQUIRE(QBC::Test::WriteAllText(basPath, "$CONSOLE:ONLY\n_ECHO \"ok\"\nSYSTEM\n"));
+
+    auto cleanupOutputs = [&]() {
+        std::error_code ec;
+        std::filesystem::remove(cppPath, ec);
+        std::filesystem::remove(exePath, ec);
+        std::filesystem::remove(objPath, ec);
+    };
+
+    SECTION("Default KeepCpp=false removes generated C++ in -x and -c modes") {
+        cleanupOutputs();
+        auto exeRes = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", basPath.string(), "-o", exePath.string()}, dir);
+        INFO(exeRes.output);
+        REQUIRE(exeRes.exitCode == 0);
+        CHECK(std::filesystem::exists(exePath));
+        CHECK(!std::filesystem::exists(cppPath));
+
+        cleanupOutputs();
+        auto objRes = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-c", "-q", "-m", basPath.string(), "-o", objPath.string()}, dir);
+        INFO(objRes.output);
+        REQUIRE(objRes.exitCode == 0);
+        CHECK(std::filesystem::exists(objPath));
+        CHECK(!std::filesystem::exists(cppPath));
+    }
+
+    SECTION("-f:KeepCpp=true preserves generated C++ and -f:KeepCpp=false overrides earlier true") {
+        cleanupOutputs();
+        auto keepRes = QBC::Test::RunProcessAndCapture(
+            {cfg.qbcPath.string(), "-q", "-m", "-f:KeepCpp=true", basPath.string(), "-o", exePath.string()}, dir);
+        INFO(keepRes.output);
+        REQUIRE(keepRes.exitCode == 0);
+        CHECK(std::filesystem::exists(exePath));
+        CHECK(std::filesystem::exists(cppPath));
+
+        cleanupOutputs();
+        auto objKeepRes = QBC::Test::RunProcessAndCapture(
+            {cfg.qbcPath.string(), "-c", "-q", "-m", "-f:KeepCpp=true", basPath.string(), "-o", objPath.string()}, dir);
+        INFO(objKeepRes.output);
+        REQUIRE(objKeepRes.exitCode == 0);
+        CHECK(std::filesystem::exists(objPath));
+        CHECK(std::filesystem::exists(cppPath));
+
+        cleanupOutputs();
+        auto overrideRes = QBC::Test::RunProcessAndCapture(
+            {cfg.qbcPath.string(), "-q", "-m", "-f:KeepCpp=true", "-f:KeepCpp=false", basPath.string(), "-o", exePath.string()}, dir);
+        INFO(overrideRes.output);
+        REQUIRE(overrideRes.exitCode == 0);
+        CHECK(std::filesystem::exists(exePath));
+        CHECK(!std::filesystem::exists(cppPath));
+    }
+
+    SECTION("-z with explicit -f:KeepCpp=false warns and still preserves generated C++") {
+        cleanupOutputs();
+        auto zRes = QBC::Test::RunProcessAndCapture(
+            {cfg.qbcPath.string(), "-z", "-q", "-m", "-f:KeepCpp=false", basPath.string(), "-o", exePath.string()}, dir);
+        INFO(zRes.output);
+        REQUIRE(zRes.exitCode == 0);
+        CHECK(zRes.output.find("warning: '-f:KeepCpp=false' ignored with '-z' (C++ generation mode)") != std::string::npos);
+        CHECK(std::filesystem::exists(cppPath));
+        CHECK(!std::filesystem::exists(exePath));
+    }
+
+    SECTION("Removed legacy flags -z0 and -z1 emit unknown option warnings") {
+        auto z0Res = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-z0", "-k", "-q", "-m", basPath.string()}, dir);
+        CHECK(z0Res.output.find("warning: unknown option '-z0' ignored") != std::string::npos);
+
+        auto z1Res = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-z1", "-k", "-q", "-m", basPath.string()}, dir);
+        CHECK(z1Res.output.find("warning: unknown option '-z1' ignored") != std::string::npos);
     }
 }
 
