@@ -6,6 +6,13 @@
 QBX64 is a modern re-implementation of the QB64-PE CLI compiler and runtime stack, incorporating selected PDS 7.1 and VBDOS 1.0 language extensions, built on a C++20 compiler pipeline.
 
 ---
+> [!WARNING]
+> **Experimental / Pre-Release Software**
+>
+> QBX64 is an experimental rewrite under active development and is **not ready for production use**. Features are incomplete, compatibility edge cases remain, and CLI options, compiler behavior, and runtime internals may change without notice.
+>
+> If you are looking for a stable, full-featured QB64 compiler and IDE, please use **[QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe)**.
+---
 
 ## **Compatibility goals**
 
