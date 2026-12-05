@@ -353,7 +353,7 @@ int main(int argc, char *argv[]) {
                         std::printf("compiled: %s\n", targetObj.c_str());
                     }
                 }
-            } else if (!opts.quiet && generateCppOnly) {
+            } else if (!opts.quiet && generateCppOnly && !opts.syntaxCheckOnly) {
                 std::printf("generated: %s\n", result.cppPath.c_str());
             }
         }
@@ -443,8 +443,10 @@ int main(int argc, char *argv[]) {
             allOk = false;
             totalErrorCount += result.errorCount;
         } else {
-            generatedCppPaths.push_back(result.cppPath);
-            allCppPaths.push_back(result.cppPath);
+            if (!result.cppPath.empty()) {
+                generatedCppPaths.push_back(result.cppPath);
+                allCppPaths.push_back(result.cppPath);
+            }
             if (i == 0 || result.metadata.hasExeIcon || !result.metadata.versionInfo.empty()) {
                 mainMetadata = result.metadata;
             }
@@ -518,8 +520,14 @@ int main(int argc, char *argv[]) {
         return totalErrorCount > 0 ? totalErrorCount : 1;
     }
 
-    if (!opts.quiet) {
-        std::printf("compiled: %s\n", outputPath.c_str());
+    if (!opts.quiet && !opts.syntaxCheckOnly) {
+        if (generateCppOnly) {
+            for (const auto &cppPath : generatedCppPaths) {
+                std::printf("generated: %s\n", cppPath.c_str());
+            }
+        } else {
+            std::printf("compiled: %s\n", outputPath.c_str());
+        }
     }
 
     return 0;

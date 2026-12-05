@@ -47,6 +47,7 @@ a.out
 desktop.ini
 qbc
 qbc.exe
-qbx64_start.command
+test_runner
+test_runner.exe
 Thumbs.db
 venv/
