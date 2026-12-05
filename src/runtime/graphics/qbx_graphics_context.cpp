@@ -582,11 +582,10 @@ namespace QBX {
         return s_instance;
     }
 
-    void GraphicsContext::CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data, int32_t stride, int32_t rowOffset) {
+    void GraphicsContext::CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data) {
         constexpr int32_t gridCols = 16;
         constexpr int32_t gridRows = 16;
         constexpr int32_t charWidth = 8;
-        const int32_t effectiveStride = (stride > 0) ? stride : charHeight;
         const int32_t atlasW = gridCols * charWidth;
         const int32_t atlasH = gridRows * charHeight;
 
@@ -595,7 +594,7 @@ namespace QBX {
             const int32_t gridCol = ch % gridCols;
             const int32_t gridRow = ch / gridCols;
             for (int32_t row = 0; row < charHeight; ++row) {
-                const uint8_t bits = static_cast<uint8_t>(data[ch * effectiveStride + rowOffset + row]);
+                const uint8_t bits = static_cast<uint8_t>(data[ch * charHeight + row]);
                 for (int32_t bit = 0; bit < charWidth; ++bit) {
                     if ((bits & (0x80 >> bit)) != 0) {
                         const int32_t x = gridCol * charWidth + bit;
@@ -657,8 +656,7 @@ namespace QBX {
             CreateBuiltinFont(m_font8, 8, vga8x8);
         }
         if (!m_font14.loaded) {
-            // QB64-PE derives the 8x14 font by slicing rows 1..14 from the 8x16 charset.
-            CreateBuiltinFont(m_font14, 14, vga8x16, 16, 1);
+            CreateBuiltinFont(m_font14, 14, vga8x14);
         }
         if (!m_font16.loaded) {
             CreateBuiltinFont(m_font16, 16, vga8x16);

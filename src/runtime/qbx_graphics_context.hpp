@@ -331,7 +331,7 @@ namespace QBX {
         void UnloadBuiltinFonts();
         void InitializeHardwareLayers();
         Color GetTextColor(uint32_t attr, const ImageState &state) const;
-        void CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data, int32_t stride = 0, int32_t rowOffset = 0);
+        void CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data);
         bool BuildFontFromTtf(FontData &bf, std::vector<uint8_t> data, int64_t size, const char *style);
         bool StyleContains(const char *style, std::string_view option) const;
         void UpdatePalettedTexture(std::size_t index);
