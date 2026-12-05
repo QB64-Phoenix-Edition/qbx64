@@ -94,7 +94,7 @@ Notes:
 - `$IF/$ELSEIF/$ELSE/$END IF` are compile-time branch controls, not runtime statements.
 - `$PRINT expr` and `$WARNING expr` are QBX64-specific diagnostic directives. They evaluate `expr` using the same preprocessor expression evaluator as `$LET` and `$IF`, and emit a note or warning diagnostic, respectively. They are skipped inside inactive `$IF` branches. The expression must be present.
 - `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.
-- `$FORMAT:ON` / `$FORMAT:OFF` controls whether formatting is applied to the source file (and can be overridden with `-f:FORMAT=...`).
+- `$FORMAT:ON` / `$FORMAT:OFF` controls whether formatting is applied to the source file (for example via `-y`).
 
 ## Preprocessor Conditional Expressions ($IF / $ELSEIF)
 

@@ -56,6 +56,7 @@ namespace QBC {
         bool stripDebugSymbols = false; // Pass -s
         bool enableLto = false;         // Pass -flto
         bool quiet = false;             // Suppress informational messages
+        bool monochrome = false;        // Disable colorization in diagnostics
         bool requireExplicitVariables = false;
         bool syntaxCheckOnly = false;
         bool dumpTokens = false;
@@ -68,7 +69,6 @@ namespace QBC {
         std::vector<std::string> extraCxxFlags;
         std::vector<std::string> extraLinkerFlags;
         std::vector<std::string> libraryPaths;
-        FormatPolicy formatPolicy = FormatPolicy::Default;
     };
 
     // Query pkg-config for network/HTTP link flags, with per-platform fallbacks.
@@ -363,13 +363,7 @@ namespace QBC {
             if (!result.ok) {
                 return true;
             }
-            if (result.metadata.formatPolicy == FormatPolicy::Disabled) {
-                return false;
-            }
-            if (opts.formatPolicy == FormatPolicy::Disabled) {
-                return false;
-            }
-            return true;
+            return result.metadata.formatPolicy != FormatPolicy::Disabled;
         }
 
         int CompileGeneratedCpp(const std::vector<std::string> &cppPaths, std::string_view outputPath, const PreprocessMetadata &metadata,
@@ -679,7 +673,7 @@ namespace QBC {
                 return res;
             }
             CollectingDiagnosticSink fmtSink;
-            Formatter fmt(fmtSink, FormatterOptions{opts.indentSize, opts.formatPolicy != FormatPolicy::Disabled});
+            Formatter fmt(fmtSink, FormatterOptions{opts.indentSize, true});
             res.formatted = fmt.FormatSource(source, filename);
             res.ok = !fmtSink.HasErrors();
             return res;

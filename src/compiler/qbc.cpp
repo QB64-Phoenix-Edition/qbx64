@@ -3,6 +3,7 @@
 
 #include "compiler.hpp"
 #include "version.hpp"
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -46,11 +47,86 @@ namespace {
                     "  -f:EnableLTO=[true|false]           Enable link-time optimization (default: false)\n"
                     "  -f:ExtraCppFlags=[string]           Extra C++ compiler flags\n"
                     "  -f:ExtraLinkerFlags=[string]        Extra linker flags\n"
-                    "  -f:Format=[true|false]              Enable/disable source formatting\n"
                     "  -f:AutoIndentSize=[integer]         Formatter indent width (default: 4)\n"
                     "  -f:AutoLayout=[true|false]          Formatter auto single-spacing (default: true)\n"
                     "  -f:KeywordCapitals=[true|false]     Upper-case keywords (default: true)\n"
                     "  -f:KeywordLowercase=[true|false]    Lower-case keywords (default: false)\n");
+    }
+
+    bool ParseBoolSetting(const char *settingName, const std::string &value, bool &outValue) {
+        const std::string valueUpper = QBX::String::ToUpper(value);
+        if (valueUpper == "TRUE" || valueUpper == "1") {
+            outValue = true;
+            return true;
+        }
+        if (valueUpper == "FALSE" || valueUpper == "0") {
+            outValue = false;
+            return true;
+        }
+        std::fprintf(stderr, "error: invalid value for -f:%s: '%s'; expected true or false\n", settingName, value.c_str());
+        return false;
+    }
+
+    bool ParseCompilerSetting(const std::string &arg, QBC::CompilerOptions &opts) {
+        const std::size_t eqPos = arg.find('=');
+        if (eqPos == std::string::npos || eqPos <= 3 || eqPos + 1 >= arg.size()) {
+            std::fprintf(stderr, "warning: malformed compiler setting '%s' ignored\n", arg.c_str());
+            return true;
+        }
+
+        const std::string setting = QBX::String::ToUpper(arg.substr(3, eqPos - 3)); // Extract name
+        const std::string value = arg.substr(eqPos + 1);                            // Extract value (preserve case)
+
+        if (setting == "MAINMODULE") {
+            bool flag = false;
+            if (!ParseBoolSetting("MainModule", value, flag)) {
+                return false;
+            }
+            opts.mainModuleExplicit = flag ? 1 : 0;
+            return true;
+        }
+
+        struct BoolSettingEntry {
+            const char *upperKey;
+            const char *displayName;
+            bool *target;
+        };
+        const std::array<BoolSettingEntry, 4> boolSettings = {{
+            {"DEBUGINFO", "DebugInfo", &opts.debugInfo},
+            {"STRIPDEBUGSYMBOLS", "StripDebugSymbols", &opts.stripDebugSymbols},
+            {"OPTIMIZECPPPROGRAM", "OptimizeCppProgram", &opts.optimise},
+            {"ENABLELTO", "EnableLTO", &opts.enableLto},
+        }};
+        for (const auto &entry : boolSettings) {
+            if (setting == entry.upperKey) {
+                return ParseBoolSetting(entry.displayName, value, *entry.target);
+            }
+        }
+
+        if (setting == "LIBRARYPATH") {
+            opts.libraryPaths.push_back(value);
+        } else if (setting == "OPTIMIZATIONLEVEL") {
+            if (value == "0" || value == "1" || value == "2" || value == "3") {
+                opts.optimizationLevel = std::stoi(value);
+            } else {
+                std::fprintf(stderr, "error: invalid optimization level '%s'; expected 0, 1, 2, or 3\n", value.c_str());
+                return false;
+            }
+        } else if (setting == "EXTRACPPFLAGS") {
+            opts.extraCxxFlags.push_back(value);
+        } else if (setting == "EXTRALINKERFLAGS") {
+            std::istringstream iss(value);
+            std::string flag;
+            while (iss >> flag) {
+                opts.extraLinkerFlags.push_back(flag);
+            }
+        } else if (setting == "AUTOINDENTSIZE" || setting == "AUTOLAYOUT" || setting == "KEYWORDCAPITALS" || setting == "KEYWORDLOWERCASE") {
+            // Formatter-only settings; qbc accepts but ignores
+        } else {
+            std::fprintf(stderr, "warning: unknown compiler setting '%s' ignored\n", arg.c_str());
+        }
+
+        return true;
     }
 
     std::string DefaultOutputPath(const std::string &inputPath) {
@@ -127,66 +203,20 @@ int main(int argc, char *argv[]) {
         } else if (argUpper == "-Y") {
             formatOnly = true;
         } else if (argUpper == "-M") {
-            opts.quiet = true; // Monochrome (no-color) - accepted but not yet implemented
+            opts.monochrome = true; // Monochrome (no-color) - accepted (diagnostics are currently uncolored)
         } else if (argUpper == "-E") {
             opts.requireExplicitVariables = true;
         } else if (argUpper == "-K") {
             opts.syntaxCheckOnly = true;
-        } else if (argUpper == "-O" && i + 1 < argc) {
+        } else if (argUpper == "-O") {
+            if (i + 1 >= argc) {
+                std::fprintf(stderr, "error: missing filename after '-o'\n");
+                return 1;
+            }
             outputPath = argv[++i];
         } else if (QBX::String::BeginsWith(argUpper, "-F:")) {
-            // Parse -f:<name>=<value> compiler/formatter settings.
-            std::size_t eqPos = arg.find('=');
-            if (eqPos == std::string::npos || eqPos + 1 >= arg.size()) {
-                continue; // Malformed; skip.
-            }
-            std::string setting = QBX::String::ToUpper(arg.substr(3, eqPos - 3)); // Extract name
-            std::string value = arg.substr(eqPos + 1);                            // Extract value (preserve case)
-            std::string valueUpper = QBX::String::ToUpper(value);
-
-            if (setting == "MAINMODULE") {
-                if (valueUpper == "TRUE" || valueUpper == "1") {
-                    opts.mainModuleExplicit = 1;
-                } else if (valueUpper == "FALSE" || valueUpper == "0") {
-                    opts.mainModuleExplicit = 0;
-                } else {
-                    std::fprintf(stderr, "error: invalid value for -f:MainModule: '%s'\n", value.c_str());
-                    return 1;
-                }
-            } else if (setting == "LIBRARYPATH") {
-                opts.libraryPaths.push_back(value);
-            } else if (setting == "DEBUGINFO") {
-                opts.debugInfo = (valueUpper == "TRUE" || valueUpper == "1");
-            } else if (setting == "FORMAT") {
-                if (valueUpper == "OFF" || valueUpper == "NONE" || valueUpper == "DISABLE" || valueUpper == "DISABLED" || valueUpper == "FALSE" ||
-                    valueUpper == "0") {
-                    opts.formatPolicy = QBC::FormatPolicy::Disabled;
-                } else {
-                    opts.formatPolicy = QBC::FormatPolicy::Enabled;
-                }
-            } else if (setting == "STRIPDEBUGSYMBOLS") {
-                opts.stripDebugSymbols = (valueUpper == "TRUE" || valueUpper == "1");
-            } else if (setting == "OPTIMIZATIONLEVEL") {
-                if (value == "0" || value == "1" || value == "2" || value == "3") {
-                    opts.optimizationLevel = std::stoi(value);
-                } else {
-                    std::fprintf(stderr, "error: invalid optimization level '%s'; expected 0, 1, 2, or 3\n", value.c_str());
-                    return 1;
-                }
-            } else if (setting == "OPTIMIZECPPPROGRAM") {
-                opts.optimise = (valueUpper == "TRUE" || valueUpper == "1");
-            } else if (setting == "ENABLELTO") {
-                opts.enableLto = (valueUpper == "TRUE" || valueUpper == "1");
-            } else if (setting == "EXTRACPPFLAGS") {
-                opts.extraCxxFlags.push_back(value);
-            } else if (setting == "EXTRALINKERFLAGS") {
-                std::istringstream iss(value);
-                std::string flag;
-                while (iss >> flag) {
-                    opts.extraLinkerFlags.push_back(flag);
-                }
-            } else if (setting == "AUTOINDENTSIZE" || setting == "AUTOLAYOUT" || setting == "KEYWORDCAPITALS" || setting == "KEYWORDLOWERCASE") {
-                // Formatter-only settings; qbc accepts but ignores
+            if (!ParseCompilerSetting(arg, opts)) {
+                return 1;
             }
         } else if (argUpper == "--DUMP-TOKENS") {
             opts.dumpTokens = true;
