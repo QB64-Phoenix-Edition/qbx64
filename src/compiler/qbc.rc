@@ -1,0 +1,37 @@
+#include <winver.h>
+#include "version.hpp"
+
+1 ICON "qbx64.ico"
+
+1 VERSIONINFO
+FILEVERSION     QBC_VERSION_MAJOR, QBC_VERSION_MINOR, QBC_VERSION_REVISION, QBC_VERSION_BUILD
+PRODUCTVERSION  QBC_VERSION_MAJOR, QBC_VERSION_MINOR, QBC_VERSION_REVISION, QBC_VERSION_BUILD
+FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+#ifdef NDEBUG
+FILEFLAGS       0x0L
+#else
+FILEFLAGS       VS_FF_DEBUG
+#endif
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904E4"
+        BEGIN
+            VALUE "CompanyName",      QBC_COMPANY_NAME
+            VALUE "FileDescription",  "QBX64 Compiler"
+            VALUE "FileVersion",      QBC_FILE_VERSION_STRING
+            VALUE "InternalName",     "qbc"
+            VALUE "LegalCopyright",   QBC_LEGAL_COPYRIGHT
+            VALUE "OriginalFilename", "qbc.exe"
+            VALUE "ProductName",      QBC_PRODUCT_NAME
+            VALUE "ProductVersion",   QBC_VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1252
+    END
+END

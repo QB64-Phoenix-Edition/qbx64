@@ -3,13 +3,32 @@
 
 #pragma once
 
-#include <cstdint>
+#define QBC_VERSION_MAJOR 4
+#define QBC_VERSION_MINOR 7
+#define QBC_VERSION_REVISION 0
+#define QBC_VERSION_BUILD 0
+
+#define QBC_VERSION_STR_HELPER(x) #x
+#define QBC_VERSION_STR(x) QBC_VERSION_STR_HELPER(x)
+#define QBC_VERSION_STRING QBC_VERSION_STR(QBC_VERSION_MAJOR) "." QBC_VERSION_STR(QBC_VERSION_MINOR) "." QBC_VERSION_STR(QBC_VERSION_REVISION)
+#define QBC_FILE_VERSION_STRING QBC_VERSION_STRING "." QBC_VERSION_STR(QBC_VERSION_BUILD)
+
+#define QBC_COMPANY_NAME "Samuel Gomes"
+#define QBC_PRODUCT_NAME "QBX64"
+#define QBC_LEGAL_COPYRIGHT "Copyright (c) 2026 Samuel Gomes"
+
+#ifndef RC_INVOKED
+
+#    include <cstdint>
 
 namespace QBC {
 
-    static inline constexpr uint32_t VersionMajor = 4;
-    static inline constexpr uint32_t VersionMinor = 7;
-    static inline constexpr uint32_t VersionRevision = 0;
-    static inline constexpr auto VersionString = "4.7.0";
+    static inline constexpr uint32_t VersionMajor = QBC_VERSION_MAJOR;
+    static inline constexpr uint32_t VersionMinor = QBC_VERSION_MINOR;
+    static inline constexpr uint32_t VersionRevision = QBC_VERSION_REVISION;
+    static inline constexpr uint32_t VersionBuild = QBC_VERSION_BUILD;
+    static inline constexpr auto VersionString = QBC_VERSION_STRING;
 
 } // namespace QBC
+
+#endif

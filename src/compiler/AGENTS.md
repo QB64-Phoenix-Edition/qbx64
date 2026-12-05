@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Version constants (`4.7.0`). Single source of truth. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (`4.7.0`) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -25,6 +25,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 | Format | `formatter.hpp` | BASIC pretty-printer. |
 | Top-level | `compiler.hpp` | `Compiler` pipeline orchestration. |
 | Driver | `qbc.cpp` | Standalone CLI driver compiling to `qbc[.exe]` in repo root. |
+| Resources | `qbc.rc` | Windows icon (`src/qbx64.ico`) and `VERSIONINFO` resource script driven from `version.hpp`. |
 
 ---
 

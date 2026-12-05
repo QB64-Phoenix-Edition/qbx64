@@ -123,10 +123,24 @@ COMPILER_DEP := $(basename $(COMPILER_BIN)).d
 COMPILER_SRCS := src/compiler/qbc.cpp
 COMPILER_HDRS := $(wildcard src/compiler/*.hpp)
 
+ifeq ($(OS_NAME),Windows)
+    WINDRES ?= windres
+    WINDRESFLAGS := --include-dir=src/compiler --include-dir=src
+    ifneq ($(RELEASE),0)
+        WINDRESFLAGS += -DNDEBUG
+    endif
+    COMPILER_RES := src/compiler/qbc.res.o
+
+$(COMPILER_RES): src/compiler/qbc.rc src/compiler/version.hpp src/qbx64.ico
+	$(WINDRES) $(WINDRESFLAGS) -O coff -i $< -o $@
+else
+    COMPILER_RES :=
+endif
+
 compiler: $(COMPILER_BIN)
 
-$(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS)
-	$(CXX) $(CXXFLAGS) -o $@ $(COMPILER_SRCS) $(CXXLIBS)
+$(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS) $(COMPILER_RES)
+	$(CXX) $(CXXFLAGS) -o $@ $(COMPILER_SRCS) $(COMPILER_RES) $(CXXLIBS)
 
 TEST_BIN := test_runner$(EXE)
 TEST_SRCS := tests/catch2/catch_amalgamated.cpp \
@@ -167,6 +181,9 @@ release: clean
 clean:
 	-$(RM) $(call FIXPATH,$(COMPILER_BIN))
 	-$(RM) $(call FIXPATH,$(COMPILER_DEP))
+ifeq ($(OS_NAME),Windows)
+	-$(RM) $(call FIXPATH,$(COMPILER_RES))
+endif
 	-$(RM) $(call FIXPATH,$(TEST_BIN))
 	-$(RM) $(call FIXPATH,$(RTL_TARGET))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS))

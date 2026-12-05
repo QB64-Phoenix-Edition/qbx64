@@ -27,25 +27,23 @@ QBX64 follows **Semantic Versioning (`Major.Minor.Revision`)**:
 Edit [`src/compiler/version.hpp`](file:///C:/Users/samue/Source/Repos/a740g/qbx64/src/compiler/version.hpp):
 
 ```cpp
-namespace QBC {
-
-    static inline constexpr uint32_t VersionMajor = 4;
-    static inline constexpr uint32_t VersionMinor = 7;
-    static inline constexpr uint32_t VersionRevision = 1; // updated
-    static inline constexpr auto VersionString = "4.7.1";  // updated
-
-} // namespace QBC
+#define QBC_VERSION_MAJOR 4
+#define QBC_VERSION_MINOR 7
+#define QBC_VERSION_REVISION 1 // updated
+#define QBC_VERSION_BUILD 0
 ```
 
+This single header automatically updates `QBC_VERSION_STRING`, `QBC_FILE_VERSION_STRING`, `QBC::Version*` C++ constants, and Windows `VERSIONINFO` resources in `src/compiler/qbc.rc`.
+
 ### Step 2: Update Documentation
-Update [`AGENTS.md`](file:///C:/Users/samue/Source/Repos/a740g/qbx64/AGENTS.md) under the **Compiler Architecture** table to match the new version string:
+Update [`src/compiler/AGENTS.md`](file:///C:/Users/samue/Source/Repos/a740g/qbx64/src/compiler/AGENTS.md) under the **Architecture Overview** table to match the new version string:
 
 ```markdown
-| Version | `version.hpp` | Version constants (`4.7.1`). |
+| Version | `version.hpp` | Single source of truth for version macros/constants (`4.7.1`) shared across C++ and `qbc.rc`. |
 ```
 
 ### Step 3: Rebuild and Verify Compiler Version
-Recompile `qbc` and verify the version CLI output:
+Recompile `qbc` and verify the version CLI output (and on Windows, the embedded `FileVersion` / `ProductVersion` metadata):
 
 ```bash
 make compiler
