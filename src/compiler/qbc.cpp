@@ -581,8 +581,53 @@ int main(int argc, char *argv[]) {
                 generatedCppPaths.push_back(result.cppPath);
                 allCppPaths.push_back(result.cppPath);
             }
-            if (i == 0 || result.metadata.hasExeIcon || !result.metadata.versionInfo.empty()) {
+            if (i == 0) {
                 mainMetadata = result.metadata;
+            } else {
+                if (result.metadata.consoleMode != 0) {
+                    mainMetadata.consoleMode = result.metadata.consoleMode;
+                }
+                if (result.metadata.screenHidden) {
+                    mainMetadata.screenHidden = true;
+                }
+                if (result.metadata.resizeMode >= 0 && mainMetadata.resizeMode < 0) {
+                    mainMetadata.resizeMode = result.metadata.resizeMode;
+                }
+                if (result.metadata.debugInfo) {
+                    mainMetadata.debugInfo = true;
+                }
+                if (result.metadata.assertsEnabled) {
+                    mainMetadata.assertsEnabled = true;
+                }
+                if (result.metadata.assertsConsole) {
+                    mainMetadata.assertsConsole = true;
+                }
+                if (result.metadata.errorLocationEnabled) {
+                    mainMetadata.errorLocationEnabled = true;
+                }
+                if (result.metadata.hasExeIcon && !mainMetadata.hasExeIcon) {
+                    mainMetadata.hasExeIcon = true;
+                    mainMetadata.exeIconPath = result.metadata.exeIconPath;
+                }
+                for (const auto &vi : result.metadata.versionInfo) {
+                    bool updated = false;
+                    for (auto &existing : mainMetadata.versionInfo) {
+                        if (existing.key == vi.key) {
+                            existing = vi;
+                            updated = true;
+                            break;
+                        }
+                    }
+                    if (!updated) {
+                        mainMetadata.versionInfo.push_back(vi);
+                    }
+                }
+                for (const auto &asset : result.metadata.embeddedAssets) {
+                    mainMetadata.embeddedAssets.push_back(asset);
+                }
+                for (const auto &lib : result.metadata.useLibraries) {
+                    mainMetadata.useLibraries.push_back(lib);
+                }
             }
             for (const auto &flag : result.extraLinkerFlags) {
                 extraLinkerFlags.push_back(flag);

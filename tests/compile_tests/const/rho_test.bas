@@ -1,3 +1,4 @@
+$CONSOLE:ONLY
 
 CONST chunkSIZEOF% = 4 + 4
 
@@ -18,4 +19,5 @@ CONST varsSIZEOF% = chunkSIZEOF% + CHvarsLEN% 'no error
 
 CONST CHtlogLEN% = 30 + 12 + 80
 CONST tlogSIZEOF% = chunkSIZEOF% + CHtlogLEN% 'no error
+_ECHO formSIZEOF%; thdrSIZEOF%; csetSIZEOF%; wposSIZEOF%; varsSIZEOF%; tlogSIZEOF%
 SYSTEM

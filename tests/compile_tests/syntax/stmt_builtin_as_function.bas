@@ -1,0 +1,9 @@
+$CONSOLE:ONLY
+DIM x AS LONG
+x = BEEP()
+x = _DELAY(1)
+x = _LIMIT(60)
+x = _NOTIFYPOPUP("a")
+x = BEEP
+x = _NOTIFYPOPUP
+SYSTEM

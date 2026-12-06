@@ -1,4 +1,5 @@
 #include "../qbx_gui.hpp"
+#include "../qbx_process.hpp"
 
 #if defined(__APPLE__)
 
@@ -77,6 +78,27 @@ namespace QBX {
             return NSInformationalAlertStyle;
         }
 
+        std::string EscapeAppleScriptString(std::string_view text) {
+            std::string escaped;
+            escaped.reserve(text.size());
+            for (char ch : text) {
+                if (ch == '\\') {
+                    escaped += "\\\\";
+                } else if (ch == '"') {
+                    escaped += "\\\"";
+                } else if (ch == '\n') {
+                    escaped += "\\n";
+                } else if (ch == '\r') {
+                    escaped += "\\r";
+                } else if (ch == '\t') {
+                    escaped += "\\t";
+                } else {
+                    escaped.push_back(ch);
+                }
+            }
+            return escaped;
+        }
+
     } // namespace
 
     namespace Gui {
@@ -86,16 +108,17 @@ namespace QBX {
         }
 
         void NotifyPopup(const DString &title, const DString &message, const DString &iconType) {
-            (void)iconType;
-            @autoreleasepool {
-                NSUserNotification *notification = [[[NSUserNotification alloc] init] autorelease];
-                [notification setTitle:StringToNSString(StringOrEmpty(title))];
-                [notification setInformativeText:StringToNSString(StringOrEmpty(message))];
-                NSUserNotificationCenter *center = [NSUserNotificationCenter defaultUserNotificationCenter];
-                if (center) {
-                    [center deliverNotification:notification];
-                }
+            const std::string lowerIcon = ToLower(StringOrEmpty(iconType));
+            (void)lowerIcon; // AppleScript display notification uses the app icon uniformly.
+            const std::string titleStr = (title.Length() > 0 && title.Data()) ? std::string(title.Data(), static_cast<std::size_t>(title.Length())) : "";
+            const std::string msgStr = (message.Length() > 0 && message.Data()) ? std::string(message.Data(), static_cast<std::size_t>(message.Length())) : "";
+
+            std::string script = "try\n  display notification \"" + EscapeAppleScriptString(msgStr) + "\"";
+            if (!titleStr.empty()) {
+                script += " with title \"" + EscapeAppleScriptString(titleStr) + "\"";
             }
+            script += "\nend try";
+            QBX::Process::Run({"/usr/bin/osascript", "-e", script}, nullptr, true, false);
         }
 
         int32_t MessageBox(const DString &title, const DString &message, const DString &dialogType, const DString &iconType, int32_t defaultButton) {

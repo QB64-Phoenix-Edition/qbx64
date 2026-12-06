@@ -129,8 +129,6 @@ SortIncludes:
   Enabled: true
   IgnoreCase: false
   IgnoreExtension: false
-  FilesBeforeFolders: true
-  Natural: true
 SortJavaStaticImport: Before
 SortUsingDeclarations: LexicographicNumeric
 SpaceAfterCStyleCast: false

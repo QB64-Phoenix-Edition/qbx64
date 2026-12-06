@@ -567,11 +567,11 @@ namespace QBC {
         case TokenKind::KwShared:
             return "KwShared";
         case TokenKind::KwShell:
+            return "KwShell";
         case TokenKind::ShellHide:
             return "ShellHide";
         case TokenKind::Smooth:
             return "Smooth";
-            return "KwShell";
         case TokenKind::KwSingle:
             return "KwSingle";
         case TokenKind::KwSleep:
@@ -860,6 +860,7 @@ namespace QBC {
         Crc32,
         Csc,
         Csch,
+        Csrlin,
         Cwd,
         Cvd,
         CvdMbf,
@@ -902,6 +903,7 @@ namespace QBC {
         FileExists,
         FileAttr,
         Files,
+        FilesStmt,
         FillBackground,
         FinishDrop,
         Fix,
@@ -969,6 +971,8 @@ namespace QBC {
         Md5,
         Mem,
         MemCopy,
+        MemElement,
+        MemExists,
         MemFill,
         MemNew,
         MemFree,
@@ -1019,11 +1023,13 @@ namespace QBC {
         OperatingSystem,
         PaletteColor,
         Peek,
+        Pen,
         Pi,
         PixelSize,
         Point,
         PMap,
         Poke,
+        Pos,
         Run,
         Stick,
         Strig,
@@ -1042,6 +1048,7 @@ namespace QBC {
         ResizeHeight,
         ResizeWidth,
         ReadBit,
+        Reset,
         ResetBit,
         SetBit,
         ToggleBit,

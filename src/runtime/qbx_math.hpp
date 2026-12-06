@@ -501,7 +501,7 @@ namespace QBX {
         template <typename T>
         requires std::is_floating_point_v<T>
         inline constexpr T RadiansToGradians(T value) noexcept {
-            return value * (Pi<T>() / static_cast<T>(200.0));
+            return value * (static_cast<T>(200.0) / Pi<T>());
         }
 
         template <typename T>
@@ -513,7 +513,7 @@ namespace QBX {
         template <typename T>
         requires std::is_floating_point_v<T>
         inline constexpr T GradiansToRadians(T value) noexcept {
-            return (value * static_cast<T>(200.0)) / Pi<T>();
+            return (value * Pi<T>()) / static_cast<T>(200.0);
         }
 
         template <typename T>

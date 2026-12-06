@@ -9,7 +9,10 @@ Use this skill to execute, filter, and debug test cases in the QBX64 test suite 
 
 ## Quick Execution
 
-- **Run full regression suite**:
+> [!TIP]
+> Running the entire test suite takes ~20+ minutes. Prefer targeted category or test-case filters below for localized changes, and reserve full suite runs for large, cross-cutting, or sweeping changes.
+
+- **Run full regression suite** (use only for large/sweeping changes):
   ```bash
   make test
   ```

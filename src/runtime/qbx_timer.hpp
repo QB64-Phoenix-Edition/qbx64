@@ -248,49 +248,7 @@ namespace QBX {
             }
         }
 
-        inline void Sleep(double seconds = 0.0) {
-            if (auto sigInv = QBX::Signal::TryFire(); sigInv.handler) {
-                int64_t action = 0;
-                {
-                    struct SigGuard {
-                        int64_t s;
-
-                        ~SigGuard() {
-                            QBX::Signal::EndHandler(s);
-                        }
-                    } guard{sigInv.sig};
-
-                    action = sigInv.handler();
-                }
-                if (action < 0) {
-                    throw QBX::ResumeException(-action);
-                }
-            }
-            if (auto uevInv = QBX::UEvent::TryFire(); uevInv.handler) {
-                int64_t action = 0;
-                {
-                    struct UevGuard {
-                        int64_t c;
-
-                        ~UevGuard() {
-                            QBX::UEvent::EndHandler(c);
-                        }
-                    } guard{uevInv.channel};
-
-                    action = uevInv.handler();
-                }
-                if (action < 0) {
-                    throw QBX::ResumeException(-action);
-                }
-            }
-            TimerHandlerPtr handler = WaitForTimer(seconds);
-            if (handler) {
-                int64_t action = handler();
-                if (action < 0) {
-                    throw QBX::ResumeException(-action);
-                }
-            }
-        }
+        void Sleep(double seconds = 0.0);
 
     } // namespace Timer
 } // namespace QBX

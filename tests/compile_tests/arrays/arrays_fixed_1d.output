@@ -1,0 +1,3 @@
+1D fixed (0-based):          100           200           400 
+1D fixed (negative):        -300           0             200 
+1D fixed (loop):             10            30            50 

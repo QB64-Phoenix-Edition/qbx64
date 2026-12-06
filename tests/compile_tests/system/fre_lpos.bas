@@ -1,0 +1,13 @@
+$CONSOLE:ONLY
+OPTION _EXPLICIT
+
+DIM f1 AS SINGLE: f1 = FRE(-1)
+DIM f2 AS SINGLE: f2 = FRE("")
+DIM lp AS LONG: lp = LPOS(1)
+
+IF f1 >= 0! AND f2 >= 0! AND lp = 1 THEN
+    _ECHO "PASS"
+ELSE
+    _ECHO "FAIL"; f1; f2; lp
+END IF
+SYSTEM

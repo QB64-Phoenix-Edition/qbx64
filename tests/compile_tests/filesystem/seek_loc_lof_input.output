@@ -10,6 +10,6 @@ SEEK to 15: 15
 Read from 15:OPQ
 SEEK to 1: 1 
 Read from 1:ABCD
-Random LOC: 2 
-Random SEEK: 3 
+Random LOC: 3 
+Random SEEK: 4 
 Random SEEK after seek to 2: 2 

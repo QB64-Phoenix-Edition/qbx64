@@ -10,6 +10,7 @@ namespace QBX {
         if (ShouldUseTerminal()) {
             TerminalClear();
             textCursorCol = 0;
+            textCursorRow = 0;
             TerminalFlush();
             return;
         }
@@ -22,6 +23,7 @@ namespace QBX {
 
         std::cout << "\x1b[2J\x1b[H";
         textCursorCol = 0;
+        textCursorRow = 0;
     }
 
 } // namespace QBX

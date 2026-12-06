@@ -18,6 +18,7 @@ namespace QBX {
 
         // Set the top-level viewport and ortho projection.
         void SetViewport(int width, int height);
+        void SetViewportRect(int vpX, int vpY, int vpW, int vpH, int virtW, int virtH);
 
         // Clear the current render target.
         void Clear(uint32_t color);
@@ -26,6 +27,7 @@ namespace QBX {
         // swap buffers separately through QBX::Window::SwapBuffers().
         void BeginFrame();
         void EndFrame();
+        void Restore2DState();
 
         // 2D drawing primitives.
         void DrawTexture(uint32_t textureId, int textureWidth, int textureHeight, const float srcRect[4], float x, float y, uint32_t tint = 0xFFFFFFFFu);
@@ -49,6 +51,7 @@ namespace QBX {
             int height = 0;
         };
 
+        bool SupportsRenderTextures();
         RenderTexture LoadRenderTexture(int width, int height);
         void UnloadRenderTexture(const RenderTexture &rt);
 

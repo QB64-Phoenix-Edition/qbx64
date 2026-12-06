@@ -754,7 +754,7 @@ namespace QBC {
         if (kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtReserved) {
             return KeywordClass::Extended;
         }
-        if (kind >= TokenKind::MetaIf && kind <= TokenKind::MetaVersionInfo) {
+        if (kind >= TokenKind::MetaIf && kind <= TokenKind::MetaWarning) {
             return KeywordClass::Meta;
         }
         return KeywordClass::None;

@@ -1,4 +1,4 @@
-'$CONSOLE:ONLY
+$CONSOLE:ONLY
 
 ' Test 2D fixed arrays with nested indexing
 DIM matrix(1 TO 3, 1 TO 2) AS LONG

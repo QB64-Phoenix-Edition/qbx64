@@ -1,0 +1,6 @@
+stmt_builtin_as_function.bas:3:5: error: SUB 'BEEP' cannot be called as a function
+stmt_builtin_as_function.bas:4:5: error: SUB '_DELAY' cannot be called as a function
+stmt_builtin_as_function.bas:5:5: error: SUB '_LIMIT' cannot be called as a function
+stmt_builtin_as_function.bas:6:5: error: SUB '_NOTIFYPOPUP' cannot be called as a function
+stmt_builtin_as_function.bas:7:5: error: Built-in statement 'BEEP' cannot be used as an expression
+stmt_builtin_as_function.bas:8:5: error: Built-in statement '_NOTIFYPOPUP' cannot be used as an expression

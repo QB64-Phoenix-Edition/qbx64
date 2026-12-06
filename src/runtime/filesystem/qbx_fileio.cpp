@@ -2,6 +2,7 @@
 #include "../qbx_error.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -14,9 +15,14 @@
 #include <vector>
 
 #ifdef _WIN32
-#    define WIN32_LEAN_AND_MEAN
-#    define NOMINMAX
+#    ifndef WIN32_LEAN_AND_MEAN
+#        define WIN32_LEAN_AND_MEAN
+#    endif
+#    ifndef NOMINMAX
+#        define NOMINMAX
+#    endif
 #    include <io.h>
+#    include <share.h>
 #    include <windows.h>
 #else
 #    include <cerrno>
@@ -117,10 +123,28 @@ namespace QBX {
             struct FileState {
                 FILE *file = nullptr;
                 Mode mode = Mode::Input;
+                AccessMode accessMode = AccessMode::Default;
+                ShareMode shareMode = ShareMode::Default;
+                std::string normalizedPath;
                 int64_t recordLen = -1;
                 std::vector<char> fieldBuffer;
                 std::vector<std::pair<int64_t, DString *>> fields;
                 std::vector<LockRange> activeLocks;
+
+                [[nodiscard]] bool CanRead() const {
+                    if (accessMode == AccessMode::Write) {
+                        return false;
+                    }
+                    return mode == Mode::Input || mode == Mode::Random || mode == Mode::Binary || accessMode == AccessMode::Read ||
+                           accessMode == AccessMode::ReadWrite;
+                }
+
+                [[nodiscard]] bool CanWrite() const {
+                    if (accessMode == AccessMode::Read) {
+                        return false;
+                    }
+                    return mode != Mode::Input;
+                }
 
                 ~FileState() {
                     if (file) {
@@ -203,12 +227,68 @@ namespace QBX {
 
             std::unordered_map<int64_t, std::unique_ptr<FileState>> openFiles;
 
-            FILE *OpenFile(std::string_view path, const char *mode) {
+            bool IsUnsupportedLegacyDevice(std::string_view path) {
+                while (!path.empty() && (path.front() == ' ' || path.front() == '\t')) {
+                    path.remove_prefix(1);
+                }
+                while (!path.empty() && (path.back() == ' ' || path.back() == '\t')) {
+                    path.remove_suffix(1);
+                }
+                if (path.empty()) {
+                    return false;
+                }
+                std::string upper;
+                upper.reserve(path.size());
+                for (char ch : path) {
+                    upper.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+                }
+                if (upper == "KYBD:" || upper == "CONS:" || upper == "SCRN:") {
+                    return true;
+                }
+                if (upper.rfind("COM", 0) == 0 || upper.rfind("LPT", 0) == 0) {
+                    const std::size_t colonPos = upper.find(':');
+                    if (colonPos == 4 && std::isdigit(static_cast<unsigned char>(upper[3]))) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            std::string NormalizeFilePath(std::string_view path) {
+                std::error_code ec;
+                std::filesystem::path p(reinterpret_cast<const char8_t *>(path.data()), reinterpret_cast<const char8_t *>(path.data() + path.size()));
+                auto abs = std::filesystem::weakly_canonical(p, ec);
+                std::string s = ec ? p.lexically_normal().string() : abs.string();
+#ifdef _WIN32
+                std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+#endif
+                return s;
+            }
+
+            FILE *OpenFileWithShare(std::string_view path, const char *mode, ShareMode shareMode) {
 #ifdef _WIN32
                 std::filesystem::path p(reinterpret_cast<const char8_t *>(path.data()), reinterpret_cast<const char8_t *>(path.data() + path.size()));
                 std::wstring wmode(mode, mode + std::strlen(mode));
-                return _wfopen(p.c_str(), wmode.c_str());
+                int shflag = _SH_DENYNO;
+                switch (shareMode) {
+                case ShareMode::LockRead:
+                    shflag = _SH_DENYRD;
+                    break;
+                case ShareMode::LockWrite:
+                    shflag = _SH_DENYWR;
+                    break;
+                case ShareMode::LockReadWrite:
+                    shflag = _SH_DENYRW;
+                    break;
+                case ShareMode::Default:
+                case ShareMode::Shared:
+                default:
+                    shflag = _SH_DENYNO;
+                    break;
+                }
+                return _wfsopen(p.c_str(), wmode.c_str(), shflag);
 #else
+                (void)shareMode;
                 std::string pathStr(path);
                 return std::fopen(pathStr.c_str(), mode);
 #endif
@@ -233,19 +313,17 @@ namespace QBX {
             }
 
             bool ByteRangesOverlap(uint64_t offA, uint64_t countA, uint64_t offB, uint64_t countB) {
-                const uint64_t endA = (countA == 0 || offA > std::numeric_limits<uint64_t>::max() - countA)
-                                          ? std::numeric_limits<uint64_t>::max()
-                                          : (offA + countA);
-                const uint64_t endB = (countB == 0 || offB > std::numeric_limits<uint64_t>::max() - countB)
-                                          ? std::numeric_limits<uint64_t>::max()
-                                          : (offB + countB);
+                const uint64_t endA =
+                    (countA == 0 || offA > std::numeric_limits<uint64_t>::max() - countA) ? std::numeric_limits<uint64_t>::max() : (offA + countA);
+                const uint64_t endB =
+                    (countB == 0 || offB > std::numeric_limits<uint64_t>::max() - countB) ? std::numeric_limits<uint64_t>::max() : (offB + countB);
                 return offA < endB && offB < endA;
             }
 #endif
 
         } // namespace
 
-        void OpenLegacyMode(int64_t fileNum, std::string_view path, const DString &modeStr) {
+        void OpenLegacyMode(int64_t fileNum, std::string_view path, const DString &modeStr, int64_t recordLen, bool hasRecordLen) {
             Mode mode = Mode::Random;
             if (modeStr.Length() > 0) {
                 char c = modeStr.Data()[0];
@@ -259,30 +337,78 @@ namespace QBX {
                     mode = Mode::Binary;
                 else if (c == 'R' || c == 'r')
                     mode = Mode::Random;
-                else
+                else {
                     QBX::Error::Raise(QBX::Error::Code::BadFileName);
+                    return;
+                }
             }
-            Open(fileNum, path, mode);
+            Open(fileNum, path, mode, recordLen, hasRecordLen);
         }
 
-        void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen) {
+        void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen, bool hasRecordLen, AccessMode accessMode, ShareMode shareMode) {
+            if (IsUnsupportedLegacyDevice(path)) {
+                Error::Raise(Error::Code::FeatureUnavailable);
+                return;
+            }
+            if (fileNum <= 0) {
+                Error::Raise(Error::Code::BadFileNameOrNumber);
+                return;
+            }
+            if (openFiles.find(fileNum) != openFiles.end()) {
+                Error::Raise(Error::Code::FileAlreadyOpen);
+                return;
+            }
+            if (hasRecordLen && recordLen <= 0) {
+                Error::Raise(Error::Code::BadRecordLength);
+                return;
+            }
+            if ((accessMode == AccessMode::Read && (mode == Mode::Output || mode == Mode::Append)) ||
+                (accessMode == AccessMode::Write && mode == Mode::Input)) {
+                Error::Raise(Error::Code::PathFileAccessError);
+                return;
+            }
+
+            const std::string normPath = NormalizeFilePath(path);
+            const bool wantRead =
+                (mode == Mode::Input || mode == Mode::Random || mode == Mode::Binary || accessMode == AccessMode::Read || accessMode == AccessMode::ReadWrite);
+            const bool wantWrite = (accessMode != AccessMode::Read && mode != Mode::Input);
+            for (const auto &[otherNum, otherState] : openFiles) {
+                (void)otherNum;
+                if (!otherState || otherState->normalizedPath != normPath) {
+                    continue;
+                }
+                const bool otherLocksRead = (otherState->shareMode == ShareMode::LockRead || otherState->shareMode == ShareMode::LockReadWrite);
+                const bool otherLocksWrite = (otherState->shareMode == ShareMode::LockWrite || otherState->shareMode == ShareMode::LockReadWrite);
+                const bool newLocksRead = (shareMode == ShareMode::LockRead || shareMode == ShareMode::LockReadWrite);
+                const bool newLocksWrite = (shareMode == ShareMode::LockWrite || shareMode == ShareMode::LockReadWrite);
+                if ((otherLocksRead && wantRead) || (otherLocksWrite && wantWrite) || (newLocksRead && otherState->CanRead()) ||
+                    (newLocksWrite && otherState->CanWrite())) {
+                    Error::Raise(Error::Code::PermissionDenied);
+                    return;
+                }
+            }
+
             auto state = std::make_unique<FileState>();
             FILE *fp = nullptr;
             switch (mode) {
             case Mode::Input:
-                fp = OpenFile(path, "rb");
+                fp = OpenFileWithShare(path, (accessMode == AccessMode::ReadWrite) ? "r+b" : "rb", shareMode);
                 break;
             case Mode::Output:
-                fp = OpenFile(path, "wb+");
+                fp = OpenFileWithShare(path, "wb+", shareMode);
                 break;
             case Mode::Append:
-                fp = OpenFile(path, "ab+");
+                fp = OpenFileWithShare(path, "ab+", shareMode);
                 break;
             case Mode::Binary:
             case Mode::Random:
-                fp = OpenFile(path, "r+b");
-                if (!fp) {
-                    fp = OpenFile(path, "w+b");
+                if (accessMode == AccessMode::Read) {
+                    fp = OpenFileWithShare(path, "rb", shareMode);
+                } else {
+                    fp = OpenFileWithShare(path, "r+b", shareMode);
+                    if (!fp) {
+                        fp = OpenFileWithShare(path, "w+b", shareMode);
+                    }
                 }
                 break;
             }
@@ -292,6 +418,9 @@ namespace QBX {
             }
             state->file = fp;
             state->mode = mode;
+            state->accessMode = accessMode;
+            state->shareMode = shareMode;
+            state->normalizedPath = normPath;
             state->recordLen = (recordLen <= 0 && mode == Mode::Random) ? 128 : recordLen;
             if (state->recordLen > 0) {
                 state->fieldBuffer.resize(state->recordLen, '\0');
@@ -468,9 +597,17 @@ namespace QBX {
             openFiles.clear();
         }
 
+        bool IsOpen(int64_t fileNum) {
+            return openFiles.find(fileNum) != openFiles.end();
+        }
+
         void Print(int64_t fileNum, const DString &text, bool newline) {
             FileState *state = FindFileState(fileNum);
             if (!state || !state->file) {
+                return;
+            }
+            if (!state->CanWrite()) {
+                Error::Raise(Error::Code::BadFileMode);
                 return;
             }
             if (text.Length() > 0) {
@@ -489,6 +626,10 @@ namespace QBX {
         DString ReadLine(int64_t fileNum) {
             FileState *state = FindFileState(fileNum);
             if (!state || !state->file) {
+                return DString("");
+            }
+            if (!state->CanRead()) {
+                Error::Raise(Error::Code::BadFileMode);
                 return DString("");
             }
             std::string line;
@@ -595,7 +736,7 @@ namespace QBX {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
                 return DString("");
             }
-            if (state->mode == Mode::Output || state->mode == Mode::Append) {
+            if (!state->CanRead()) {
                 Error::Raise(Error::Code::BadFileMode);
                 return DString("");
             }
@@ -693,6 +834,10 @@ namespace QBX {
             if (!state || !state->file) {
                 return DString("");
             }
+            if (!state->CanRead()) {
+                Error::Raise(Error::Code::BadFileMode);
+                return DString("");
+            }
             SeekIfRecord(state, record, false);
 
             std::string data;
@@ -717,6 +862,10 @@ namespace QBX {
             FileState *state = FindFileState(fileNum);
             if (!state || !state->file)
                 return;
+            if (!state->CanRead()) {
+                Error::Raise(Error::Code::BadFileMode);
+                return;
+            }
             SeekIfRecord(state, record, false);
             std::fread(buffer, 1, size, state->file);
         }
@@ -731,6 +880,10 @@ namespace QBX {
             FileState *state = FindFileState(fileNum);
             if (!state || !state->file)
                 return;
+            if (!state->CanWrite()) {
+                Error::Raise(Error::Code::BadFileMode);
+                return;
+            }
             SeekIfRecord(state, record, true);
             std::fwrite(data, 1, size, state->file);
             std::fflush(state->file);
@@ -756,6 +909,10 @@ namespace QBX {
             FileState *state = FindFileState(fileNum);
             if (!state || !state->file || state->fieldBuffer.empty())
                 return;
+            if (!state->CanRead()) {
+                Error::Raise(Error::Code::BadFileMode);
+                return;
+            }
 
             SeekIfRecord(state, record, false);
             std::memset(state->fieldBuffer.data(), 0, state->fieldBuffer.size());
@@ -767,6 +924,10 @@ namespace QBX {
             FileState *state = FindFileState(fileNum);
             if (!state || !state->file || state->fieldBuffer.empty())
                 return;
+            if (!state->CanWrite()) {
+                Error::Raise(Error::Code::BadFileMode);
+                return;
+            }
 
             SeekIfRecord(state, record, true);
             std::size_t toWrite = state->recordLen > 0 ? static_cast<std::size_t>(state->recordLen) : state->fieldBuffer.size();

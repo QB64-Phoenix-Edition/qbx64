@@ -18,7 +18,10 @@
 #endif
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <string>
+#include <unordered_map>
 
 namespace QBX {
 
@@ -54,6 +57,7 @@ namespace QBX {
     std::array<int32_t, 3> InputState::s_mouseButtons{};
     std::queue<int32_t> InputState::s_keyHits;
     std::queue<int32_t> InputState::s_charQueue;
+    std::queue<std::string> InputState::s_inkeyQueue;
     std::bitset<Window::KeyStateCount> InputState::s_keys{};
     static_assert(QBX::KeyboardButtonCount == Window::KeyboardButtonCount, "Keyboard button count mismatch");
     std::bitset<KeyboardButtonCount> InputState::s_keyboardButtons{};
@@ -87,6 +91,7 @@ namespace QBX {
         int32_t s_currentDevice = 0;
 
         int32_t CountGamepads() {
+            Window::PollGamepads();
             int32_t count = 0;
             for (std::size_t i = 0; i < MaxGamepads; ++i) {
                 if (Window::IsGamepadAvailable(static_cast<int>(i))) {
@@ -130,14 +135,35 @@ namespace QBX {
             return 2 + CountGamepads();
         }
 
+        uint64_t StickCacheKey(int32_t dir, int32_t axisGroup) {
+            return (static_cast<uint64_t>(static_cast<uint32_t>(axisGroup)) << 32) | static_cast<uint32_t>(dir);
+        }
+
+        uint64_t PadButtonKey(int32_t pad, int32_t btn) {
+            return (static_cast<uint64_t>(static_cast<uint32_t>(pad)) << 32) | static_cast<uint32_t>(btn);
+        }
+
+        std::unordered_map<uint64_t, int32_t> s_stickCache;
+        std::unordered_map<uint64_t, bool> s_strigLatched;
+        std::unordered_map<uint64_t, bool> s_strigPrevDown;
+
+        struct StrigTrap {
+            int64_t (*handler)() = nullptr;
+            uint8_t state = 0; // 0=Off, 1=On, 2=Stop
+            bool pending = false;
+            bool inHandler = false;
+        };
+
+        std::unordered_map<int32_t, StrigTrap> s_strigTraps;
+        double s_deviceWheelAccum = 0.0;
+        double s_deviceHWheelAccum = 0.0;
+
         int32_t GamepadButtonCount(int32_t gamepad) {
-            (void)gamepad;
-            return 0; // Gamepads are not currently supported.
+            return Window::GetGamepadButtonCount(gamepad);
         }
 
         int32_t GamepadAxisCount(int32_t gamepad) {
-            (void)gamepad;
-            return 0; // Gamepads are not currently supported.
+            return Window::GetGamepadAxisCount(gamepad);
         }
 
         float NormalizedMouseAxis(int64_t pixel, int64_t size) {
@@ -152,6 +178,8 @@ namespace QBX {
 
     void InputState::Poll() {
         std::lock_guard<std::mutex> lock(s_mutex);
+
+        Window::PollGamepads();
 
         // Keyboard state and change detection (1..512 AT Set-1 scancode buttons for device 1;
         // s_keys retains decoded keycodes for _KEYDOWN).
@@ -171,6 +199,11 @@ namespace QBX {
             if (s_keyHits.size() < 256) {
                 s_keyHits.push(key);
             }
+            if ((key & 0xFF) == 0 && (key >> 8) > 0 && (key >> 8) <= 255 && s_inkeyQueue.size() < 256) {
+                std::string ext(2, '\0');
+                ext[1] = static_cast<char>((key >> 8) & 0xFF);
+                s_inkeyQueue.push(std::move(ext));
+            }
         }
 
         int32_t ch;
@@ -178,14 +211,42 @@ namespace QBX {
             if (s_charQueue.size() < 256) {
                 s_charQueue.push(ch);
             }
+            if (s_inkeyQueue.size() < 256) {
+                if (ch > 0 && ch <= 127) {
+                    s_inkeyQueue.push(std::string(1, static_cast<char>(ch)));
+                } else if (ch >= 128 && ch <= 0x10FFFF) {
+                    std::string utf8;
+                    if (ch < 0x800) {
+                        utf8.push_back(static_cast<char>(0xC0 | (ch >> 6)));
+                        utf8.push_back(static_cast<char>(0x80 | (ch & 0x3F)));
+                    } else if (ch < 0x10000) {
+                        utf8.push_back(static_cast<char>(0xE0 | (ch >> 12)));
+                        utf8.push_back(static_cast<char>(0x80 | ((ch >> 6) & 0x3F)));
+                        utf8.push_back(static_cast<char>(0x80 | (ch & 0x3F)));
+                    } else {
+                        utf8.push_back(static_cast<char>(0xF0 | (ch >> 18)));
+                        utf8.push_back(static_cast<char>(0x80 | ((ch >> 12) & 0x3F)));
+                        utf8.push_back(static_cast<char>(0x80 | ((ch >> 6) & 0x3F)));
+                        utf8.push_back(static_cast<char>(0x80 | (ch & 0x3F)));
+                    }
+                    s_inkeyQueue.push(std::move(utf8));
+                }
+            }
         }
 
         // Mouse state and change detection.
         Window::Vec2 mouse = Window::GetMousePosition();
+        Window::Vec2 rawDelta = Window::GetMouseDelta();
         const int64_t mouseX = static_cast<int64_t>(mouse.x);
         const int64_t mouseY = static_cast<int64_t>(mouse.y);
         const double wheel = static_cast<double>(Window::GetMouseWheelMove(0));
         const double hwheel = static_cast<double>(Window::GetMouseWheelMove(1));
+        if (wheel != 0.0) {
+            s_deviceWheelAccum += wheel;
+        }
+        if (hwheel != 0.0) {
+            s_deviceHWheelAccum += hwheel;
+        }
         std::array<int32_t, 3> buttons = {
             ToQBBool(Window::IsMouseButtonDown(Window::MouseButtonLeft)),
             ToQBBool(Window::IsMouseButtonDown(Window::MouseButtonRight)),
@@ -200,9 +261,10 @@ namespace QBX {
             s_prevMouseButtons[i] = buttons[i];
         }
 
-        const double movementX = static_cast<double>(mouseX - s_lastMouseState.x);
-        const double movementY = static_cast<double>(mouseY - s_lastMouseState.y);
-        if (mouseX != s_lastMouseState.x || mouseY != s_lastMouseState.y || wheel != 0.0 || hwheel != 0.0 || buttons != s_lastMouseState.buttons) {
+        const double movementX = (rawDelta.x != 0.0f) ? static_cast<double>(rawDelta.x) : static_cast<double>(mouseX - s_lastMouseState.x);
+        const double movementY = (rawDelta.y != 0.0f) ? static_cast<double>(rawDelta.y) : static_cast<double>(mouseY - s_lastMouseState.y);
+        if (mouseX != s_lastMouseState.x || mouseY != s_lastMouseState.y || movementX != 0.0 || movementY != 0.0 || wheel != 0.0 || hwheel != 0.0 ||
+            buttons != s_lastMouseState.buttons) {
             MouseEvent ev;
             ev.x = mouseX;
             ev.y = mouseY;
@@ -220,11 +282,31 @@ namespace QBX {
 
         s_mouseX = mouseX;
         s_mouseY = mouseY;
-        s_mouseMovementX = movementX;
-        s_mouseMovementY = movementY;
+        s_mouseMovementX += movementX;
+        s_mouseMovementY += movementY;
         s_mouseWheel = wheel;
         s_mouseHWheel = hwheel;
         s_mouseButtons = buttons;
+
+        // Track hardware controller triggers for STRIG / ON STRIG.
+        for (int c = 0; Window::IsGamepadAvailable(c); ++c) {
+            const int btnCount = Window::GetGamepadButtonCount(c);
+            for (int b = 0; b < btnCount; ++b) {
+                const bool down = Window::IsGamepadButtonDown(c, b);
+                const uint64_t pbKey = PadButtonKey(c, b);
+                if (down && !s_strigPrevDown[pbKey]) {
+                    s_strigLatched[pbKey] = true;
+                    if (c < 2) {
+                        const int32_t trapIdx = b * 4 + c * 2; // 0: J1B1, 2: J2B1, 4: J1B2, 6: J2B2, ...
+                        auto trapIt = s_strigTraps.find(trapIdx);
+                        if (trapIt != s_strigTraps.end() && trapIt->second.state != 0 && trapIt->second.handler != nullptr) {
+                            trapIt->second.pending = true;
+                        }
+                    }
+                }
+                s_strigPrevDown[pbKey] = down;
+            }
+        }
 
         if (Window::IsInitialized() && !Window::IsMinimized()) {
             Window::Vec2 size = Window::Size();
@@ -303,12 +385,16 @@ namespace QBX {
 
     double InputState::MouseMovementX() {
         std::lock_guard<std::mutex> lock(s_mutex);
-        return s_mouseMovementX;
+        const double val = s_mouseMovementX;
+        s_mouseMovementX = 0.0;
+        return val;
     }
 
     double InputState::MouseMovementY() {
         std::lock_guard<std::mutex> lock(s_mutex);
-        return s_mouseMovementY;
+        const double val = s_mouseMovementY;
+        s_mouseMovementY = 0.0;
+        return val;
     }
 
     double InputState::MouseWheel(int32_t axis) {
@@ -457,6 +543,9 @@ namespace QBX {
             while (!s_charQueue.empty()) {
                 s_charQueue.pop();
             }
+            while (!s_inkeyQueue.empty()) {
+                s_inkeyQueue.pop();
+            }
         }
         if (buffer == 0 || buffer == 2) {
             while (!s_keyHits.empty()) {
@@ -476,6 +565,21 @@ namespace QBX {
         int32_t ch = s_charQueue.front();
         s_charQueue.pop();
         return ch;
+    }
+
+    DString InputState::Inkey() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (s_inkeyQueue.empty()) {
+            return DString("");
+        }
+        std::string s = std::move(s_inkeyQueue.front());
+        s_inkeyQueue.pop();
+        return DString(s.data(), static_cast<int64_t>(s.size()));
+    }
+
+    bool InputState::HasPendingKey() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        return !s_charQueue.empty() || !s_keyHits.empty() || !s_inkeyQueue.empty();
     }
 
     int32_t InputState::Devices() {
@@ -681,10 +785,139 @@ namespace QBX {
 
     int32_t InputState::Wheel(int32_t wheel) {
         std::lock_guard<std::mutex> lock(s_mutex);
-        (void)wheel;
-        // _WHEEL depends on _MOUSEMOVEMENTX/Y relative mode, which is not
-        // implemented yet; return 0 for now.
+        if (s_currentDevice == 2) {
+            if (wheel == 1 || wheel == 3) {
+                const int32_t val = static_cast<int32_t>(std::lround(s_deviceWheelAccum));
+                s_deviceWheelAccum = 0.0;
+                return -val; // QB64-PE _WHEEL(1): negative up/away, positive down/toward
+            }
+            if (wheel == 2) {
+                const int32_t val = static_cast<int32_t>(std::lround(s_deviceHWheelAccum));
+                s_deviceHWheelAccum = 0.0;
+                return val;
+            }
+        }
         return 0;
+    }
+
+    int32_t InputState::Stick(int32_t n, int32_t axisGroup, bool hasAxisGroup) {
+        if (n < 0 || (hasAxisGroup && axisGroup < 1)) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return 0;
+        }
+        Window::PollGamepads();
+        const int32_t group = hasAxisGroup ? axisGroup : 1;
+        auto mapAxis = [](int pad, int ax) -> int32_t {
+            if (!Window::IsGamepadAvailable(pad) || ax < 0 || ax >= Window::GetGamepadAxisCount(pad)) {
+                return 128;
+            }
+            float f = std::clamp(Window::GetGamepadAxisMovement(pad, ax), -1.0f, 1.0f);
+            if (f > -0.01f && f <= 0.01f) {
+                f = 0.0f;
+            }
+            const int32_t v = static_cast<int32_t>(std::lround(f * 127.0f)) + 127;
+            return std::clamp(v, 1, 254);
+        };
+
+        const int pad = n >> 1;
+        const int axisBase = (group - 1) * 2;
+        if ((n & 1) == 0 && (n == 0 || hasAxisGroup)) {
+            if (!hasAxisGroup && n == 0) {
+                s_stickCache[StickCacheKey(0, 1)] = mapAxis(0, 0);
+                s_stickCache[StickCacheKey(1, 1)] = mapAxis(0, 1);
+                s_stickCache[StickCacheKey(2, 1)] = mapAxis(1, 0);
+                s_stickCache[StickCacheKey(3, 1)] = mapAxis(1, 1);
+                for (int c = 2; Window::IsGamepadAvailable(c); ++c) {
+                    s_stickCache[StickCacheKey(c * 2, 1)] = mapAxis(c, 0);
+                    s_stickCache[StickCacheKey(c * 2 + 1, 1)] = mapAxis(c, 1);
+                }
+                return s_stickCache[StickCacheKey(0, 1)];
+            }
+            s_stickCache[StickCacheKey(n, group)] = mapAxis(pad, axisBase);
+            s_stickCache[StickCacheKey(n + 1, group)] = mapAxis(pad, axisBase + 1);
+            return s_stickCache[StickCacheKey(n, group)];
+        }
+
+        if (auto it = s_stickCache.find(StickCacheKey(n, group)); it != s_stickCache.end()) {
+            return it->second;
+        }
+        return mapAxis(pad, axisBase + (n & 1));
+    }
+
+    int32_t InputState::Strig(int32_t n, int32_t controller, bool hasController) {
+        if (n < 0 || (hasController && controller < 1)) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return 0;
+        }
+        Window::PollGamepads();
+        const int pad = hasController ? (controller - 1) : (((n & 2) != 0) ? 1 : 0);
+        const int btn = n >> 2;
+        const bool wantCurrent = (n & 1) != 0;
+        const bool available = Window::IsGamepadAvailable(pad) && btn < Window::GetGamepadButtonCount(pad);
+        const bool down = available && Window::IsGamepadButtonDown(pad, btn);
+        if (wantCurrent) {
+            return down ? -1 : 0;
+        }
+        const uint64_t pbKey = PadButtonKey(pad, btn);
+        const bool latched = s_strigLatched[pbKey] || down;
+        s_strigLatched[pbKey] = false;
+        return latched ? -1 : 0;
+    }
+
+    void InputState::StrigControl(int32_t n, int32_t mode) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        auto applyIdx = [&](int32_t idx) {
+            if (idx < 0) {
+                return;
+            }
+            auto &trap = s_strigTraps[idx];
+            if (mode == 1) {
+                trap.state = 1;
+            } else if (mode == 2) {
+                trap.state = 2;
+            } else {
+                trap.state = 0;
+                trap.pending = false;
+            }
+        };
+        if (n < 0) {
+            for (auto &[idx, trap] : s_strigTraps) {
+                (void)trap;
+                applyIdx(idx);
+            }
+        } else {
+            applyIdx(n);
+        }
+    }
+
+    void InputState::SetStrigHandler(int32_t n, int64_t (*handler)()) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (n >= 0) {
+            auto &trap = s_strigTraps[n];
+            trap.handler = handler;
+            if (handler == nullptr) {
+                trap.pending = false;
+            }
+        }
+    }
+
+    InputState::StrigInvocation InputState::StrigTryFire() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        for (auto &[idx, trap] : s_strigTraps) {
+            if (trap.state == 1 && trap.pending && !trap.inHandler && trap.handler != nullptr) {
+                trap.pending = false;
+                trap.inHandler = true;
+                return {trap.handler, static_cast<int64_t>(idx)};
+            }
+        }
+        return {};
+    }
+
+    void InputState::StrigEndHandler(int64_t index) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (auto it = s_strigTraps.find(static_cast<int32_t>(index)); it != s_strigTraps.end()) {
+            it->second.inHandler = false;
+        }
     }
 
     namespace Input {
@@ -817,6 +1050,22 @@ namespace QBX {
 
         int32_t Wheel(int32_t wheel) {
             return InputState::Wheel(wheel);
+        }
+
+        int32_t Stick(int32_t n, int32_t axisGroup, bool hasAxisGroup) {
+            return InputState::Stick(n, axisGroup, hasAxisGroup);
+        }
+
+        int32_t Strig(int32_t n, int32_t controller, bool hasController) {
+            return InputState::Strig(n, controller, hasController);
+        }
+
+        void StrigControl(int32_t n, int32_t mode) {
+            InputState::StrigControl(n, mode);
+        }
+
+        void SetStrigHandler(int32_t n, int64_t (*handler)()) {
+            InputState::SetStrigHandler(n, handler);
         }
 
         QBBool CapsLock() {

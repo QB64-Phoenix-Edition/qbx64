@@ -46,6 +46,7 @@ namespace QBX {
         double PlayRemaining(int32_t voice);
 
         void Wave(int32_t voice, const void *data, int64_t frames);
+        void WaveBlock(int32_t voice, const type_mem_block &block, int64_t frames = 0);
 
         void Update();
 

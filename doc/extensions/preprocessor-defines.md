@@ -55,7 +55,8 @@ metacommand state and are not OS/arch flags:
 - `_CHECKING_` — set to `1` by default; controlled by `$CHECKING:ON`/`$CHECKING:OFF`
 - `_ASSERTS_` / `_ASSERTS_CONSOLE_` — controlled by `$ASSERTS` and `$ASSERTS:CONSOLE`
 - `_CONSOLE_` — controlled by `$CONSOLE` / `$CONSOLE:ONLY`
-- `_DEBUG_` / `_SOCKETS_` — controlled by `$DEBUG`
+- `_DEBUG_` — controlled by `$DEBUG`
+- `_SOCKETS_` — automatically defined when socket commands (`_OPENCLIENT(`, `_OPENHOST(`) are used
 - `_ALIGN_` — controlled by `$ALIGN:ON` / `$ALIGN:OFF`; `1` when default UDT alignment is enabled
 - `_DEFAULT_ARRAYS_DYNAMIC_` — controlled by `$DYNAMIC` / `$STATIC`
 - `_EXPLICIT_` / `_EXPLICITARRAY_` — controlled by `$LET` and `$IF` branches

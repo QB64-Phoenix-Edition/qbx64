@@ -135,5 +135,20 @@ static inline bool QBC_HandleError(int64_t stmtId, int32_t line, const char *inc
                     throw QBX::ResumeException(-__qbc_timer_action);                                                                                           \
                 }                                                                                                                                              \
             }                                                                                                                                                  \
+            for (auto __qbc_strig_inv = QBX::InputState::StrigTryFire(); __qbc_strig_inv.handler; __qbc_strig_inv = QBX::InputState::StrigTryFire()) {         \
+                int64_t __qbc_strig_action = 0;                                                                                                                \
+                {                                                                                                                                              \
+                    struct __QbcStrigGuard {                                                                                                                   \
+                        int64_t idx;                                                                                                                           \
+                        ~__QbcStrigGuard() {                                                                                                                   \
+                            QBX::InputState::StrigEndHandler(idx);                                                                                             \
+                        }                                                                                                                                      \
+                    } __guard{__qbc_strig_inv.index};                                                                                                          \
+                    __qbc_strig_action = __qbc_strig_inv.handler();                                                                                            \
+                }                                                                                                                                              \
+                if (__qbc_strig_action < 0) {                                                                                                                  \
+                    throw QBX::ResumeException(-__qbc_strig_action);                                                                                           \
+                }                                                                                                                                              \
+            }                                                                                                                                                  \
         }                                                                                                                                                      \
     } while (false)

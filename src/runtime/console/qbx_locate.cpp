@@ -7,7 +7,8 @@ namespace QBX {
         if (ShouldUseTerminal()) {
             if (row > 0 && col > 0) {
                 TerminalSetCursor(col, row);
-                textCursorCol = col;
+                textCursorCol = col - 1;
+                textCursorRow = row - 1;
             }
             if (visible >= 0) {
                 TerminalSetCursorVisible(visible != 0);
@@ -17,10 +18,39 @@ namespace QBX {
         }
         if (Graphics::IsTextMode()) {
             Graphics::Locate(row, col, visible);
+        } else if (Graphics::IsActive()) {
+            if (row > 0 && col > 0) {
+                textCursorX = (col - 1) * CellWidth;
+                textCursorY = (row - 1) * CellHeight;
+            }
         } else if (row > 0 && col > 0) {
-            textCursorX = (col - 1) * CellWidth;
-            textCursorY = (row - 1) * CellHeight;
+            textCursorCol = col - 1;
+            textCursorRow = row - 1;
         }
+    }
+
+    int64_t Console::CursorRow() {
+        if (!ShouldUseTerminal() && Graphics::GetDest() != 0) {
+            if (Graphics::IsTextMode()) {
+                return Graphics::CursorRow();
+            }
+            if (Graphics::IsActive()) {
+                return (textCursorY / CellHeight) + 1;
+            }
+        }
+        return textCursorRow + 1;
+    }
+
+    int64_t Console::CursorCol() {
+        if (!ShouldUseTerminal() && Graphics::GetDest() != 0) {
+            if (Graphics::IsTextMode()) {
+                return Graphics::CursorCol();
+            }
+            if (Graphics::IsActive()) {
+                return (textCursorX / CellWidth) + 1;
+            }
+        }
+        return textCursorCol + 1;
     }
 
 } // namespace QBX

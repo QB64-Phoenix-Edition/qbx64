@@ -479,7 +479,7 @@ namespace QBC {
             SkipWhitespaceAndContinuation();
             SkipLineComment();
             start.length = pos - start.offset;
-            return Token(TokenKind::Newline, "\n", start);
+            return Token(TokenKind::Newline, std::string(Keyword::K_REM), start);
         }
 
         const auto classifyBuiltin = [&](const std::string &txt) { return Builtins::Get().Classify(QBX::String::ToUpper(txt)); };

@@ -12,17 +12,32 @@
 
 #if defined(QBX_GUI_GTK3)
 #    include <gtk/gtk.h>
-#elif defined(_WIN32)
+#endif
+#if defined(_WIN32)
 #    ifndef NOMINMAX
 #        define NOMINMAX
 #    endif
+#    ifdef NOGDI
+#        undef NOGDI
+#    endif
+#    define Rectangle GdiRectangle
 #    include <windows.h>
+#    include <wingdi.h>
 
+#    include <cderr.h>
 #    include <commdlg.h>
 #    include <mmsystem.h>
+#    include <shellapi.h>
 #    include <shlobj.h>
 #    undef MessageBox
+#    undef Rectangle
+#elif !defined(__APPLE__)
+#    include "../qbx_process.hpp"
+#    include <sstream>
+#    include <unistd.h>
 #endif
+
+#include "../window/qbx_window.hpp"
 
 // macOS provides its own Objective-C++ implementation in src/runtime/gui/qbx_gui_mac.mm.
 #if !defined(__APPLE__)
@@ -31,7 +46,6 @@ namespace QBX {
 
     namespace {
 
-#    if defined(QBX_GUI_GTK3) || defined(_WIN32)
         const char *StringOrEmpty(const DString &s) {
             return s.Length() > 0 ? s.Data() : "";
         }
@@ -41,7 +55,17 @@ namespace QBX {
             std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             return out;
         }
-#    endif
+
+        std::string_view NormalizeNotifyIconType(const DString &iconType) {
+            std::string lower = ToLower(std::string_view(StringOrEmpty(iconType)));
+            if (lower == "warning") {
+                return "warning";
+            }
+            if (lower == "error") {
+                return "error";
+            }
+            return "info";
+        }
 
 #    if defined(QBX_GUI_GTK3) || defined(_WIN32)
         std::vector<std::string> SplitPatterns(const DString &patterns) {
@@ -58,6 +82,27 @@ namespace QBX {
                 start = pos + 1;
             }
             return result;
+        }
+#    endif
+
+#    if !defined(_WIN32) && !defined(__APPLE__)
+        std::string FindExecutableInPath(std::string_view name) {
+            const char *pathEnv = std::getenv("PATH");
+            if (!pathEnv) {
+                return {};
+            }
+            std::stringstream ss(pathEnv);
+            std::string dir;
+            while (std::getline(ss, dir, ':')) {
+                if (dir.empty()) {
+                    continue;
+                }
+                std::filesystem::path cand = std::filesystem::path(dir) / name;
+                if (::access(cand.c_str(), X_OK) == 0) {
+                    return cand.string();
+                }
+            }
+            return {};
         }
 #    endif
 
@@ -104,6 +149,142 @@ namespace QBX {
             std::wstring result(static_cast<std::size_t>(size - 1), 0);
             MultiByteToWideChar(CP_UTF8, 0, text, -1, result.data(), size);
             return result;
+        }
+
+        std::string WideToUtf8(const wchar_t *text) {
+            if (!text || !text[0]) {
+                return std::string();
+            }
+            int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
+            if (size <= 1) {
+                return std::string();
+            }
+            std::string result(static_cast<std::size_t>(size - 1), '\0');
+            WideCharToMultiByte(CP_UTF8, 0, text, -1, result.data(), size, nullptr, nullptr);
+            return result;
+        }
+
+        HWND GetNotifyOwnerHwnd() {
+            if (HWND mainHwnd = static_cast<HWND>(Window::GetHandle(0)); mainHwnd && ::IsWindow(mainHwnd)) {
+                return mainHwnd;
+            }
+            if (HWND consoleHwnd = ::GetConsoleWindow(); consoleHwnd && ::IsWindow(consoleHwnd)) {
+                return consoleHwnd;
+            }
+            static HWND s_hiddenHwnd = []() -> HWND {
+                WNDCLASSEXW wc{};
+                wc.cbSize = sizeof(wc);
+                wc.lpfnWndProc = ::DefWindowProcW;
+                wc.hInstance = ::GetModuleHandleW(nullptr);
+                wc.lpszClassName = L"QbxNotifyHiddenWindow";
+                ::RegisterClassExW(&wc);
+                return ::CreateWindowExW(0, wc.lpszClassName, L"", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr,
+                                         nullptr, wc.hInstance, nullptr);
+            }();
+            return s_hiddenHwnd;
+        }
+
+        HICON GetNotificationIcon() {
+            HINSTANCE inst = ::GetModuleHandleW(nullptr);
+            HICON icon = static_cast<HICON>(::LoadImageW(inst, MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, 0));
+            if (!icon) {
+                icon = static_cast<HICON>(::LoadImageW(inst, MAKEINTRESOURCEW(1), IMAGE_ICON, 16, 16, 0));
+            }
+            if (!icon) {
+                icon = ::LoadIconW(nullptr, MAKEINTRESOURCEW(32512));
+            }
+            return icon;
+        }
+
+        std::string RunWinFileDialog(bool saveDialog, const DString &title, const DString &defaultPathAndFile, const DString &filterPatterns,
+                                     const DString &singleFilterDescription, bool allowMultipleSelects) {
+            std::vector<wchar_t> buffer(32768, L'\0');
+            std::wstring initialDir;
+            std::wstring initialFile;
+            std::string_view pathSv = defaultPathAndFile;
+            if (!pathSv.empty()) {
+                std::filesystem::path p(pathSv);
+                if (p.has_parent_path()) {
+                    initialDir = p.parent_path().wstring();
+                }
+                initialFile = p.filename().wstring();
+                if (initialFile.size() + 1 >= buffer.size()) {
+                    buffer.resize(initialFile.size() + 1024, L'\0');
+                }
+                if (!initialFile.empty()) {
+                    std::memcpy(buffer.data(), initialFile.data(), initialFile.size() * sizeof(wchar_t));
+                }
+            }
+
+            std::wstring wTitle = Utf8ToWide(StringOrEmpty(title));
+            std::wstring wFilter;
+            auto patterns = SplitPatterns(filterPatterns);
+            if (!patterns.empty()) {
+                std::string desc = (singleFilterDescription.Length() > 0 ? StringOrEmpty(singleFilterDescription) : "Files");
+                wFilter.append(Utf8ToWide(desc.c_str()));
+                wFilter.push_back(L'\0');
+                for (std::size_t i = 0; i < patterns.size(); ++i) {
+                    if (i > 0) {
+                        wFilter.push_back(L';');
+                    }
+                    wFilter.append(Utf8ToWide(patterns[i].c_str()));
+                }
+                wFilter.push_back(L'\0');
+                wFilter.push_back(L'\0');
+            }
+
+            for (;;) {
+                OPENFILENAMEW ofn{};
+                ofn.lStructSize = sizeof(ofn);
+                ofn.hwndOwner = static_cast<HWND>(Window::GetHandle(0));
+                ofn.lpstrFile = buffer.data();
+                ofn.nMaxFile = static_cast<DWORD>(buffer.size());
+                ofn.lpstrTitle = wTitle.c_str();
+                ofn.lpstrInitialDir = initialDir.empty() ? nullptr : initialDir.c_str();
+                ofn.lpstrFilter = wFilter.empty() ? nullptr : wFilter.c_str();
+                if (saveDialog) {
+                    ofn.Flags = OFN_EXPLORER | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
+                } else {
+                    ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+                    if (allowMultipleSelects) {
+                        ofn.Flags |= OFN_ALLOWMULTISELECT;
+                    }
+                }
+
+                BOOL ok = saveDialog ? ::GetSaveFileNameW(&ofn) : ::GetOpenFileNameW(&ofn);
+                if (ok) {
+                    break;
+                }
+                if (::CommDlgExtendedError() == FNERR_BUFFERTOOSMALL && buffer.size() < 16u * 1024u * 1024u) {
+                    buffer.assign(buffer.size() * 2, L'\0');
+                    continue;
+                }
+                return {};
+            }
+
+            if (saveDialog || !allowMultipleSelects) {
+                return WideToUtf8(buffer.data());
+            }
+
+            std::string directory = WideToUtf8(buffer.data());
+            const wchar_t *ptr = buffer.data() + std::wcslen(buffer.data()) + 1;
+            if (ptr[0] == L'\0') {
+                return directory;
+            }
+
+            std::string joined;
+            while (ptr[0] != L'\0') {
+                if (!joined.empty()) {
+                    joined.push_back('|');
+                }
+                joined += directory;
+                if (!directory.empty() && directory.back() != '\\' && directory.back() != '/') {
+                    joined.push_back('\\');
+                }
+                joined += WideToUtf8(ptr);
+                ptr += std::wcslen(ptr) + 1;
+            }
+            return joined;
         }
 
         struct InputBoxState {
@@ -174,11 +355,96 @@ namespace QBX {
         }
 
         void NotifyPopup(const DString &title, const DString &message, const DString &iconType) {
-            // Non-blocking notification. On Linux without a D-Bus notification path,
-            // there is no universally available non-blocking OS API, so this is a no-op.
-            (void)title;
-            (void)message;
-            (void)iconType;
+            const std::string_view normalizedIcon = NormalizeNotifyIconType(iconType);
+#    if defined(_WIN32)
+            static HWND s_notifyHwnd = nullptr;
+            static bool s_notifyAdded = false;
+            HWND ownerHwnd = GetNotifyOwnerHwnd();
+            if (!ownerHwnd) {
+                return;
+            }
+            if (s_notifyHwnd != ownerHwnd || !::IsWindow(s_notifyHwnd)) {
+                s_notifyHwnd = ownerHwnd;
+                s_notifyAdded = false;
+            }
+
+            HICON appIcon = GetNotificationIcon();
+            const std::wstring wTitle = Utf8ToWide(StringOrEmpty(title));
+            const std::wstring wMsg = Utf8ToWide(StringOrEmpty(message));
+
+            if (!s_notifyAdded) {
+                NOTIFYICONDATAW addNid{};
+                addNid.cbSize = sizeof(addNid);
+                addNid.hWnd = s_notifyHwnd;
+                addNid.uID = 1;
+                addNid.uFlags = NIF_ICON | NIF_TIP | NIF_STATE;
+                addNid.hIcon = appIcon;
+                wcsncpy_s(addNid.szTip, wTitle.empty() ? L"QBX64 Application" : wTitle.c_str(), _TRUNCATE);
+                s_notifyAdded = (::Shell_NotifyIconW(NIM_ADD, &addNid) != FALSE);
+            }
+
+            NOTIFYICONDATAW nid{};
+            nid.cbSize = sizeof(nid);
+            nid.hWnd = s_notifyHwnd;
+            nid.uID = 1;
+            nid.uFlags = NIF_INFO | NIF_ICON;
+            nid.hIcon = appIcon;
+            wcsncpy_s(nid.szInfoTitle, wTitle.c_str(), _TRUNCATE);
+            const std::wstring &effectiveMsg = (wTitle.empty() && wMsg.empty()) ? std::wstring(L" ") : wMsg;
+            wcsncpy_s(nid.szInfo, effectiveMsg.c_str(), _TRUNCATE);
+
+            if (normalizedIcon == "warning") {
+                nid.dwInfoFlags = NIIF_WARNING;
+            } else if (normalizedIcon == "error") {
+                nid.dwInfoFlags = NIIF_ERROR;
+            } else {
+                nid.dwInfoFlags = NIIF_INFO;
+            }
+            ::Shell_NotifyIconW(NIM_MODIFY, &nid);
+#    else
+            std::string icon = "dialog-information";
+            if (normalizedIcon == "warning") {
+                icon = "dialog-warning";
+            } else if (normalizedIcon == "error") {
+                icon = "dialog-error";
+            }
+            const std::string titleStr = (title.Length() > 0 && title.Data()) ? std::string(title.Data(), static_cast<std::size_t>(title.Length())) : "";
+            const std::string msgStr = (message.Length() > 0 && message.Data()) ? std::string(message.Data(), static_cast<std::size_t>(message.Length())) : "";
+
+            if (std::string notifyTool = FindExecutableInPath("notify-send"); !notifyTool.empty()) {
+                std::vector<std::string> args = {notifyTool, "-i", icon, "--"};
+                if (!titleStr.empty()) {
+                    args.push_back(titleStr);
+                    if (!msgStr.empty()) {
+                        args.push_back(msgStr);
+                    }
+                } else {
+                    args.push_back(msgStr.empty() ? " " : msgStr);
+                }
+                QBX::Process::Run(args, nullptr, true, false);
+                return;
+            }
+            if (std::string kdialog = FindExecutableInPath("kdialog"); !kdialog.empty()) {
+                std::vector<std::string> args = {kdialog, "--icon", icon};
+                if (!titleStr.empty()) {
+                    args.push_back("--title");
+                    args.push_back(titleStr);
+                }
+                args.push_back("--passivepopup");
+                args.push_back(msgStr.empty() ? " " : msgStr);
+                args.push_back("5");
+                QBX::Process::Run(args, nullptr, true, false);
+                return;
+            }
+            if (std::string zenity = FindExecutableInPath("zenity"); !zenity.empty()) {
+                std::string combined = titleStr;
+                if (!titleStr.empty() && !msgStr.empty()) {
+                    combined.push_back('\n');
+                }
+                combined += msgStr;
+                QBX::Process::Run({zenity, "--notification", "--window-icon=" + icon, "--text=" + combined}, nullptr, true, false);
+            }
+#    endif
         }
 
         int32_t MessageBox(const DString &title, const DString &message, const DString &dialogType, const DString &iconType, int32_t defaultButton) {
@@ -290,16 +556,25 @@ namespace QBX {
             int def = defaultButton;
             if (def < 0 || def > 2)
                 def = 1;
-            if (def == 0)
-                uType |= MB_DEFBUTTON2;
-            else if (def == 2)
-                uType |= MB_DEFBUTTON3;
+            if (type == "yesnocancel") {
+                if (def == 0)
+                    uType |= MB_DEFBUTTON3;
+                else if (def == 2)
+                    uType |= MB_DEFBUTTON2;
+            } else {
+                if (def == 0)
+                    uType |= MB_DEFBUTTON2;
+                else if (def == 2)
+                    uType |= MB_DEFBUTTON3;
+            }
 
-            int ret = ::MessageBoxA(nullptr, StringOrEmpty(message), StringOrEmpty(title), uType);
+            const std::wstring wMsg = Utf8ToWide(StringOrEmpty(message));
+            const std::wstring wTitle = Utf8ToWide(StringOrEmpty(title));
+            int ret = ::MessageBoxW(nullptr, wMsg.c_str(), wTitle.c_str(), uType);
             if (ret == IDOK || ret == IDYES || ret == IDRETRY)
                 return 1;
             if (ret == IDNO)
-                return 0;
+                return (type == "yesnocancel") ? 2 : 0;
             return 0;
 #    else
             (void)title;
@@ -415,32 +690,46 @@ namespace QBX {
             FlushGtkEvents();
             return result;
 #    elif defined(_WIN32)
-            BROWSEINFOA bi{};
-            char displayName[MAX_PATH] = {};
-            bi.hwndOwner = nullptr;
-            bi.pszDisplayName = displayName;
-            bi.lpszTitle = StringOrEmpty(title);
-            bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
+            static constexpr GUID kClsidFileOpenDialog = {0xDC1C5A9C, 0xE88A, 0x4DDE, {0xA5, 0xA1, 0x60, 0xF8, 0x2A, 0x20, 0xAE, 0xF7}};
+            static constexpr GUID kIidIFileOpenDialog = {0xD57C7288, 0xD4AD, 0x4768, {0xBE, 0x02, 0x9D, 0x96, 0x95, 0x32, 0xD9, 0x60}};
+            static constexpr GUID kIidIShellItem = {0x43826D1E, 0xE718, 0x42EE, {0xBC, 0x55, 0xA1, 0xE2, 0x61, 0xC3, 0x7B, 0xFE}};
 
-            LPITEMIDLIST pidlRoot = nullptr;
-            if (defaultPath.Length() > 0) {
-                std::wstring widePath = Utf8ToWide(StringOrEmpty(defaultPath));
-                if (SUCCEEDED(SHParseDisplayName(widePath.c_str(), nullptr, &pidlRoot, 0, nullptr))) {
-                    bi.pidlRoot = pidlRoot;
-                }
-            }
-
-            LPITEMIDLIST pidl = SHBrowseForFolderA(&bi);
+            HRESULT coHr = ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+            bool needUninit = SUCCEEDED(coHr);
             DString result;
-            if (pidl) {
-                char path[MAX_PATH];
-                if (SHGetPathFromIDListA(pidl, path)) {
-                    result = DString(path);
+
+            IFileOpenDialog *pDlg = nullptr;
+            if (SUCCEEDED(::CoCreateInstance(kClsidFileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, kIidIFileOpenDialog, reinterpret_cast<void **>(&pDlg))) &&
+                pDlg) {
+                DWORD opts = 0;
+                pDlg->GetOptions(&opts);
+                pDlg->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR);
+                if (title.Length() > 0) {
+                    pDlg->SetTitle(Utf8ToWide(StringOrEmpty(title)).c_str());
                 }
-                CoTaskMemFree(pidl);
+                if (defaultPath.Length() > 0) {
+                    IShellItem *pFolder = nullptr;
+                    std::wstring wDefault = Utf8ToWide(StringOrEmpty(defaultPath));
+                    if (SUCCEEDED(::SHCreateItemFromParsingName(wDefault.c_str(), nullptr, kIidIShellItem, reinterpret_cast<void **>(&pFolder))) && pFolder) {
+                        pDlg->SetFolder(pFolder);
+                        pFolder->Release();
+                    }
+                }
+                if (SUCCEEDED(pDlg->Show(static_cast<HWND>(Window::GetHandle(0))))) {
+                    IShellItem *pItem = nullptr;
+                    if (SUCCEEDED(pDlg->GetResult(&pItem)) && pItem) {
+                        PWSTR wPath = nullptr;
+                        if (SUCCEEDED(pItem->GetDisplayName(SIGDN_FILESYSPATH, &wPath)) && wPath) {
+                            result = DString(WideToUtf8(wPath));
+                            ::CoTaskMemFree(wPath);
+                        }
+                        pItem->Release();
+                    }
+                }
+                pDlg->Release();
             }
-            if (pidlRoot) {
-                CoTaskMemFree(pidlRoot);
+            if (needUninit) {
+                ::CoUninitialize();
             }
             return result;
 #    else
@@ -574,79 +863,7 @@ namespace QBX {
             FlushGtkEvents();
             return result;
 #    elif defined(_WIN32)
-            char buffer[4096] = {};
-            OPENFILENAMEA ofn{};
-            ofn.lStructSize = sizeof(ofn);
-            ofn.hwndOwner = nullptr;
-            ofn.lpstrFile = buffer;
-            ofn.nMaxFile = static_cast<DWORD>(sizeof(buffer));
-            ofn.lpstrTitle = StringOrEmpty(title);
-            ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
-            if (allowMultipleSelects) {
-                ofn.Flags |= OFN_ALLOWMULTISELECT;
-            }
-
-            std::string initialDir;
-            std::string initialFile;
-            std::string_view pathSv = defaultPathAndFile;
-            if (!pathSv.empty()) {
-                std::filesystem::path p(pathSv);
-                if (p.has_parent_path()) {
-                    initialDir = p.parent_path().string();
-                    ofn.lpstrInitialDir = initialDir.c_str();
-                }
-                initialFile = p.filename().string();
-                if (initialFile.size() < sizeof(buffer)) {
-                    std::memcpy(buffer, initialFile.c_str(), initialFile.size());
-                }
-            }
-
-            std::string filter;
-            auto patterns = SplitPatterns(filterPatterns);
-            if (!patterns.empty()) {
-                std::string desc = (singleFilterDescription.Length() > 0 ? singleFilterDescription.Data() : "Files");
-                filter.append(desc);
-                filter.push_back('\0');
-                for (std::size_t i = 0; i < patterns.size(); ++i) {
-                    if (i > 0) {
-                        filter.append(";");
-                    }
-                    filter.append(patterns[i]);
-                }
-                filter.push_back('\0');
-                filter.push_back('\0');
-                ofn.lpstrFilter = filter.c_str();
-            }
-
-            if (!GetOpenFileNameA(&ofn)) {
-                return DString();
-            }
-
-            if (!allowMultipleSelects) {
-                return DString(buffer);
-            }
-
-            // Multi-select: first string is the directory, followed by filenames.
-            std::string directory = buffer;
-            std::string joined;
-            char *ptr = buffer + directory.size() + 1;
-            if (ptr[0] == '\0') {
-                // Only one file was selected; buffer contains the full path.
-                return DString(directory);
-            }
-
-            while (ptr[0] != '\0') {
-                if (!joined.empty()) {
-                    joined.push_back('|');
-                }
-                joined += directory;
-                if (!directory.empty() && directory.back() != '\\' && directory.back() != '/') {
-                    joined.push_back('\\');
-                }
-                joined += ptr;
-                ptr += std::strlen(ptr) + 1;
-            }
-            return DString(joined);
+            return DString(RunWinFileDialog(false, title, defaultPathAndFile, filterPatterns, singleFilterDescription, allowMultipleSelects));
 #    else
             (void)title;
             (void)defaultPathAndFile;
@@ -713,50 +930,7 @@ namespace QBX {
             FlushGtkEvents();
             return result;
 #    elif defined(_WIN32)
-            char buffer[MAX_PATH] = {};
-            OPENFILENAMEA ofn{};
-            ofn.lStructSize = sizeof(ofn);
-            ofn.hwndOwner = nullptr;
-            ofn.lpstrFile = buffer;
-            ofn.nMaxFile = static_cast<DWORD>(sizeof(buffer));
-            ofn.lpstrTitle = StringOrEmpty(title);
-            ofn.Flags = OFN_EXPLORER | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
-
-            std::string initialDir;
-            std::string_view pathSv = defaultPathAndFile;
-            if (!pathSv.empty()) {
-                std::filesystem::path p(pathSv);
-                if (p.has_parent_path()) {
-                    initialDir = p.parent_path().string();
-                    ofn.lpstrInitialDir = initialDir.c_str();
-                }
-                std::string initialFile = p.filename().string();
-                if (initialFile.size() < sizeof(buffer)) {
-                    std::memcpy(buffer, initialFile.c_str(), initialFile.size());
-                }
-            }
-
-            std::string filter;
-            auto patterns = SplitPatterns(filterPatterns);
-            if (!patterns.empty()) {
-                std::string desc = (singleFilterDescription.Length() > 0 ? singleFilterDescription.Data() : "Files");
-                filter.append(desc);
-                filter.push_back('\0');
-                for (std::size_t i = 0; i < patterns.size(); ++i) {
-                    if (i > 0) {
-                        filter.append(";");
-                    }
-                    filter.append(patterns[i]);
-                }
-                filter.push_back('\0');
-                filter.push_back('\0');
-                ofn.lpstrFilter = filter.c_str();
-            }
-
-            if (!GetSaveFileNameA(&ofn)) {
-                return DString();
-            }
-            return DString(buffer);
+            return DString(RunWinFileDialog(true, title, defaultPathAndFile, filterPatterns, singleFilterDescription, false));
 #    else
             (void)title;
             (void)defaultPathAndFile;
@@ -771,4 +945,3 @@ namespace QBX {
 } // namespace QBX
 
 #endif // !defined(__APPLE__)
-

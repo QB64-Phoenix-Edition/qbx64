@@ -239,10 +239,13 @@ namespace QBX {
                         targets.push_back(get_atom(SAVE_TARGETS));
                         targets.push_back(get_atom(MULTIPLE));
 
-                        const xcb_atom_t pngAtom = get_atom(MIME_IMAGE_PNG);
-                        auto it = m_data.find(pngAtom);
-                        if (it != m_data.end() && it->second && !it->second->empty()) {
-                            targets.push_back(pngAtom);
+                        const CommonAtom advertisedAtoms[] = {MIME_IMAGE_PNG, UTF8_STRING, STRING, TEXT, COMPOUND_TEXT};
+                        for (CommonAtom id : advertisedAtoms) {
+                            const xcb_atom_t atom = get_atom(id);
+                            auto it = m_data.find(atom);
+                            if (it != m_data.end() && it->second && !it->second->empty()) {
+                                targets.push_back(atom);
+                            }
                         }
 
                         xcb_change_property(m_connection, XCB_PROP_MODE_REPLACE, requestor, property, get_atom(ATOM), 8 * sizeof(xcb_atom_t),

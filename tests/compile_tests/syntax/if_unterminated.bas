@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+IF 1 THEN
+    _ECHO "oops"

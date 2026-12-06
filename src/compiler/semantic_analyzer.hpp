@@ -908,6 +908,7 @@ namespace QBC {
             AnalyzeExpr(*stmt.n);
         if (stmt.stringExpr)
             AnalyzeExpr(*stmt.stringExpr);
+        sink.Error("KEY event and soft-key statements are not supported", stmt.location);
     }
 
     inline void SemanticAnalyzer::AnalyzeOnEvent(OnEventStmt &stmt) {
@@ -939,6 +940,25 @@ namespace QBC {
                     }
                 }
             }
+        } else if (stmt.eventType == OnEventStmt::EventType::Pen) {
+            if (stmt.n && stmt.n->type && !stmt.n->type->IsNumeric()) {
+                sink.Error("Type mismatch: PEN event index must be numeric", stmt.n->location);
+            }
+        } else if (stmt.eventType == OnEventStmt::EventType::Com) {
+            if (stmt.n && stmt.n->type && !stmt.n->type->IsNumeric()) {
+                sink.Error("Type mismatch: COM port number must be numeric", stmt.n->location);
+            }
+        } else if (stmt.eventType == OnEventStmt::EventType::Strig) {
+            if (stmt.n && stmt.n->type && !stmt.n->type->IsNumeric()) {
+                sink.Error("Type mismatch: STRIG button index must be numeric", stmt.n->location);
+            }
+            if (!stmt.label.empty() && stmt.label != "0") {
+                RegisterJumpTarget(stmt.label, stmt.location);
+            }
+        } else if (stmt.eventType == OnEventStmt::EventType::Key) {
+            sink.Error("ON KEY event trapping is not supported", stmt.location);
+        } else if (stmt.eventType == OnEventStmt::EventType::Play) {
+            sink.Error("ON PLAY event trapping is not supported", stmt.location);
         }
     }
 
@@ -1350,26 +1370,11 @@ namespace QBC {
             return false;
         }
 
-        if (symbols.Lookup(name)) {
-            return true;
-        }
-
-        std::string upper = QBX::String::ToUpper(name);
-
-        if (Builtins::Get().Lookup(upper)) {
-            return true;
-        }
-
-        if (Lexer::ClassifyWord(name) != KeywordClass::None) {
-            return true;
-        }
-
-        std::string base(StripTypeSuffix(name));
-        if (base != name && Lexer::ClassifyWord(base) != KeywordClass::None) {
-            return true;
-        }
-
-        return false;
+        // Only symbols explicitly registered in the symbol table (for example
+        // compiler built-in constants such as _TRUE or _GL_*) may resolve via
+        // identifier lookup. Unimplemented or statement-only '_' keywords must
+        // not masquerade as implicit variables.
+        return symbols.Lookup(name) != nullptr;
     }
 
     inline bool SemanticAnalyzer::IsStringBuiltinBase(std::string_view name) const {
@@ -2924,11 +2929,14 @@ namespace QBC {
             }
         }
         if (assign.lvalue && assign.rvalue && assign.lvalue->type && assign.rvalue->type) {
-            if (!types.IsConvertible(*assign.rvalue->type, *assign.lvalue->type)) {
-                // Bootstrap mode: keep analyzing/codegen even when assignment conversion is unclear.
-                // This avoids cascading diagnostics while parser/runtime parity work is still in flight.
-            } else {
-                assign.rvalue = Coerce(std::move(assign.rvalue), assign.lvalue->type, assign.location);
+            if (!dynamic_cast<const InitializerListExpr *>(assign.rvalue.get()) && assign.lvalue->type->kind != TypeRef::Kind::Unknown &&
+                assign.rvalue->type->kind != TypeRef::Kind::Unknown) {
+                if (!types.IsConvertible(*assign.rvalue->type, *assign.lvalue->type)) {
+                    sink.Error("Type mismatch in assignment: expected " + assign.lvalue->type->TypeName() + ", got " + assign.rvalue->type->TypeName(),
+                               assign.location);
+                } else {
+                    assign.rvalue = Coerce(std::move(assign.rvalue), assign.lvalue->type, assign.location);
+                }
             }
         }
     }
@@ -2991,6 +2999,52 @@ namespace QBC {
             if (inSub || inFunction) {
                 sink.Error("CLEAR cannot be used inside a SUB/FUNCTION", call.location);
             }
+        }
+        if (call.builtinId == BuiltinId::Font) {
+            for (size_t i = 0; i < call.args.size(); ++i) {
+                ExprPtr &arg = call.args[i];
+                if (arg) {
+                    AnalyzeExpr(*arg);
+                    if (arg->type && arg->type->IsString()) {
+                        sink.Error("Type mismatch in '_FONT' argument " + std::to_string(i + 1) + ": expected numeric handle, got " + arg->type->TypeName(),
+                                   arg->location);
+                    }
+                }
+            }
+            return;
+        }
+        if (call.builtinId == BuiltinId::Wave) {
+            for (ExprPtr &arg : call.args) {
+                if (arg) {
+                    AnalyzeExpr(*arg);
+                }
+            }
+            if (!call.args.empty() && call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric()) {
+                sink.Error("Type mismatch in '_WAVE' voice argument: expected numeric, got " + call.args[0]->type->TypeName(), call.args[0]->location);
+            }
+            if (call.args.size() >= 2 && call.args[1]) {
+                const Expr &waveArg = *call.args[1];
+                const TypeRef *elemType = GetExprArrayElementType(waveArg);
+                if (!elemType) {
+                    if (auto *waveCall = dynamic_cast<const CallExpr *>(&waveArg)) {
+                        if (const Symbol *arrSym = LookupArray(waveCall->name); arrSym && arrSym->type && arrSym->type->IsArray()) {
+                            elemType = LeafElementType(*arrSym->type);
+                        }
+                    } else if (auto *waveIdx = dynamic_cast<const IndexExpr *>(&waveArg);
+                               waveIdx && waveIdx->object && waveIdx->object->type && waveIdx->object->type->IsArray()) {
+                        elemType = LeafElementType(*waveIdx->object->type);
+                    }
+                }
+                if (!elemType) {
+                    sink.Error("Argument 2 in '_WAVE' must be a numeric array or indexed array element", call.args[1]->location);
+                } else if (!elemType->IsNumeric()) {
+                    sink.Error("Type mismatch in '_WAVE' waveform array: expected numeric elements, got " + elemType->TypeName(), call.args[1]->location);
+                }
+            }
+            if (call.args.size() >= 3 && call.args[2] && call.args[2]->type && !call.args[2]->type->IsNumeric()) {
+                sink.Error("Type mismatch in '_WAVE' frame count: expected numeric, got " + call.args[2]->type->TypeName(), call.args[2]->location);
+            }
+            return;
         }
 
         for (size_t i = 0; i < call.args.size(); ++i) {
@@ -3144,6 +3198,52 @@ namespace QBC {
                     if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric() && call.args[0]->type->kind != TypeRef::Kind::Offset &&
                         call.args[0]->type->kind != TypeRef::Kind::UnsignedOffset) {
                         sink.Error("Type mismatch: channel number in SETUEVENT statement must be numeric", call.args[0]->location);
+                    }
+                }
+            }
+
+            if (call.builtinId == BuiltinId::FilesStmt && !call.args.empty() && call.args[0] && call.args[0]->type && !call.args[0]->type->IsString()) {
+                sink.Error("Type mismatch: file specification in FILES statement must be STRING", call.args[0]->location);
+            }
+
+            if (call.builtinId == BuiltinId::MemFree) {
+                if (call.args.size() != 1 || !call.args[0] || !call.args[0]->type || call.args[0]->type->kind != TypeRef::Kind::Mem) {
+                    sink.Error("Type mismatch: _MEMFREE requires a _MEM variable", call.location);
+                }
+            } else if (call.builtinId == BuiltinId::MemGet || call.builtinId == BuiltinId::MemPut) {
+                if (call.args.size() < 3 || !call.args[0] || !call.args[1] || !call.args[2]) {
+                    sink.Error("Built-in statement '" + call.name + "' requires 3 arguments", call.location);
+                } else {
+                    if (call.args[0]->type && call.args[0]->type->kind != TypeRef::Kind::Mem) {
+                        sink.Error("Type mismatch: first argument to '" + call.name + "' must be _MEM", call.args[0]->location);
+                    }
+                    if (call.args[1]->type && !call.args[1]->type->IsNumeric()) {
+                        sink.Error("Type mismatch: offset in '" + call.name + "' must be numeric", call.args[1]->location);
+                    }
+                }
+            } else if (call.builtinId == BuiltinId::MemFill) {
+                if (call.args.size() < 4 || !call.args[0] || !call.args[1] || !call.args[2] || !call.args[3]) {
+                    sink.Error("_MEMFILL requires 4 arguments", call.location);
+                } else {
+                    if (call.args[0]->type && call.args[0]->type->kind != TypeRef::Kind::Mem) {
+                        sink.Error("Type mismatch: first argument to _MEMFILL must be _MEM", call.args[0]->location);
+                    }
+                    if (call.args[1]->type && !call.args[1]->type->IsNumeric()) {
+                        sink.Error("Type mismatch: offset in _MEMFILL must be numeric", call.args[1]->location);
+                    }
+                    if (call.args[2]->type && !call.args[2]->type->IsNumeric()) {
+                        sink.Error("Type mismatch: size in _MEMFILL must be numeric", call.args[2]->location);
+                    }
+                }
+            } else if (call.builtinId == BuiltinId::MemCopy) {
+                if (call.args.size() < 5 || !call.args[0] || !call.args[1] || !call.args[2] || !call.args[3] || !call.args[4]) {
+                    sink.Error("_MEMCOPY requires 5 arguments", call.location);
+                } else {
+                    if (call.args[0]->type && call.args[0]->type->kind != TypeRef::Kind::Mem) {
+                        sink.Error("Type mismatch: source block in _MEMCOPY must be _MEM", call.args[0]->location);
+                    }
+                    if (call.args[3]->type && call.args[3]->type->kind != TypeRef::Kind::Mem) {
+                        sink.Error("Type mismatch: destination block in _MEMCOPY must be _MEM", call.args[3]->location);
                     }
                 }
             }
@@ -4360,6 +4460,9 @@ namespace QBC {
         if (line.color) {
             AnalyzeExpr(*line.color);
         }
+        if (line.styleExpr) {
+            AnalyzeExpr(*line.styleExpr);
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeCircle(CircleStmt &circle) {
@@ -5041,16 +5144,29 @@ namespace QBC {
             return;
         }
 
+        if (var.builtinId != BuiltinId::None) {
+            if (!Builtins::Get().IsStatementBuiltin(var.builtinId) || var.builtinId == BuiltinId::MemGet) {
+                int32_t minArgs = Builtins::Get().MinArgs(var.builtinId);
+                sink.Error("Built-in function '" + var.name + "' requires " + std::to_string(minArgs) + " argument(s)", var.location);
+            } else {
+                sink.Error("Built-in statement '" + var.name + "' cannot be used as an expression", var.location);
+            }
+            var.type = BuiltinType::Single();
+            return;
+        }
+
         // Single leading underscores are reserved for QBX64/QB64-PE internal keywords,
-        // procedures, and constants. If the name is a known internal identifier, resolve
-        // its type and allow the reference; otherwise report an error.
+        // procedures, and constants. Only registered internal constants (already resolved above)
+        // or callable built-ins with a return value may appear in expressions.
         if (IsSingleLeadingUnderscore(var.name)) {
             if (IsReservedInternalName(var.name)) {
-                if (std::shared_ptr<TypeRef> builtinType = Builtins::Get().ReturnType(var.builtinId)) {
-                    var.type = builtinType;
-                } else {
-                    var.type = ResolveDefaultType(var.name);
-                }
+                var.type = ResolveDefaultType(var.name);
+            } else if (var.builtinId != BuiltinId::None) {
+                sink.Error("Built-in statement '" + var.name + "' cannot be used as an expression", var.location);
+                var.type = BuiltinType::Single();
+            } else if (Lexer::ClassifyWord(var.name) != KeywordClass::None) {
+                sink.Error("Keyword '" + var.name + "' cannot be used as an expression", var.location);
+                var.type = BuiltinType::Single();
             } else {
                 sink.Error("Identifier '" + var.name + "' is reserved for internal use", var.location);
                 var.type = BuiltinType::Single();
@@ -5124,6 +5240,11 @@ namespace QBC {
         };
 
         if (builtin && builtin->id != BuiltinId::None) {
+            if (!builtin->returnType && Builtins::Get().IsStatementBuiltin(builtin->id) && builtin->id != BuiltinId::MemGet) {
+                sink.Error("SUB '" + call.name + "' cannot be called as a function", call.location);
+                call.type = BuiltinType::Single();
+                return;
+            }
             int32_t minArgs = Builtins::Get().MinArgs(builtin->id);
             int32_t maxArgs = Builtins::Get().MaxArgs(builtin->id);
             if (static_cast<int32_t>(call.args.size()) < minArgs) {
@@ -5263,6 +5384,7 @@ namespace QBC {
                     }
                 }
                 analyzeArgs();
+                sink.Error("SUB '" + call.name + "' cannot be called as a function without a type argument", call.location);
                 call.type = BuiltinType::Single();
                 return;
             }
@@ -5326,10 +5448,22 @@ namespace QBC {
                 }
                 break;
             }
-            case BuiltinId::Mem: {
+            case BuiltinId::Mem:
+            case BuiltinId::MemElement: {
                 if (call.args.size() == 1 && call.args[0]) {
                     AnalyzeExpr(*call.args[0]);
                     call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Mem);
+                    return;
+                }
+                break;
+            }
+            case BuiltinId::MemExists: {
+                if (call.args.size() == 1 && call.args[0]) {
+                    AnalyzeExpr(*call.args[0]);
+                    if (call.args[0]->type && call.args[0]->type->kind != TypeRef::Kind::Mem) {
+                        sink.Error("Type mismatch: _MEMEXISTS argument must be _MEM", call.args[0]->location);
+                    }
+                    call.type = BuiltinType::Long();
                     return;
                 }
                 break;
@@ -5502,6 +5636,36 @@ namespace QBC {
                 call.type = BuiltinType::Long();
                 return;
             }
+            case BuiltinId::Pos: {
+                analyzeArgs();
+                if (call.args.size() != 1) {
+                    sink.Error("POS function expects 1 argument", call.location);
+                } else if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric()) {
+                    sink.Error("Type mismatch: argument in POS function must be numeric", call.args[0]->location);
+                }
+                call.type = BuiltinType::Long();
+                return;
+            }
+            case BuiltinId::Pen: {
+                analyzeArgs();
+                if (call.args.size() != 1) {
+                    sink.Error("PEN function expects 1 argument", call.location);
+                } else if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric()) {
+                    sink.Error("Type mismatch: argument in PEN function must be numeric", call.args[0]->location);
+                }
+                call.type = BuiltinType::Long();
+                return;
+            }
+            case BuiltinId::Fre: {
+                analyzeArgs();
+                if (call.args.size() != 1) {
+                    sink.Error("FRE function expects 1 argument", call.location);
+                } else if (call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric() && !call.args[0]->type->IsString()) {
+                    sink.Error("Type mismatch: argument in FRE function must be numeric or STRING", call.args[0]->location);
+                }
+                call.type = BuiltinType::Single();
+                return;
+            }
             default: {
                 // Simple builtins: analyze arguments and use the registry's return type.
                 analyzeArgs();
@@ -5653,11 +5817,13 @@ namespace QBC {
             // Single leading underscores are reserved for QBX64/QB64-PE internals.
             if (IsSingleLeadingUnderscore(call.name)) {
                 if (IsReservedInternalName(call.name)) {
-                    if (std::shared_ptr<TypeRef> builtinType = Builtins::Get().ReturnType(call.builtinId)) {
-                        call.type = builtinType;
-                    } else {
-                        call.type = ResolveDefaultType(call.name);
-                    }
+                    call.type = ResolveDefaultType(call.name);
+                } else if (call.builtinId != BuiltinId::None) {
+                    sink.Error("Built-in statement '" + call.name + "' cannot be used as a function", call.location);
+                    call.type = BuiltinType::Single();
+                } else if (Lexer::ClassifyWord(call.name) != KeywordClass::None) {
+                    sink.Error("Keyword '" + call.name + "' cannot be used as a function", call.location);
+                    call.type = BuiltinType::Single();
                 } else {
                     sink.Error("Identifier '" + call.name + "' is reserved for internal use", call.location);
                     call.type = BuiltinType::Single();
@@ -5685,7 +5851,13 @@ namespace QBC {
             return;
         }
         if (IsSingleLeadingUnderscore(call.name) && !IsReservedInternalName(call.name)) {
-            sink.Error("Identifier '" + call.name + "' is reserved for internal use", call.location);
+            if (call.builtinId != BuiltinId::None) {
+                sink.Error("Built-in statement '" + call.name + "' cannot be used as a function", call.location);
+            } else if (Lexer::ClassifyWord(call.name) != KeywordClass::None) {
+                sink.Error("Keyword '" + call.name + "' cannot be used as a function", call.location);
+            } else {
+                sink.Error("Identifier '" + call.name + "' is reserved for internal use", call.location);
+            }
             call.type = BuiltinType::Single();
             return;
         }

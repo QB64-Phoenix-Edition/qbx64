@@ -1,3 +1,4 @@
+$CONSOLE:ONLY
 LPRINT "Hello, Printer!"
 LPRINT USING "###.##"; 12.345
 PRINT LPOS(1)

@@ -424,9 +424,8 @@ namespace QBX {
                 Palette palette;
 
                 if (bpp == 1) {
-                    // HACK: Monochrome images don't always include a reasonable palette in v3.0.
-                    // Default them to black and white in all cases
-
+                    // PCX v3.0 1-bpp monochrome files frequently omit a usable 16-entry palette;
+                    // use the standard EGA black/white 2-color palette consistently.
                     palette.LoadFromEGAPalette(Palette::EGAPalette::MONO);
                 } else if (bpp < 8) {
                     // 16-color palette in the ColorMap portion of the header

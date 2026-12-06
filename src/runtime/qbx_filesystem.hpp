@@ -22,6 +22,7 @@ namespace QBX {
         void WriteFile(std::string_view path, std::string_view contents);
         DString Files();
         DString Files(std::string_view pattern);
+        void PrintFiles(std::string_view pattern = "");
         DString FullPath(std::string_view path);
         void Bload(const char *filename, void *dst, int64_t size);
         void Bsave(const char *filename, const void *src, int64_t size);

@@ -1,4 +1,4 @@
-'$CONSOLE:ONLY
+$CONSOLE:ONLY
 
 REM Test fixed-size array with compile-time bounds known
 DIM arr(0 TO 2) AS LONG

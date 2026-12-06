@@ -1,6 +1,8 @@
 #include "qbx.hpp"
+#include "qbx_error.hpp"
 #include "qbx_log.hpp"
 #include "qbx_mainloop.hpp"
+#include "qbx_system.hpp"
 
 #include <thread>
 
@@ -25,6 +27,10 @@ namespace QBX {
             index = static_cast<intptr_t>(m_count);
         m_index = static_cast<size_t>(index);
     }
+
+    void DataStore::RaiseOutOfData() {
+        Error::Raise(Error::Code::OutOfData);
+    }
 } // namespace QBX
 
 void qbx_main();
@@ -32,6 +38,7 @@ void qbx_main();
 int main(int argc, char *argv[]) {
     QBX::System::g_argc = argc;
     QBX::System::g_argv = argv;
+    QBX::System::InitializeStartDirectory();
 
     QBX::Log::Initialize();
     QBX::Network::Initialize();

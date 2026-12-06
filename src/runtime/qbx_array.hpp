@@ -128,6 +128,16 @@ namespace QBX {
             sz_.assign(sizes);
         }
 
+        void Resize(const std::vector<int64_t> &lowerBounds, const std::vector<int64_t> &sizes, const T &init = T{}) {
+            std::size_t total = 1;
+            for (int64_t s : sizes) {
+                total *= static_cast<std::size_t>(std::max<int64_t>(s, 0));
+            }
+            data_.assign(total, init);
+            lb_ = lowerBounds;
+            sz_ = sizes;
+        }
+
         // Resize while preserving overlapping elements.
         // retain = true -> _RETAIN (any dimension may shrink/expand, overlap by absolute index).
         // retain = false -> _PRESERVE (only last dimension may grow/shrink; overlap by vector-relative index for last dim, absolute for others).

@@ -60,9 +60,9 @@ namespace QBX {
     }
 
     int32_t Graphics::Alpha(uint32_t color, int64_t imageHandle) {
-        (void)imageHandle;
-        // In 4/8-bit palette modes the alpha channel is not stored in the color.
-        if (GraphicsContext::Instance().GetMode(imageHandle) != 32) {
+        const int64_t handle = (imageHandle != 0) ? imageHandle : GetDest();
+        // In non-32-bit palette/text modes the alpha channel is not stored in the color.
+        if (GraphicsContext::Instance().GetMode(handle) != 32) {
             return 255;
         }
         return static_cast<int32_t>(ColorAlpha(color));

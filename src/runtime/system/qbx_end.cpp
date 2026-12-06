@@ -33,7 +33,12 @@ namespace QBX {
                 QBX::Error::Raise(QBX::Error::Code::EndSystemCalledWithinSubGLsScope);
                 return;
             }
+            Console::FlushLprint();
             throw EndException(exitCode);
+        }
+
+        void Stop() {
+            System(0);
         }
 
         void End(int32_t exitCode) {
@@ -84,6 +89,7 @@ namespace QBX {
 
             // Unwind the program thread; the main loop will perform cleanup and
             // return from main() so atexit/global destructors run single-threaded.
+            Console::FlushLprint();
             throw EndException(exitCode);
         }
 

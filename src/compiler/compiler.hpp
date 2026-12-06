@@ -384,6 +384,8 @@ namespace QBC {
             struct ResourceCleanup {
                 std::filesystem::path rcPath;
                 std::filesystem::path resObj;
+                std::filesystem::path manifestPath;
+                std::filesystem::path plistPath;
                 bool keepRc = false;
 
                 ~ResourceCleanup() {
@@ -394,26 +396,59 @@ namespace QBC {
                     if (!keepRc && !rcPath.empty()) {
                         std::filesystem::remove(rcPath, ec);
                     }
+                    if (!keepRc && !manifestPath.empty()) {
+                        std::filesystem::remove(manifestPath, ec);
+                    }
+                    if (!keepRc && !plistPath.empty()) {
+                        std::filesystem::remove(plistPath, ec);
+                    }
                 }
             } resourceCleanup;
 
             resourceCleanup.keepRc = opts.keepCpp;
 
-            std::filesystem::path resourceObject;
-#ifdef _WIN32
-            if (metadata.hasExeIcon || !metadata.versionInfo.empty()) {
-                std::filesystem::path rcBase;
+            auto computeMetaBasePath = [&]() {
+                std::filesystem::path base;
                 if (!cppPaths.empty()) {
                     const std::filesystem::path mainCpp(cppPaths[0]);
                     if (mainCpp.extension() == ".cpp") {
-                        rcBase = mainCpp.parent_path() / mainCpp.stem();
+                        base = mainCpp.parent_path() / mainCpp.stem();
                     } else {
-                        rcBase = mainCpp;
+                        base = mainCpp;
                     }
                 } else {
                     const std::filesystem::path outputBase = std::filesystem::path(std::string(outputPath));
-                    rcBase = outputBase.parent_path() / outputBase.stem();
+                    base = outputBase.parent_path() / outputBase.stem();
                 }
+                return base;
+            };
+
+            auto findMetaVersionEntry = [&](const char *upperKey) -> const VersionInfoEntry * {
+                for (const VersionInfoEntry &entry : metadata.versionInfo) {
+                    if (entry.key == upperKey) {
+                        return &entry;
+                    }
+                }
+                return nullptr;
+            };
+
+            auto normalizeNumericToDots = [](std::string raw) {
+                std::string out;
+                for (char ch : raw) {
+                    if (ch == ',') {
+                        out.push_back('.');
+                    } else if (ch != ' ' && ch != '\t') {
+                        out.push_back(ch);
+                    }
+                }
+                return out.empty() ? std::string("1.0.0.0") : out;
+            };
+
+            std::filesystem::path resourceObject;
+            std::string macPlistLinkerFlag;
+#ifdef _WIN32
+            if (metadata.hasExeIcon || !metadata.versionInfo.empty()) {
+                const std::filesystem::path rcBase = computeMetaBasePath();
                 const std::filesystem::path rcPath = rcBase.string() + ".rc";
                 resourceObject = rcBase.string() + ".res.o";
                 resourceCleanup.rcPath = rcPath;
@@ -438,20 +473,35 @@ namespace QBC {
                     return out;
                 };
 
-                [[maybe_unused]] auto findVersion = [&](const char *key, const char *fallback) {
-                    for (const VersionInfoEntry &entry : metadata.versionInfo) {
-                        if (entry.key == key) {
-                            return entry.value;
-                        }
-                    }
-                    return std::string(fallback);
+                auto canonicalRcKey = [](const std::string &upperKey) -> std::string {
+                    if (upperKey == "COMMENTS")
+                        return "Comments";
+                    if (upperKey == "COMPANYNAME")
+                        return "CompanyName";
+                    if (upperKey == "FILEDESCRIPTION")
+                        return "FileDescription";
+                    if (upperKey == "FILEVERSION")
+                        return "FileVersion";
+                    if (upperKey == "INTERNALNAME")
+                        return "InternalName";
+                    if (upperKey == "LEGALCOPYRIGHT")
+                        return "LegalCopyright";
+                    if (upperKey == "LEGALTRADEMARKS")
+                        return "LegalTrademarks";
+                    if (upperKey == "ORIGINALFILENAME")
+                        return "OriginalFilename";
+                    if (upperKey == "PRODUCTNAME")
+                        return "ProductName";
+                    if (upperKey == "PRODUCTVERSION")
+                        return "ProductVersion";
+                    if (upperKey == "WEB")
+                        return "Web";
+                    return upperKey;
                 };
 
                 auto findNumericVersion = [&](const char *key) {
-                    for (const VersionInfoEntry &entry : metadata.versionInfo) {
-                        if (entry.key == key) {
-                            return entry.value;
-                        }
+                    if (const VersionInfoEntry *entry = findMetaVersionEntry(key)) {
+                        return entry->value;
                     }
                     return std::string("1,0,0,0");
                 };
@@ -460,6 +510,27 @@ namespace QBC {
                     rcOut << "1 ICON \"" << escapeRc(metadata.exeIconPath) << "\"\n";
                 }
                 if (!metadata.versionInfo.empty()) {
+                    const std::filesystem::path manifestPath = rcBase.string() + ".manifest";
+                    resourceCleanup.manifestPath = manifestPath;
+                    std::ofstream manifestOut(manifestPath, std::ios::binary | std::ios::trunc);
+                    if (manifestOut) {
+                        const VersionInfoEntry *fvNum = findMetaVersionEntry("FILEVERSION#");
+                        const std::string manifestVer = normalizeNumericToDots(fvNum ? fvNum->value : std::string("1,0,0,0"));
+                        manifestOut << "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+                                    << "<assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\">\n"
+                                    << "  <assemblyIdentity version=\"" << manifestVer
+                                    << "\" processorArchitecture=\"*\" name=\"QBX64.Application\" type=\"win32\"/>\n"
+                                    << "  <dependency>\n"
+                                    << "    <dependentAssembly>\n"
+                                    << "      <assemblyIdentity type=\"win32\" name=\"Microsoft.Windows.Common-Controls\" version=\"6.0.0.0\" "
+                                    << "processorArchitecture=\"*\" publicKeyToken=\"6595b64144ccf1df\" language=\"*\"/>\n"
+                                    << "    </dependentAssembly>\n"
+                                    << "  </dependency>\n"
+                                    << "</assembly>\n";
+                        manifestOut.close();
+                        rcOut << "1 24 \"" << escapeRc(manifestPath.string()) << "\"\n";
+                    }
+
                     rcOut << "1 VERSIONINFO\n";
                     rcOut << "FILEVERSION " << findNumericVersion("FILEVERSION#") << "\n";
                     rcOut << "PRODUCTVERSION " << findNumericVersion("PRODUCTVERSION#") << "\n";
@@ -472,7 +543,17 @@ namespace QBC {
                         if (entry.numeric) {
                             continue;
                         }
-                        rcOut << "      VALUE \"" << escapeRc(entry.key) << "\", \"" << escapeRc(entry.value) << "\"\n";
+                        rcOut << "      VALUE \"" << escapeRc(canonicalRcKey(entry.key)) << "\", \"" << escapeRc(entry.value) << "\"\n";
+                    }
+                    if (findMetaVersionEntry("FILEVERSION") == nullptr) {
+                        if (const VersionInfoEntry *fvNum = findMetaVersionEntry("FILEVERSION#")) {
+                            rcOut << "      VALUE \"FileVersion\", \"" << escapeRc(normalizeNumericToDots(fvNum->value)) << "\"\n";
+                        }
+                    }
+                    if (findMetaVersionEntry("PRODUCTVERSION") == nullptr) {
+                        if (const VersionInfoEntry *pvNum = findMetaVersionEntry("PRODUCTVERSION#")) {
+                            rcOut << "      VALUE \"ProductVersion\", \"" << escapeRc(normalizeNumericToDots(pvNum->value)) << "\"\n";
+                        }
                     }
                     rcOut << "    END\n";
                     rcOut << "  END\n";
@@ -485,13 +566,90 @@ namespace QBC {
                 rcOut.close();
 
                 std::vector<std::string> rcCommand = {"windres", rcPath.string(), "-O", "coff", "-o", resourceObject.string()};
-                int rc = QBC::Process::Run(rcCommand, errText);
+                std::string rcErr;
+                int rc = QBC::Process::Run(rcCommand, &rcErr);
                 if (rc != 0) {
-                    if (errText && errText->empty()) {
-                        *errText = "failed to compile Windows resource file";
+                    std::string llvmRcErr;
+                    std::vector<std::string> llvmRcCommand = {"llvm-windres", rcPath.string(), "-O", "coff", "-o", resourceObject.string()};
+                    int llvmRc = QBC::Process::Run(llvmRcCommand, &llvmRcErr);
+                    if (llvmRc == 0) {
+                        rc = 0;
+                    } else if (errText) {
+                        *errText = !rcErr.empty() ? rcErr : (!llvmRcErr.empty() ? llvmRcErr : "failed to compile Windows resource file");
                     }
+                }
+                if (rc != 0) {
                     return rc;
                 }
+            }
+#elif defined(__APPLE__)
+            if (metadata.hasExeIcon || !metadata.versionInfo.empty()) {
+                const std::filesystem::path rcBase = computeMetaBasePath();
+                const std::filesystem::path plistPath = rcBase.string() + ".Info.plist";
+                resourceCleanup.plistPath = plistPath;
+                std::ofstream plistOut(plistPath, std::ios::binary | std::ios::trunc);
+                if (!plistOut) {
+                    if (errText) {
+                        *errText = "failed to create macOS Info.plist file";
+                    }
+                    return 1;
+                }
+
+                auto escapeXml = [](std::string_view s) {
+                    std::string out;
+                    out.reserve(s.size());
+                    for (char ch : s) {
+                        switch (ch) {
+                        case '&':
+                            out += "&amp;";
+                            break;
+                        case '<':
+                            out += "&lt;";
+                            break;
+                        case '>':
+                            out += "&gt;";
+                            break;
+                        case '"':
+                            out += "&quot;";
+                            break;
+                        default:
+                            out.push_back(ch);
+                            break;
+                        }
+                    }
+                    return out;
+                };
+
+                const std::string exeName = std::filesystem::path(std::string(outputPath)).filename().string();
+                const VersionInfoEntry *prodName = findMetaVersionEntry("PRODUCTNAME");
+                const VersionInfoEntry *fileDesc = findMetaVersionEntry("FILEDESCRIPTION");
+                const VersionInfoEntry *fileVer = findMetaVersionEntry("FILEVERSION");
+                const VersionInfoEntry *fileVerNum = findMetaVersionEntry("FILEVERSION#");
+                const VersionInfoEntry *prodVer = findMetaVersionEntry("PRODUCTVERSION");
+                const VersionInfoEntry *prodVerNum = findMetaVersionEntry("PRODUCTVERSION#");
+                const VersionInfoEntry *copyright = findMetaVersionEntry("LEGALCOPYRIGHT");
+
+                const std::string bundleName = prodName ? prodName->value : (fileDesc ? fileDesc->value : exeName);
+                const std::string bundleVer = fileVer ? fileVer->value : (fileVerNum ? normalizeNumericToDots(fileVerNum->value) : "1.0.0");
+                const std::string shortVer = prodVer ? prodVer->value : (prodVerNum ? normalizeNumericToDots(prodVerNum->value) : bundleVer);
+
+                plistOut << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                         << "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+                         << "<plist version=\"1.0\">\n<dict>\n"
+                         << "  <key>CFBundleExecutable</key>\n  <string>" << escapeXml(exeName) << "</string>\n"
+                         << "  <key>CFBundleName</key>\n  <string>" << escapeXml(bundleName) << "</string>\n"
+                         << "  <key>CFBundleDisplayName</key>\n  <string>" << escapeXml(fileDesc ? fileDesc->value : bundleName) << "</string>\n"
+                         << "  <key>CFBundleIdentifier</key>\n  <string>org.qbx64." << escapeXml(exeName) << "</string>\n"
+                         << "  <key>CFBundleVersion</key>\n  <string>" << escapeXml(bundleVer) << "</string>\n"
+                         << "  <key>CFBundleShortVersionString</key>\n  <string>" << escapeXml(shortVer) << "</string>\n"
+                         << "  <key>NSHighResolutionCapable</key>\n  <true/>\n";
+                if (copyright) {
+                    plistOut << "  <key>NSHumanReadableCopyright</key>\n  <string>" << escapeXml(copyright->value) << "</string>\n";
+                }
+                plistOut << "</dict>\n</plist>\n";
+                plistOut.close();
+
+                macPlistLinkerFlag = "-Wl,-sectcreate,__TEXT,__info_plist," + plistPath.string();
             }
 #else
             (void)metadata;
@@ -510,6 +668,9 @@ namespace QBC {
             }
             if (!resourceObject.empty()) {
                 args.push_back(resourceObject.string());
+            }
+            if (!macPlistLinkerFlag.empty()) {
+                args.push_back(macPlistLinkerFlag);
             }
             for (const std::string &libDir : opts.libraryPaths) {
                 args.push_back("-L" + libDir);
@@ -653,12 +814,6 @@ namespace QBC {
             return res;
         }
 
-        // Access the last sink for richer error reporting.
-        const DiagnosticSink &LastSink() const {
-            static StderrDiagnosticSink sink;
-            return sink;
-        }
-
       private:
         CompilerOptions opts;
 
@@ -731,15 +886,6 @@ namespace QBC {
             semOpts.showWarnings = opts.showWarnings;
             SemanticAnalyzer analyzer(sink, symbols, types, semOpts);
             return analyzer.Analyze(tu);
-        }
-
-        CompileResult InvokeNativeCompiler(std::string_view cppPath, std::string_view outputPath) const {
-            (void)cppPath;
-            (void)outputPath;
-            CompileResult res;
-            res.ok = false;
-            res.errorCount = 1;
-            return res;
         }
     };
 

@@ -22,16 +22,15 @@ TEST_CASE("cli/quiet_warnings", "[cli]") {
     std::filesystem::path basPath = dir / "warn_prog.bas";
     std::filesystem::path exePath = dir / (cfg.isWindows ? "warn_prog.exe" : "warn_prog");
 
-    REQUIRE(QBC::Test::WriteAllText(basPath,
-                                    "$CONSOLE:ONLY\n"
-                                    "$PRINT 'progress_note'\n"
-                                    "$WARNING 'explicit_warn'\n"
-                                    "SUB TakeRef (x AS INTEGER)\n"
-                                    "    x = x + 1\n"
-                                    "END SUB\n"
-                                    "TakeRef 42\n"
-                                    "_ECHO \"ok\"\n"
-                                    "SYSTEM\n"));
+    REQUIRE(QBC::Test::WriteAllText(basPath, "$CONSOLE:ONLY\n"
+                                             "$PRINT 'progress_note'\n"
+                                             "$WARNING 'explicit_warn'\n"
+                                             "SUB TakeRef (x AS INTEGER)\n"
+                                             "    x = x + 1\n"
+                                             "END SUB\n"
+                                             "TakeRef 42\n"
+                                             "_ECHO \"ok\"\n"
+                                             "SYSTEM\n"));
 
     SECTION("-q suppresses notes and progress while preserving -w and $WARNING diagnostics") {
         auto res = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-w", "-m", basPath.string(), "-o", exePath.string()}, dir);
@@ -113,7 +112,8 @@ TEST_CASE("cli/flag_splitting_and_validation", "[cli]") {
 
     SECTION("ExtraCppFlags handles multiple flags and quoted paths with spaces") {
         std::string extra = "-I\"" + incDir.string() + "\" -DQBC_EXTRA_DEFINE=1";
-        auto res = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-c", "-m", "-f:ExtraCppFlags=" + extra, cPath.string(), "-o", objPath.string()}, dir);
+        auto res =
+            QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-c", "-m", "-f:ExtraCppFlags=" + extra, cPath.string(), "-o", objPath.string()}, dir);
         INFO(res.output);
         REQUIRE(res.exitCode == 0);
         REQUIRE(std::filesystem::exists(objPath));
@@ -251,16 +251,15 @@ TEST_CASE("cli/keep_cpp_and_z", "[cli]") {
 
     SECTION("-f:KeepCpp=true preserves generated C++ and -f:KeepCpp=false overrides earlier true") {
         cleanupOutputs();
-        auto keepRes = QBC::Test::RunProcessAndCapture(
-            {cfg.qbcPath.string(), "-q", "-m", "-f:KeepCpp=true", basPath.string(), "-o", exePath.string()}, dir);
+        auto keepRes = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-f:KeepCpp=true", basPath.string(), "-o", exePath.string()}, dir);
         INFO(keepRes.output);
         REQUIRE(keepRes.exitCode == 0);
         CHECK(std::filesystem::exists(exePath));
         CHECK(std::filesystem::exists(cppPath));
 
         cleanupOutputs();
-        auto objKeepRes = QBC::Test::RunProcessAndCapture(
-            {cfg.qbcPath.string(), "-c", "-q", "-m", "-f:KeepCpp=true", basPath.string(), "-o", objPath.string()}, dir);
+        auto objKeepRes =
+            QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-c", "-q", "-m", "-f:KeepCpp=true", basPath.string(), "-o", objPath.string()}, dir);
         INFO(objKeepRes.output);
         REQUIRE(objKeepRes.exitCode == 0);
         CHECK(std::filesystem::exists(objPath));
@@ -277,8 +276,8 @@ TEST_CASE("cli/keep_cpp_and_z", "[cli]") {
 
     SECTION("-z with explicit -f:KeepCpp=false warns and still preserves generated C++") {
         cleanupOutputs();
-        auto zRes = QBC::Test::RunProcessAndCapture(
-            {cfg.qbcPath.string(), "-z", "-q", "-m", "-f:KeepCpp=false", basPath.string(), "-o", exePath.string()}, dir);
+        auto zRes =
+            QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-z", "-q", "-m", "-f:KeepCpp=false", basPath.string(), "-o", exePath.string()}, dir);
         INFO(zRes.output);
         REQUIRE(zRes.exitCode == 0);
         CHECK(zRes.output.find("warning: '-f:KeepCpp=false' ignored with '-z' (C++ generation mode)") != std::string::npos);
@@ -302,30 +301,29 @@ TEST_CASE("formatter/options_and_idempotency", "[formatter]") {
     std::filesystem::path outPath = dir / "formatted.bas";
     std::filesystem::path outPath2 = dir / "formatted2.bas";
 
-    const std::string rawSource =
-        "'$COLOR:32\n"
-        "$includeonce\n"
-        "$If WIN Then\n"
-        "type Foo\n"
-        "nextVal as long\n"
-        "end type\n"
-        "$End If\n"
-        "\n"
-        "$FORMAT:OFF\n"
-        "   keep_raw = 1+2  ' untouched\n"
-        "$FORMAT:ON\n"
-        "\n"
-        "sub Demo(x as integer,y as long)\n"
-        "? \"val=\";x\n"
-        "if x>0 then\n"
-        "_printstring (10,20),\"hi\"+str$(x) 'note\n"
-        "else if x=0 then _echo \"zero\"\n"
-        "end if\n"
-        "for i=1 to 2\n"
-        "for j=1 to 2\n"
-        "a = -x + obj.next - (y * -2)\n"
-        "next j, i\n"
-        "end sub\n";
+    const std::string rawSource = "'$COLOR:32\n"
+                                  "$includeonce\n"
+                                  "$If WIN Then\n"
+                                  "type Foo\n"
+                                  "nextVal as long\n"
+                                  "end type\n"
+                                  "$End If\n"
+                                  "\n"
+                                  "$FORMAT:OFF\n"
+                                  "   keep_raw = 1+2  ' untouched\n"
+                                  "$FORMAT:ON\n"
+                                  "\n"
+                                  "sub Demo(x as integer,y as long)\n"
+                                  "? \"val=\";x\n"
+                                  "if x>0 then\n"
+                                  "_printstring (10,20),\"hi\"+str$(x) 'note\n"
+                                  "else if x=0 then _echo \"zero\"\n"
+                                  "end if\n"
+                                  "for i=1 to 2\n"
+                                  "for j=1 to 2\n"
+                                  "a = -x + obj.next - (y * -2)\n"
+                                  "next j, i\n"
+                                  "end sub\n";
     REQUIRE(QBC::Test::WriteAllText(inPath, rawSource));
 
     auto runFmt = [&](const std::vector<std::string> &flags) -> std::string {
@@ -416,61 +414,60 @@ TEST_CASE("formatter/opengl_constants_extensions_and_user_identifiers", "[format
     std::filesystem::path outPath = dir / "fmt_gl.bas";
     std::filesystem::path outPath2 = dir / "fmt_gl2.bas";
 
-    const std::string rawSource =
-        "$let myFlag = 1\n"
-        "$if defined(MYFLAG) and not undefined(win) and 64bit and version >= 4.7.0 then\n"
-        "$end if\n"
-        "\n"
-        "$format:off\n"
-        "DIM ignoredIdent AS INTEGER\n"
-        "$format:on\n"
-        "dim IgnoredIdent as integer\n"
-        "\n"
-        "const AliceBlue~& = 4293982463\n"
-        "type RectBox\n"
-        "leftX as integer\n"
-        "end type\n"
-        "_enum PaletteEnum\n"
-        "ColorRed = 1\n"
-        "end _enum\n"
-        "\n"
-        "dim fooBAR as long\n"
-        "foobar = _true\n"
-        "FOOBAR = _false + _gl_one - 1 + _e - 1\n"
-        "dim piVal#: piVal# = _pi + _pi(2)\n"
-        "dim eVal##: eVal## = _e##\n"
-        "dim bMax%%: bMax%% = _byte_max%%\n"
-        "dim keyEsc%: keyEsc% = _key_esc\n"
-        "dim errOk%: errOk% = _err_none\n"
-        "dim ascSp%: ascSp% = _asc_space\n"
-        "dim box as RectBox\n"
-        "box.LEFTX = paletteenum.colorred\n"
-        "declare sub myProc(n as long)\n"
-        "fooStr$ = \"foobar aliceBlue\"\n"
-        "FooStr% = 7\n"
-        "def fnCalc(v as long) = _cast(_byte, _iif(v > 0, _shl(v, 1), v _shl -1))\n"
-        "_echo aliceblue~&; fooStr$; FooStr%; FNCALC(2); MYPROC(1)\n"
-        "BackLabel:\n"
-        "if fooBAR then goto BACKLABEL\n"
-        "if _false then goto ForwardLabel\n"
-        "forwardlabel:\n"
-        "\n"
-        "sub myProc(n as long)\n"
-        "_glrender _behind\n"
-        "end sub\n"
-        "\n"
-        "sub _gl\n"
-        "dim glErr&: glErr& = _glgeterror\n"
-        "dim glVer$: glVer$ = _glgetstring$(_gl_vendor)\n"
-        "dim qPtr~%&: qPtr~%& = _glunewquadric\n"
-        "dim projOk&: projOk& = _gluproject(0, 0, 0, 0, 0, 0, 0, 0, 0)\n"
-        "_glenable _gl_depth_test\n"
-        "_gluperspective 45, 1.33, 0.1, 100\n"
-        "_glbegin _gl_triangles\n"
-        "_glvertex3f 0, 1, 0\n"
-        "_glend\n"
-        "_gludeletequadric qPtr~%&\n"
-        "end sub\n";
+    const std::string rawSource = "$let myFlag = 1\n"
+                                  "$if defined(MYFLAG) and not undefined(win) and 64bit and version >= 4.7.0 then\n"
+                                  "$end if\n"
+                                  "\n"
+                                  "$format:off\n"
+                                  "DIM ignoredIdent AS INTEGER\n"
+                                  "$format:on\n"
+                                  "dim IgnoredIdent as integer\n"
+                                  "\n"
+                                  "const AliceBlue~& = 4293982463\n"
+                                  "type RectBox\n"
+                                  "leftX as integer\n"
+                                  "end type\n"
+                                  "_enum PaletteEnum\n"
+                                  "ColorRed = 1\n"
+                                  "end _enum\n"
+                                  "\n"
+                                  "dim fooBAR as long\n"
+                                  "foobar = _true\n"
+                                  "FOOBAR = _false + _gl_one - 1 + _e - 1\n"
+                                  "dim piVal#: piVal# = _pi + _pi(2)\n"
+                                  "dim eVal##: eVal## = _e##\n"
+                                  "dim bMax%%: bMax%% = _byte_max%%\n"
+                                  "dim keyEsc%: keyEsc% = _key_esc\n"
+                                  "dim errOk%: errOk% = _err_none\n"
+                                  "dim ascSp%: ascSp% = _asc_space\n"
+                                  "dim box as RectBox\n"
+                                  "box.LEFTX = paletteenum.colorred\n"
+                                  "declare sub myProc(n as long)\n"
+                                  "fooStr$ = \"foobar aliceBlue\"\n"
+                                  "FooStr% = 7\n"
+                                  "def fnCalc(v as long) = _cast(_byte, _iif(v > 0, _shl(v, 1), v _shl -1))\n"
+                                  "_echo aliceblue~&; fooStr$; FooStr%; FNCALC(2); MYPROC(1)\n"
+                                  "BackLabel:\n"
+                                  "if fooBAR then goto BACKLABEL\n"
+                                  "if _false then goto ForwardLabel\n"
+                                  "forwardlabel:\n"
+                                  "\n"
+                                  "sub myProc(n as long)\n"
+                                  "_glrender _behind\n"
+                                  "end sub\n"
+                                  "\n"
+                                  "sub _gl\n"
+                                  "dim glErr&: glErr& = _glgeterror\n"
+                                  "dim glVer$: glVer$ = _glgetstring$(_gl_vendor)\n"
+                                  "dim qPtr~%&: qPtr~%& = _glunewquadric\n"
+                                  "dim projOk&: projOk& = _gluproject(0, 0, 0, 0, 0, 0, 0, 0, 0)\n"
+                                  "_glenable _gl_depth_test\n"
+                                  "_gluperspective 45, 1.33, 0.1, 100\n"
+                                  "_glbegin _gl_triangles\n"
+                                  "_glvertex3f 0, 1, 0\n"
+                                  "_glend\n"
+                                  "_gludeletequadric qPtr~%&\n"
+                                  "end sub\n";
     REQUIRE(QBC::Test::WriteAllText(inPath, rawSource));
 
     auto runFmt = [&](const std::vector<std::string> &flags) -> std::string {
@@ -558,4 +555,57 @@ TEST_CASE("formatter/opengl_constants_extensions_and_user_identifiers", "[format
         CHECK(out.find("    _GLBEGIN _GL_TRIANGLES\n") != std::string::npos);
         CHECK(out.find("    _GLUPERSPECTIVE 45, 1.33, 0.1, 100\n") != std::string::npos);
     }
+
+    SECTION("Metacommand casing covers $PRINT, $ALIGN, and $WARNING") {
+        std::filesystem::path dir = MakeCliWorkDir("meta_classify");
+        std::filesystem::path basPath = dir / "meta.bas";
+        std::filesystem::path outLowerPath = dir / "meta_lower.bas";
+        std::filesystem::path outUpperPath = dir / "meta_upper.bas";
+        REQUIRE(QBC::Test::WriteAllText(basPath, "$print 'hi'\n"
+                                                 "$align:off\n"
+                                                 "$warning 'careful'\n"
+                                                 "$CONSOLE:ONLY\n"
+                                                 "SYSTEM\n"));
+        auto resLower =
+            QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-y", "-f:KeywordLowercase=true", basPath.string(), "-o", outLowerPath.string()}, dir);
+        INFO(resLower.output);
+        REQUIRE(resLower.exitCode == 0);
+        std::string outLower = QBC::Test::ReadAllText(outLowerPath);
+        CHECK(outLower.find("$print 'hi'\n") != std::string::npos);
+        CHECK(outLower.find("$align:off\n") != std::string::npos);
+        CHECK(outLower.find("$warning 'careful'\n") != std::string::npos);
+
+        auto resUpper = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-y", basPath.string(), "-o", outUpperPath.string()}, dir);
+        INFO(resUpper.output);
+        REQUIRE(resUpper.exitCode == 0);
+        std::string outUpper = QBC::Test::ReadAllText(outUpperPath);
+        CHECK(outUpper.find("$PRINT 'hi'\n") != std::string::npos);
+        CHECK(outUpper.find("$ALIGN:off\n") != std::string::npos);
+        CHECK(outUpper.find("$WARNING 'careful'\n") != std::string::npos);
+    }
+}
+
+TEST_CASE("cli/multifile_metadata_merge", "[cli]") {
+    auto &cfg = QBC::Test::GetConfig();
+    std::filesystem::path dir = MakeCliWorkDir("multifile_metadata_merge");
+    std::filesystem::path mainBas = dir / "mod_main.bas";
+    std::filesystem::path modBas = dir / "mod_info.bas";
+    std::filesystem::path exePath = dir / (cfg.isWindows ? "multi_meta.exe" : "multi_meta");
+
+    REQUIRE(QBC::Test::WriteAllText(mainBas, "$CONSOLE:ONLY\n"
+                                             "DECLARE SUB HelperSub ()\n"
+                                             "HelperSub\n"
+                                             "_ECHO \"ok\"\n"
+                                             "SYSTEM\n"));
+    REQUIRE(QBC::Test::WriteAllText(modBas, "$VERSIONINFO:FileDescription='Merged Mod'\n"
+                                            "SUB HelperSub\n"
+                                            "END SUB\n"));
+
+    auto res =
+        QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-f:KeepCpp=true", mainBas.string(), modBas.string(), "-o", exePath.string()}, dir);
+    INFO(res.output);
+    REQUIRE(res.exitCode == 0);
+
+    std::string generatedMainCpp = QBC::Test::ReadAllText(dir / "mod_main.bas.cpp");
+    CHECK(generatedMainCpp.find("QBC_MAIN_INIT(2,") != std::string::npos);
 }

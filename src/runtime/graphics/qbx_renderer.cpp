@@ -3,6 +3,9 @@
 
 #include <cstdint>
 #include <cstring>
+#include <limits>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace QBX {
@@ -12,6 +15,39 @@ namespace QBX {
 
             int g_frameWidth = 0;
             int g_frameHeight = 0;
+            int g_vpX = 0;
+            int g_vpY = 0;
+            int g_vpW = 0;
+            int g_vpH = 0;
+            bool g_hasCustomViewport = false;
+            std::unordered_map<uint32_t, std::pair<int, int>> g_npotStorageSizes;
+
+            bool SupportsNpotTextures() {
+                return GLAD_GL_VERSION_2_0 != 0 || GLAD_GL_ARB_texture_non_power_of_two != 0;
+            }
+
+            int NextPow2(int v) {
+                int p = 1;
+                constexpr int kHalfMax = std::numeric_limits<int>::max() >> 1;
+                while (p < v && p <= kHalfMax) {
+                    p <<= 1;
+                }
+                return (p < v) ? v : p;
+            }
+
+            std::size_t BytesPerPixel(int32_t format) {
+                switch (format) {
+                case PIXELFORMAT_UNCOMPRESSED_GRAYSCALE:
+                    return 1;
+                case PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA:
+                    return 2;
+                case PIXELFORMAT_UNCOMPRESSED_R8G8B8:
+                    return 3;
+                case PIXELFORMAT_UNCOMPRESSED_R8G8B8A8:
+                default:
+                    return 4;
+                }
+            }
 
             struct ScopedColor {
                 uint8_t r = 0;
@@ -51,12 +87,31 @@ namespace QBX {
                 return out;
             }
 
-            const void *PrepareUploadData(const void *data, int width, int height, int32_t format, std::vector<uint8_t> &storage) {
-                if (format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 || data == nullptr) {
-                    return data;
+            std::vector<uint8_t> ConvertBgrToRgbData(const void *data, int width, int height) {
+                const std::size_t count = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+                const uint8_t *src = static_cast<const uint8_t *>(data);
+                std::vector<uint8_t> out(count * 3u);
+                for (std::size_t i = 0; i < count; ++i) {
+                    out[i * 3u + 0] = src[i * 3u + 2];
+                    out[i * 3u + 1] = src[i * 3u + 1];
+                    out[i * 3u + 2] = src[i * 3u + 0];
                 }
-                storage = ConvertRgbaData(data, width, height);
-                return storage.data();
+                return out;
+            }
+
+            const void *PrepareUploadData(const void *data, int width, int height, int32_t format, std::vector<uint8_t> &storage) {
+                if (data == nullptr) {
+                    return nullptr;
+                }
+                if (format == PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                    storage = ConvertRgbaData(data, width, height);
+                    return storage.data();
+                }
+                if (format == PIXELFORMAT_UNCOMPRESSED_R8G8B8 && GLAD_GL_VERSION_1_2 == 0 && GLAD_GL_EXT_bgra == 0) {
+                    storage = ConvertBgrToRgbData(data, width, height);
+                    return storage.data();
+                }
+                return data;
             }
 
             struct PixelFormatGl {
@@ -77,9 +132,9 @@ namespace QBX {
                     result.format = GL_LUMINANCE_ALPHA;
                     break;
                 case PIXELFORMAT_UNCOMPRESSED_R8G8B8:
-                    // QBX R8G8B8 images store bytes as BGR.
+                    // QBX R8G8B8 images store bytes as BGR; fall back to RGB if BGR is unavailable.
                     result.internalFormat = GL_RGB;
-                    result.format = GL_BGR;
+                    result.format = (GLAD_GL_VERSION_1_2 != 0 || GLAD_GL_EXT_bgra != 0) ? GL_BGR : GL_RGB;
                     break;
                 case PIXELFORMAT_UNCOMPRESSED_R8G8B8A8:
                 default:
@@ -91,8 +146,9 @@ namespace QBX {
             }
 
             void SetTextureParameters() {
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                const GLint wrapMode = GLAD_GL_VERSION_1_2 ? GL_CLAMP_TO_EDGE : GL_CLAMP;
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapMode);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapMode);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
             }
@@ -123,6 +179,14 @@ namespace QBX {
                 }
                 if (dstH < 0.0f) {
                     dstH = -dstH;
+                }
+
+                if (auto it = g_npotStorageSizes.find(textureId); it != g_npotStorageSizes.end()) {
+                    texWidth = static_cast<float>(it->second.first);
+                    texHeight = static_cast<float>(it->second.second);
+                }
+                if (texWidth <= 0.0f || texHeight <= 0.0f) {
+                    return;
                 }
 
                 float u0 = srcX / texWidth;
@@ -182,8 +246,8 @@ namespace QBX {
         }
 
         void Shutdown() {
-            // OpenGL context is destroyed with the window; no renderer-owned
-            // global state needs explicit cleanup here.
+            // OpenGL context is destroyed with the window; clear any cached NPOT dimensions.
+            g_npotStorageSizes.clear();
         }
 
         int FrameWidth() {
@@ -197,10 +261,31 @@ namespace QBX {
         void SetViewport(int width, int height) {
             g_frameWidth = width;
             g_frameHeight = height;
+            g_vpX = 0;
+            g_vpY = 0;
+            g_vpW = width;
+            g_vpH = height;
+            g_hasCustomViewport = false;
             glViewport(0, 0, width, height);
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
             glOrtho(0.0, static_cast<double>(width), static_cast<double>(height), 0.0, -1.0, 1.0);
+            glMatrixMode(GL_MODELVIEW);
+            glLoadIdentity();
+        }
+
+        void SetViewportRect(int vpX, int vpY, int vpW, int vpH, int virtW, int virtH) {
+            g_frameWidth = virtW;
+            g_frameHeight = virtH;
+            g_vpX = vpX;
+            g_vpY = vpY;
+            g_vpW = vpW;
+            g_vpH = vpH;
+            g_hasCustomViewport = true;
+            glViewport(vpX, vpY, vpW, vpH);
+            glMatrixMode(GL_PROJECTION);
+            glLoadIdentity();
+            glOrtho(0.0, static_cast<double>(virtW), static_cast<double>(virtH), 0.0, -1.0, 1.0);
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
         }
@@ -212,15 +297,36 @@ namespace QBX {
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         }
 
-        void BeginFrame() {
-            glFlush();
-            SetViewport(g_frameWidth, g_frameHeight);
-            glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        void Restore2DState() {
+            glMatrixMode(GL_TEXTURE);
+            glLoadIdentity();
+            if (g_hasCustomViewport) {
+                SetViewportRect(g_vpX, g_vpY, g_vpW, g_vpH, g_frameWidth, g_frameHeight);
+            } else {
+                SetViewport(g_frameWidth, g_frameHeight);
+            }
             glDisable(GL_DEPTH_TEST);
             glDisable(GL_CULL_FACE);
+            glDisable(GL_LIGHTING);
+            glDisable(GL_FOG);
+            glDisable(GL_ALPHA_TEST);
+            glDisable(GL_SCISSOR_TEST);
+            glDisable(GL_STENCIL_TEST);
+            glDisable(GL_COLOR_LOGIC_OP);
+            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+            glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+            glDepthMask(GL_TRUE);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glDisable(GL_TEXTURE_2D);
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        }
+
+        void BeginFrame() {
+            glFlush();
+            Restore2DState();
+            glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         }
 
         void EndFrame() {
@@ -311,6 +417,13 @@ namespace QBX {
             std::vector<uint8_t> storage;
             const void *upload = PrepareUploadData(data, width, height, format, storage);
 
+            int texW = width;
+            int texH = height;
+            if (!SupportsNpotTextures()) {
+                texW = NextPow2(width);
+                texH = NextPow2(height);
+            }
+
             GLuint id = 0;
             glGenTextures(1, &id);
             if (id == 0) {
@@ -320,7 +433,18 @@ namespace QBX {
             glBindTexture(GL_TEXTURE_2D, id);
 
             const PixelFormatGl glFormat = ToGlFormat(format);
-            glTexImage2D(GL_TEXTURE_2D, 0, glFormat.internalFormat, width, height, 0, glFormat.format, glFormat.type, upload);
+            if (texW != width || texH != height) {
+                const std::size_t bpp = BytesPerPixel(format);
+                std::vector<uint8_t> blank(static_cast<std::size_t>(texW) * static_cast<std::size_t>(texH) * bpp, 0);
+                glTexImage2D(GL_TEXTURE_2D, 0, glFormat.internalFormat, texW, texH, 0, glFormat.format, glFormat.type, blank.data());
+                if (upload != nullptr) {
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, glFormat.format, glFormat.type, upload);
+                }
+                g_npotStorageSizes[static_cast<uint32_t>(id)] = {texW, texH};
+            } else {
+                glTexImage2D(GL_TEXTURE_2D, 0, glFormat.internalFormat, width, height, 0, glFormat.format, glFormat.type, upload);
+                g_npotStorageSizes.erase(static_cast<uint32_t>(id));
+            }
 
             SetTextureParameters();
 
@@ -357,14 +481,20 @@ namespace QBX {
 
         void UnloadTexture(uint32_t id) {
             if (id != 0) {
+                g_npotStorageSizes.erase(id);
                 GLuint glId = static_cast<GLuint>(id);
                 glDeleteTextures(1, &glId);
             }
         }
 
+        bool SupportsRenderTextures() {
+            return glGenFramebuffers != nullptr && glBindFramebuffer != nullptr && glFramebufferTexture2D != nullptr && glCheckFramebufferStatus != nullptr &&
+                   glDeleteFramebuffers != nullptr;
+        }
+
         RenderTexture LoadRenderTexture(int width, int height) {
             RenderTexture rt{};
-            if (width <= 0 || height <= 0) {
+            if (width <= 0 || height <= 0 || !SupportsRenderTextures()) {
                 return rt;
             }
 
@@ -394,17 +524,18 @@ namespace QBX {
 
         void UnloadRenderTexture(const RenderTexture &rt) {
             if (rt.texture != 0) {
+                g_npotStorageSizes.erase(rt.texture);
                 GLuint texId = static_cast<GLuint>(rt.texture);
                 glDeleteTextures(1, &texId);
             }
-            if (rt.id != 0) {
+            if (rt.id != 0 && glDeleteFramebuffers != nullptr) {
                 GLuint fbo = static_cast<GLuint>(rt.id);
                 glDeleteFramebuffers(1, &fbo);
             }
         }
 
         void BeginTextureMode(const RenderTexture &rt) {
-            if (rt.id == 0) {
+            if (rt.id == 0 || glBindFramebuffer == nullptr) {
                 return;
             }
             glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(rt.id));
@@ -417,7 +548,9 @@ namespace QBX {
 
         void EndTextureMode() {
             glFlush();
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            if (glBindFramebuffer != nullptr) {
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            }
         }
 
     } // namespace Renderer

@@ -1,4 +1,4 @@
-'$CONSOLE:ONLY
+$CONSOLE:ONLY
 
 ' Test mixing fixed and dynamic arrays
 REM Fixed array

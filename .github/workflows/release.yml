@@ -68,11 +68,13 @@ jobs:
           Copy-Item "inc" -Destination "$dist/inc" -Recurse
           Copy-Item "src" -Destination "$dist/src" -Recurse
           Copy-Item "tests" -Destination "$dist/tests" -Recurse
+          Copy-Item "doc/extensions" -Destination "$dist/doc/extensions" -Recurse
           Copy-Item "README.md", "LICENSE.txt", "Makefile" -Destination $dist
 
-          # Clean intermediate build artifacts from distribution package
-          Get-ChildItem -Path "$dist" -Include "*.o", "*.d" -Recurse | Remove-Item -Force
+          # Clean intermediate build and test artifacts from distribution package
+          Get-ChildItem -Path "$dist" -Include "*.o", "*.d", "*test_results*" -Recurse | Remove-Item -Force -Recurse
           if (Test-Path "$dist/tests/results") { Remove-Item -Recurse -Force "$dist/tests/results" }
+          if (Test-Path "$dist/test_results") { Remove-Item -Recurse -Force "$dist/test_results" }
 
           if ($IsWindows) {
               Copy-Item "qbc.exe" -Destination $dist

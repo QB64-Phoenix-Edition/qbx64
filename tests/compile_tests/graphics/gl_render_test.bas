@@ -1,0 +1,96 @@
+$CONSOLE
+OPTION _EXPLICIT
+
+DIM SHARED glDone AS _BYTE
+DIM SHARED glOk AS _BYTE
+DIM SHARED glFailReason AS STRING
+
+SCREEN _NEWIMAGE(64, 64, 32)
+_GLRENDER _ONLY
+
+DIM startTime AS DOUBLE: startTime = TIMER
+DO
+    _DISPLAY
+    _LIMIT 60
+    IF glDone THEN EXIT DO
+LOOP UNTIL TIMER - startTime > 5
+
+IF glDone AND glOk THEN
+    _ECHO "PASS"
+ELSE
+    _ECHO "FAIL "; glDone; glOk; glFailReason
+END IF
+SYSTEM
+
+SUB _GL STATIC
+    IF glDone THEN EXIT SUB
+
+    DIM tex AS _UNSIGNED LONG
+    _GLGENTEXTURES 1, _OFFSET(tex)
+    IF tex = 0 THEN
+        glFailReason = "GenTextures=0"
+        glDone = 1
+        EXIT SUB
+    END IF
+
+    _GLBINDTEXTURE _GL_TEXTURE_2D, tex
+    _GLTEXPARAMETERI _GL_TEXTURE_2D, _GL_TEXTURE_MIN_FILTER, _GL_NEAREST
+    _GLTEXPARAMETERI _GL_TEXTURE_2D, _GL_TEXTURE_MAG_FILTER, _GL_NEAREST
+
+    DIM texData(3) AS _UNSIGNED LONG
+    texData(0) = &HFF00FF00~& ' BGRA green
+    texData(1) = &HFF00FF00~&
+    texData(2) = &HFF00FF00~&
+    texData(3) = &HFF00FF00~&
+    _GLTEXIMAGE2D _GL_TEXTURE_2D, 0, _GL_RGBA, 2, 2, 0, _GL_BGRA_EXT, _GL_UNSIGNED_BYTE, _OFFSET(texData(0))
+
+    DIM subTex AS _UNSIGNED LONG: subTex = &HFFFF0000~& ' red in BGRA
+    _GLTEXSUBIMAGE2D _GL_TEXTURE_2D, 0, 0, 0, 1, 1, _GL_BGRA_EXT, _GL_UNSIGNED_BYTE, _OFFSET(subTex)
+
+    DIM isTex AS _BYTE: isTex = _GLISTEXTURE(tex)
+    DIM texArr(0) AS _UNSIGNED LONG: texArr(0) = tex
+    DIM resArr(0) AS _BYTE
+    CALL _GLARETEXTURESRESIDENT(1, _OFFSET(texArr(0)), _OFFSET(resArr(0)))
+
+    DIM boundTex AS LONG
+    _GLGETINTEGERV _GL_TEXTURE_BINDING_2D, _OFFSET(boundTex)
+
+    DIM vp(3) AS LONG
+    _GLGETINTEGERV _GL_VIEWPORT, _OFFSET(vp(0))
+
+    _GLMATRIXMODE _GL_PROJECTION
+    _GLLOADIDENTITY
+    _GLORTHO 0, 64, 0, 64, -1, 1
+    _GLMATRIXMODE _GL_MODELVIEW
+    _GLLOADIDENTITY
+
+    _GLCLEARCOLOR 0.0, 0.0, 1.0, 1.0
+    _GLCLEAR _GL_COLOR_BUFFER_BIT
+
+    DIM lst AS _UNSIGNED LONG: lst = _GLGENLISTS(1)
+    _GLNEWLIST lst, _GL_COMPILE
+        _GLCOLOR3UB 255, 0, 0
+        _GLRECTF 8, 8, 56, 56
+    _GLENDLIST
+    _GLCALLLIST lst
+
+    DIM pix AS _UNSIGNED LONG
+    _GLFLUSH
+    _GLFINISH
+    _GLREADPIXELS 32, 32, 1, 1, _GL_RGBA, _GL_UNSIGNED_BYTE, _OFFSET(pix)
+
+    DIM r AS _UNSIGNED LONG: r = pix AND &HFF~&
+    DIM g AS _UNSIGNED LONG: g = (pix \ 256) AND &HFF~&
+    DIM b AS _UNSIGNED LONG: b = (pix \ 65536) AND &HFF~&
+    DIM errCode AS _UNSIGNED LONG: errCode = _GLGETERROR
+
+    _GLDELETELISTS lst, 1
+    _GLDELETETEXTURES 1, _OFFSET(tex)
+
+    IF isTex <> 0 AND boundTex = tex AND vp(2) > 0 AND r > 200 AND g < 20 AND b < 20 AND errCode = 0 THEN
+        glOk = 1
+    ELSE
+        glFailReason = "isTex=" + STR$(isTex) + " bound=" + STR$(boundTex) + " r=" + STR$(r) + " err=" + STR$(errCode)
+    END IF
+    glDone = 1
+END SUB

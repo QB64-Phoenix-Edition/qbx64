@@ -466,7 +466,8 @@ namespace QBX {
             return;
         }
 
-        if (c >= 0x20 && c <= 0x7E) {
+        const unsigned char uc = static_cast<unsigned char>(c);
+        if (uc >= 0x20 && uc != 0x7F) {
             std::lock_guard<std::mutex> lock(s_inputMutex);
             s_inputBuffer.push_back(c);
             if (outputToTerminal) {
@@ -508,6 +509,15 @@ namespace QBX {
                 if (keyEvent.bKeyDown && keyEvent.uChar.AsciiChar != 0) {
                     FeedInput(keyEvent.uChar.AsciiChar);
                     wrote = true;
+                } else if (keyEvent.bKeyDown && keyEvent.uChar.AsciiChar == 0 && keyEvent.wVirtualScanCode != 0) {
+                    const WORD vk = keyEvent.wVirtualKeyCode;
+                    if (vk != VK_SHIFT && vk != VK_CONTROL && vk != VK_MENU && vk != VK_CAPITAL && vk != VK_NUMLOCK && vk != VK_SCROLL && vk != VK_LWIN &&
+                        vk != VK_RWIN) {
+                        std::lock_guard<std::mutex> lock(s_inputMutex);
+                        s_inputBuffer.push_back('\0');
+                        s_inputBuffer.push_back(static_cast<char>(keyEvent.wVirtualScanCode & 0xFF));
+                        s_inputCv.notify_all();
+                    }
                 }
             } else if (record.EventType == WINDOW_BUFFER_SIZE_EVENT) {
                 UpdateTerminalSize();

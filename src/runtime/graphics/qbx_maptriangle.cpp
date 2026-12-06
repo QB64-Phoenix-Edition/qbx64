@@ -119,10 +119,10 @@ namespace QBX {
             destHandle = GetDest();
         }
 
-        // Hardware sources are rendered into the _HARDWARE layer unless the
-        // destination is already a hardware image.
+        // Hardware sources are rendered into the _HARDWARE layer (or _HARDWARE1 when destHandle == 1)
+        // unless the destination is already a hardware image.
         if (GraphicsContext::Instance().IsHardwareImage(sourceHandle) && !GraphicsContext::Instance().IsHardwareImage(destHandle)) {
-            destHandle = GraphicsContext::Instance().HardwareLayerHandle();
+            destHandle = (destHandle == 1) ? GraphicsContext::Instance().Hardware1LayerHandle() : GraphicsContext::Instance().HardwareLayerHandle();
             GraphicsContext::Instance().EnsureHardwareLayerSize(destHandle, GetWidth(GetDest()), GetHeight(GetDest()));
         }
 

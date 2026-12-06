@@ -161,6 +161,8 @@ namespace QBC {
         StmtPtr ParseSignal();         // SIGNAL[(n)] [ON / OFF / STOP] or SIGNAL n [, pid]
         StmtPtr ParseUEvent();         // UEVENT[(n)] [ON / OFF / STOP]
         StmtPtr ParseSetUEvent();      // SETUEVENT [channel]
+        StmtPtr ParsePen();            // PEN ON / OFF / STOP
+        StmtPtr ParseStrig();          // STRIG[(n)] ON / OFF / STOP
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
@@ -562,7 +564,7 @@ namespace QBC {
         case TokenKind::KwPalette:
             return ParsePalette();
         case TokenKind::KwPen:
-            return ParseOpaqueStmt(KeywordName(TokenKind::KwPen));
+            return ParsePen();
         case TokenKind::KwLocate:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwLocate));
         case TokenKind::KwLset:
@@ -594,8 +596,17 @@ namespace QBC {
             if (Peek().builtinId == BuiltinId::UEvent || QBX::String::ToUpper(Peek().text) == Keyword::K_UEVENT) {
                 return ParseUEvent();
             }
+            if (Peek().builtinId == BuiltinId::Strig) {
+                return ParseStrig();
+            }
             if (Peek().builtinId == BuiltinId::SetUEvent || QBX::String::ToUpper(Peek().text) == Keyword::K_SETUEVENT) {
                 return ParseSetUEvent();
+            }
+            if (QBX::String::ToUpper(Peek().text) == Keyword::K_TRON || QBX::String::ToUpper(Peek().text) == Keyword::K_TROFF) {
+                Token unsupported = Advance();
+                sink.Error("Statement '" + unsupported.text + "' is not supported", unsupported.location);
+                SyncToNextStatement();
+                return nullptr;
             }
             return ParseAssignOrCall();
         }
@@ -956,6 +967,9 @@ namespace QBC {
 
         if (!Match(TokenKind::KwBase)) {
             sink.Error("only OPTION BASE is currently supported", start.location);
+            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+                Advance();
+            }
             return nullptr;
         }
 
@@ -1108,7 +1122,10 @@ namespace QBC {
         auto stmt = std::make_unique<IfStmt>();
         stmt->location = start.location;
 
-        auto isEndIf = [this]() -> bool { return Check(TokenKind::KwEnd) && Peek2().kind == TokenKind::KwIf; };
+        auto isEndIf = [this]() -> bool {
+            return (Check(TokenKind::KwEnd) && Peek2().kind == TokenKind::KwIf) ||
+                   (Check(TokenKind::KwExtBuiltin) && QBX::String::ToUpper(Peek().text) == Keyword::K_ENDIF);
+        };
 
         auto parseIfBlockUntilBoundary = [this, &isEndIf]() -> StmtPtr {
             auto block = std::make_unique<BlockStmt>();
@@ -1131,7 +1148,13 @@ namespace QBC {
         if (Check(TokenKind::KwThen))
             Advance();
 
-        if (Check(TokenKind::Newline) || Check(TokenKind::Eof)) {
+        if (Check(TokenKind::Newline) && Peek().text == Keyword::K_REM) {
+            auto remBlock = std::make_unique<BlockStmt>();
+            remBlock->location = Peek().location;
+            Advance();
+            branch.body = std::move(remBlock);
+            stmt->branches.push_back(std::move(branch));
+        } else if (Check(TokenKind::Newline) || Check(TokenKind::Eof)) {
             SkipNewlines();
             branch.body = parseIfBlockUntilBoundary();
             stmt->branches.push_back(std::move(branch));
@@ -1167,6 +1190,10 @@ namespace QBC {
 
             if (Match(TokenKind::KwEnd)) {
                 Expect(TokenKind::KwIf, "expected IF after END");
+            } else if (Check(TokenKind::KwExtBuiltin) && QBX::String::ToUpper(Peek().text) == Keyword::K_ENDIF) {
+                Advance();
+            } else {
+                sink.Error("Unterminated IF block: expected END IF or ENDIF", Peek().location);
             }
         } else {
             auto oneLine = std::make_unique<BlockStmt>();
@@ -1235,7 +1262,12 @@ namespace QBC {
         auto stmt = std::make_unique<SelectStmt>();
         stmt->location = start.location;
 
-        Expect(TokenKind::KwCase, "expected CASE after SELECT");
+        if (Check(TokenKind::KwExtBuiltin) && QBX::String::ToUpper(Peek().text) == Keyword::K_EVERYCASE) {
+            Advance();
+            stmt->everyCase = true;
+        } else {
+            Expect(TokenKind::KwCase, "expected CASE after SELECT");
+        }
         stmt->testExpr = ParseExpr();
         SkipNewlines();
 
@@ -2234,7 +2266,19 @@ namespace QBC {
         stmt->location = start.location;
 
         auto matchLenKeyword = [this]() {
-            if (Check(TokenKind::KwExtBuiltin) && Peek().builtinId == BuiltinId::Len) {
+            if ((Check(TokenKind::KwExtBuiltin) && Peek().builtinId == BuiltinId::Len) ||
+                ((Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) && QBX::String::ToUpper(Peek().text) == Keyword::K_LEN)) {
+                Advance();
+                return true;
+            }
+            return false;
+        };
+
+        auto matchKeywordText = [this](std::string_view kw) -> bool {
+            if (IsStatementEnd(Peek().kind) || Check(TokenKind::Eof)) {
+                return false;
+            }
+            if (QBX::String::ToUpper(Peek().text) == kw) {
                 Advance();
                 return true;
             }
@@ -2279,9 +2323,43 @@ namespace QBC {
             }
         }
 
-        auto isAsToken = [this]() { return Check(TokenKind::KwAs); };
-        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !isAsToken()) {
-            Advance();
+        // Optional ACCESS {READ | WRITE | READ WRITE}
+        if (matchKeywordText(Keyword::K_ACCESS)) {
+            if (Match(TokenKind::KwRead)) {
+                if (Match(TokenKind::KwWrite)) {
+                    stmt->accessMode = OpenStmt::AccessMode::ReadWrite;
+                } else {
+                    stmt->accessMode = OpenStmt::AccessMode::Read;
+                }
+            } else if (Match(TokenKind::KwWrite)) {
+                stmt->accessMode = OpenStmt::AccessMode::Write;
+            } else {
+                sink.Error("Expected READ or WRITE after ACCESS in OPEN", Peek().location);
+            }
+        }
+
+        // Optional locking clause: SHARED | LOCK {READ | WRITE | READ WRITE}
+        if (Match(TokenKind::KwShared)) {
+            stmt->shareMode = OpenStmt::ShareMode::Shared;
+        } else if (Match(TokenKind::KwLock)) {
+            if (Match(TokenKind::KwRead)) {
+                if (Match(TokenKind::KwWrite)) {
+                    stmt->shareMode = OpenStmt::ShareMode::LockReadWrite;
+                } else {
+                    stmt->shareMode = OpenStmt::ShareMode::LockRead;
+                }
+            } else if (Match(TokenKind::KwWrite)) {
+                stmt->shareMode = OpenStmt::ShareMode::LockWrite;
+            } else {
+                sink.Error("Expected READ or WRITE after LOCK in OPEN", Peek().location);
+            }
+        }
+
+        if (!Check(TokenKind::KwAs) && !Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+            sink.Error("Unexpected token '" + Peek().text + "' before AS in OPEN", Peek().location);
+            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::KwAs)) {
+                Advance();
+            }
         }
 
         bool hasAs = Match(TokenKind::KwAs);
@@ -2671,18 +2749,21 @@ namespace QBC {
             Token eventTok = Advance();
             auto stmt = std::make_unique<OnEventStmt>();
             stmt->location = start.location;
+            const std::string eventUpper = QBX::String::ToUpper(eventTok.text);
             if (eventTok.kind == TokenKind::KwKey) {
                 stmt->eventType = OnEventStmt::EventType::Key;
-            } else if (QBX::String::ToUpper(eventTok.text) == "TIMER") {
+            } else if (eventUpper == Keyword::K_TIMER) {
                 stmt->eventType = OnEventStmt::EventType::Timer;
-            } else if (QBX::String::ToUpper(eventTok.text) == "SIGNAL") {
+            } else if (eventUpper == Keyword::K_SIGNAL) {
                 stmt->eventType = OnEventStmt::EventType::Signal;
-            } else if (QBX::String::ToUpper(eventTok.text) == "UEVENT") {
+            } else if (eventUpper == Keyword::K_UEVENT) {
                 stmt->eventType = OnEventStmt::EventType::UEvent;
             } else if (eventTok.kind == TokenKind::KwPen) {
                 stmt->eventType = OnEventStmt::EventType::Pen;
             } else if (eventTok.kind == TokenKind::KwPlay) {
                 stmt->eventType = OnEventStmt::EventType::Play;
+            } else if (eventUpper == Keyword::K_COM) {
+                stmt->eventType = OnEventStmt::EventType::Com;
             } else {
                 stmt->eventType = OnEventStmt::EventType::Strig;
             }
@@ -2747,8 +2828,6 @@ namespace QBC {
             return stmt;
         } else if (Match(TokenKind::KwGosub)) {
             // ON expression GOSUB label1, label2, ...
-            // Parsed like ON...GOTO; runtime gosub/return is not yet implemented, so we
-            // generate a no-op for now to allow legacy programs to compile.
             auto stmt = std::make_unique<OnGotoStmt>();
             stmt->location = start.location;
             stmt->selector = std::move(selector);
@@ -2772,13 +2851,9 @@ namespace QBC {
 
             return stmt;
         } else {
-            // Keep parser forward progress for unsupported ON variants.
-            auto stmt = std::make_unique<OnErrorStmt>();
-            stmt->location = start.location;
-            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
-                Advance();
-            }
-            return stmt;
+            sink.Error("Expected GOTO or GOSUB after ON expression", Peek().location);
+            SyncToNextStatement();
+            return nullptr;
         }
     }
 
@@ -3139,7 +3214,13 @@ namespace QBC {
         // and within unquoted strings are preserved exactly as QB64-PE does.
         auto isDataEnd = [](TokenKind kind) { return kind == TokenKind::Newline || kind == TokenKind::Colon || kind == TokenKind::Eof; };
 
-        while (!Check(TokenKind::Eof) && !isDataEnd(Peek().kind)) {
+        // A bare DATA statement (with no arguments) produces one empty item in QBasic / QB64-PE.
+        if (Check(TokenKind::Eof) || isDataEnd(Peek().kind)) {
+            stmt->items.emplace_back("");
+            return stmt;
+        }
+
+        while (true) {
             std::size_t itemStart = Peek().location.offset;
             std::size_t itemEnd = itemStart;
             while (!Check(TokenKind::Eof) && !isDataEnd(Peek().kind) && !Check(TokenKind::Comma)) {
@@ -3395,8 +3476,10 @@ namespace QBC {
             stmt->target = ExitStmt::Target::While;
         } else if (Match(TokenKind::KwSelect)) {
             stmt->target = ExitStmt::Target::Select;
+        } else if (Match(TokenKind::KwCase)) {
+            stmt->target = ExitStmt::Target::Case;
         } else {
-            sink.Error("expected EXIT target (SUB/FUNCTION/FOR/DO/WHILE/SELECT)", Peek().location);
+            sink.Error("expected EXIT target (SUB/FUNCTION/FOR/DO/WHILE/SELECT/CASE)", Peek().location);
         }
 
         return stmt;
@@ -3997,8 +4080,159 @@ namespace QBC {
             stmt->name = id.text;
             stmt->kind = id.kind;
             stmt->builtinId = id.builtinId;
-            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
-                Advance();
+
+            int64_t mode = 3;   // 0 = OFF, 1 = STRETCH, 2 = SQUAREPIXELS, 3 = ALL (default)
+            int64_t smooth = 2; // 0 = OFF, 1 = SMOOTH, 2 = ALL (default)
+
+            auto makeFlagLit = [&](int64_t val, const SourceLocation &loc) {
+                auto lit = std::make_unique<IntLiteralExpr>();
+                lit->location = loc;
+                lit->value = val;
+                lit->numericValue = static_cast<long double>(val);
+                lit->rawText = std::to_string(val);
+                return lit;
+            };
+
+            if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+                if (!Check(TokenKind::Comma)) {
+                    Token tok = Advance();
+                    std::string upper = QBX::String::ToUpper(tok.text);
+                    if (upper == Keyword::K__STRETCH) {
+                        mode = 1;
+                    } else if (upper == Keyword::K__SQUAREPIXELS) {
+                        mode = 2;
+                    } else if (upper == Keyword::K__OFF || upper == Keyword::K_OFF) {
+                        mode = 0;
+                    } else if (upper == Keyword::K__ALL) {
+                        mode = 3;
+                    } else {
+                        sink.Error("Invalid mode '" + tok.text + "' in _ALLOWFULLSCREEN; expected _STRETCH, _SQUAREPIXELS, _OFF, or _ALL", tok.location);
+                    }
+                }
+                if (Match(TokenKind::Comma)) {
+                    if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+                        Token tok = Advance();
+                        std::string upper = QBX::String::ToUpper(tok.text);
+                        if (upper == Keyword::K__SMOOTH) {
+                            smooth = 1;
+                        } else if (upper == Keyword::K__OFF || upper == Keyword::K_OFF) {
+                            smooth = 0;
+                        } else if (upper == Keyword::K__ALL) {
+                            smooth = 2;
+                        } else {
+                            sink.Error("Invalid smoothing flag '" + tok.text + "' in _ALLOWFULLSCREEN; expected _SMOOTH, _OFF, or _ALL", tok.location);
+                        }
+                    }
+                }
+                if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+                    sink.Error("Unexpected token '" + Peek().text + "' in _ALLOWFULLSCREEN", Peek().location);
+                }
+            }
+
+            stmt->args.push_back(makeFlagLit(mode, id.location));
+            stmt->args.push_back(makeFlagLit(smooth, id.location));
+            return stmt;
+        }
+        case BuiltinId::DisplayOrder: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+
+            auto makeLayerLit = [&](int64_t val, const SourceLocation &loc) {
+                auto lit = std::make_unique<IntLiteralExpr>();
+                lit->location = loc;
+                lit->value = val;
+                lit->numericValue = static_cast<long double>(val);
+                lit->rawText = std::to_string(val);
+                return lit;
+            };
+
+            if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+                do {
+                    if (Check(TokenKind::KwExtBuiltin)) {
+                        Token tok = Peek();
+                        std::string upper = QBX::String::ToUpper(tok.text);
+                        if (upper == Keyword::K__SOFTWARE) {
+                            Advance();
+                            stmt->args.push_back(makeLayerLit(0, tok.location));
+                            continue;
+                        }
+                        if (upper == Keyword::K__HARDWARE) {
+                            Advance();
+                            stmt->args.push_back(makeLayerLit(1, tok.location));
+                            continue;
+                        }
+                        if (upper == Keyword::K__GLRENDER) {
+                            Advance();
+                            stmt->args.push_back(makeLayerLit(2, tok.location));
+                            continue;
+                        }
+                        if (upper == Keyword::K__HARDWARE1) {
+                            Advance();
+                            stmt->args.push_back(makeLayerLit(3, tok.location));
+                            continue;
+                        }
+                        if (tok.builtinId == BuiltinId::None) {
+                            Advance();
+                            sink.Error("Invalid layer '" + tok.text + "' in _DISPLAYORDER; expected _SOFTWARE, _HARDWARE, _GLRENDER, or _HARDWARE1",
+                                       tok.location);
+                            stmt->args.push_back(makeLayerLit(0, tok.location));
+                            continue;
+                        }
+                    }
+                    stmt->args.push_back(ParseExpr());
+                } while (Match(TokenKind::Comma));
+            }
+            return stmt;
+        }
+        case BuiltinId::GlRender: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+
+            auto makeModeLit = [&](int64_t val, const SourceLocation &loc) {
+                auto lit = std::make_unique<IntLiteralExpr>();
+                lit->location = loc;
+                lit->value = val;
+                lit->numericValue = static_cast<long double>(val);
+                lit->rawText = std::to_string(val);
+                return lit;
+            };
+
+            if (Check(TokenKind::KwExtBuiltin)) {
+                Token tok = Peek();
+                std::string upper = QBX::String::ToUpper(tok.text);
+                if (upper == Keyword::K__BEHIND) {
+                    Advance();
+                    stmt->args.push_back(makeModeLit(0, tok.location));
+                    return stmt;
+                }
+                if (upper == Keyword::K__ONTOP) {
+                    Advance();
+                    stmt->args.push_back(makeModeLit(1, tok.location));
+                    return stmt;
+                }
+                if (upper == Keyword::K__ONLY) {
+                    Advance();
+                    stmt->args.push_back(makeModeLit(2, tok.location));
+                    return stmt;
+                }
+                if (tok.builtinId == BuiltinId::None) {
+                    Advance();
+                    sink.Error("Invalid mode '" + tok.text + "' in _GLRENDER; expected _BEHIND, _ONTOP, or _ONLY", tok.location);
+                    stmt->args.push_back(makeModeLit(1, tok.location));
+                    return stmt;
+                }
+            }
+            if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+                stmt->args.push_back(ParseExpr());
+            } else {
+                sink.Error("Expected render mode after _GLRENDER", id.location);
+                stmt->args.push_back(makeModeLit(1, id.location));
             }
             return stmt;
         }
@@ -4013,26 +4247,35 @@ namespace QBC {
             int smooth = 0; // 0 = OFF, 1 = SMOOTH
 
             if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
-                if (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
-                    std::string text = QBX::String::ToUpper(Peek().text);
-                    if (text == "_STRETCH")
+                if (!Check(TokenKind::Comma)) {
+                    Token tok = Advance();
+                    std::string text = QBX::String::ToUpper(tok.text);
+                    if (text == Keyword::K__STRETCH) {
                         mode = 1;
-                    else if (text == "_SQUAREPIXELS")
+                    } else if (text == Keyword::K__SQUAREPIXELS) {
                         mode = 2;
-                    else if (text == "_OFF" || text == "OFF")
+                    } else if (text == Keyword::K__OFF || text == Keyword::K_OFF || (tok.kind == TokenKind::IntegerLiteral && tok.numericValue == 0)) {
                         mode = 0;
-                    Advance();
+                    } else {
+                        sink.Error("Invalid mode '" + tok.text + "' in _FULLSCREEN; expected _STRETCH, _SQUAREPIXELS, or _OFF", tok.location);
+                    }
                 }
 
                 if (Match(TokenKind::Comma)) {
-                    if (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
-                        std::string text = QBX::String::ToUpper(Peek().text);
-                        if (text == "_SMOOTH")
+                    if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+                        Token tok = Advance();
+                        std::string text = QBX::String::ToUpper(tok.text);
+                        if (text == Keyword::K__SMOOTH) {
                             smooth = 1;
-                        else if (text == "_OFF" || text == "OFF")
+                        } else if (text == Keyword::K__OFF || text == Keyword::K_OFF || (tok.kind == TokenKind::IntegerLiteral && tok.numericValue == 0)) {
                             smooth = 0;
-                        Advance();
+                        } else {
+                            sink.Error("Invalid smoothing flag '" + tok.text + "' in _FULLSCREEN; expected _SMOOTH or _OFF", tok.location);
+                        }
                     }
+                }
+                if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+                    sink.Error("Unexpected token '" + Peek().text + "' in _FULLSCREEN", Peek().location);
                 }
             }
 
@@ -4433,6 +4676,74 @@ namespace QBC {
         return stmt;
     }
 
+    inline StmtPtr Parser::ParsePen() {
+        Token start = Advance(); // consume PEN
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = KeywordName(TokenKind::KwPen);
+        stmt->kind = TokenKind::KwPen;
+        stmt->builtinId = BuiltinId::Pen;
+
+        int64_t mode = -1;
+        if (Match(TokenKind::KwOn)) {
+            mode = 1;
+        } else if (Match(TokenKind::KwOff)) {
+            mode = 0;
+        } else if (Match(TokenKind::KwStop)) {
+            mode = 2;
+        } else {
+            sink.Error("Expected ON, OFF, or STOP after PEN", Peek().location);
+            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+                Advance();
+            }
+            mode = 0;
+        }
+
+        auto lit = std::make_unique<IntLiteralExpr>();
+        lit->location = start.location;
+        lit->value = mode;
+        stmt->args.push_back(std::move(lit));
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseStrig() {
+        Token start = Advance(); // consume STRIG
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = start.text;
+        stmt->kind = start.kind;
+        stmt->builtinId = BuiltinId::Strig;
+
+        ExprPtr idxExpr;
+        if (Match(TokenKind::LParen)) {
+            idxExpr = ParseExpr();
+            Expect(TokenKind::RParen, "expected ')' after STRIG trigger index");
+        } else {
+            auto lit = std::make_unique<IntLiteralExpr>();
+            lit->location = start.location;
+            lit->value = -1;
+            idxExpr = std::move(lit);
+        }
+
+        int64_t mode = 0;
+        if (Match(TokenKind::KwOn)) {
+            mode = 1;
+        } else if (Match(TokenKind::KwOff)) {
+            mode = 0;
+        } else if (Match(TokenKind::KwStop)) {
+            mode = 2;
+        } else {
+            sink.Error("Expected ON, OFF, or STOP after STRIG", Peek().location);
+        }
+
+        auto modeLit = std::make_unique<IntLiteralExpr>();
+        modeLit->location = start.location;
+        modeLit->value = mode;
+        stmt->args.push_back(std::move(idxExpr));
+        stmt->args.push_back(std::move(modeLit));
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseOpaqueStmt(std::string_view name) {
         // TODO: parse full syntax for this statement (e.g. CIRCLE, PSET, _PUTIMAGE).
         // For now, slurp all tokens until end-of-statement so the rest of the parse
@@ -4515,7 +4826,7 @@ namespace QBC {
         stmt->kind = start.kind;
         stmt->builtinId = start.builtinId;
 
-        if (Check(TokenKind::Identifier) && QBX::String::ToUpper(Peek().text) == Keyword::K_WAIT) {
+        if ((Check(TokenKind::Identifier) || Check(TokenKind::KwExtBuiltin)) && QBX::String::ToUpper(Peek().text) == Keyword::K_WAIT) {
             Advance();
             stmt->builtinId = BuiltinId::SoundWait;
             return stmt;
@@ -5113,7 +5424,7 @@ namespace QBC {
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
         // Let ParseExprPrec() handle operator precedence.
         if ((!IsBinaryOp(t.kind) || t.kind == TokenKind::Shl || t.kind == TokenKind::Shr || t.kind == TokenKind::Rol || t.kind == TokenKind::Ror) &&
-            (IsNameToken(t) || t.IsExt() || (t.kind == TokenKind::KwPlay && t.builtinId != BuiltinId::None))) {
+            (IsNameToken(t) || t.IsExt() || t.kind == TokenKind::KwPen || (t.kind == TokenKind::KwPlay && t.builtinId != BuiltinId::None))) {
             Advance();
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;

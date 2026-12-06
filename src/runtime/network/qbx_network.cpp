@@ -52,7 +52,7 @@ namespace QBX {
 #endif
 
             struct Connection {
-                enum class Type { TcpClient, TcpHost, TcpAccepted, HttpClient } type;
+                enum class Type { TcpClient, TcpHost, TcpAccepted, HttpClient, UdpClient, UdpHost } type;
                 int64_t id = 0;
                 bool connected = false;
                 bool eof = false;
@@ -83,6 +83,22 @@ namespace QBX {
                 TcpHostConnection() : Connection(Connection::Type::TcpHost) {}
 
                 ~TcpHostConnection() override;
+            };
+
+            struct UdpConnection : Connection {
+                SocketType socket = InvalidSocket;
+                uint16_t port = 0;
+                std::string host;
+                sockaddr_storage peerAddr{};
+                socklen_t peerAddrLen = 0;
+                bool hasPeer = false;
+                std::vector<uint8_t> recvBuffer;
+
+                explicit UdpConnection(bool isHost) : Connection(isHost ? Connection::Type::UdpHost : Connection::Type::UdpClient) {}
+
+                ~UdpConnection() override;
+
+                void UpdateBuffer();
             };
 
             struct HttpConnection : Connection {
@@ -215,30 +231,153 @@ namespace QBX {
                     path = std::string(afterScheme.substr(pathStart));
                 }
 
-                std::size_t colon = hostPort.rfind(':');
-                if (colon != std::string_view::npos) {
-                    host = std::string(hostPort.substr(0, colon));
-                    port = ParsePort(hostPort.substr(colon + 1));
-                    if (port < 0)
+                std::string_view hostPart = hostPort;
+                if (!hostPart.empty() && hostPart.front() == '[') {
+                    std::size_t closeBracket = hostPart.find(']');
+                    if (closeBracket == std::string_view::npos || closeBracket <= 1)
                         return false;
+                    host = std::string(hostPart.substr(1, closeBracket - 1));
+                    std::string_view afterBracket = hostPart.substr(closeBracket + 1);
+                    if (!afterBracket.empty()) {
+                        if (afterBracket.front() != ':')
+                            return false;
+                        port = ParsePort(afterBracket.substr(1));
+                        if (port < 0)
+                            return false;
+                    } else {
+                        port = (scheme == "HTTPS") ? 443 : 80;
+                    }
                 } else {
-                    host = std::string(hostPort);
-                    port = (scheme == "HTTPS") ? 443 : 80;
+                    std::size_t colon = hostPart.rfind(':');
+                    if (colon != std::string_view::npos) {
+                        host = std::string(hostPart.substr(0, colon));
+                        port = ParsePort(hostPart.substr(colon + 1));
+                        if (port < 0)
+                            return false;
+                    } else {
+                        host = std::string(hostPart);
+                        port = (scheme == "HTTPS") ? 443 : 80;
+                    }
                 }
                 if (host.empty())
                     return false;
                 return true;
             }
 
+            [[nodiscard]] std::string StripIpv6Brackets(std::string_view host) {
+                if (host.size() >= 2 && host.front() == '[' && host.back() == ']') {
+                    return std::string(host.substr(1, host.size() - 2));
+                }
+                return std::string(host);
+            }
+
+            [[nodiscard]] std::string FormatPeerIp(const sockaddr_storage &sa, socklen_t len) {
+                if (sa.ss_family == AF_INET) {
+                    const auto *sin = reinterpret_cast<const sockaddr_in *>(&sa);
+                    char ip[INET_ADDRSTRLEN] = {};
+                    if (inet_ntop(AF_INET, &sin->sin_addr, ip, sizeof(ip))) {
+                        return std::string(ip);
+                    }
+                } else if (sa.ss_family == AF_INET6) {
+                    const auto *sin6 = reinterpret_cast<const sockaddr_in6 *>(&sa);
+                    if (IN6_IS_ADDR_V4MAPPED(&sin6->sin6_addr)) {
+                        in_addr v4{};
+                        std::memcpy(&v4, sin6->sin6_addr.s6_addr + 12, 4);
+                        char ip[INET_ADDRSTRLEN] = {};
+                        if (inet_ntop(AF_INET, &v4, ip, sizeof(ip))) {
+                            return std::string(ip);
+                        }
+                    }
+                    char host[NI_MAXHOST] = {};
+                    if (getnameinfo(reinterpret_cast<const sockaddr *>(&sa), len, host, sizeof(host), nullptr, 0, NI_NUMERICHOST) == 0) {
+                        return "[" + std::string(host) + "]";
+                    }
+                }
+                return {};
+            }
+
+            [[nodiscard]] uint16_t ExtractPeerPort(const sockaddr_storage &sa) {
+                if (sa.ss_family == AF_INET) {
+                    return ntohs(reinterpret_cast<const sockaddr_in *>(&sa)->sin_port);
+                }
+                if (sa.ss_family == AF_INET6) {
+                    return ntohs(reinterpret_cast<const sockaddr_in6 *>(&sa)->sin6_port);
+                }
+                return 0;
+            }
+
+            [[nodiscard]] bool BindDualStackSocket(int sockType, int protocol, int port, std::string_view bindHost, SocketType &outSock,
+                                                   uint16_t &outBoundPort) {
+                struct addrinfo hints{}, *res = nullptr;
+                std::memset(&hints, 0, sizeof(hints));
+                hints.ai_socktype = sockType;
+                hints.ai_protocol = protocol;
+                hints.ai_flags = AI_PASSIVE;
+
+                const std::string portStr = std::to_string(port);
+                const std::string cleanHost = StripIpv6Brackets(bindHost);
+                const char *node = cleanHost.empty() ? nullptr : cleanHost.c_str();
+
+                auto tryBind = [&](int family) -> bool {
+                    hints.ai_family = family;
+                    if (getaddrinfo(node, portStr.c_str(), &hints, &res) != 0) {
+                        return false;
+                    }
+                    for (struct addrinfo *rp = res; rp != nullptr; rp = rp->ai_next) {
+                        SocketType s = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
+                        if (s == InvalidSocket) {
+                            continue;
+                        }
+                        int opt = 1;
+                        setsockopt(s, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&opt), sizeof(opt));
+                        if (rp->ai_family == AF_INET6 && cleanHost.empty()) {
+                            int v6only = 0;
+                            setsockopt(s, IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const char *>(&v6only), sizeof(v6only));
+                        }
+                        if (bind(s, rp->ai_addr, static_cast<int>(rp->ai_addrlen)) == 0) {
+                            sockaddr_storage boundAddr{};
+                            socklen_t boundLen = sizeof(boundAddr);
+                            if (getsockname(s, reinterpret_cast<sockaddr *>(&boundAddr), &boundLen) == 0) {
+                                outBoundPort = ExtractPeerPort(boundAddr);
+                            } else {
+                                outBoundPort = static_cast<uint16_t>(port);
+                            }
+                            outSock = s;
+                            freeaddrinfo(res);
+                            return true;
+                        }
+                        CloseSocket(s);
+                    }
+                    freeaddrinfo(res);
+                    res = nullptr;
+                    return false;
+                };
+
+                if (cleanHost.empty()) {
+                    if (tryBind(AF_INET6)) {
+                        return true;
+                    }
+                    return tryBind(AF_INET);
+                }
+                return tryBind(AF_UNSPEC);
+            }
+
             [[nodiscard]] std::string RebuildUrl(const std::string &scheme, const std::string &host, int port, const std::string &path) {
                 std::string lowerScheme = scheme;
                 std::transform(lowerScheme.begin(), lowerScheme.end(), lowerScheme.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
+                const bool isIpv6 = host.find(':') != std::string::npos && (host.front() != '[');
                 std::string url;
-                url.reserve(lowerScheme.size() + host.size() + path.size() + 8);
+                url.reserve(lowerScheme.size() + host.size() + path.size() + 10);
                 url += lowerScheme;
                 url += "://";
-                url += host;
+                if (isIpv6) {
+                    url += '[';
+                    url += host;
+                    url += ']';
+                } else {
+                    url += host;
+                }
                 bool defaultPort = (lowerScheme == "http" && port == 80) || (lowerScheme == "https" && port == 443);
                 if (!defaultPort) {
                     url += ':';
@@ -253,40 +392,29 @@ namespace QBX {
             }
 
             [[nodiscard]] std::string LocalAddress() {
-#if defined(_WIN32)
-                char hostname[256] = {};
-                if (gethostname(hostname, sizeof(hostname)) == 0) {
-                    struct addrinfo hints{}, *info = nullptr;
-                    hints.ai_family = AF_INET;
-                    if (getaddrinfo(hostname, nullptr, &hints, &info) == 0) {
-                        for (struct addrinfo *p = info; p != nullptr; p = p->ai_next) {
-                            if (p->ai_family == AF_INET) {
-                                char ip[INET_ADDRSTRLEN];
-                                sockaddr_in *addr = reinterpret_cast<sockaddr_in *>(p->ai_addr);
-                                if (inet_ntop(AF_INET, &addr->sin_addr, ip, sizeof(ip))) {
-                                    freeaddrinfo(info);
-                                    return std::string(ip);
-                                }
-                            }
-                        }
-                        freeaddrinfo(info);
-                    }
-                }
-                return "127.0.0.1";
-#else
                 char hostname[256] = {};
                 if (gethostname(hostname, sizeof(hostname)) == 0) {
                     struct addrinfo hints{}, *info = nullptr;
                     std::memset(&hints, 0, sizeof(hints));
-                    hints.ai_family = AF_INET;
+                    hints.ai_family = AF_UNSPEC;
                     if (getaddrinfo(hostname, nullptr, &hints, &info) == 0) {
                         for (struct addrinfo *p = info; p != nullptr; p = p->ai_next) {
                             if (p->ai_family == AF_INET) {
                                 char ip[INET_ADDRSTRLEN];
-                                sockaddr_in *addr = reinterpret_cast<sockaddr_in *>(p->ai_addr);
+                                const auto *addr = reinterpret_cast<const sockaddr_in *>(p->ai_addr);
                                 if (inet_ntop(AF_INET, &addr->sin_addr, ip, sizeof(ip))) {
                                     freeaddrinfo(info);
                                     return std::string(ip);
+                                }
+                            }
+                        }
+                        for (struct addrinfo *p = info; p != nullptr; p = p->ai_next) {
+                            if (p->ai_family == AF_INET6) {
+                                char ip[INET6_ADDRSTRLEN];
+                                const auto *addr = reinterpret_cast<const sockaddr_in6 *>(p->ai_addr);
+                                if (inet_ntop(AF_INET6, &addr->sin6_addr, ip, sizeof(ip))) {
+                                    freeaddrinfo(info);
+                                    return "[" + std::string(ip) + "]";
                                 }
                             }
                         }
@@ -294,7 +422,6 @@ namespace QBX {
                     }
                 }
                 return "127.0.0.1";
-#endif
             }
 
 #if defined(_WIN32)
@@ -476,6 +603,56 @@ namespace QBX {
             CloseSocket(socket);
         }
 
+        UdpConnection::~UdpConnection() {
+            CloseSocket(socket);
+        }
+
+        void UdpConnection::UpdateBuffer() {
+            if (socket == InvalidSocket)
+                return;
+            constexpr std::size_t BufSize = 65536;
+            std::vector<uint8_t> temp(BufSize);
+            for (;;) {
+                sockaddr_storage srcAddr{};
+                socklen_t srcLen = sizeof(srcAddr);
+                auto bytes =
+                    recvfrom(socket, reinterpret_cast<char *>(temp.data()), static_cast<int>(BufSize), 0, reinterpret_cast<sockaddr *>(&srcAddr), &srcLen);
+#if defined(_WIN32)
+                if (bytes == 0) {
+                    break;
+                }
+                if (bytes == SOCKET_ERROR) {
+                    if (WSAGetLastError() == WSAEWOULDBLOCK)
+                        break;
+                    break;
+                }
+#else
+                if (bytes == 0) {
+                    break;
+                }
+                if (bytes < 0) {
+                    if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+                        break;
+                    break;
+                }
+#endif
+                if (srcLen > 0) {
+                    peerAddr = srcAddr;
+                    peerAddrLen = srcLen;
+                    hasPeer = true;
+                    std::string peerIp = FormatPeerIp(srcAddr, srcLen);
+                    if (!peerIp.empty()) {
+                        host = std::move(peerIp);
+                    }
+                    uint16_t peerPort = ExtractPeerPort(srcAddr);
+                    if (peerPort != 0 && type == Connection::Type::UdpHost) {
+                        port = peerPort;
+                    }
+                }
+                recvBuffer.insert(recvBuffer.end(), temp.begin(), temp.begin() + bytes);
+            }
+        }
+
         HttpConnection::~HttpConnection() = default;
 
         void Initialize() {
@@ -567,49 +744,82 @@ namespace QBX {
                 return OpenClient(url);
             }
 
-            // TCP/IP client
-            if (parts.size() >= 3 && parts[0] == "TCP/IP") {
-                int port = ParsePort(parts[1]);
-                if (port < 0)
-                    return 0;
-                const std::string &host = parts[2];
-                if (host.empty())
-                    return 0;
+            // TCP/IP or UDP client: "<proto>:<port>:<host>" (host may contain ':' for IPv6)
+            std::size_t firstColon = info.find(':');
+            if (firstColon != std::string_view::npos) {
+                std::string protoUpper = ToUpperCopy(info.substr(0, firstColon));
+                const bool isTcp = (protoUpper == "TCP/IP");
+                const bool isUdp = (protoUpper == "UDP");
+                if (isTcp || isUdp) {
+                    std::string_view rest = info.substr(firstColon + 1);
+                    std::size_t secondColon = rest.find(':');
+                    if (secondColon == std::string_view::npos)
+                        return 0;
+                    int port = ParsePort(rest.substr(0, secondColon));
+                    if (port < 0)
+                        return 0;
+                    std::string cleanHost = StripIpv6Brackets(rest.substr(secondColon + 1));
+                    if (cleanHost.empty())
+                        return 0;
 
-                struct addrinfo hints{}, *res = nullptr;
-                std::memset(&hints, 0, sizeof(hints));
-                hints.ai_family = AF_UNSPEC;
-                hints.ai_socktype = SOCK_STREAM;
+                    struct addrinfo hints{}, *res = nullptr;
+                    std::memset(&hints, 0, sizeof(hints));
+                    hints.ai_family = AF_UNSPEC;
+                    hints.ai_socktype = isUdp ? SOCK_DGRAM : SOCK_STREAM;
+                    hints.ai_protocol = isUdp ? IPPROTO_UDP : IPPROTO_TCP;
 
-                if (getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &res) != 0)
-                    return 0;
+                    if (getaddrinfo(cleanHost.c_str(), std::to_string(port).c_str(), &hints, &res) != 0)
+                        return 0;
 
-                SocketType sock = InvalidSocket;
-                for (struct addrinfo *rp = res; rp != nullptr; rp = rp->ai_next) {
-                    sock = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
-                    if (sock == InvalidSocket)
-                        continue;
-                    SetNonBlocking(sock);
-                    if (connect(sock, rp->ai_addr, static_cast<int>(rp->ai_addrlen)) == 0 || IsWouldBlock()) {
-                        freeaddrinfo(res);
-                        auto conn = std::make_unique<TcpConnection>();
-                        conn->id = AllocateId();
-                        conn->socket = sock;
-                        conn->port = static_cast<uint16_t>(port);
-                        conn->host = host;
-                        conn->connected = true;
-                        int64_t handle = ExternalHandle(conn->id);
-                        {
-                            std::lock_guard<std::mutex> lock(g_mutex);
-                            g_connections[conn->id] = std::move(conn);
+                    SocketType sock = InvalidSocket;
+                    for (struct addrinfo *rp = res; rp != nullptr; rp = rp->ai_next) {
+                        sock = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
+                        if (sock == InvalidSocket)
+                            continue;
+                        SetNonBlocking(sock);
+                        if (isUdp) {
+                            // Bind ephemeral local port implicitly cleanly via connect() for connected UDP client.
+                            if (connect(sock, rp->ai_addr, static_cast<int>(rp->ai_addrlen)) == 0 || IsWouldBlock()) {
+                                auto conn = std::make_unique<UdpConnection>(false);
+                                conn->id = AllocateId();
+                                conn->socket = sock;
+                                conn->port = static_cast<uint16_t>(port);
+                                conn->host = cleanHost;
+                                std::memcpy(&conn->peerAddr, rp->ai_addr, rp->ai_addrlen);
+                                conn->peerAddrLen = static_cast<socklen_t>(rp->ai_addrlen);
+                                conn->hasPeer = true;
+                                conn->connected = true;
+                                freeaddrinfo(res);
+                                int64_t handle = ExternalHandle(conn->id);
+                                {
+                                    std::lock_guard<std::mutex> lock(g_mutex);
+                                    g_connections[conn->id] = std::move(conn);
+                                }
+                                return handle;
+                            }
+                        } else {
+                            if (connect(sock, rp->ai_addr, static_cast<int>(rp->ai_addrlen)) == 0 || IsWouldBlock()) {
+                                freeaddrinfo(res);
+                                auto conn = std::make_unique<TcpConnection>();
+                                conn->id = AllocateId();
+                                conn->socket = sock;
+                                conn->port = static_cast<uint16_t>(port);
+                                conn->host = cleanHost;
+                                conn->connected = true;
+                                int64_t handle = ExternalHandle(conn->id);
+                                {
+                                    std::lock_guard<std::mutex> lock(g_mutex);
+                                    g_connections[conn->id] = std::move(conn);
+                                }
+                                return handle;
+                            }
                         }
-                        return handle;
+                        CloseSocket(sock);
+                        sock = InvalidSocket;
                     }
-                    CloseSocket(sock);
-                    sock = InvalidSocket;
+                    freeaddrinfo(res);
+                    return 0;
                 }
-                freeaddrinfo(res);
-                return 0;
             }
 
             // Unknown protocol
@@ -617,45 +827,55 @@ namespace QBX {
         }
 
         int64_t OpenHost(std::string_view info) {
-            std::vector<std::string> parts = Split(info, ':');
-            if (parts.size() < 2)
+            std::size_t firstColon = info.find(':');
+            if (firstColon == std::string_view::npos)
                 return 0;
-            std::string protoUpper = ToUpperCopy(parts[0]);
-            if (protoUpper != "TCP/IP")
+            std::string protoUpper = ToUpperCopy(info.substr(0, firstColon));
+            const bool isTcp = (protoUpper == "TCP/IP");
+            const bool isUdp = (protoUpper == "UDP");
+            if (!isTcp && !isUdp)
                 return 0;
 
-            int port = ParsePort(parts[1]);
+            std::string_view rest = info.substr(firstColon + 1);
+            std::size_t secondColon = rest.find(':');
+            std::string_view portView = (secondColon == std::string_view::npos) ? rest : rest.substr(0, secondColon);
+            std::string_view bindHost = (secondColon == std::string_view::npos) ? std::string_view{} : rest.substr(secondColon + 1);
+
+            int port = ParsePort(portView);
             if (port < 0)
                 return 0;
 
-            SocketType sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-            if (sock == InvalidSocket)
-                return 0;
-
-            int opt = 1;
-            setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&opt), sizeof(opt));
-
-            sockaddr_in addr{};
-            addr.sin_family = AF_INET;
-            addr.sin_port = htons(static_cast<uint16_t>(port));
-            addr.sin_addr.s_addr = INADDR_ANY;
-
-            if (bind(sock, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) != 0) {
-                CloseSocket(sock);
+            SocketType sock = InvalidSocket;
+            uint16_t boundPort = static_cast<uint16_t>(port);
+            if (!BindDualStackSocket(isUdp ? SOCK_DGRAM : SOCK_STREAM, isUdp ? IPPROTO_UDP : IPPROTO_TCP, port, bindHost, sock, boundPort)) {
                 return 0;
             }
 
-            if (listen(sock, SOMAXCONN) != 0) {
+            if (isTcp && listen(sock, SOMAXCONN) != 0) {
                 CloseSocket(sock);
                 return 0;
             }
 
             SetNonBlocking(sock);
 
+            if (isUdp) {
+                auto conn = std::make_unique<UdpConnection>(true);
+                conn->id = AllocateId();
+                conn->socket = sock;
+                conn->port = boundPort;
+                conn->connected = true;
+                int64_t handle = ExternalHandle(conn->id);
+                {
+                    std::lock_guard<std::mutex> lock(g_mutex);
+                    g_connections[conn->id] = std::move(conn);
+                }
+                return handle;
+            }
+
             auto conn = std::make_unique<TcpHostConnection>();
             conn->id = AllocateId();
             conn->socket = sock;
-            conn->port = static_cast<uint16_t>(port);
+            conn->port = boundPort;
             conn->connected = true;
 
             int64_t handle = ExternalHandle(conn->id);
@@ -671,26 +891,21 @@ namespace QBX {
             if (!host)
                 return 0;
 
-            sockaddr_in clientAddr{};
+            sockaddr_storage clientAddr{};
             socklen_t addrLen = sizeof(clientAddr);
             SocketType clientSock = accept(host->socket, reinterpret_cast<sockaddr *>(&clientAddr), &addrLen);
             if (clientSock == InvalidSocket) {
-                if (IsWouldBlock())
-                    return 0;
                 return 0;
             }
 
             SetNonBlocking(clientSock);
 
-            char ipStr[INET_ADDRSTRLEN] = {};
-            inet_ntop(AF_INET, &clientAddr.sin_addr, ipStr, sizeof(ipStr));
-
             auto conn = std::make_unique<TcpConnection>();
             conn->type = Connection::Type::TcpAccepted;
             conn->id = AllocateId();
             conn->socket = clientSock;
-            conn->port = ntohs(clientAddr.sin_port);
-            conn->host = ipStr;
+            conn->port = ExtractPeerPort(clientAddr);
+            conn->host = FormatPeerIp(clientAddr, addrLen);
             conn->connected = true;
 
             int64_t handle = ExternalHandle(conn->id);
@@ -706,8 +921,8 @@ namespace QBX {
             if (!conn)
                 return QBFalse;
 
-            if (conn->type == Connection::Type::TcpHost) {
-                return QBTrue;
+            if (conn->type == Connection::Type::TcpHost || conn->type == Connection::Type::UdpHost || conn->type == Connection::Type::UdpClient) {
+                return ToQBBool(conn->connected);
             }
 
             if (auto *tcp = dynamic_cast<TcpConnection *>(conn)) {
@@ -749,6 +964,12 @@ namespace QBX {
                 return DString(s);
             }
 
+            if (auto *udp = dynamic_cast<UdpConnection *>(conn)) {
+                const std::string addr = udp->host.empty() ? LocalAddress() : udp->host;
+                std::string s = "UDP:" + std::to_string(udp->port) + ":" + addr;
+                return DString(s);
+            }
+
             if (auto *http = dynamic_cast<HttpConnection *>(conn)) {
                 std::string s = "HTTP:" + http->url;
                 return DString(s);
@@ -780,6 +1001,11 @@ namespace QBX {
                 return static_cast<int64_t>(tcp->recvBuffer.size());
             }
 
+            if (auto *udp = dynamic_cast<UdpConnection *>(conn)) {
+                udp->UpdateBuffer();
+                return static_cast<int64_t>(udp->recvBuffer.size());
+            }
+
             if (auto *http = dynamic_cast<HttpConnection *>(conn)) {
                 return http->contentLength;
             }
@@ -797,6 +1023,11 @@ namespace QBX {
             if (auto *tcp = dynamic_cast<TcpConnection *>(conn)) {
                 tcp->UpdateBuffer();
                 return ToQBBool(tcp->recvBuffer.empty() && !tcp->connected);
+            }
+
+            if (auto *udp = dynamic_cast<UdpConnection *>(conn)) {
+                udp->UpdateBuffer();
+                return ToQBBool(udp->recvBuffer.empty() && !udp->connected);
             }
 
             if (auto *http = dynamic_cast<HttpConnection *>(conn)) {
@@ -824,6 +1055,16 @@ namespace QBX {
                 tcp->recvBuffer.clear();
                 if (!tcp->connected)
                     tcp->eof = true;
+                return result;
+            }
+
+            if (auto *udp = dynamic_cast<UdpConnection *>(conn)) {
+                udp->UpdateBuffer();
+                if (udp->recvBuffer.empty()) {
+                    return DString("");
+                }
+                DString result(reinterpret_cast<const char *>(udp->recvBuffer.data()), static_cast<int64_t>(udp->recvBuffer.size()));
+                udp->recvBuffer.clear();
                 return result;
             }
 
@@ -862,6 +1103,27 @@ namespace QBX {
                 return;
             }
 
+            if (auto *udp = dynamic_cast<UdpConnection *>(conn)) {
+                udp->UpdateBuffer();
+                std::size_t toRead = std::min(size, udp->recvBuffer.size());
+                std::memcpy(buffer, udp->recvBuffer.data(), toRead);
+                udp->recvBuffer.erase(udp->recvBuffer.begin(), udp->recvBuffer.begin() + static_cast<std::ptrdiff_t>(toRead));
+                return;
+            }
+
+            if (auto *http = dynamic_cast<HttpConnection *>(conn)) {
+                std::size_t available = (http->readPos < http->body.size()) ? (http->body.size() - http->readPos) : 0;
+                std::size_t toRead = std::min(size, available);
+                if (toRead > 0) {
+                    std::memcpy(buffer, http->body.data() + http->readPos, toRead);
+                    http->readPos += toRead;
+                }
+                if (http->readPos >= http->body.size() && toRead < size) {
+                    http->eof = true;
+                }
+                return;
+            }
+
             Error::Raise(Error::Code::BadFileNameOrNumber);
         }
 
@@ -876,6 +1138,17 @@ namespace QBX {
             Connection *conn = FindConnection(handle);
             if (!conn) {
                 Error::Raise(Error::Code::BadFileNameOrNumber);
+                return;
+            }
+
+            if (auto *udp = dynamic_cast<UdpConnection *>(conn)) {
+                const char *ptr = static_cast<const char *>(data);
+                int toSend = (size > static_cast<std::size_t>(std::numeric_limits<int>::max())) ? std::numeric_limits<int>::max() : static_cast<int>(size);
+                if (udp->type == Connection::Type::UdpClient) {
+                    send(udp->socket, ptr, toSend, 0);
+                } else if (udp->hasPeer) {
+                    sendto(udp->socket, ptr, toSend, 0, reinterpret_cast<const sockaddr *>(&udp->peerAddr), udp->peerAddrLen);
+                }
                 return;
             }
 

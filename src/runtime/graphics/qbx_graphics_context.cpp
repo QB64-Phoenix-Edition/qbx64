@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -173,7 +174,7 @@ namespace QBX {
     } // namespace
 
     static void SetWindowSizeProgrammatic(int width, int height) {
-        Window::SetSize(width, height);
+        MainLoop::RunOnMainThread([width, height]() { Window::SetSize(width, height); });
         InputState::ResetResizeBaseline(width, height);
     }
 
@@ -435,6 +436,22 @@ namespace QBX {
                 continue;
             }
 
+            if (ch >= 127 && !fd.ttfData.empty()) {
+                if (const GraphicsContext::CachedGlyph *cg = GetOrCacheUnicodeGlyph(fd, static_cast<char32_t>(ch))) {
+                    float advance = cg->advanceX;
+                    if (prev >= 0 && infoValid) {
+                        const int kern = stbtt_GetCodepointKernAdvance(&info, prev, static_cast<int32_t>(ch));
+                        advance += kern * scale;
+                    }
+                    const int32_t drawX = cursorX;
+                    const int32_t drawY = cursorY + fd.ascent;
+                    DrawTextCodepointCpu(dst, fd, cg, static_cast<int32_t>(ch), drawX, drawY, color, bgColor, printMode, blend);
+                    cursorX += static_cast<int32_t>(std::lround(advance));
+                    prev = static_cast<int32_t>(ch);
+                    continue;
+                }
+            }
+
             int32_t index = (ch < fd.glyphCount) ? static_cast<int32_t>(ch) : '?';
             if (index < 0 || index >= fd.glyphCount) {
                 index = '?';
@@ -550,6 +567,23 @@ namespace QBX {
 
         for (const char *p = text; *p != '\0'; ++p) {
             const unsigned char ch = static_cast<unsigned char>(*p);
+            if (ch >= 127 && !fd.ttfData.empty()) {
+                if (const GraphicsContext::CachedGlyph *cg = GetOrCacheUnicodeGlyph(fd, static_cast<char32_t>(ch))) {
+                    float advance = cg->advanceX;
+                    if (prev >= 0 && infoValid) {
+                        const int kern = stbtt_GetCodepointKernAdvance(&info, prev, static_cast<int32_t>(ch));
+                        advance += kern * scale;
+                    }
+                    total += static_cast<float>(std::lround(advance));
+                    hasLast = true;
+                    lastAdvance = advance;
+                    lastWidth = cg->width;
+                    lastOffsetX = cg->offsetX;
+                    prev = static_cast<int32_t>(ch);
+                    continue;
+                }
+            }
+
             int32_t index = (ch < fd.glyphCount) ? static_cast<int32_t>(ch) : '?';
             if (index < 0 || index >= fd.glyphCount) {
                 index = '?';
@@ -582,10 +616,10 @@ namespace QBX {
         return s_instance;
     }
 
-    void GraphicsContext::CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data) {
+    void GraphicsContext::CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data, int32_t horizScale) {
         constexpr int32_t gridCols = 16;
         constexpr int32_t gridRows = 16;
-        constexpr int32_t charWidth = 8;
+        const int32_t charWidth = 8 * (horizScale > 0 ? horizScale : 1);
         const int32_t atlasW = gridCols * charWidth;
         const int32_t atlasH = gridRows * charHeight;
 
@@ -595,11 +629,13 @@ namespace QBX {
             const int32_t gridRow = ch / gridCols;
             for (int32_t row = 0; row < charHeight; ++row) {
                 const uint8_t bits = static_cast<uint8_t>(data[ch * charHeight + row]);
-                for (int32_t bit = 0; bit < charWidth; ++bit) {
+                for (int32_t bit = 0; bit < 8; ++bit) {
                     if ((bits & (0x80 >> bit)) != 0) {
-                        const int32_t x = gridCol * charWidth + bit;
+                        const int32_t baseX = gridCol * charWidth + bit * horizScale;
                         const int32_t y = gridRow * charHeight + row;
-                        DrawPixel(atlas, x, y, ColorToBgra(ColorWhite), false);
+                        for (int32_t sx = 0; sx < horizScale; ++sx) {
+                            DrawPixel(atlas, baseX + sx, y, ColorToBgra(ColorWhite), false);
+                        }
                     }
                 }
             }
@@ -653,13 +689,22 @@ namespace QBX {
 
     void GraphicsContext::LoadBuiltinFonts() {
         if (!m_font8.loaded) {
-            CreateBuiltinFont(m_font8, 8, vga8x8);
+            CreateBuiltinFont(m_font8, 8, vga8x8, 1);
+        }
+        if (!m_font9.loaded) {
+            CreateBuiltinFont(m_font9, 8, vga8x8, 2);
         }
         if (!m_font14.loaded) {
-            CreateBuiltinFont(m_font14, 14, vga8x14);
+            CreateBuiltinFont(m_font14, 14, vga8x14, 1);
+        }
+        if (!m_font15.loaded) {
+            CreateBuiltinFont(m_font15, 14, vga8x14, 2);
         }
         if (!m_font16.loaded) {
-            CreateBuiltinFont(m_font16, 16, vga8x16);
+            CreateBuiltinFont(m_font16, 16, vga8x16, 1);
+        }
+        if (!m_font17.loaded) {
+            CreateBuiltinFont(m_font17, 16, vga8x16, 2);
         }
     }
 
@@ -703,11 +748,20 @@ namespace QBX {
         if (m_font8.loaded) {
             FreeFontData(m_font8);
         }
+        if (m_font9.loaded) {
+            FreeFontData(m_font9);
+        }
         if (m_font14.loaded) {
             FreeFontData(m_font14);
         }
+        if (m_font15.loaded) {
+            FreeFontData(m_font15);
+        }
         if (m_font16.loaded) {
             FreeFontData(m_font16);
+        }
+        if (m_font17.loaded) {
+            FreeFontData(m_font17);
         }
         for (auto &pair : m_loadedFonts) {
             FreeFontData(*pair.second);
@@ -718,14 +772,21 @@ namespace QBX {
 
     const GraphicsContext::FontData *GraphicsContext::GetFontData(int64_t fontHandle) {
         EnsureBuiltinFontsLoaded();
-        if (fontHandle == 8) {
+        switch (fontHandle) {
+        case 8:
             return m_font8.loaded ? &m_font8 : nullptr;
-        }
-        if (fontHandle == 14) {
+        case 9:
+            return m_font9.loaded ? &m_font9 : nullptr;
+        case 14:
             return m_font14.loaded ? &m_font14 : nullptr;
-        }
-        if (fontHandle == 16) {
+        case 15:
+            return m_font15.loaded ? &m_font15 : nullptr;
+        case 16:
             return m_font16.loaded ? &m_font16 : nullptr;
+        case 17:
+            return m_font17.loaded ? &m_font17 : nullptr;
+        default:
+            break;
         }
         auto it = m_loadedFonts.find(fontHandle);
         return it != m_loadedFonts.end() ? it->second.get() : nullptr;
@@ -783,6 +844,11 @@ namespace QBX {
 
             // If _ACCEPTFILEDROP was requested before the window existed, apply it now.
             AcceptFileDrop(m_acceptFileDrop.load());
+            if (m_icon != 0 && m_icon != -1) {
+                Graphics::SetIcon(m_icon);
+            } else if (HasDefaultIcon()) {
+                ApplyDefaultIcon();
+            }
 
             const int64_t page0Handle = ImageHandleFromIndex(static_cast<std::size_t>(m_pages[0]));
             if (m_writeHandle == 0) {
@@ -900,7 +966,12 @@ namespace QBX {
     void GraphicsContext::SetTitle(std::string title) {
         m_title = std::move(title);
         if (Window::IsInitialized()) {
-            Window::SetTitle(m_title);
+            const std::string titleCopy = m_title;
+            MainLoop::RunOnMainThread([&titleCopy]() {
+                if (Window::IsInitialized()) {
+                    Window::SetTitle(titleCopy);
+                }
+            });
         }
     }
 
@@ -1424,11 +1495,17 @@ namespace QBX {
         return index < m_imageConsole.size() && m_imageConsole[index] != 0;
     }
 
-    int64_t GraphicsContext::HardwareLayerHandle() const {
+    int64_t GraphicsContext::HardwareLayerHandle() {
+        if (m_hardwareLayerHandle == 0 && !m_images.empty()) {
+            InitializeHardwareLayers();
+        }
         return m_hardwareLayerHandle;
     }
 
-    int64_t GraphicsContext::Hardware1LayerHandle() const {
+    int64_t GraphicsContext::Hardware1LayerHandle() {
+        if (m_hardware1LayerHandle == 0 && !m_images.empty()) {
+            InitializeHardwareLayers();
+        }
         return m_hardware1LayerHandle;
     }
 
@@ -1718,6 +1795,34 @@ namespace QBX {
             return;
         }
 
+        auto computePresentRect = [](int32_t surfW, int32_t surfH, int32_t winW, int32_t winH, int32_t rmode, int32_t fsMode, float outRect[4]) {
+            if (fsMode == 2 && surfW > 0 && surfH > 0) {
+                const float scale = std::min(static_cast<float>(winW) / static_cast<float>(surfW), static_cast<float>(winH) / static_cast<float>(surfH));
+                const float dstW = static_cast<float>(surfW) * scale;
+                const float dstH = static_cast<float>(surfH) * scale;
+                outRect[0] = (static_cast<float>(winW) - dstW) * 0.5f;
+                outRect[1] = (static_cast<float>(winH) - dstH) * 0.5f;
+                outRect[2] = dstW;
+                outRect[3] = dstH;
+            } else if (fsMode == 1 || rmode >= 2) {
+                outRect[0] = 0.0f;
+                outRect[1] = 0.0f;
+                outRect[2] = static_cast<float>(winW);
+                outRect[3] = static_cast<float>(winH);
+            } else {
+                outRect[0] = 0.0f;
+                outRect[1] = 0.0f;
+                outRect[2] = static_cast<float>(surfW);
+                outRect[3] = static_cast<float>(surfH);
+            }
+        };
+
+        const int32_t fsMode = Window::GetFullscreen();
+        const bool fsSmooth = Window::GetFullscreenSmooth() != 0;
+        const int32_t rmode = m_resizeMode.load();
+        const bool useScaled = (fsMode > 0) || (rmode >= 2);
+        const bool useSmooth = (fsMode > 0) ? fsSmooth : (rmode == 3);
+
         if (IsTextMode(m_displayHandle)) {
             std::lock_guard<std::mutex> lock(m_textMutex);
             const std::size_t index = ImageHandleToIndex(m_displayHandle);
@@ -1734,6 +1839,19 @@ namespace QBX {
             const ::RendererFont &font = mutableFd->font;
             const int32_t cellW = static_cast<int32_t>(state.fontWidth);
             const int32_t cellH = static_cast<int32_t>(state.fontHeight);
+            const int32_t virtW = static_cast<int32_t>(state.textCols * cellW);
+            const int32_t virtH = static_cast<int32_t>(state.textRows * cellH);
+
+            int32_t winW = virtW;
+            int32_t winH = virtH;
+            if (useScaled) {
+                auto ws = Window::Size();
+                winW = std::max(1, static_cast<int32_t>(ws.x));
+                winH = std::max(1, static_cast<int32_t>(ws.y));
+            }
+
+            float dstRect[4] = {};
+            computePresentRect(virtW, virtH, winW, winH, rmode, fsMode, dstRect);
 
             const auto effectiveFg = [](uint8_t fg) { return static_cast<uint8_t>(fg & 0x0F); };
             const auto effectiveBg = [&state](uint8_t fg, uint8_t bg) {
@@ -1741,9 +1859,15 @@ namespace QBX {
             };
             const Color defaultBg = GetTextColor(effectiveBg(state.textFg, state.textBg), state);
 
-            Renderer::SetViewport(static_cast<int>(state.textCols * cellW), static_cast<int>(state.textRows * cellH));
+            Renderer::SetViewport(winW, winH);
             Renderer::BeginFrame();
-            Renderer::Clear(BgraColorToValue(defaultBg));
+            Renderer::Clear(ColorBlack);
+            const int32_t vpW = std::max(1, static_cast<int32_t>(std::lround(dstRect[2])));
+            const int32_t vpH = std::max(1, static_cast<int32_t>(std::lround(dstRect[3])));
+            const int32_t vpX = static_cast<int32_t>(std::lround(dstRect[0]));
+            const int32_t vpY = winH - (static_cast<int32_t>(std::lround(dstRect[1])) + vpH);
+            Renderer::SetViewportRect(vpX, vpY, vpW, vpH, virtW, virtH);
+            Renderer::DrawRectangle(0, 0, virtW, virtH, BgraColorToValue(defaultBg));
 
             for (int64_t row = 0; row < state.textRows; ++row) {
                 for (int64_t col = 0; col < state.textCols; ++col) {
@@ -1760,6 +1884,18 @@ namespace QBX {
                         Renderer::DrawTextCodepoint(font, static_cast<int32_t>(cell.ch()), static_cast<float>(x), static_cast<float>(y + fd->ascent),
                                                     static_cast<float>(cellH), BgraColorToValue(GetTextColor(effectiveFg(cell.fg()), state)));
                     }
+                }
+            }
+
+            if (state.cursorVisible && state.cursorRow >= 1 && state.cursorRow <= state.textRows && state.cursorCol >= 1 && state.cursorCol <= state.textCols) {
+                const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                if (((ms / 250) % 2) == 0) {
+                    const TextCell &curCell = state.textBuffer[static_cast<std::size_t>((state.cursorRow - 1) * state.textCols + (state.cursorCol - 1))];
+                    const Color curFg = GetTextColor(effectiveFg(curCell.fg()), state);
+                    const int32_t cx = static_cast<int32_t>((state.cursorCol - 1) * cellW);
+                    const int32_t curH = std::min<int32_t>(2, cellH);
+                    const int32_t cy = static_cast<int32_t>(state.cursorRow * cellH) - curH;
+                    Renderer::DrawRectangle(cx, cy, cellW, curH, BgraColorToValue(curFg));
                 }
             }
 
@@ -1797,30 +1933,26 @@ namespace QBX {
 
             int32_t winW = static_cast<int32_t>(displayW);
             int32_t winH = static_cast<int32_t>(displayH);
-            int32_t rmode = m_resizeMode.load();
-            if (rmode >= 2) {
+            if (useScaled) {
                 auto ws = Window::Size();
-                winW = static_cast<int32_t>(ws.x);
-                winH = static_cast<int32_t>(ws.y);
-                if (winW < 1)
-                    winW = 1;
-                if (winH < 1)
-                    winH = 1;
+                winW = std::max(1, static_cast<int32_t>(ws.x));
+                winH = std::max(1, static_cast<int32_t>(ws.y));
             }
 
             Renderer::SetViewport(winW, winH);
             Renderer::BeginFrame();
             Renderer::Clear(ColorBlack);
 
-            float dstRect[4] = {0.0f, 0.0f, static_cast<float>(winW), static_cast<float>(winH)};
+            float dstRect[4] = {};
+            computePresentRect(static_cast<int32_t>(displayW), static_cast<int32_t>(displayH), winW, winH, rmode, fsMode, dstRect);
 
             for (int32_t layer : order) {
                 switch (layer) {
                 case static_cast<int32_t>(DisplayLayer::Software): { // _SOFTWARE
                     if (tex.id != 0) {
-                        Renderer::SetTextureFilter(tex.id, rmode == 3);
+                        Renderer::SetTextureFilter(tex.id, useSmooth);
                         const float src[4] = {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(tex.height)};
-                        if (rmode >= 2) {
+                        if (useScaled) {
                             Renderer::DrawTextureScaled(tex.id, tex.width, tex.height, src, dstRect, ColorWhite);
                         } else {
                             Renderer::DrawTexture(tex.id, tex.width, tex.height, src, 0.0f, 0.0f, ColorWhite);
@@ -1831,9 +1963,9 @@ namespace QBX {
                 case static_cast<int32_t>(DisplayLayer::Hardware): { // _HARDWARE
                     RenderTexture2D &rt = GetRenderTexture(m_hardwareLayerHandle);
                     if (rt.id != 0) {
-                        Renderer::SetTextureFilter(rt.texture.id, rmode == 3);
+                        Renderer::SetTextureFilter(rt.texture.id, useSmooth);
                         const float src[4] = {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)};
-                        if (rmode >= 2) {
+                        if (useScaled) {
                             Renderer::DrawTextureScaled(rt.texture.id, rt.texture.width, rt.texture.height, src, dstRect, ColorWhite);
                         } else {
                             Renderer::DrawTexture(rt.texture.id, rt.texture.width, rt.texture.height, src, 0.0f, 0.0f, ColorWhite);
@@ -1844,9 +1976,9 @@ namespace QBX {
                 case static_cast<int32_t>(DisplayLayer::Hardware1): { // _HARDWARE1
                     RenderTexture2D &rt = GetRenderTexture(m_hardware1LayerHandle);
                     if (rt.id != 0) {
-                        Renderer::SetTextureFilter(rt.texture.id, rmode == 3);
+                        Renderer::SetTextureFilter(rt.texture.id, useSmooth);
                         const float src[4] = {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)};
-                        if (rmode >= 2) {
+                        if (useScaled) {
                             Renderer::DrawTextureScaled(rt.texture.id, rt.texture.width, rt.texture.height, src, dstRect, ColorWhite);
                         } else {
                             Renderer::DrawTexture(rt.texture.id, rt.texture.width, rt.texture.height, src, 0.0f, 0.0f, ColorWhite);
@@ -1856,6 +1988,7 @@ namespace QBX {
                 }
                 case static_cast<int32_t>(DisplayLayer::GlRender): // _GLRENDER
                     QBX::Gl::Render();
+                    Renderer::Restore2DState();
                     break;
                 }
             }
@@ -3137,7 +3270,8 @@ namespace QBX {
             return;
         }
         if (m_images[index].data != nullptr && m_images[index].width == w && m_images[index].height == h) {
-            if (m_renderTextures[index].id != 0 && m_renderTextures[index].texture.width == w && m_renderTextures[index].texture.height == h) {
+            if (!Renderer::SupportsRenderTextures() ||
+                (m_renderTextures[index].id != 0 && m_renderTextures[index].texture.width == w && m_renderTextures[index].texture.height == h)) {
                 return;
             }
         }
@@ -3157,13 +3291,18 @@ namespace QBX {
         if (m_renderTextures.size() <= index) {
             m_renderTextures.resize(m_images.size());
         }
-        m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
-            Renderer::RenderTexture rt = Renderer::LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
-            Renderer::BeginTextureMode(rt);
-            Renderer::Clear(ColorTransparent);
-            Renderer::EndTextureMode();
-            return ToRenderTexture2D(rt);
-        });
+        if (Renderer::SupportsRenderTextures()) {
+            m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
+                Renderer::RenderTexture rt = Renderer::LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
+                if (rt.id == 0) {
+                    return RenderTexture2D{};
+                }
+                Renderer::BeginTextureMode(rt);
+                Renderer::Clear(ColorTransparent);
+                Renderer::EndTextureMode();
+                return ToRenderTexture2D(rt);
+            });
+        }
 
         ImageState &state = m_imageStates[index];
         state.width = w;
@@ -3369,31 +3508,44 @@ namespace QBX {
         stbtt_GetFontVMetrics(&info, &ascent, &descent, &lineGap);
 
         constexpr int32_t firstCodepoint = 32;
-        constexpr int32_t numChars = 95;
-        constexpr int32_t atlasW = 512;
-        constexpr int32_t atlasH = 512;
+        constexpr int32_t asciiChars = 95;
+        constexpr int32_t numChars = 224; // 32..255 (printable ASCII + Latin-1)
+        int32_t atlasW = 512;
+        int32_t atlasH = 512;
 
-        std::vector<uint8_t> bitmap(static_cast<std::size_t>(atlasW) * atlasH, 0);
+        std::vector<uint8_t> bitmap;
         std::vector<stbtt_packedchar> packed(static_cast<std::size_t>(numChars));
+        bool packedOk = false;
 
-        stbtt_pack_context pc;
-        if (!stbtt_PackBegin(&pc, bitmap.data(), atlasW, atlasH, 0, 1, nullptr)) {
-            return false;
-        }
-        stbtt_PackSetOversampling(&pc, 1, 1);
+        for (int32_t dim = 512; dim <= 4096; dim *= 2) {
+            atlasW = dim;
+            atlasH = dim;
+            bitmap.assign(static_cast<std::size_t>(atlasW) * atlasH, 0);
 
-        stbtt_pack_range range;
-        range.font_size = -fontSize;
-        range.first_unicode_codepoint_in_range = firstCodepoint;
-        range.array_of_unicode_codepoints = nullptr;
-        range.num_chars = numChars;
-        range.chardata_for_range = packed.data();
+            stbtt_pack_context pc;
+            if (!stbtt_PackBegin(&pc, bitmap.data(), atlasW, atlasH, 0, 1, nullptr)) {
+                continue;
+            }
+            stbtt_PackSetOversampling(&pc, 1, 1);
 
-        if (!stbtt_PackFontRanges(&pc, bf.ttfData.data(), 0, &range, 1)) {
+            stbtt_pack_range range{};
+            range.font_size = -fontSize;
+            range.first_unicode_codepoint_in_range = firstCodepoint;
+            range.array_of_unicode_codepoints = nullptr;
+            range.num_chars = numChars;
+            range.chardata_for_range = packed.data();
+
+            if (stbtt_PackFontRanges(&pc, bf.ttfData.data(), 0, &range, 1)) {
+                stbtt_PackEnd(&pc);
+                packedOk = true;
+                break;
+            }
             stbtt_PackEnd(&pc);
+        }
+
+        if (!packedOk) {
             return false;
         }
-        stbtt_PackEnd(&pc);
 
         Image atlas = CreateImage(atlasW, atlasH, ColorTransparent);
         for (int32_t y = 0; y < atlasH; ++y) {
@@ -3423,12 +3575,12 @@ namespace QBX {
             const uint8_t *headPtr = info.data + info.head;
             unitsPerEm = (static_cast<int>(headPtr[18]) << 8) | static_cast<int>(headPtr[19]);
         }
-        const int32_t uAscentPix = (unitsPerEm > 0) ? static_cast<int32_t>((static_cast<int64_t>(ascent) * size) / unitsPerEm)
-                                                    : static_cast<int32_t>(ascent * scale);
+        const int32_t uAscentPix =
+            (unitsPerEm > 0) ? static_cast<int32_t>((static_cast<int64_t>(ascent) * size) / unitsPerEm) : static_cast<int32_t>(ascent * scale);
         const int32_t legacyBaselinePix =
-            (ascent - descent != 0) ? static_cast<int32_t>(std::lround((static_cast<double>(ascent) * static_cast<double>(fontSize)) /
-                                                                      static_cast<double>(ascent - descent)))
-                                    : uAscentPix;
+            (ascent - descent != 0)
+                ? static_cast<int32_t>(std::lround((static_cast<double>(ascent) * static_cast<double>(fontSize)) / static_cast<double>(ascent - descent)))
+                : uAscentPix;
         const int32_t uHeight = static_cast<int32_t>(std::lround((ascent - descent) * scale));
         const int32_t lineSpacingPix = static_cast<int32_t>(std::lround((ascent - descent + lineGap) * scale));
 
@@ -3449,7 +3601,7 @@ namespace QBX {
 
         float minAdvance = std::numeric_limits<float>::max();
         float maxAdvance = 0.0f;
-        for (int32_t i = 0; i < numChars; ++i) {
+        for (int32_t i = 0; i < asciiChars; ++i) {
             const float xadv = packed[static_cast<std::size_t>(i)].xadvance;
             minAdvance = std::min(minAdvance, xadv);
             maxAdvance = std::max(maxAdvance, xadv);
@@ -3470,8 +3622,8 @@ namespace QBX {
             int wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
             stbtt_GetCodepointBox(&info, 'W', &wx0, &wy0, &wx1, &wy1);
             const int32_t wAdv = static_cast<int32_t>(std::lround(static_cast<float>(advW) * scale));
-            const int32_t wBmp = static_cast<int32_t>(std::lround(static_cast<float>(wx1) * scale)) -
-                                 static_cast<int32_t>(std::lround(static_cast<float>(wx0) * scale));
+            const int32_t wBmp =
+                static_cast<int32_t>(std::lround(static_cast<float>(wx1) * scale)) - static_cast<int32_t>(std::lround(static_cast<float>(wx0) * scale));
             const int32_t wWidth = std::max(wAdv, wBmp);
             if (wWidth > 0) {
                 cellWidth = wWidth;

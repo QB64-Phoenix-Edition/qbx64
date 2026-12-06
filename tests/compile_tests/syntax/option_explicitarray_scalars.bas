@@ -1,0 +1,7 @@
+$CONSOLE:ONLY
+OPTION _EXPLICITARRAY
+scalarVar = 42
+DIM arr(3) AS LONG
+arr(1) = scalarVar
+_ECHO arr(1)
+SYSTEM

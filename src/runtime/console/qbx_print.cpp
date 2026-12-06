@@ -14,12 +14,17 @@ namespace QBX {
         }
         const std::string text(s);
         const std::string &output = Console::ControlChrOff() ? FilterControlCharacters(text) : text;
+        if (IsLprintMode()) {
+            LprintAppend(output, newline);
+            return;
+        }
         if (ShouldUseTerminal()) {
             TerminalWrite(output);
-            AdvanceTextCursor(output, textCursorCol);
+            AdvanceTextCursor(output, textCursorCol, textCursorRow);
             if (newline) {
                 TerminalWrite("\n");
                 textCursorCol = 0;
+                ++textCursorRow;
             }
             TerminalFlush();
             return;
@@ -41,10 +46,11 @@ namespace QBX {
             return;
         }
         std::cout << output;
-        AdvanceTextCursor(output, textCursorCol);
+        AdvanceTextCursor(output, textCursorCol, textCursorRow);
         if (newline) {
             std::cout << std::endl;
             textCursorCol = 0;
+            ++textCursorRow;
         }
     }
 
@@ -68,9 +74,14 @@ namespace QBX {
         if (Error::IsPending()) {
             return;
         }
+        if (IsLprintMode()) {
+            LprintAppend("", true);
+            return;
+        }
         if (ShouldUseTerminal()) {
             TerminalWrite("\n");
             textCursorCol = 0;
+            ++textCursorRow;
             TerminalFlush();
             return;
         }
@@ -88,6 +99,7 @@ namespace QBX {
         }
         std::cout << std::endl;
         textCursorCol = 0;
+        ++textCursorRow;
     }
 
 } // namespace QBX

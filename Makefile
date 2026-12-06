@@ -6,6 +6,7 @@ CC := clang
 AR := llvm-ar
 CLANG_FORMAT ?= clang-format
 RELEASE ?= 0
+DEBUG ?= 0
 
 .DEFAULT_GOAL := all
 
@@ -70,6 +71,8 @@ endif
 ifneq ($(RELEASE),0)
     CXXFLAGS += -O3 -DNDEBUG
     CXXLIBS += -s
+else ifneq ($(DEBUG),0)
+    CXXFLAGS += -g -O0
 endif
 
 CXXLIBS += $(CXXLIBS_EXTRA)
@@ -166,6 +169,13 @@ test: $(TEST_BIN)
 
 format: format-cpp format-basic
 
+ifeq ($(OS_NAME),Windows)
+format-cpp:
+	@powershell -NoProfile -Command "$$cf = Get-Command '$(CLANG_FORMAT)' -ErrorAction SilentlyContinue; if (-not $$cf) { Write-Error 'clang-format not found'; exit 1 }; $$files = Get-ChildItem -Recurse -Path src -Include *.cpp,*.hpp | ForEach-Object { $$_.FullName }; if ($$files) { & $$cf.Source -i --style=file $$files; exit $$LASTEXITCODE }"
+
+format-basic: $(COMPILER_BIN)
+	@powershell -NoProfile -Command "$$fmt = '$(BASIC_FORMATTER)'; if (-not (Test-Path $$fmt)) { Write-Error 'BASIC formatter not found'; exit 1 }; Get-ChildItem -Recurse -Path src,inc -Include *.bas,*.bi,*.bm | ForEach-Object { & $$fmt -y $$_.FullName -o $$_.FullName; if ($$LASTEXITCODE -ne 0) { exit $$LASTEXITCODE } }"
+else
 format-cpp:
 	@command -v $(CLANG_FORMAT) >/dev/null 2>&1 || { echo "clang-format not found"; exit 1; }
 	@find src -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 | xargs -0 -r $(CLANG_FORMAT) -i --style=file
@@ -173,6 +183,7 @@ format-cpp:
 format-basic: $(COMPILER_BIN)
 	@test -x "$(BASIC_FORMATTER)" || { echo "BASIC formatter not found"; exit 1; }
 	@find src inc -type f \( -name '*.bas' -o -name '*.bi' -o -name '*.bm' \) -exec $(BASIC_FORMATTER) -y {} -o {} \;
+endif
 
 all: runtime compiler
 

@@ -1,4 +1,4 @@
-'$CONSOLE:ONLY
+$CONSOLE:ONLY
 
 ' Test fixed arrays with OPTION BASE 1
 OPTION BASE 1

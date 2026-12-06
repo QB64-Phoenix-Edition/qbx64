@@ -1,4 +1,5 @@
 #include "qbx_window.hpp"
+#include "qbx_window_common.hpp"
 
 #if defined(__linux__)
 
@@ -14,16 +15,27 @@
 #    include <GL/glx.h>
 #    include <GL/glxext.h>
 
+#    include <algorithm>
 #    include <array>
+#    include <cerrno>
+#    include <cstdlib>
 #    include <cstring>
+#    include <deque>
+#    include <dlfcn.h>
+#    include <fcntl.h>
+#    include <linux/joystick.h>
+#    include <mutex>
 #    include <queue>
+#    include <string>
+#    include <unistd.h>
+#    include <vector>
 
 namespace QBX {
     namespace Window {
 
         namespace {
 
-                        constexpr std::size_t MouseButtonCount = 3;
+            constexpr std::size_t MouseButtonCount = 3;
 
             struct State {
                 Display *display = nullptr;
@@ -32,6 +44,21 @@ namespace QBX {
                 Atom wmDelete = 0;
                 Atom wmState = 0;
                 Atom wmStateHidden = 0;
+                Atom wmStateFullscreen = 0;
+                Atom wmIcon = 0;
+                Atom wmChangeState = 0;
+                Atom xdndAware = 0;
+                Atom xdndEnter = 0;
+                Atom xdndPosition = 0;
+                Atom xdndStatus = 0;
+                Atom xdndDrop = 0;
+                Atom xdndFinished = 0;
+                Atom xdndSelection = 0;
+                Atom xdndActionCopy = 0;
+                Atom xdndUriList = 0;
+                ::Window xdndSource = 0;
+                std::mutex dropMtx;
+                std::vector<std::string> droppedFiles;
                 int width = 0;
                 int height = 0;
                 bool shouldClose = false;
@@ -45,16 +72,36 @@ namespace QBX {
                 Cursor customCursor = 0;
 
                 std::bitset<KeyStateCount> keyDown{};
+                std::bitset<KeyStateCount> keyPressedEdges{};
                 std::bitset<KeyboardButtonCount> keyboardButtons{};
                 std::queue<int> keyPressed;
                 std::queue<int> charPressed;
 
                 Vec2 mousePos{};
+                float mouseDeltaX = 0.0f;
+                float mouseDeltaY = 0.0f;
+                int lastMotionX = -1;
+                int lastMotionY = -1;
+                bool ignoreNextWarpDelta = false;
                 float mouseWheel = 0.0f;
                 float mouseHWheel = 0.0f;
                 std::array<bool, MouseButtonCount> mouseDown{};
-                std::queue<int> mousePressed;
-                std::queue<int> mouseReleased;
+                std::deque<int> mousePressed;
+                std::deque<int> mouseReleased;
+
+                struct GamepadSlot {
+                    int fd = -1;
+                    bool available = false;
+                    std::string name;
+                    int axisCount = 0;
+                    int buttonCount = 0;
+                    std::array<float, 8> axes{};
+                    std::array<bool, 32> buttons{};
+                };
+
+                std::array<GamepadSlot, 4> gamepads{};
+                std::queue<int> gamepadButtonPressed;
+                uint32_t gamepadProbeCounter = 0;
             };
 
             State &S() {
@@ -258,6 +305,7 @@ namespace QBX {
             void ResetInput() {
                 State &s = S();
                 s.keyDown.reset();
+                s.keyPressedEdges.reset();
                 s.keyboardButtons.reset();
                 while (!s.keyPressed.empty()) {
                     s.keyPressed.pop();
@@ -266,18 +314,24 @@ namespace QBX {
                     s.charPressed.pop();
                 }
                 s.mouseDown = {};
-                while (!s.mousePressed.empty()) {
-                    s.mousePressed.pop();
-                }
-                while (!s.mouseReleased.empty()) {
-                    s.mouseReleased.pop();
-                }
+                s.mousePressed.clear();
+                s.mouseReleased.clear();
+                s.mouseDeltaX = 0.0f;
+                s.mouseDeltaY = 0.0f;
+                s.lastMotionX = -1;
+                s.lastMotionY = -1;
+                s.ignoreNextWarpDelta = false;
                 s.mouseWheel = 0.0f;
+                s.mouseHWheel = 0.0f;
             }
 
             void SetKey(int key, bool down) {
                 if (key >= 0 && static_cast<std::size_t>(key) < KeyStateCount) {
-                    S().keyDown.set(static_cast<std::size_t>(key), down);
+                    const std::size_t idx = static_cast<std::size_t>(key);
+                    if (down && !S().keyDown.test(idx)) {
+                        S().keyPressedEdges.set(idx);
+                    }
+                    S().keyDown.set(idx, down);
                 }
             }
 
@@ -289,31 +343,77 @@ namespace QBX {
                 KeySym keysym = 0;
                 int len = XLookupString(const_cast<XKeyEvent *>(&ev), buffer, sizeof(buffer) - 1, &keysym, nullptr);
 
+                if (down && (ev.state & Mod1Mask) != 0 && (keysym == XK_Return || keysym == XK_KP_Enter)) {
+                    if (Internal::TryCycleFullscreen()) {
+                        return;
+                    }
+                }
+
                 int key = MapKeysym(keysym);
                 if (key > 0) {
                     SetKey(key, down);
 
                     switch (key) {
-                    case 27: SetKey(256, down); break;
-                    case 13: SetKey(257, down); break;
-                    case 9:  SetKey(258, down); break;
-                    case 8:  SetKey(259, down); break;
-                    case 19200: SetKey(263, down); break;
-                    case 19712: SetKey(262, down); break;
-                    case 18432: SetKey(265, down); break;
-                    case 20480: SetKey(264, down); break;
-                    case 20992: SetKey(260, down); break;
-                    case 21248: SetKey(261, down); break;
-                    case 18176: SetKey(268, down); break;
-                    case 20224: SetKey(269, down); break;
-                    case 18688: SetKey(266, down); break;
-                    case 20736: SetKey(267, down); break;
-                    case 100304: SetKey(340, down); break;
-                    case 100303: SetKey(344, down); break;
-                    case 100306: SetKey(341, down); break;
-                    case 100305: SetKey(345, down); break;
-                    case 100308: SetKey(342, down); break;
-                    case 100307: SetKey(346, down); break;
+                    case 27:
+                        SetKey(256, down);
+                        break;
+                    case 13:
+                        SetKey(257, down);
+                        break;
+                    case 9:
+                        SetKey(258, down);
+                        break;
+                    case 8:
+                        SetKey(259, down);
+                        break;
+                    case 19200:
+                        SetKey(263, down);
+                        break;
+                    case 19712:
+                        SetKey(262, down);
+                        break;
+                    case 18432:
+                        SetKey(265, down);
+                        break;
+                    case 20480:
+                        SetKey(264, down);
+                        break;
+                    case 20992:
+                        SetKey(260, down);
+                        break;
+                    case 21248:
+                        SetKey(261, down);
+                        break;
+                    case 18176:
+                        SetKey(268, down);
+                        break;
+                    case 20224:
+                        SetKey(269, down);
+                        break;
+                    case 18688:
+                        SetKey(266, down);
+                        break;
+                    case 20736:
+                        SetKey(267, down);
+                        break;
+                    case 100304:
+                        SetKey(340, down);
+                        break;
+                    case 100303:
+                        SetKey(344, down);
+                        break;
+                    case 100306:
+                        SetKey(341, down);
+                        break;
+                    case 100305:
+                        SetKey(345, down);
+                        break;
+                    case 100308:
+                        SetKey(342, down);
+                        break;
+                    case 100307:
+                        SetKey(346, down);
+                        break;
                     default:
                         if (key >= 'A' && key <= 'Z') {
                             SetKey(key + 32, down);
@@ -365,9 +465,9 @@ namespace QBX {
                 if (index >= 0 && static_cast<std::size_t>(index) < MouseButtonCount) {
                     s.mouseDown[static_cast<std::size_t>(index)] = down;
                     if (down) {
-                        s.mousePressed.push(index);
+                        s.mousePressed.push_back(index);
                     } else {
-                        s.mouseReleased.push(index);
+                        s.mouseReleased.push_back(index);
                     }
                 }
             }
@@ -508,6 +608,18 @@ namespace QBX {
             s.wmDelete = XInternAtom(s.display, "WM_DELETE_WINDOW", False);
             s.wmState = XInternAtom(s.display, "_NET_WM_STATE", False);
             s.wmStateHidden = XInternAtom(s.display, "_NET_WM_STATE_HIDDEN", False);
+            s.wmStateFullscreen = XInternAtom(s.display, "_NET_WM_STATE_FULLSCREEN", False);
+            s.wmIcon = XInternAtom(s.display, "_NET_WM_ICON", False);
+            s.wmChangeState = XInternAtom(s.display, "WM_STATE", False);
+            s.xdndAware = XInternAtom(s.display, "XdndAware", False);
+            s.xdndEnter = XInternAtom(s.display, "XdndEnter", False);
+            s.xdndPosition = XInternAtom(s.display, "XdndPosition", False);
+            s.xdndStatus = XInternAtom(s.display, "XdndStatus", False);
+            s.xdndDrop = XInternAtom(s.display, "XdndDrop", False);
+            s.xdndFinished = XInternAtom(s.display, "XdndFinished", False);
+            s.xdndSelection = XInternAtom(s.display, "XdndSelection", False);
+            s.xdndActionCopy = XInternAtom(s.display, "XdndActionCopy", False);
+            s.xdndUriList = XInternAtom(s.display, "text/uri-list", False);
             XSetWMProtocols(s.display, s.window, &s.wmDelete, 1);
 
             XStoreName(s.display, s.window, title.c_str());
@@ -585,6 +697,12 @@ namespace QBX {
             XCloseDisplay(s.display);
             s.display = nullptr;
 
+            for (auto &slot : s.gamepads) {
+                if (slot.fd >= 0) {
+                    ::close(slot.fd);
+                    slot = State::GamepadSlot{};
+                }
+            }
             s.shouldClose = false;
             s.focused = false;
             s.minimized = false;
@@ -632,10 +750,34 @@ namespace QBX {
                     s.mousePos.x = static_cast<float>(ev.xbutton.x);
                     s.mousePos.y = static_cast<float>(ev.xbutton.y);
                     break;
-                case MotionNotify:
-                    s.mousePos.x = static_cast<float>(ev.xmotion.x);
-                    s.mousePos.y = static_cast<float>(ev.xmotion.y);
+                case MotionNotify: {
+                    const int curX = ev.xmotion.x;
+                    const int curY = ev.xmotion.y;
+                    s.mousePos.x = static_cast<float>(curX);
+                    s.mousePos.y = static_cast<float>(curY);
+                    if (s.ignoreNextWarpDelta) {
+                        s.ignoreNextWarpDelta = false;
+                        s.lastMotionX = curX;
+                        s.lastMotionY = curY;
+                        break;
+                    }
+                    if (s.lastMotionX >= 0 && s.lastMotionY >= 0) {
+                        s.mouseDeltaX += static_cast<float>(curX - s.lastMotionX);
+                        s.mouseDeltaY += static_cast<float>(curY - s.lastMotionY);
+                    }
+                    s.lastMotionX = curX;
+                    s.lastMotionY = curY;
+                    if (IsMouseLocked() && s.focused && s.width > 0 && s.height > 0) {
+                        const int cx = s.width / 2;
+                        const int cy = s.height / 2;
+                        if (curX != cx || curY != cy) {
+                            s.ignoreNextWarpDelta = true;
+                            XWarpPointer(s.display, None, s.window, 0, 0, 0, 0, cx, cy);
+                            XFlush(s.display);
+                        }
+                    }
                     break;
+                }
                 case FocusIn:
                     s.focused = true;
                     break;
@@ -647,8 +789,25 @@ namespace QBX {
                     s.hidden = false;
                     break;
                 case UnmapNotify:
-                    s.minimized = false;
                     s.hidden = true;
+                    break;
+                case PropertyNotify:
+                    if (ev.xproperty.atom == s.wmChangeState && s.wmChangeState != 0) {
+                        Atom actualType = None;
+                        int actualFormat = 0;
+                        unsigned long nItems = 0;
+                        unsigned long bytesAfter = 0;
+                        unsigned char *prop = nullptr;
+                        if (XGetWindowProperty(s.display, s.window, s.wmChangeState, 0, 2, False, s.wmChangeState, &actualType, &actualFormat, &nItems,
+                                               &bytesAfter, &prop) == Success &&
+                            prop != nullptr) {
+                            if (nItems >= 1 && actualFormat == 32) {
+                                const long wmStateVal = *reinterpret_cast<long *>(prop);
+                                s.minimized = (wmStateVal == IconicState);
+                            }
+                            XFree(prop);
+                        }
+                    }
                     break;
                 case ConfigureNotify:
                     if (ev.xconfigure.width > 0 && ev.xconfigure.height > 0) {
@@ -656,11 +815,112 @@ namespace QBX {
                         s.height = ev.xconfigure.height;
                     }
                     break;
+                case SelectionNotify:
+                    if (ev.xselection.selection == s.xdndSelection && ev.xselection.property != None) {
+                        Atom actualType = None;
+                        int actualFormat = 0;
+                        unsigned long nItems = 0;
+                        unsigned long bytesAfter = 0;
+                        unsigned char *prop = nullptr;
+                        if (XGetWindowProperty(s.display, s.window, ev.xselection.property, 0, 1048576L, True, AnyPropertyType, &actualType, &actualFormat,
+                                               &nItems, &bytesAfter, &prop) == Success &&
+                            prop != nullptr) {
+                            const std::string raw(reinterpret_cast<const char *>(prop), nItems);
+                            XFree(prop);
+                            auto decodeUri = [](const std::string &uri) -> std::string {
+                                std::string sPath = uri;
+                                if (!sPath.empty() && sPath.back() == '\r') {
+                                    sPath.pop_back();
+                                }
+                                if (sPath.rfind("file://", 0) == 0) {
+                                    sPath = sPath.substr(7);
+                                    if (sPath.rfind("localhost/", 0) == 0) {
+                                        sPath = sPath.substr(9);
+                                    }
+                                }
+                                std::string out;
+                                out.reserve(sPath.size());
+                                for (std::size_t i = 0; i < sPath.size(); ++i) {
+                                    if (sPath[i] == '%' && i + 2 < sPath.size()) {
+                                        char hex[3] = {sPath[i + 1], sPath[i + 2], '\0'};
+                                        char *endp = nullptr;
+                                        unsigned long v = std::strtoul(hex, &endp, 16);
+                                        if (endp == hex + 2) {
+                                            out.push_back(static_cast<char>(v));
+                                            i += 2;
+                                            continue;
+                                        }
+                                    }
+                                    out.push_back(sPath[i]);
+                                }
+                                return out;
+                            };
+                            std::vector<std::string> parsed;
+                            std::size_t pos = 0;
+                            while (pos < raw.size()) {
+                                std::size_t nl = raw.find('\n', pos);
+                                std::string line = (nl == std::string::npos) ? raw.substr(pos) : raw.substr(pos, nl - pos);
+                                if (!line.empty() && line[0] != '#') {
+                                    std::string decoded = decodeUri(line);
+                                    if (!decoded.empty()) {
+                                        parsed.push_back(std::move(decoded));
+                                    }
+                                }
+                                if (nl == std::string::npos) {
+                                    break;
+                                }
+                                pos = nl + 1;
+                            }
+                            if (!parsed.empty()) {
+                                std::lock_guard<std::mutex> dlock(s.dropMtx);
+                                for (auto &p : parsed) {
+                                    s.droppedFiles.push_back(std::move(p));
+                                }
+                            }
+                        }
+                        if (s.xdndSource != 0 && s.xdndFinished != 0) {
+                            XEvent fin{};
+                            fin.xclient.type = ClientMessage;
+                            fin.xclient.display = s.display;
+                            fin.xclient.window = s.xdndSource;
+                            fin.xclient.message_type = s.xdndFinished;
+                            fin.xclient.format = 32;
+                            fin.xclient.data.l[0] = static_cast<long>(s.window);
+                            fin.xclient.data.l[1] = 1;
+                            fin.xclient.data.l[2] = static_cast<long>(s.xdndActionCopy);
+                            XSendEvent(s.display, s.xdndSource, False, NoEventMask, &fin);
+                            XFlush(s.display);
+                        }
+                    }
+                    break;
                 case ClientMessage:
                     if (static_cast<Atom>(ev.xclient.message_type) == s.wmDelete) {
                         if (static_cast<Atom>(ev.xclient.data.l[0]) == s.wmDelete) {
                             s.shouldClose = true;
                         }
+                    } else if (static_cast<Atom>(ev.xclient.message_type) == s.xdndEnter) {
+                        s.xdndSource = static_cast<::Window>(ev.xclient.data.l[0]);
+                    } else if (static_cast<Atom>(ev.xclient.message_type) == s.xdndPosition) {
+                        ::Window src = static_cast<::Window>(ev.xclient.data.l[0]);
+                        s.xdndSource = src;
+                        XEvent status{};
+                        status.xclient.type = ClientMessage;
+                        status.xclient.display = s.display;
+                        status.xclient.window = src;
+                        status.xclient.message_type = s.xdndStatus;
+                        status.xclient.format = 32;
+                        status.xclient.data.l[0] = static_cast<long>(s.window);
+                        status.xclient.data.l[1] = 1;
+                        status.xclient.data.l[2] = 0;
+                        status.xclient.data.l[3] = 0;
+                        status.xclient.data.l[4] = static_cast<long>(s.xdndActionCopy);
+                        XSendEvent(s.display, src, False, NoEventMask, &status);
+                        XFlush(s.display);
+                    } else if (static_cast<Atom>(ev.xclient.message_type) == s.xdndDrop) {
+                        s.xdndSource = static_cast<::Window>(ev.xclient.data.l[0]);
+                        Time dropTime = (ev.xclient.data.l[2] != 0) ? static_cast<Time>(ev.xclient.data.l[2]) : CurrentTime;
+                        XConvertSelection(s.display, s.xdndSelection, s.xdndUriList, s.xdndSelection, s.window, dropTime);
+                        XFlush(s.display);
                     }
                     break;
                 default:
@@ -678,6 +938,7 @@ namespace QBX {
                     }
                 }
             }
+            PollGamepads();
         }
 
         void SwapBuffers() {
@@ -787,14 +1048,40 @@ namespace QBX {
         }
 
         void Minimize() {
-            // Not implemented in this slice
+            State &s = S();
+            if (s.display != nullptr && s.window != 0) {
+                XIconifyWindow(s.display, s.window, DefaultScreen(s.display));
+                XFlush(s.display);
+                s.minimized = true;
+            }
         }
 
         void ScreenClick(int x, int y, int button) {
-            // Not implemented in this slice
-            (void)x;
-            (void)y;
-            (void)button;
+            State &s = S();
+            Display *dpy = s.display ? s.display : XOpenDisplay(nullptr);
+            if (!dpy) {
+                return;
+            }
+            const bool closeDpy = (dpy != s.display);
+            static void *s_xtstLib = dlopen("libXtst.so.6", RTLD_LAZY);
+            using XTestFakeMotionFn = int (*)(Display *, int, int, int, unsigned long);
+            using XTestFakeButtonFn = int (*)(Display *, unsigned int, Bool, unsigned long);
+            auto fakeMotion = s_xtstLib ? reinterpret_cast<XTestFakeMotionFn>(dlsym(s_xtstLib, "XTestFakeMotionEvent")) : nullptr;
+            auto fakeButton = s_xtstLib ? reinterpret_cast<XTestFakeButtonFn>(dlsym(s_xtstLib, "XTestFakeButtonEvent")) : nullptr;
+
+            const unsigned int xButton = (button == MouseButtonRight) ? 3u : ((button == MouseButtonMiddle) ? 2u : 1u);
+            if (fakeMotion && fakeButton) {
+                fakeMotion(dpy, -1, x, y, CurrentTime);
+                fakeButton(dpy, xButton, True, CurrentTime);
+                fakeButton(dpy, xButton, False, CurrentTime);
+                XFlush(dpy);
+            } else {
+                XWarpPointer(dpy, None, DefaultRootWindow(dpy), 0, 0, 0, 0, x, y);
+                XFlush(dpy);
+            }
+            if (closeDpy) {
+                XCloseDisplay(dpy);
+            }
         }
 
         void ScreenMove(int x, int y) {
@@ -824,32 +1111,200 @@ namespace QBX {
         }
 
         void ScreenPrint(const QBX::DString &text) {
-            // Stub for X11
-            (void)text;
+            if (text.Length() <= 0 || !text.Data()) {
+                return;
+            }
+            State &s = S();
+            Display *dpy = s.display ? s.display : XOpenDisplay(nullptr);
+            if (!dpy) {
+                return;
+            }
+            const bool closeDpy = (dpy != s.display);
+            static void *s_xtstLib = dlopen("libXtst.so.6", RTLD_LAZY);
+            using XTestFakeKeyFn = int (*)(Display *, unsigned int, Bool, unsigned long);
+            auto fakeKey = s_xtstLib ? reinterpret_cast<XTestFakeKeyFn>(dlsym(s_xtstLib, "XTestFakeKeyEvent")) : nullptr;
+            if (fakeKey) {
+                const KeyCode shiftCode = XKeysymToKeycode(dpy, XK_Shift_L);
+                for (int64_t i = 0; i < text.Length(); ++i) {
+                    const unsigned char ch = static_cast<unsigned char>(text.Data()[i]);
+                    KeySym sym = NoSymbol;
+                    bool needShift = false;
+                    if (ch == '\n' || ch == '\r') {
+                        sym = XK_Return;
+                    } else if (ch == '\t') {
+                        sym = XK_Tab;
+                    } else if (ch >= 32 && ch <= 126) {
+                        sym = static_cast<KeySym>(ch);
+                        needShift = (ch >= 'A' && ch <= 'Z') || (std::strchr("~!@#$%^&*()_+{}|:\"<>?", static_cast<int>(ch)) != nullptr);
+                    }
+                    const KeyCode kc = (sym != NoSymbol) ? XKeysymToKeycode(dpy, sym) : 0;
+                    if (kc != 0) {
+                        if (needShift && shiftCode != 0) {
+                            fakeKey(dpy, shiftCode, True, CurrentTime);
+                        }
+                        fakeKey(dpy, kc, True, CurrentTime);
+                        fakeKey(dpy, kc, False, CurrentTime);
+                        if (needShift && shiftCode != 0) {
+                            fakeKey(dpy, shiftCode, False, CurrentTime);
+                        }
+                    }
+                }
+                XFlush(dpy);
+            }
+            if (closeDpy) {
+                XCloseDisplay(dpy);
+            }
         }
 
         Image ScreenImage(int x, int y, int width, int height) {
-            (void)x;
-            (void)y;
-            (void)width;
-            (void)height;
-            return Image{};
-        }
+            if (width <= 0 || height <= 0) {
+                return Image{};
+            }
+            State &s = S();
+            Display *dpy = s.display ? s.display : XOpenDisplay(nullptr);
+            if (!dpy) {
+                return Image{};
+            }
+            const bool closeDpy = (dpy != s.display);
+            XImage *ximg =
+                XGetImage(dpy, DefaultRootWindow(dpy), x, y, static_cast<unsigned int>(width), static_cast<unsigned int>(height), AllPlanes, ZPixmap);
+            if (!ximg) {
+                if (closeDpy) {
+                    XCloseDisplay(dpy);
+                }
+                return Image{};
+            }
 
-        static int g_fullscreenMode = 0;
-        static int g_fullscreenSmooth = 0;
+            const std::size_t numPixels = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+            uint32_t *buf = static_cast<uint32_t *>(std::malloc(numPixels * sizeof(uint32_t)));
+            if (!buf) {
+                XDestroyImage(ximg);
+                if (closeDpy) {
+                    XCloseDisplay(dpy);
+                }
+                return Image{};
+            }
+
+            auto maskShiftAndScale = [](unsigned long mask, int &shift, int &bits) {
+                shift = 0;
+                bits = 0;
+                if (mask == 0) {
+                    return;
+                }
+                while ((mask & 1UL) == 0) {
+                    mask >>= 1;
+                    ++shift;
+                }
+                while ((mask & 1UL) != 0) {
+                    mask >>= 1;
+                    ++bits;
+                }
+            };
+            int rShift = 16, rBits = 8, gShift = 8, gBits = 8, bShift = 0, bBits = 8;
+            if (ximg->red_mask || ximg->green_mask || ximg->blue_mask) {
+                maskShiftAndScale(ximg->red_mask, rShift, rBits);
+                maskShiftAndScale(ximg->green_mask, gShift, gBits);
+                maskShiftAndScale(ximg->blue_mask, bShift, bBits);
+            }
+            auto extractChannel = [](unsigned long px, unsigned long mask, int shift, int bits) -> uint32_t {
+                if (mask == 0 || bits <= 0) {
+                    return 0;
+                }
+                unsigned long val = (px & mask) >> shift;
+                if (bits < 8) {
+                    val = (val << (8 - bits)) | (val >> std::max(0, 2 * bits - 8));
+                } else if (bits > 8) {
+                    val >>= (bits - 8);
+                }
+                return static_cast<uint32_t>(val & 0xFFu);
+            };
+
+            for (int py = 0; py < height; ++py) {
+                for (int px = 0; px < width; ++px) {
+                    unsigned long rawPx = XGetPixel(ximg, px, py);
+                    const uint32_t r = extractChannel(rawPx, ximg->red_mask, rShift, rBits);
+                    const uint32_t g = extractChannel(rawPx, ximg->green_mask, gShift, gBits);
+                    const uint32_t b = extractChannel(rawPx, ximg->blue_mask, bShift, bBits);
+                    buf[static_cast<std::size_t>(py) * static_cast<std::size_t>(width) + static_cast<std::size_t>(px)] = 0xFF000000u | (r << 16) | (g << 8) | b;
+                }
+            }
+
+            XDestroyImage(ximg);
+            if (closeDpy) {
+                XCloseDisplay(dpy);
+            }
+
+            Image img{};
+            img.data = buf;
+            img.width = width;
+            img.height = height;
+            img.mipmaps = 1;
+            img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+            img.owner = std::shared_ptr<void>(buf, std::free);
+            return img;
+        }
 
         void SetFullscreen(int mode, int smooth) {
-            g_fullscreenMode = mode;
-            g_fullscreenSmooth = (smooth != 0) ? -1 : 0;
+            State &s = S();
+            const int sanitizedMode = (mode == 1 || mode == 2) ? mode : 0;
+            const int sanitizedSmooth = (sanitizedMode != 0 && smooth != 0) ? -1 : 0;
+
+            if (s.display != nullptr && s.window != 0 && s.wmState != 0 && s.wmStateFullscreen != 0) {
+                XEvent xev{};
+                xev.xclient.type = ClientMessage;
+                xev.xclient.serial = 0;
+                xev.xclient.send_event = True;
+                xev.xclient.display = s.display;
+                xev.xclient.window = s.window;
+                xev.xclient.message_type = s.wmState;
+                xev.xclient.format = 32;
+                xev.xclient.data.l[0] = (sanitizedMode != 0) ? 1 : 0; // _NET_WM_STATE_ADD / REMOVE
+                xev.xclient.data.l[1] = static_cast<long>(s.wmStateFullscreen);
+                xev.xclient.data.l[2] = 0;
+                xev.xclient.data.l[3] = 1;
+                XSendEvent(s.display, DefaultRootWindow(s.display), False, SubstructureRedirectMask | SubstructureNotifyMask, &xev);
+                XFlush(s.display);
+                UpdateSizeFromAttributes();
+            }
+
+            Internal::RecordFullscreenState(sanitizedMode, sanitizedSmooth);
         }
 
-        int GetFullscreen() {
-            return g_fullscreenMode;
+        void SetIcon(const uint32_t *pixels, int width, int height, const uint32_t *smallPixels, int smallWidth, int smallHeight) {
+            State &s = S();
+            if (s.display == nullptr || s.window == 0 || s.wmIcon == 0) {
+                return;
+            }
+            if (pixels == nullptr || width <= 0 || height <= 0) {
+                ResetIcon();
+                return;
+            }
+
+            auto appendImage = [](std::vector<unsigned long> &out, const uint32_t *src, int w, int h) {
+                out.push_back(static_cast<unsigned long>(w));
+                out.push_back(static_cast<unsigned long>(h));
+                const std::size_t count = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+                for (std::size_t i = 0; i < count; ++i) {
+                    out.push_back(static_cast<unsigned long>(src[i]));
+                }
+            };
+
+            std::vector<unsigned long> propData;
+            appendImage(propData, pixels, width, height);
+            if (smallPixels != nullptr && smallWidth > 0 && smallHeight > 0) {
+                appendImage(propData, smallPixels, smallWidth, smallHeight);
+            }
+            XChangeProperty(s.display, s.window, s.wmIcon, XA_CARDINAL, 32, PropModeReplace, reinterpret_cast<const unsigned char *>(propData.data()),
+                            static_cast<int>(propData.size()));
+            XFlush(s.display);
         }
 
-        int GetFullscreenSmooth() {
-            return g_fullscreenSmooth;
+        void ResetIcon() {
+            State &s = S();
+            if (s.display != nullptr && s.window != 0 && s.wmIcon != 0) {
+                XDeleteProperty(s.display, s.window, s.wmIcon);
+                XFlush(s.display);
+            }
         }
 
         void HideCursor() {
@@ -900,6 +1355,45 @@ namespace QBX {
             if (s.display == nullptr || s.window == 0 || pixels == nullptr || width <= 0 || height <= 0) {
                 ResetCustomCursor();
                 return;
+            }
+
+            struct XcursorImageABI {
+                uint32_t version;
+                uint32_t size;
+                uint32_t width;
+                uint32_t height;
+                uint32_t xhot;
+                uint32_t yhot;
+                uint32_t delay;
+                uint32_t *pixels;
+            };
+
+            static void *s_xcursorLib = dlopen("libXcursor.so.1", RTLD_LAZY);
+            using XcursorCreateFn = XcursorImageABI *(*)(int, int);
+            using XcursorLoadFn = Cursor (*)(Display *, const XcursorImageABI *);
+            using XcursorDestroyFn = void (*)(XcursorImageABI *);
+            auto xcCreate = s_xcursorLib ? reinterpret_cast<XcursorCreateFn>(dlsym(s_xcursorLib, "XcursorImageCreate")) : nullptr;
+            auto xcLoad = s_xcursorLib ? reinterpret_cast<XcursorLoadFn>(dlsym(s_xcursorLib, "XcursorImageLoadCursor")) : nullptr;
+            auto xcDestroy = s_xcursorLib ? reinterpret_cast<XcursorDestroyFn>(dlsym(s_xcursorLib, "XcursorImageDestroy")) : nullptr;
+
+            if (xcCreate && xcLoad && xcDestroy) {
+                if (XcursorImageABI *xcImg = xcCreate(width, height)) {
+                    xcImg->xhot = static_cast<uint32_t>(std::clamp(hotspotX, 0, width - 1));
+                    xcImg->yhot = static_cast<uint32_t>(std::clamp(hotspotY, 0, height - 1));
+                    xcImg->delay = 0;
+                    std::memcpy(xcImg->pixels, pixels, static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * sizeof(uint32_t));
+                    Cursor argbCursor = xcLoad(s.display, xcImg);
+                    xcDestroy(xcImg);
+                    if (argbCursor != 0) {
+                        if (s.customCursor != 0) {
+                            XFreeCursor(s.display, s.customCursor);
+                        }
+                        s.customCursor = argbCursor;
+                        XDefineCursor(s.display, s.window, s.customCursor);
+                        XFlush(s.display);
+                        return;
+                    }
+                }
             }
 
             int bytesPerRow = (width + 7) / 8;
@@ -1005,7 +1499,34 @@ namespace QBX {
         }
 
         int GetMonitorRefreshRate() {
-            return 60;
+            State &s = S();
+            Display *dpy = s.display ? s.display : XOpenDisplay(nullptr);
+            if (!dpy) {
+                return 60;
+            }
+            const bool closeDpy = (dpy != s.display);
+            int rate = 60;
+            static void *s_xrandrLib = dlopen("libXrandr.so.2", RTLD_LAZY);
+            using XRRGetScreenInfoFn = void *(*)(Display *, ::Window);
+            using XRRConfigCurrentRateFn = short (*)(void *);
+            using XRRFreeScreenConfigInfoFn = void (*)(void *);
+            auto getInfo = s_xrandrLib ? reinterpret_cast<XRRGetScreenInfoFn>(dlsym(s_xrandrLib, "XRRGetScreenInfo")) : nullptr;
+            auto getRate = s_xrandrLib ? reinterpret_cast<XRRConfigCurrentRateFn>(dlsym(s_xrandrLib, "XRRConfigCurrentRate")) : nullptr;
+            auto freeInfo = s_xrandrLib ? reinterpret_cast<XRRFreeScreenConfigInfoFn>(dlsym(s_xrandrLib, "XRRFreeScreenConfigInfo")) : nullptr;
+            if (getInfo && getRate && freeInfo) {
+                void *cfg = getInfo(dpy, DefaultRootWindow(dpy));
+                if (cfg) {
+                    const int r = static_cast<int>(getRate(cfg));
+                    if (r > 0) {
+                        rate = r;
+                    }
+                    freeInfo(cfg);
+                }
+            }
+            if (closeDpy) {
+                XCloseDisplay(dpy);
+            }
+            return rate;
         }
 
         void *GetHandle(int type) {
@@ -1047,8 +1568,15 @@ namespace QBX {
         }
 
         bool IsKeyPressed(int key) {
-            // The queued key-press API does not retain per-key pressed state.
-            (void)key;
+            if (key < 0 || static_cast<std::size_t>(key) >= KeyStateCount) {
+                return false;
+            }
+            State &s = S();
+            const std::size_t idx = static_cast<std::size_t>(key);
+            if (s.keyPressedEdges.test(idx)) {
+                s.keyPressedEdges.reset(idx);
+                return true;
+            }
             return false;
         }
 
@@ -1106,6 +1634,14 @@ namespace QBX {
             return S().mousePos;
         }
 
+        Vec2 GetMouseDelta() {
+            State &s = S();
+            Vec2 d{s.mouseDeltaX, s.mouseDeltaY};
+            s.mouseDeltaX = 0.0f;
+            s.mouseDeltaY = 0.0f;
+            return d;
+        }
+
         float GetMouseWheelMove(int axis) {
             State &s = S();
             if (axis == 1) {
@@ -1130,9 +1666,9 @@ namespace QBX {
                 return false;
             }
             State &s = S();
-            // Simple press-edge detection by looking at the front of the queue.
-            if (!s.mousePressed.empty() && s.mousePressed.front() == button) {
-                s.mousePressed.pop();
+            auto it = std::find(s.mousePressed.begin(), s.mousePressed.end(), button);
+            if (it != s.mousePressed.end()) {
+                s.mousePressed.erase(it);
                 return true;
             }
             return false;
@@ -1143,31 +1679,149 @@ namespace QBX {
                 return false;
             }
             State &s = S();
-            if (!s.mouseReleased.empty() && s.mouseReleased.front() == button) {
-                s.mouseReleased.pop();
+            auto it = std::find(s.mouseReleased.begin(), s.mouseReleased.end(), button);
+            if (it != s.mouseReleased.end()) {
+                s.mouseReleased.erase(it);
                 return true;
             }
             return false;
         }
 
-        bool IsGamepadAvailable(int /*gamepad*/) {
-            return false;
+        void PollGamepads() {
+            State &s = S();
+            const uint32_t probeTick = s.gamepadProbeCounter++;
+            const bool shouldProbe = (probeTick == 0) || ((probeTick % 60) == 0);
+
+            for (std::size_t i = 0; i < s.gamepads.size(); ++i) {
+                auto &slot = s.gamepads[i];
+                if (slot.fd < 0 && shouldProbe) {
+                    const std::string devPath = "/dev/input/js" + std::to_string(i);
+                    const int fd = ::open(devPath.c_str(), O_RDONLY | O_NONBLOCK);
+                    if (fd >= 0) {
+                        slot.fd = fd;
+                        slot.available = true;
+                        char nameBuf[128] = "Controller";
+                        ::ioctl(fd, JSIOCGNAME(sizeof(nameBuf)), nameBuf);
+                        slot.name = nameBuf;
+                        uint8_t nAxes = 0;
+                        uint8_t nBtns = 0;
+                        ::ioctl(fd, JSIOCGAXES, &nAxes);
+                        ::ioctl(fd, JSIOCGBUTTONS, &nBtns);
+                        slot.axisCount = std::min<int>(nAxes, 8);
+                        slot.buttonCount = std::min<int>(nBtns, 32);
+                        slot.axes.fill(0.0f);
+                        slot.buttons.fill(false);
+                    }
+                }
+                if (slot.fd < 0) {
+                    continue;
+                }
+                struct js_event ev{};
+                while (::read(slot.fd, &ev, sizeof(ev)) == static_cast<ssize_t>(sizeof(ev))) {
+                    const uint8_t type = ev.type & ~JS_EVENT_INIT;
+                    if (type == JS_EVENT_BUTTON && ev.number < 32) {
+                        const bool down = (ev.value != 0);
+                        if (down && !slot.buttons[ev.number] && s.gamepadButtonPressed.size() < 128) {
+                            s.gamepadButtonPressed.push(static_cast<int>(ev.number) + 1);
+                        }
+                        slot.buttons[ev.number] = down;
+                    } else if (type == JS_EVENT_AXIS && ev.number < 8) {
+                        slot.axes[ev.number] = std::clamp(static_cast<float>(ev.value) / 32767.0f, -1.0f, 1.0f);
+                    }
+                }
+                if (errno != EAGAIN && errno != EWOULDBLOCK && errno != 0) {
+                    ::close(slot.fd);
+                    slot = State::GamepadSlot{};
+                }
+            }
         }
 
-        const char *GetGamepadName(int /*gamepad*/) {
-            return nullptr;
+        bool IsGamepadAvailable(int gamepad) {
+            State &s = S();
+            if (gamepad < 0 || static_cast<std::size_t>(gamepad) >= s.gamepads.size()) {
+                return false;
+            }
+            return s.gamepads[static_cast<std::size_t>(gamepad)].available;
         }
 
-        bool IsGamepadButtonDown(int /*gamepad*/, int /*button*/) {
-            return false;
+        const char *GetGamepadName(int gamepad) {
+            State &s = S();
+            if (!IsGamepadAvailable(gamepad)) {
+                return nullptr;
+            }
+            return s.gamepads[static_cast<std::size_t>(gamepad)].name.c_str();
         }
 
-        float GetGamepadAxisMovement(int /*gamepad*/, int /*axis*/) {
-            return 0.0f;
+        int GetGamepadButtonCount(int gamepad) {
+            State &s = S();
+            if (!IsGamepadAvailable(gamepad)) {
+                return 0;
+            }
+            return s.gamepads[static_cast<std::size_t>(gamepad)].buttonCount;
+        }
+
+        int GetGamepadAxisCount(int gamepad) {
+            State &s = S();
+            if (!IsGamepadAvailable(gamepad)) {
+                return 0;
+            }
+            return s.gamepads[static_cast<std::size_t>(gamepad)].axisCount;
+        }
+
+        bool IsGamepadButtonDown(int gamepad, int button) {
+            State &s = S();
+            if (!IsGamepadAvailable(gamepad) || button < 0 || button >= 32) {
+                return false;
+            }
+            const auto &slot = s.gamepads[static_cast<std::size_t>(gamepad)];
+            if (button >= slot.buttonCount) {
+                return false;
+            }
+            return slot.buttons[static_cast<std::size_t>(button)];
+        }
+
+        float GetGamepadAxisMovement(int gamepad, int axis) {
+            State &s = S();
+            if (!IsGamepadAvailable(gamepad) || axis < 0 || axis >= 8) {
+                return 0.0f;
+            }
+            const auto &slot = s.gamepads[static_cast<std::size_t>(gamepad)];
+            if (axis >= slot.axisCount) {
+                return 0.0f;
+            }
+            return slot.axes[static_cast<std::size_t>(axis)];
         }
 
         int GetGamepadButtonPressed() {
-            return 0;
+            State &s = S();
+            if (s.gamepadButtonPressed.empty()) {
+                return 0;
+            }
+            const int btn = s.gamepadButtonPressed.front();
+            s.gamepadButtonPressed.pop();
+            return btn;
+        }
+
+        void SetAcceptFileDrop(bool enabled) {
+            State &s = S();
+            if (s.display == nullptr || s.window == 0 || s.xdndAware == 0) {
+                return;
+            }
+            if (enabled) {
+                Atom version = 5;
+                XChangeProperty(s.display, s.window, s.xdndAware, XA_ATOM, 32, PropModeReplace, reinterpret_cast<unsigned char *>(&version), 1);
+            } else {
+                XDeleteProperty(s.display, s.window, s.xdndAware);
+            }
+            XFlush(s.display);
+        }
+
+        std::vector<std::string> TakeDroppedFiles() {
+            State &s = S();
+            std::lock_guard<std::mutex> lock(s.dropMtx);
+            std::vector<std::string> out = std::move(s.droppedFiles);
+            s.droppedFiles.clear();
+            return out;
         }
 
     } // namespace Window

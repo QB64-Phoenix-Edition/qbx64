@@ -13,10 +13,11 @@ namespace QBX {
         const std::string text(s);
         const std::string &output = Console::ControlChrOff() ? FilterControlCharacters(text) : text;
         std::cout << output;
-        AdvanceTextCursor(output, textCursorCol);
+        AdvanceTextCursor(output, textCursorCol, textCursorRow);
         if (newline) {
             std::cout << '\n';
             textCursorCol = 0;
+            ++textCursorRow;
         }
         std::cout.flush();
     }
@@ -27,6 +28,7 @@ namespace QBX {
         }
         std::cout << '\n';
         textCursorCol = 0;
+        ++textCursorRow;
         std::cout.flush();
     }
 
@@ -51,6 +53,7 @@ namespace QBX {
             if (targetCol < currentCol) {
                 std::cout << '\n';
                 textCursorCol = 0;
+                ++textCursorRow;
                 currentCol = 0;
                 targetCol = 0;
             }

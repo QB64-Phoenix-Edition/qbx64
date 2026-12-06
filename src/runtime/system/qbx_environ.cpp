@@ -19,7 +19,8 @@
 #if defined(__APPLE__)
 #    include <crt_externs.h>
 #elif !defined(_WIN32)
-extern "C" char **__environ;
+#    include <unistd.h>
+extern "C" char **environ;
 #endif
 
 namespace QBX {
@@ -81,21 +82,6 @@ namespace QBX {
             }
             FreeEnvironmentStringsA(env);
             return count;
-#elif defined(__linux__)
-            // /proc/self/environ avoids copy-relocation issues with the public
-            // 'environ' and '__environ' variables in dynamically-linked binaries.
-            std::ifstream file("/proc/self/environ", std::ios::binary);
-            if (!file) {
-                return 0;
-            }
-            int64_t count = 0;
-            char ch = 0;
-            while (file.get(ch)) {
-                if (ch == '\0') {
-                    ++count;
-                }
-            }
-            return count;
 #elif defined(__APPLE__)
             int64_t count = 0;
             char **env = *_NSGetEnviron();
@@ -107,8 +93,8 @@ namespace QBX {
             return count;
 #else
             int64_t count = 0;
-            if (__environ) {
-                while (__environ[count] != nullptr) {
+            if (environ) {
+                while (environ[count] != nullptr) {
                     ++count;
                 }
             }

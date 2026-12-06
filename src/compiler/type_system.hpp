@@ -295,15 +295,14 @@ namespace QBC {
                 return "QBX::DArray<" + elementType->CppTypeName() + ">";
             }
 
-            // Fixed-size array: build nested std::array
-            // Start with element type and wrap with std::array for each dimension
-            // Build from last dimension inward for correct nesting order
-            // QB64 compatibility: if lower > 0, add one extra element for the offset slot
+            // Fixed-size array: build nested std::array.
+            // 1D fixed arrays with lower > 0 retain an extra [0] slot for QB64 compatibility,
+            // while multi-dimensional fixed arrays remain tightly packed to exact logical bounds.
             std::string result = elementType->CppTypeName();
             for (int i = static_cast<int>(dimensions.size()) - 1; i >= 0; --i) {
                 int64_t size = dimensions[i].upper - dimensions[i].lower + 1;
-                if (dimensions[i].lower > 0) {
-                    size += 1; // Extra element for QB64 compatibility offset slot
+                if (dimensions.size() == 1 && dimensions[0].lower > 0) {
+                    size += 1;
                 }
                 if (size <= 0) {
                     size = 0; // Safety: handle invalid bounds
@@ -771,7 +770,16 @@ namespace QBC {
     }
 
     inline bool TypeSystem::IsConvertible(const TypeRef &from, const TypeRef &to) const {
+        if (from.kind == TypeRef::Kind::Unknown || to.kind == TypeRef::Kind::Unknown) {
+            return false;
+        }
         if (from.kind == to.kind) {
+            if (from.kind == TypeRef::Kind::UserType) {
+                return QBX::String::ToUpperIdentifier(from.userTypeName) == QBX::String::ToUpperIdentifier(to.userTypeName);
+            }
+            if (from.kind == TypeRef::Kind::Array) {
+                return false;
+            }
             return true;
         }
         if (from.IsNumeric() && to.IsNumeric()) {

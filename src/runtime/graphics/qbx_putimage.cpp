@@ -129,7 +129,7 @@ namespace QBX {
         GraphicsContext &gc = GraphicsContext::Instance();
 
         if (gc.IsHardwareImage(sourceHandle) && !gc.IsHardwareImage(destHandle)) {
-            destHandle = gc.HardwareLayerHandle();
+            destHandle = (destHandle == 1) ? gc.Hardware1LayerHandle() : gc.HardwareLayerHandle();
             gc.EnsureHardwareLayerSize(destHandle, Graphics::GetWidth(Graphics::GetDest()), Graphics::GetHeight(Graphics::GetDest()));
         }
 

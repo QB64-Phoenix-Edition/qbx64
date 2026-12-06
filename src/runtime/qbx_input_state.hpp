@@ -56,6 +56,10 @@ namespace QBX {
 
         // Returns the next Unicode code point from the character queue, or 0 if empty.
         static int32_t CharPressed();
+        // Returns next INKEY$ string (1 byte ASCII/UTF-8 or 2-byte NUL+scanCode), or empty if none.
+        static DString Inkey();
+        // Returns true without consuming queued events when keyboard input is waiting.
+        static bool HasPendingKey();
 
         // Controller / device input family.
         static int32_t Devices();
@@ -77,6 +81,20 @@ namespace QBX {
         static int32_t ButtonChange(int32_t button);
         static int32_t Wheel(int32_t wheel);
 
+        // QuickBASIC / QB64-PE STICK / STRIG joystick functions & ON STRIG event trapping.
+        static int32_t Stick(int32_t n, int32_t axisGroup = 1, bool hasAxisGroup = false);
+        static int32_t Strig(int32_t n, int32_t controller = 1, bool hasController = false);
+        static void StrigControl(int32_t n, int32_t mode); // mode: 0=OFF, 1=ON, 2=STOP
+        static void SetStrigHandler(int32_t n, int64_t (*handler)());
+
+        struct StrigInvocation {
+            int64_t (*handler)() = nullptr;
+            int64_t index = 0;
+        };
+
+        static StrigInvocation StrigTryFire();
+        static void StrigEndHandler(int64_t index);
+
       private:
         static std::mutex s_mutex;
 
@@ -88,6 +106,7 @@ namespace QBX {
 
         static std::queue<int32_t> s_keyHits;
         static std::queue<int32_t> s_charQueue;
+        static std::queue<std::string> s_inkeyQueue;
         static std::bitset<KeyStateCount> s_keys;
         static std::bitset<KeyboardButtonCount> s_keyboardButtons;
     };
@@ -127,6 +146,10 @@ namespace QBX {
         QBBool Button(int32_t button);
         int32_t ButtonChange(int32_t button);
         int32_t Wheel(int32_t wheel);
+        int32_t Stick(int32_t n, int32_t axisGroup = 1, bool hasAxisGroup = false);
+        int32_t Strig(int32_t n, int32_t controller = 1, bool hasController = false);
+        void StrigControl(int32_t n, int32_t mode);
+        void SetStrigHandler(int32_t n, int64_t (*handler)());
 
         QBBool CapsLock();
         void SetCapsLock(int32_t mode);

@@ -1,0 +1,1 @@
+freefile_args_rejected.bas:3:5: error: Built-in function 'FREEFILE' accepts at most 0 argument(s)

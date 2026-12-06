@@ -21,12 +21,29 @@ namespace QBX {
             Random,
         };
 
-        void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen = -1);
-        void OpenLegacyMode(int64_t fileNum, std::string_view path, const DString &modeStr);
+        enum class AccessMode : int32_t {
+            Default = 0,
+            Read = 1,
+            Write = 2,
+            ReadWrite = 3,
+        };
+
+        enum class ShareMode : int32_t {
+            Default = 0,
+            Shared = 1,
+            LockRead = 2,
+            LockWrite = 3,
+            LockReadWrite = 4,
+        };
+
+        void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen = -1, bool hasRecordLen = false,
+                  AccessMode accessMode = AccessMode::Default, ShareMode shareMode = ShareMode::Default);
+        void OpenLegacyMode(int64_t fileNum, std::string_view path, const DString &modeStr, int64_t recordLen = -1, bool hasRecordLen = false);
         void Lock(int64_t fileNum, int64_t start, int64_t end);
         void Unlock(int64_t fileNum, int64_t start, int64_t end);
         void Close(int64_t fileNum);
         void CloseAll();
+        [[nodiscard]] bool IsOpen(int64_t fileNum);
         void Print(int64_t fileNum, const DString &text, bool newline);
         DString ReadLine(int64_t fileNum);
         QBBool Eof(int64_t fileNum);

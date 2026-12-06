@@ -5,6 +5,7 @@
 #include <bitset>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace QBX {
     namespace Window {
@@ -53,8 +54,13 @@ namespace QBX {
         void ScreenMoveMiddle();
         void ScreenPrint(const QBX::DString &text);
         void SetFullscreen(int mode, int smooth);
+        void SetAllowFullscreen(int mode, int smooth);
         int GetFullscreen();
         int GetFullscreenSmooth();
+        void SetIcon(const uint32_t *pixels, int width, int height, const uint32_t *smallPixels = nullptr, int smallWidth = 0, int smallHeight = 0);
+        void ResetIcon();
+        void SetAcceptFileDrop(bool enabled);
+        std::vector<std::string> TakeDroppedFiles();
 
         // Cursor and mouse lock.
         void HideCursor();
@@ -95,14 +101,18 @@ namespace QBX {
 
         // Mouse input.
         Vec2 GetMousePosition();
+        Vec2 GetMouseDelta();
         float GetMouseWheelMove(int axis = 0);
         bool IsMouseButtonDown(int button);
         bool IsMouseButtonPressed(int button);
         bool IsMouseButtonReleased(int button);
 
-        // Gamepad stubs (no hardware support yet).
+        // Gamepad / controller hardware support.
+        void PollGamepads();
         bool IsGamepadAvailable(int gamepad);
         const char *GetGamepadName(int gamepad);
+        int GetGamepadButtonCount(int gamepad);
+        int GetGamepadAxisCount(int gamepad);
         bool IsGamepadButtonDown(int gamepad, int button);
         float GetGamepadAxisMovement(int gamepad, int axis);
         int GetGamepadButtonPressed();

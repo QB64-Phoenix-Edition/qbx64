@@ -12,8 +12,14 @@
 namespace QBX {
 
     void Console::Input(int64_t count, int64_t newline) {
-        (void)count;
-        (void)newline;
+        if (count > 0) {
+            (void)InputString(count, 0);
+        } else {
+            (void)InputLine();
+        }
+        if (newline != 0 && IsActive()) {
+            Print(DString(""), true);
+        }
     }
 
     DString Console::InputLine() {
