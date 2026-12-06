@@ -324,12 +324,8 @@ void ResetInput() {
     s.charPressed.pop();
   }
   s.mouseDown = {};
-  while (!s.mousePressed.empty()) {
-    s.mousePressed.pop();
-  }
-  while (!s.mouseReleased.empty()) {
-    s.mouseReleased.pop();
-  }
+  s.mousePressed.clear();
+  s.mouseReleased.clear();
   s.mouseWheel = 0.0f;
 }
 
