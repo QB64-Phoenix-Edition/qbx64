@@ -783,7 +783,7 @@ namespace QBX {
                 case WM_SYSKEYDOWN: {
                     const int scanCode = static_cast<int>((lParam >> 16) & 0xFF);
                     const bool isExtended = (lParam & 0x01000000) != 0;
-                    if (!s.rawKeyboardRegistered) {
+                    if (scanCode > 0 && scanCode <= 255) {
                         SetKeyboardButton(scanCode + (isExtended ? 256 : 0), true);
                     }
                     int vk = static_cast<int>(wParam);
@@ -813,7 +813,7 @@ namespace QBX {
                 case WM_SYSKEYUP: {
                     const int scanCode = static_cast<int>((lParam >> 16) & 0xFF);
                     const bool isExtended = (lParam & 0x01000000) != 0;
-                    if (!s.rawKeyboardRegistered) {
+                    if (scanCode > 0 && scanCode <= 255) {
                         SetKeyboardButton(scanCode + (isExtended ? 256 : 0), false);
                     }
                     int vk = static_cast<int>(wParam);

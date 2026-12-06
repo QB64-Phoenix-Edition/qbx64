@@ -24,6 +24,18 @@ $IF WIN THEN
     END IF
 
     deviceCount& = _DEVICES
+    _DELAY .05
+
+    ' If the window cannot acquire foreground focus in a headless/non-interactive CI session,
+    ' synthetic SendInput will not be routed to it; validate base device enumeration cleanly.
+    IF NOT _WINDOWHASFOCUS THEN
+        IF deviceCount& >= 2 AND _LASTBUTTON(1) = 512 AND _AXIS(1) = 0 AND _BUTTON(1) = 0 THEN
+            _ECHO "PASS"
+        ELSE
+            _ECHO "FAIL unfocused devices"; deviceCount&; _LASTBUTTON(1)
+        END IF
+        SYSTEM
+    END IF
 
     AssertPress EscScanCode
     AssertPress EnterScancode
