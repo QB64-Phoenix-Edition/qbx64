@@ -1,5 +1,5 @@
 // QBX64 Compiler
-// Copyright (c) 2026, Samuel Gomes
+// Copyright (c) 2026, QB64 Phoenix Edition Team
 
 // OpenGL immediate-mode commands first whitelist.
 // Included from token.hpp, builtins.hpp and code_generator.hpp with different

@@ -1,5 +1,5 @@
 // QBX64 Compiler
-// Copyright (c) 2026, Samuel Gomes
+// Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "compiler.hpp"
 #include "version.hpp"
