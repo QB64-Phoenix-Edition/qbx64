@@ -20,12 +20,14 @@ dynArr(3) = 30
 item.title = "Sword"
 item.count = 7
 
-DIM tmpDir AS STRING, childBas AS STRING, childExe AS STRING, exeExt AS STRING
+DIM tmpDir AS STRING, childBas AS STRING, childExe AS STRING, exeExt AS STRING, sep AS STRING
 tmpDir = _DIR$("TEMP")
 IF INSTR(_OS$, "[WINDOWS]") > 0 THEN
     exeExt = ".exe"
+    sep = "\"
 ELSE
     exeExt = ""
+    sep = "/"
 END IF
 
 childBas = tmpDir + "qbx_chain_common_child.bas"
@@ -51,7 +53,7 @@ PRINT #1, "SYSTEM"
 CLOSE #1
 
 DIM qbcBin AS STRING
-qbcBin = "..\..\..\qbc" + exeExt
+qbcBin = ".." + sep + ".." + sep + ".." + sep + "qbc" + exeExt
 DIM rc AS LONG
 rc = SHELL(qbcBin + " -q " + CHR$(34) + childBas + CHR$(34) + " -o " + CHR$(34) + childExe + CHR$(34))
 KILL childBas

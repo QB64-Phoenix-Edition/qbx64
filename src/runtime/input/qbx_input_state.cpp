@@ -811,8 +811,12 @@ namespace QBX {
             if (!Window::IsGamepadAvailable(pad) || ax < 0 || ax >= Window::GetGamepadAxisCount(pad)) {
                 return 128;
             }
-            const float v = std::clamp(Window::GetGamepadAxisMovement(pad, ax), -1.0f, 1.0f);
-            return static_cast<int32_t>(std::lround((v + 1.0f) * 127.5f));
+            float f = std::clamp(Window::GetGamepadAxisMovement(pad, ax), -1.0f, 1.0f);
+            if (f > -0.01f && f <= 0.01f) {
+                f = 0.0f;
+            }
+            const int32_t v = static_cast<int32_t>(std::lround(f * 127.0f)) + 127;
+            return std::clamp(v, 1, 254);
         };
 
         const int pad = n >> 1;

@@ -96,8 +96,9 @@ namespace QBX {
             }
 
             void SetTextureParameters() {
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                const GLint wrapMode = GLAD_GL_VERSION_1_2 ? GL_CLAMP_TO_EDGE : GL_CLAMP;
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapMode);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapMode);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
             }
@@ -409,9 +410,14 @@ namespace QBX {
             }
         }
 
+        bool SupportsRenderTextures() {
+            return glGenFramebuffers != nullptr && glBindFramebuffer != nullptr && glFramebufferTexture2D != nullptr && glCheckFramebufferStatus != nullptr &&
+                   glDeleteFramebuffers != nullptr;
+        }
+
         RenderTexture LoadRenderTexture(int width, int height) {
             RenderTexture rt{};
-            if (width <= 0 || height <= 0) {
+            if (width <= 0 || height <= 0 || !SupportsRenderTextures()) {
                 return rt;
             }
 
@@ -444,14 +450,14 @@ namespace QBX {
                 GLuint texId = static_cast<GLuint>(rt.texture);
                 glDeleteTextures(1, &texId);
             }
-            if (rt.id != 0) {
+            if (rt.id != 0 && glDeleteFramebuffers != nullptr) {
                 GLuint fbo = static_cast<GLuint>(rt.id);
                 glDeleteFramebuffers(1, &fbo);
             }
         }
 
         void BeginTextureMode(const RenderTexture &rt) {
-            if (rt.id == 0) {
+            if (rt.id == 0 || glBindFramebuffer == nullptr) {
                 return;
             }
             glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(rt.id));
@@ -464,7 +470,9 @@ namespace QBX {
 
         void EndTextureMode() {
             glFlush();
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            if (glBindFramebuffer != nullptr) {
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            }
         }
 
     } // namespace Renderer

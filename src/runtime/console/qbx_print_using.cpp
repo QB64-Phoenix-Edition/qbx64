@@ -3,29 +3,179 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <iomanip>
-#include <sstream>
+#include <cstdio>
 #include <string>
 #include <string_view>
 
 namespace QBX {
 
     namespace {
-        long double ParseNumericString(std::string_view valueStr) {
-            std::size_t first = valueStr.find_first_not_of(' ');
-            if (first == std::string::npos) {
-                return 0.0L;
+        struct DecimalValue {
+            bool isNeg = false;
+            std::string digits = "0"; // Normalized non-empty ASCII digits (no leading zeros unless "0").
+            int32_t intLen = 1;       // Count of digits left of the decimal point (may be <= 0 for |v| < 1).
+        };
+
+        void NormalizeDecimal(DecimalValue &v) {
+            std::size_t firstNonZero = v.digits.find_first_not_of('0');
+            if (firstNonZero == std::string::npos) {
+                v.isNeg = false;
+                v.digits = "0";
+                v.intLen = 1;
+                return;
             }
-            std::size_t last = valueStr.find_last_not_of(' ');
-            std::string trimmed(valueStr.substr(first, last - first + 1));
-            try {
-                return std::stold(trimmed);
-            } catch (...) {
-                return 0.0L;
+            if (firstNonZero > 0) {
+                v.digits.erase(0, firstNonZero);
+                v.intLen -= static_cast<int32_t>(firstNonZero);
+            }
+            while (v.digits.size() > 1 && v.digits.back() == '0') {
+                v.digits.pop_back();
             }
         }
 
-        DString FormatNumericPrintUsing(std::string_view format, int32_t &pos, std::string_view valueStr, bool &matched) {
+        DecimalValue DecimalFromString(std::string_view valueStr) {
+            DecimalValue v;
+            std::size_t i = 0;
+            while (i < valueStr.size() && valueStr[i] == ' ') {
+                ++i;
+            }
+            if (i < valueStr.size() && (valueStr[i] == '-' || valueStr[i] == '+')) {
+                v.isNeg = (valueStr[i] == '-');
+                ++i;
+            }
+
+            std::string rawDigits;
+            rawDigits.reserve(valueStr.size());
+            int32_t rawIntLen = 0;
+            bool seenDot = false;
+            while (i < valueStr.size()) {
+                const char c = valueStr[i];
+                if (c >= '0' && c <= '9') {
+                    rawDigits.push_back(c);
+                    if (!seenDot) {
+                        ++rawIntLen;
+                    }
+                    ++i;
+                } else if (c == '.' && !seenDot) {
+                    seenDot = true;
+                    ++i;
+                } else {
+                    break;
+                }
+            }
+
+            int32_t expVal = 0;
+            if (i < valueStr.size() &&
+                (valueStr[i] == 'E' || valueStr[i] == 'e' || valueStr[i] == 'D' || valueStr[i] == 'd' || valueStr[i] == 'F' || valueStr[i] == 'f')) {
+                ++i;
+                bool expNeg = false;
+                if (i < valueStr.size() && (valueStr[i] == '-' || valueStr[i] == '+')) {
+                    expNeg = (valueStr[i] == '-');
+                    ++i;
+                }
+                while (i < valueStr.size() && valueStr[i] >= '0' && valueStr[i] <= '9') {
+                    expVal = expVal * 10 + (valueStr[i] - '0');
+                    ++i;
+                }
+                if (expNeg) {
+                    expVal = -expVal;
+                }
+            }
+
+            if (rawDigits.empty()) {
+                return DecimalValue{};
+            }
+            v.digits = std::move(rawDigits);
+            v.intLen = rawIntLen + expVal;
+            NormalizeDecimal(v);
+            return v;
+        }
+
+        template <typename T> DecimalValue DecimalFromFloating(T value, bool isLongDouble) {
+            if (!std::isfinite(value) || value == static_cast<T>(0)) {
+                return DecimalValue{};
+            }
+            char buf[512];
+            int len = 0;
+            if (isLongDouble) {
+#if defined(__MINGW32__) || defined(__MINGW64__)
+                len = __mingw_snprintf(buf, sizeof(buf), "% .80LE", static_cast<long double>(value));
+#else
+                len = std::snprintf(buf, sizeof(buf), "% .80LE", static_cast<long double>(value));
+#endif
+            } else {
+                len = std::snprintf(buf, sizeof(buf), "% .80E", static_cast<double>(value));
+            }
+            if (len <= 0 || len >= static_cast<int>(sizeof(buf))) {
+                return DecimalValue{};
+            }
+            return DecimalFromString(std::string_view(buf, static_cast<std::size_t>(len)));
+        }
+
+        DecimalValue DecimalFromInt64(int64_t value) {
+            DecimalValue v;
+            v.isNeg = (value < 0);
+            const uint64_t mag = v.isNeg ? (static_cast<uint64_t>(-(value + 1)) + 1ULL) : static_cast<uint64_t>(value);
+            v.digits = std::to_string(mag);
+            v.intLen = static_cast<int32_t>(v.digits.size());
+            return v;
+        }
+
+        DecimalValue DecimalFromUInt64(uint64_t value) {
+            DecimalValue v;
+            v.digits = std::to_string(value);
+            v.intLen = static_cast<int32_t>(v.digits.size());
+            return v;
+        }
+
+        // Round v to keepCount significant digits starting at v.digits[0] using
+        // decimal round-half-up (matching QB64-PE PRINT USING semantics).
+        // Returns the rounded string of exactly keepCount digits (if keepCount <= 0
+        // and rounding does not carry to index -1, v becomes zero). If rounding
+        // carries out past index 0, v.intLen increments by 1 and the caller gets
+        // an extra leading '1' when slicing or re-scaling.
+        std::string RoundDecimalDigits(DecimalValue &v, int32_t keepCount) {
+            if (keepCount < 0) {
+                v = DecimalValue{};
+                return {};
+            }
+            if (keepCount == 0) {
+                if (!v.digits.empty() && v.digits[0] >= '5') {
+                    v.digits = "1";
+                    ++v.intLen;
+                    return "1";
+                }
+                v = DecimalValue{};
+                return {};
+            }
+
+            const std::size_t keep = static_cast<std::size_t>(keepCount);
+            std::string out(keep, '0');
+            const std::size_t copyCount = std::min(keep, v.digits.size());
+            std::copy_n(v.digits.begin(), copyCount, out.begin());
+
+            const char nextDigit = (keep < v.digits.size()) ? v.digits[keep] : '0';
+            if (nextDigit >= '5') {
+                int32_t idx = keepCount - 1;
+                while (idx >= 0 && out[static_cast<std::size_t>(idx)] == '9') {
+                    out[static_cast<std::size_t>(idx)] = '0';
+                    --idx;
+                }
+                if (idx >= 0) {
+                    ++out[static_cast<std::size_t>(idx)];
+                } else {
+                    out.insert(out.begin(), '1');
+                    ++v.intLen;
+                }
+            }
+
+            if (out.find_first_not_of('0') == std::string::npos) {
+                v.isNeg = false;
+            }
+            return out;
+        }
+
+        DString FormatNumericPrintUsing(std::string_view format, int32_t &pos, const DecimalValue &rawVal, bool &matched) {
             matched = false;
             const char *fmt = format.data();
             const std::size_t fmtLen = format.size();
@@ -112,9 +262,9 @@ namespace QBX {
             matched = true;
             pos = static_cast<int32_t>(cur);
 
-            long double value = ParseNumericString(valueStr);
-            bool isNeg = (value < 0.0L);
-            long double mag = std::fabs(value);
+            DecimalValue decVal = rawVal;
+            const bool isZero = (decVal.digits == "0");
+            bool isNeg = decVal.isNeg && !isZero;
 
             const bool hasComma = (commaCount > 0);
             const int32_t expWidthCharCount = (expCarets == 5) ? 3 : 2;
@@ -142,34 +292,36 @@ namespace QBX {
 
             if (expCarets >= 4) {
                 const int32_t digitSlotsBeforeDot = (leadSign || trailSign) ? (prefixChars + intHashes) : std::max(0, prefixChars + intHashes - 1);
+                const int32_t keepTotal = std::max(0, digitSlotsBeforeDot + fracHashes);
                 int32_t expVal = 0;
-                long double scaled = 0.0L;
-                if (mag > 0.0L) {
-                    const int32_t baseExp = static_cast<int32_t>(std::floor(std::log10(mag)));
-                    expVal = baseExp - (digitSlotsBeforeDot > 0 ? (digitSlotsBeforeDot - 1) : 0);
-                    scaled = mag / std::pow(10.0L, static_cast<long double>(expVal));
-                    // Handle rounding overflow (e.g. 9.999 -> 10.00).
-                    std::ostringstream chk;
-                    chk << std::fixed << std::setprecision(fracHashes) << scaled;
-                    const std::string chkStr = chk.str();
-                    const std::size_t dotPos = chkStr.find('.');
-                    const int32_t gotIntLen = static_cast<int32_t>(dotPos == std::string::npos ? chkStr.size() : dotPos);
-                    if (gotIntLen > std::max(1, digitSlotsBeforeDot)) {
-                        scaled /= 10.0L;
-                        ++expVal;
+                std::string sigDigits(static_cast<std::size_t>(keepTotal), '0');
+
+                if (!isZero) {
+                    std::string rounded = RoundDecimalDigits(decVal, keepTotal);
+                    if (rounded.find_first_not_of('0') == std::string::npos) {
+                        isNeg = false;
+                        expVal = 0;
+                    } else {
+                        if (static_cast<int32_t>(rounded.size()) > keepTotal) {
+                            rounded.resize(static_cast<std::size_t>(keepTotal));
+                        }
+                        sigDigits = std::move(rounded);
+                        expVal = decVal.intLen - digitSlotsBeforeDot;
                     }
                 } else {
                     isNeg = false;
                 }
 
-                std::ostringstream ms;
-                ms << std::fixed << std::setprecision(fracHashes) << scaled;
-                std::string mantissa = ms.str();
-                if (digitSlotsBeforeDot == 0 && mantissa.rfind("0.", 0) == 0) {
-                    mantissa.erase(0, 1); // Strip leading '0' for formats like .####^^^^.
+                std::string mantissa;
+                if (digitSlotsBeforeDot > 0) {
+                    mantissa.append(sigDigits.substr(0, static_cast<std::size_t>(digitSlotsBeforeDot)));
                 }
-                if (hasDot && fracHashes == 0 && mantissa.find('.') == std::string::npos) {
+                if (hasDot) {
                     mantissa.push_back('.');
+                    if (fracHashes > 0) {
+                        const std::size_t fracStart = static_cast<std::size_t>(digitSlotsBeforeDot);
+                        mantissa.append(sigDigits.substr(fracStart, static_cast<std::size_t>(fracHashes)));
+                    }
                 }
 
                 std::string signLead = formatSignString(true, false);
@@ -191,12 +343,46 @@ namespace QBX {
                 return DString(assembled);
             }
 
-            std::ostringstream ss;
-            ss << std::fixed << std::setprecision(fracHashes) << mag;
-            std::string raw = ss.str();
-            const std::size_t dotPos = raw.find('.');
-            std::string intDigits = (dotPos == std::string::npos) ? raw : raw.substr(0, dotPos);
-            std::string fracDigits = (dotPos == std::string::npos) ? std::string{} : raw.substr(dotPos + 1);
+            std::string intDigits;
+            std::string fracDigits;
+            const int32_t keepTotal = decVal.intLen + fracHashes;
+            if (!isZero && keepTotal >= 0) {
+                std::string rounded = RoundDecimalDigits(decVal, keepTotal);
+                isNeg = decVal.isNeg;
+                if (rounded.empty()) {
+                    intDigits = "0";
+                    fracDigits.assign(static_cast<std::size_t>(fracHashes), '0');
+                    isNeg = false;
+                } else if (decVal.intLen <= 0) {
+                    intDigits = "0";
+                    const int32_t leadingZeros = std::min(fracHashes, -decVal.intLen);
+                    fracDigits.assign(static_cast<std::size_t>(leadingZeros), '0');
+                    fracDigits.append(rounded);
+                    if (static_cast<int32_t>(fracDigits.size()) > fracHashes) {
+                        fracDigits.resize(static_cast<std::size_t>(fracHashes));
+                    } else if (static_cast<int32_t>(fracDigits.size()) < fracHashes) {
+                        fracDigits.append(static_cast<std::size_t>(fracHashes - static_cast<int32_t>(fracDigits.size())), '0');
+                    }
+                } else {
+                    const std::size_t intLenSz = static_cast<std::size_t>(decVal.intLen);
+                    if (rounded.size() >= intLenSz) {
+                        intDigits = rounded.substr(0, intLenSz);
+                        fracDigits = rounded.substr(intLenSz);
+                    } else {
+                        intDigits = rounded + std::string(intLenSz - rounded.size(), '0');
+                    }
+                    if (static_cast<int32_t>(fracDigits.size()) > fracHashes) {
+                        fracDigits.resize(static_cast<std::size_t>(fracHashes));
+                    } else if (static_cast<int32_t>(fracDigits.size()) < fracHashes) {
+                        fracDigits.append(static_cast<std::size_t>(fracHashes - static_cast<int32_t>(fracDigits.size())), '0');
+                    }
+                }
+            } else {
+                intDigits = "0";
+                fracDigits.assign(static_cast<std::size_t>(fracHashes), '0');
+                isNeg = false;
+            }
+
             if (intDigits == "0" && fracDigits.find_first_not_of('0') == std::string::npos) {
                 isNeg = false;
             }
@@ -240,7 +426,7 @@ namespace QBX {
             return DString(paddedInt + fracPart + trail);
         }
 
-        DString FormatPrintUsing(std::string_view format, int32_t &pos, std::string_view valueStr) {
+        DString FormatPrintUsing(std::string_view format, int32_t &pos, std::string_view valueStr, const DecimalValue *numericOverride = nullptr) {
             DString result;
             const char *fmt = format.data();
             const char *val = valueStr.data();
@@ -322,7 +508,9 @@ namespace QBX {
                 std::size_t slashEnd = 0;
                 if (isStartOfNumeric(static_cast<std::size_t>(pos))) {
                     bool matched = false;
-                    DString numFormatted = FormatNumericPrintUsing(format, pos, valueStr, matched);
+                    DecimalValue parsedNum;
+                    const DecimalValue &numVal = numericOverride ? *numericOverride : (parsedNum = DecimalFromString(valueStr));
+                    DString numFormatted = FormatNumericPrintUsing(format, pos, numVal, matched);
                     if (matched) {
                         result = result + numFormatted;
                         consumeTrailingLiterals();
@@ -382,6 +570,20 @@ namespace QBX {
 
     namespace Format {
 
+        namespace {
+            int32_t PrintUsingDecimal(std::string_view format, int32_t pos, DString &text, const DecimalValue &numVal) {
+                if (pos >= static_cast<int32_t>(format.size())) {
+                    pos = 0;
+                }
+                DString formatted = FormatPrintUsing(format, pos, std::string_view{}, &numVal);
+                text = text + formatted;
+                if (pos >= static_cast<int32_t>(format.size())) {
+                    pos = 0;
+                }
+                return pos;
+            }
+        } // namespace
+
         int32_t PrintUsing(std::string_view format, int32_t pos, DString &text, std::string_view value) {
             if (pos >= static_cast<int32_t>(format.size())) {
                 pos = 0;
@@ -395,28 +597,23 @@ namespace QBX {
         }
 
         int32_t PrintUsingSingle(std::string_view format, float value, int32_t pos, DString &text) {
-            DString valueStr = DString::Str(static_cast<double>(value));
-            return PrintUsing(format, pos, text, valueStr);
+            return PrintUsingDecimal(format, pos, text, DecimalFromFloating(static_cast<double>(value), false));
         }
 
         int32_t PrintUsingDouble(std::string_view format, double value, int32_t pos, DString &text) {
-            DString valueStr = DString::Str(value);
-            return PrintUsing(format, pos, text, valueStr);
+            return PrintUsingDecimal(format, pos, text, DecimalFromFloating(value, false));
         }
 
         int32_t PrintUsingFloat(std::string_view format, long double value, int32_t pos, DString &text) {
-            DString valueStr = DString::Str(static_cast<double>(value));
-            return PrintUsing(format, pos, text, valueStr);
+            return PrintUsingDecimal(format, pos, text, DecimalFromFloating(value, true));
         }
 
         int32_t PrintUsingInteger64(std::string_view format, int64_t value, int32_t pos, DString &text) {
-            DString valueStr = DString::Str(static_cast<double>(value));
-            return PrintUsing(format, pos, text, valueStr);
+            return PrintUsingDecimal(format, pos, text, DecimalFromInt64(value));
         }
 
         int32_t PrintUsingUnsigned64(std::string_view format, uint64_t value, int32_t pos, DString &text) {
-            DString valueStr = DString::Str(static_cast<double>(value));
-            return PrintUsing(format, pos, text, valueStr);
+            return PrintUsingDecimal(format, pos, text, DecimalFromUInt64(value));
         }
 
     } // namespace Format

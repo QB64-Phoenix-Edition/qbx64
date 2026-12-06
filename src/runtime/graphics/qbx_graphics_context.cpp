@@ -174,7 +174,7 @@ namespace QBX {
     } // namespace
 
     static void SetWindowSizeProgrammatic(int width, int height) {
-        Window::SetSize(width, height);
+        MainLoop::RunOnMainThread([width, height]() { Window::SetSize(width, height); });
         InputState::ResetResizeBaseline(width, height);
     }
 
@@ -966,7 +966,12 @@ namespace QBX {
     void GraphicsContext::SetTitle(std::string title) {
         m_title = std::move(title);
         if (Window::IsInitialized()) {
-            Window::SetTitle(m_title);
+            const std::string titleCopy = m_title;
+            MainLoop::RunOnMainThread([&titleCopy]() {
+                if (Window::IsInitialized()) {
+                    Window::SetTitle(titleCopy);
+                }
+            });
         }
     }
 
@@ -3265,7 +3270,8 @@ namespace QBX {
             return;
         }
         if (m_images[index].data != nullptr && m_images[index].width == w && m_images[index].height == h) {
-            if (m_renderTextures[index].id != 0 && m_renderTextures[index].texture.width == w && m_renderTextures[index].texture.height == h) {
+            if (!Renderer::SupportsRenderTextures() ||
+                (m_renderTextures[index].id != 0 && m_renderTextures[index].texture.width == w && m_renderTextures[index].texture.height == h)) {
                 return;
             }
         }
@@ -3285,13 +3291,18 @@ namespace QBX {
         if (m_renderTextures.size() <= index) {
             m_renderTextures.resize(m_images.size());
         }
-        m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
-            Renderer::RenderTexture rt = Renderer::LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
-            Renderer::BeginTextureMode(rt);
-            Renderer::Clear(ColorTransparent);
-            Renderer::EndTextureMode();
-            return ToRenderTexture2D(rt);
-        });
+        if (Renderer::SupportsRenderTextures()) {
+            m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
+                Renderer::RenderTexture rt = Renderer::LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
+                if (rt.id == 0) {
+                    return RenderTexture2D{};
+                }
+                Renderer::BeginTextureMode(rt);
+                Renderer::Clear(ColorTransparent);
+                Renderer::EndTextureMode();
+                return ToRenderTexture2D(rt);
+            });
+        }
 
         ImageState &state = m_imageStates[index];
         state.width = w;

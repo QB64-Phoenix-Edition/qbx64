@@ -1,4 +1,5 @@
 #include "qbx_window.hpp"
+#include "qbx_mainloop.hpp"
 #include "qbx_window_common.hpp"
 
 #if defined(__APPLE__)
@@ -737,10 +738,11 @@ void ProcessDroppedFiles(NSArray<NSURL *> *urls) {
 
 bool Initialize(int width, int height, const std::string &title, bool hidden,
                 bool resizable) {
-  State &s = S();
-  if (s.window != nil) {
-    return true;
-  }
+  return QBX::MainLoop::RunOnMainThread([&]() -> bool {
+    State &s = S();
+    if (s.window != nil) {
+      return true;
+    }
 
   @autoreleasepool {
     NSApplicationLoad();
@@ -867,38 +869,41 @@ bool Initialize(int width, int height, const std::string &title, bool hidden,
   }
 
   return true;
+  });
 }
 
 bool IsInitialized() { return S().window != nil; }
 
 void Shutdown() {
-  State &s = S();
-  if (s.window == nil) {
-    return;
-  }
+  QBX::MainLoop::RunOnMainThread([]() {
+    State &s = S();
+    if (s.window == nil) {
+      return;
+    }
 
-  [s.window orderOut:nil];
-  [s.context clearDrawable];
-  [s.context release];
-  s.context = nil;
+    [s.window orderOut:nil];
+    [s.context clearDrawable];
+    [s.context release];
+    s.context = nil;
 
-  [s.window release];
-  s.window = nil;
-  s.view = nil;
+    [s.window release];
+    s.window = nil;
+    s.view = nil;
 
-  if (s.hidManager != nullptr) {
-    IOHIDManagerClose(s.hidManager, kIOHIDOptionsTypeNone);
-    CFRelease(s.hidManager);
-    s.hidManager = nullptr;
-  }
-  for (auto &slot : s.gamepads) {
-    slot = State::GamepadSlot{};
-  }
-  s.shouldClose = false;
-  s.hidden = false;
-  s.resizable = true;
-  s.cursorHidden = false;
-  ResetInput();
+    if (s.hidManager != nullptr) {
+      IOHIDManagerClose(s.hidManager, kIOHIDOptionsTypeNone);
+      CFRelease(s.hidManager);
+      s.hidManager = nullptr;
+    }
+    for (auto &slot : s.gamepads) {
+      slot = State::GamepadSlot{};
+    }
+    s.shouldClose = false;
+    s.hidden = false;
+    s.resizable = true;
+    s.cursorHidden = false;
+    ResetInput();
+  });
 }
 
 bool IsCloseRequested() { return S().shouldClose; }
@@ -936,139 +941,161 @@ void SwapBuffers() {
 }
 
 Vec2 Size() {
-  State &s = S();
-  if (s.window == nil) {
-    return {};
-  }
-  NSView *contentView = [s.window contentView];
-  NSRect bounds = [contentView bounds];
-  return {static_cast<float>(bounds.size.width),
-          static_cast<float>(bounds.size.height)};
+  return QBX::MainLoop::RunOnMainThread([]() -> Vec2 {
+    State &s = S();
+    if (s.window == nil) {
+      return {};
+    }
+    NSView *contentView = [s.window contentView];
+    NSRect bounds = [contentView bounds];
+    return {static_cast<float>(bounds.size.width),
+            static_cast<float>(bounds.size.height)};
+  });
 }
 
 Vec2 Position() {
-  State &s = S();
-  if (s.window == nil) {
-    return {};
-  }
-  NSRect frame = [s.window frame];
-  NSScreen *screen = [s.window screen];
-  if (screen == nil) {
-    screen = [NSScreen mainScreen];
-  }
-  CGFloat screenHeight = [screen frame].size.height;
-  return {
-      static_cast<float>(frame.origin.x),
-      static_cast<float>(screenHeight - (frame.origin.y + frame.size.height))};
+  return QBX::MainLoop::RunOnMainThread([]() -> Vec2 {
+    State &s = S();
+    if (s.window == nil) {
+      return {};
+    }
+    NSRect frame = [s.window frame];
+    NSScreen *screen = [s.window screen];
+    if (screen == nil) {
+      screen = [NSScreen mainScreen];
+    }
+    CGFloat screenHeight = [screen frame].size.height;
+    return {
+        static_cast<float>(frame.origin.x),
+        static_cast<float>(screenHeight - (frame.origin.y + frame.size.height))};
+  });
 }
 
 void SetPosition(int x, int y) {
-  State &s = S();
-  if (s.window == nil) {
-    return;
-  }
-  NSScreen *screen = [s.window screen];
-  if (screen == nil) {
-    screen = [NSScreen mainScreen];
-  }
-  CGFloat screenHeight = [screen frame].size.height;
-  [s.window
-      setFrameTopLeftPoint:NSMakePoint(static_cast<CGFloat>(x),
-                                       screenHeight - static_cast<CGFloat>(y))];
+  QBX::MainLoop::RunOnMainThread([x, y]() {
+    State &s = S();
+    if (s.window == nil) {
+      return;
+    }
+    NSScreen *screen = [s.window screen];
+    if (screen == nil) {
+      screen = [NSScreen mainScreen];
+    }
+    CGFloat screenHeight = [screen frame].size.height;
+    [s.window
+        setFrameTopLeftPoint:NSMakePoint(static_cast<CGFloat>(x),
+                                         screenHeight - static_cast<CGFloat>(y))];
+  });
 }
 
 void SetSize(int width, int height) {
-  State &s = S();
-  if (s.window == nil || width <= 0 || height <= 0) {
-    return;
-  }
-  s.width = width;
-  s.height = height;
-  [s.window setContentSize:NSMakeSize(static_cast<CGFloat>(width),
-                                      static_cast<CGFloat>(height))];
+  QBX::MainLoop::RunOnMainThread([width, height]() {
+    State &s = S();
+    if (s.window == nil || width <= 0 || height <= 0) {
+      return;
+    }
+    s.width = width;
+    s.height = height;
+    [s.window setContentSize:NSMakeSize(static_cast<CGFloat>(width),
+                                        static_cast<CGFloat>(height))];
+  });
 }
 
 void SetTitle(const std::string &title) {
-  State &s = S();
-  if (s.window != nil) {
-    [s.window setTitle:[NSString stringWithUTF8String:title.c_str()]];
-  }
+  QBX::MainLoop::RunOnMainThread([&]() {
+    State &s = S();
+    if (s.window != nil) {
+      [s.window setTitle:[NSString stringWithUTF8String:title.c_str()]];
+    }
+  });
 }
 
 void Show() {
-  State &s = S();
-  if (s.window != nil) {
-    [s.window makeKeyAndOrderFront:nil];
-    [s.window deminiaturize:nil];
-    [[NSRunningApplication currentApplication]
-        activateWithOptions:NSApplicationActivateAllWindows |
-                            NSApplicationActivateIgnoringOtherApps];
-    s.hidden = false;
-  }
+  QBX::MainLoop::RunOnMainThread([]() {
+    State &s = S();
+    if (s.window != nil) {
+      [s.window makeKeyAndOrderFront:nil];
+      [s.window deminiaturize:nil];
+      [[NSRunningApplication currentApplication]
+          activateWithOptions:NSApplicationActivateAllWindows |
+                              NSApplicationActivateIgnoringOtherApps];
+      s.hidden = false;
+    }
+  });
 }
 
 void Hide() {
-  State &s = S();
-  if (s.window != nil) {
-    [s.window orderOut:nil];
-    s.hidden = true;
-  }
+  QBX::MainLoop::RunOnMainThread([]() {
+    State &s = S();
+    if (s.window != nil) {
+      [s.window orderOut:nil];
+      s.hidden = true;
+    }
+  });
 }
 
 void SetResizable(bool resizable) {
-  State &s = S();
-  if (s.window != nil) {
-    NSUInteger styleMask = [s.window styleMask];
-    if (resizable) {
-      styleMask |= NSWindowStyleMaskResizable;
-    } else {
-      styleMask &= ~NSWindowStyleMaskResizable;
-    }
-    [s.window setStyleMask:styleMask];
+  QBX::MainLoop::RunOnMainThread([resizable]() {
+    State &s = S();
+    if (s.window != nil) {
+      NSUInteger styleMask = [s.window styleMask];
+      if (resizable) {
+        styleMask |= NSWindowStyleMaskResizable;
+      } else {
+        styleMask &= ~NSWindowStyleMaskResizable;
+      }
+      [s.window setStyleMask:styleMask];
 
-    NSView *contentView = [s.window contentView];
-    NSSize contentSize = [contentView bounds].size;
-    if (resizable) {
-      [s.window setContentMinSize:NSMakeSize(1, 1)];
-      [s.window setContentMaxSize:NSMakeSize(100000, 100000)];
-    } else {
-      [s.window setContentMinSize:contentSize];
-      [s.window setContentMaxSize:contentSize];
+      NSView *contentView = [s.window contentView];
+      NSSize contentSize = [contentView bounds].size;
+      if (resizable) {
+        [s.window setContentMinSize:NSMakeSize(1, 1)];
+        [s.window setContentMaxSize:NSMakeSize(100000, 100000)];
+      } else {
+        [s.window setContentMinSize:contentSize];
+        [s.window setContentMaxSize:contentSize];
+      }
     }
-  }
-  s.resizable = resizable;
+    s.resizable = resizable;
+  });
 }
 
 bool IsFocused() {
-  State &s = S();
-  return s.window != nil && [s.window isKeyWindow] == YES;
+  return QBX::MainLoop::RunOnMainThread([]() {
+    State &s = S();
+    return s.window != nil && [s.window isKeyWindow] == YES;
+  });
 }
 
 bool IsMinimized() {
-  State &s = S();
-  return s.window != nil && [s.window isMiniaturized] == YES;
+  return QBX::MainLoop::RunOnMainThread([]() {
+    State &s = S();
+    return s.window != nil && [s.window isMiniaturized] == YES;
+  });
 }
 
 void SetFullscreen(int mode, int smooth) {
-  State &s = S();
-  const int sanitizedMode = (mode == 1 || mode == 2) ? mode : 0;
-  const int sanitizedSmooth = (sanitizedMode != 0 && smooth != 0) ? -1 : 0;
+  QBX::MainLoop::RunOnMainThread([mode, smooth]() {
+    State &s = S();
+    const int sanitizedMode = (mode == 1 || mode == 2) ? mode : 0;
+    const int sanitizedSmooth = (sanitizedMode != 0 && smooth != 0) ? -1 : 0;
 
-  if (s.window != nil) {
-    const bool currentlyFull =
-        ([s.window styleMask] & NSWindowStyleMaskFullScreen) != 0;
-    if ((sanitizedMode != 0) != currentlyFull) {
-      [s.window toggleFullScreen:nil];
+    if (s.window != nil) {
+      const bool currentlyFull =
+          ([s.window styleMask] & NSWindowStyleMaskFullScreen) != 0;
+      if ((sanitizedMode != 0) != currentlyFull) {
+        [s.window toggleFullScreen:nil];
+      }
+      NSView *contentView = [s.window contentView];
+      if (contentView != nil) {
+        NSSize contentSize = [contentView bounds].size;
+        s.width = static_cast<int>(contentSize.width);
+        s.height = static_cast<int>(contentSize.height);
+      }
     }
-    NSView *contentView = [s.window contentView];
-    if (contentView != nil) {
-      NSSize contentSize = [contentView bounds].size;
-      s.width = static_cast<int>(contentSize.width);
-      s.height = static_cast<int>(contentSize.height);
-    }
-  }
 
-  Internal::RecordFullscreenState(sanitizedMode, sanitizedSmooth);
+    Internal::RecordFullscreenState(sanitizedMode, sanitizedSmooth);
+  });
 }
 
 static NSImage *CreateNSImageFromBgra(const uint32_t *pixels, int width,
@@ -1107,34 +1134,38 @@ static NSImage *CreateNSImageFromBgra(const uint32_t *pixels, int width,
 
 void SetIcon(const uint32_t *pixels, int width, int height,
              const uint32_t *smallPixels, int smallWidth, int smallHeight) {
-  (void)smallPixels;
-  (void)smallWidth;
-  (void)smallHeight;
-  if (pixels == nullptr || width <= 0 || height <= 0) {
-    ResetIcon();
-    return;
-  }
-  @autoreleasepool {
-    NSImage *image = CreateNSImageFromBgra(pixels, width, height);
-    if (image != nil) {
-      [NSApp setApplicationIconImage:image];
-      [image release];
+  QBX::MainLoop::RunOnMainThread([&]() {
+    (void)smallPixels;
+    (void)smallWidth;
+    (void)smallHeight;
+    if (pixels == nullptr || width <= 0 || height <= 0) {
+      ResetIcon();
+      return;
     }
-  }
+    @autoreleasepool {
+      NSImage *image = CreateNSImageFromBgra(pixels, width, height);
+      if (image != nil) {
+        [NSApp setApplicationIconImage:image];
+        [image release];
+      }
+    }
+  });
 }
 
 void SetAcceptFileDrop(bool enabled) {
-  State &s = S();
-  if (s.view == nil) {
-    return;
-  }
-  @autoreleasepool {
-    if (enabled) {
-      [s.view registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]];
-    } else {
-      [s.view unregisterDraggedTypes];
+  QBX::MainLoop::RunOnMainThread([enabled]() {
+    State &s = S();
+    if (s.view == nil) {
+      return;
     }
-  }
+    @autoreleasepool {
+      if (enabled) {
+        [s.view registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]];
+      } else {
+        [s.view unregisterDraggedTypes];
+      }
+    }
+  });
 }
 
 std::vector<std::string> TakeDroppedFiles() {
@@ -1146,25 +1177,31 @@ std::vector<std::string> TakeDroppedFiles() {
 }
 
 void ResetIcon() {
-  @autoreleasepool {
-    [NSApp setApplicationIconImage:nil];
-  }
+  QBX::MainLoop::RunOnMainThread([]() {
+    @autoreleasepool {
+      [NSApp setApplicationIconImage:nil];
+    }
+  });
 }
 
 void HideCursor() {
-  State &s = S();
-  if (!s.cursorHidden) {
-    s.cursorHidden = true;
-    [NSCursor hide];
-  }
+  QBX::MainLoop::RunOnMainThread([]() {
+    State &s = S();
+    if (!s.cursorHidden) {
+      s.cursorHidden = true;
+      [NSCursor hide];
+    }
+  });
 }
 
 void ShowCursor() {
-  State &s = S();
-  if (s.cursorHidden) {
-    s.cursorHidden = false;
-    [NSCursor unhide];
-  }
+  QBX::MainLoop::RunOnMainThread([]() {
+    State &s = S();
+    if (s.cursorHidden) {
+      s.cursorHidden = false;
+      [NSCursor unhide];
+    }
+  });
 }
 
 bool IsCursorHidden() { return S().cursorHidden; }
@@ -1172,127 +1209,143 @@ bool IsCursorHidden() { return S().cursorHidden; }
 static bool s_macMouseLocked = false;
 
 void SetMouseLock(bool locked) {
-  s_macMouseLocked = locked;
-  CGAssociateMouseAndMouseCursorPosition(locked ? FALSE : TRUE);
-  if (locked) {
-    HideCursor();
-  } else {
-    ShowCursor();
-  }
+  QBX::MainLoop::RunOnMainThread([locked]() {
+    s_macMouseLocked = locked;
+    CGAssociateMouseAndMouseCursorPosition(locked ? FALSE : TRUE);
+    if (locked) {
+      HideCursor();
+    } else {
+      ShowCursor();
+    }
+  });
 }
 
 bool IsMouseLocked() { return s_macMouseLocked; }
 
 void SetCustomCursor(const uint32_t *pixels, int width, int height,
                      int hotspotX, int hotspotY) {
-  if (pixels == nullptr || width <= 0 || height <= 0) {
-    ResetCustomCursor();
-    return;
-  }
-  @autoreleasepool {
-    NSImage *image = CreateNSImageFromBgra(pixels, width, height);
-    if (image == nil) {
+  QBX::MainLoop::RunOnMainThread([&]() {
+    if (pixels == nullptr || width <= 0 || height <= 0) {
+      ResetCustomCursor();
       return;
     }
-    NSCursor *cursor =
-        [[NSCursor alloc] initWithImage:image
-                                hotSpot:NSMakePoint(hotspotX, hotspotY)];
-    [image release];
-    [cursor set];
-    if (S().customCursor != nil) {
-      [S().customCursor release];
+    @autoreleasepool {
+      NSImage *image = CreateNSImageFromBgra(pixels, width, height);
+      if (image == nil) {
+        return;
+      }
+      NSCursor *cursor =
+          [[NSCursor alloc] initWithImage:image
+                                  hotSpot:NSMakePoint(hotspotX, hotspotY)];
+      [image release];
+      [cursor set];
+      if (S().customCursor != nil) {
+        [S().customCursor release];
+      }
+      S().customCursor = cursor;
     }
-    S().customCursor = cursor;
-  }
+  });
 }
 
 void ResetCustomCursor() {
-  [[NSCursor arrowCursor] set];
-  if (S().customCursor != nil) {
-    [S().customCursor release];
-    S().customCursor = nil;
-  }
+  QBX::MainLoop::RunOnMainThread([]() {
+    [[NSCursor arrowCursor] set];
+    if (S().customCursor != nil) {
+      [S().customCursor release];
+      S().customCursor = nil;
+    }
+  });
 }
 
 void SetSizeLimits(bool hasMin, int minWidth, int minHeight, bool hasMax,
                    int maxWidth, int maxHeight) {
-  State &s = S();
-  if (s.window == nil) {
-    return;
-  }
-  if (hasMin) {
-    [s.window setContentMinSize:NSMakeSize(minWidth, minHeight)];
-  } else {
-    [s.window setContentMinSize:NSMakeSize(0, 0)];
-  }
-  if (hasMax) {
-    [s.window setContentMaxSize:NSMakeSize(maxWidth, maxHeight)];
-  } else {
-    [s.window setContentMaxSize:NSMakeSize(FLT_MAX, FLT_MAX)];
-  }
+  QBX::MainLoop::RunOnMainThread([&]() {
+    State &s = S();
+    if (s.window == nil) {
+      return;
+    }
+    if (hasMin) {
+      [s.window setContentMinSize:NSMakeSize(minWidth, minHeight)];
+    } else {
+      [s.window setContentMinSize:NSMakeSize(0, 0)];
+    }
+    if (hasMax) {
+      [s.window setContentMaxSize:NSMakeSize(maxWidth, maxHeight)];
+    } else {
+      [s.window setContentMaxSize:NSMakeSize(FLT_MAX, FLT_MAX)];
+    }
+  });
 }
 
 void SetMousePosition(int x, int y) {
-  State &s = S();
-  if (s.window != nil) {
-    NSRect frame = [s.window frame];
-    NSRect contentRect = [s.window contentRectForFrameRect:frame];
-    CGPoint pt =
-        CGPointMake(contentRect.origin.x + x,
-                    CGDisplayPixelsHigh(CGMainDisplayID()) -
-                        (contentRect.origin.y + contentRect.size.height) + y);
-    CGWarpMouseCursorPosition(pt);
-    s.mousePos = Vec2{static_cast<float>(x), static_cast<float>(y)};
-  }
+  QBX::MainLoop::RunOnMainThread([x, y]() {
+    State &s = S();
+    if (s.window != nil) {
+      NSRect frame = [s.window frame];
+      NSRect contentRect = [s.window contentRectForFrameRect:frame];
+      CGPoint pt =
+          CGPointMake(contentRect.origin.x + x,
+                      CGDisplayPixelsHigh(CGMainDisplayID()) -
+                          (contentRect.origin.y + contentRect.size.height) + y);
+      CGWarpMouseCursorPosition(pt);
+      s.mousePos = Vec2{static_cast<float>(x), static_cast<float>(y)};
+    }
+  });
 }
 
 int GetMonitorWidth() {
-  State &s = S();
-  NSScreen *screen = [s.window screen];
-  if (screen == nil) {
-    screen = [NSScreen mainScreen];
-  }
-  if (screen == nil) {
-    return 1920;
-  }
-  return static_cast<int>([screen frame].size.width);
+  return QBX::MainLoop::RunOnMainThread([]() -> int {
+    State &s = S();
+    NSScreen *screen = [s.window screen];
+    if (screen == nil) {
+      screen = [NSScreen mainScreen];
+    }
+    if (screen == nil) {
+      return 1920;
+    }
+    return static_cast<int>([screen frame].size.width);
+  });
 }
 
 int GetMonitorHeight() {
-  State &s = S();
-  NSScreen *screen = [s.window screen];
-  if (screen == nil) {
-    screen = [NSScreen mainScreen];
-  }
-  if (screen == nil) {
-    return 1080;
-  }
-  return static_cast<int>([screen frame].size.height);
+  return QBX::MainLoop::RunOnMainThread([]() -> int {
+    State &s = S();
+    NSScreen *screen = [s.window screen];
+    if (screen == nil) {
+      screen = [NSScreen mainScreen];
+    }
+    if (screen == nil) {
+      return 1080;
+    }
+    return static_cast<int>([screen frame].size.height);
+  });
 }
 
 int GetMonitorRefreshRate() {
-  CGDirectDisplayID displayID = CGMainDisplayID();
-  State &s = S();
-  if (s.window != nil) {
-    NSScreen *screen = [s.window screen];
-    if (screen != nil) {
-      NSDictionary *deviceDescription = [screen deviceDescription];
-      NSNumber *screenNumber =
-          [deviceDescription objectForKey:@"NSScreenNumber"];
-      if (screenNumber != nil) {
-        displayID = [screenNumber unsignedIntValue];
+  return QBX::MainLoop::RunOnMainThread([]() -> int {
+    CGDirectDisplayID displayID = CGMainDisplayID();
+    State &s = S();
+    if (s.window != nil) {
+      NSScreen *screen = [s.window screen];
+      if (screen != nil) {
+        NSDictionary *deviceDescription = [screen deviceDescription];
+        NSNumber *screenNumber =
+            [deviceDescription objectForKey:@"NSScreenNumber"];
+        if (screenNumber != nil) {
+          displayID = [screenNumber unsignedIntValue];
+        }
       }
     }
-  }
-  CGDisplayModeRef mode = CGDisplayCopyDisplayMode(displayID);
-  if (mode != nullptr) {
-    double rate = CGDisplayModeGetRefreshRate(mode);
-    CGDisplayModeRelease(mode);
-    if (rate > 1.0) {
-      return static_cast<int>(rate + 0.5);
+    CGDisplayModeRef mode = CGDisplayCopyDisplayMode(displayID);
+    if (mode != nullptr) {
+      double rate = CGDisplayModeGetRefreshRate(mode);
+      CGDisplayModeRelease(mode);
+      if (rate > 1.0) {
+        return static_cast<int>(rate + 0.5);
+      }
     }
-  }
-  return 60;
+    return 60;
+  });
 }
 
 void *GetHandle(int type) {
@@ -1678,10 +1731,12 @@ int GetGamepadButtonPressed() {
 }
 
 void Minimize() {
-  State &s = S();
-  if (s.window != nil) {
-    [s.window miniaturize:nil];
-  }
+  QBX::MainLoop::RunOnMainThread([]() {
+    State &s = S();
+    if (s.window != nil) {
+      [s.window miniaturize:nil];
+    }
+  });
 }
 
 void ScreenClick(int x, int y, int button) {
@@ -1715,39 +1770,43 @@ void ScreenClick(int x, int y, int button) {
 }
 
 void ScreenMove(int x, int y) {
-  State &s = S();
-  if (s.window == nil)
-    return;
-  NSScreen *screen = [s.window screen];
-  if (screen == nil) {
-    screen = [NSScreen mainScreen];
-  }
-  if (screen != nil) {
-    NSRect screenFrame = [screen frame];
-    NSRect windowFrame = [s.window frame];
-    CGFloat newY = screenFrame.origin.y + screenFrame.size.height - y -
-                   windowFrame.size.height;
-    [s.window setFrameOrigin:NSMakePoint(screenFrame.origin.x + x, newY)];
-  }
+  QBX::MainLoop::RunOnMainThread([x, y]() {
+    State &s = S();
+    if (s.window == nil)
+      return;
+    NSScreen *screen = [s.window screen];
+    if (screen == nil) {
+      screen = [NSScreen mainScreen];
+    }
+    if (screen != nil) {
+      NSRect screenFrame = [screen frame];
+      NSRect windowFrame = [s.window frame];
+      CGFloat newY = screenFrame.origin.y + screenFrame.size.height - y -
+                     windowFrame.size.height;
+      [s.window setFrameOrigin:NSMakePoint(screenFrame.origin.x + x, newY)];
+    }
+  });
 }
 
 void ScreenMoveMiddle() {
-  State &s = S();
-  if (s.window == nil)
-    return;
-  NSScreen *screen = [s.window screen];
-  if (screen == nil) {
-    screen = [NSScreen mainScreen];
-  }
-  if (screen != nil) {
-    NSRect screenFrame = [screen frame];
-    NSRect windowFrame = [s.window frame];
-    CGFloat x = screenFrame.origin.x +
-                (screenFrame.size.width - windowFrame.size.width) / 2.0;
-    CGFloat y = screenFrame.origin.y +
-                (screenFrame.size.height - windowFrame.size.height) / 2.0;
-    [s.window setFrameOrigin:NSMakePoint(x, y)];
-  }
+  QBX::MainLoop::RunOnMainThread([]() {
+    State &s = S();
+    if (s.window == nil)
+      return;
+    NSScreen *screen = [s.window screen];
+    if (screen == nil) {
+      screen = [NSScreen mainScreen];
+    }
+    if (screen != nil) {
+      NSRect screenFrame = [screen frame];
+      NSRect windowFrame = [s.window frame];
+      CGFloat x = screenFrame.origin.x +
+                  (screenFrame.size.width - windowFrame.size.width) / 2.0;
+      CGFloat y = screenFrame.origin.y +
+                  (screenFrame.size.height - windowFrame.size.height) / 2.0;
+      [s.window setFrameOrigin:NSMakePoint(x, y)];
+    }
+  });
 }
 
 void ScreenPrint(const QBX::DString &text) {

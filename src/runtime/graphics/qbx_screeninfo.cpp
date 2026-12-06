@@ -29,7 +29,7 @@ namespace QBX {
             Error::Raise(Error::Code::IllegalFunctionCall);
             return 0;
         }
-        return static_cast<int64_t>(Window::Position().x);
+        return static_cast<int64_t>(MainLoop::RunOnMainThread([]() { return Window::Position().x; }));
     }
 
     int64_t Graphics::ScreenY() {
@@ -38,7 +38,7 @@ namespace QBX {
             Error::Raise(Error::Code::IllegalFunctionCall);
             return 0;
         }
-        return static_cast<int64_t>(Window::Position().y);
+        return static_cast<int64_t>(MainLoop::RunOnMainThread([]() { return Window::Position().y; }));
     }
 
     intptr_t Graphics::WindowHandle(int32_t handleType) {
@@ -56,7 +56,7 @@ namespace QBX {
     int64_t Graphics::DesktopWidth() {
         EnsureInit();
         if (Graphics::IsActive()) {
-            int64_t width = static_cast<int64_t>(Window::GetMonitorWidth());
+            int64_t width = static_cast<int64_t>(MainLoop::RunOnMainThread([]() { return Window::GetMonitorWidth(); }));
             if (width > 0) {
                 return width;
             }
@@ -67,7 +67,7 @@ namespace QBX {
     int64_t Graphics::DesktopHeight() {
         EnsureInit();
         if (Graphics::IsActive()) {
-            int64_t height = static_cast<int64_t>(Window::GetMonitorHeight());
+            int64_t height = static_cast<int64_t>(MainLoop::RunOnMainThread([]() { return Window::GetMonitorHeight(); }));
             if (height > 0) {
                 return height;
             }
@@ -77,7 +77,7 @@ namespace QBX {
 
     int64_t Graphics::DesktopRefreshRate() {
         EnsureInit();
-        int rate = Window::GetMonitorRefreshRate();
+        int rate = MainLoop::RunOnMainThread([]() { return Window::GetMonitorRefreshRate(); });
         if (rate > 0) {
             return rate;
         }
@@ -88,7 +88,7 @@ namespace QBX {
         if (!Graphics::IsActive()) {
             return QBFalse;
         }
-        return ToQBBool(Window::IsFocused());
+        return ToQBBool(MainLoop::RunOnMainThread([]() { return Window::IsFocused(); }));
     }
 
     QBBool Graphics::ScreenIcon() {
@@ -96,7 +96,7 @@ namespace QBX {
         if (!Graphics::IsActive()) {
             return QBFalse;
         }
-        return ToQBBool(Window::IsMinimized());
+        return ToQBBool(MainLoop::RunOnMainThread([]() { return Window::IsMinimized(); }));
     }
 
     void Graphics::MinimizeWindow() {
@@ -116,7 +116,7 @@ namespace QBX {
             return;
         }
         int32_t b = button.value_or(1);
-        Window::ScreenClick(x, y, b);
+        MainLoop::RunOnMainThread([x, y, b]() { Window::ScreenClick(x, y, b); });
     }
 
     DString Graphics::Title() {
@@ -255,7 +255,7 @@ namespace QBX {
     }
 
     void Graphics::AllowFullscreen(int32_t mode, int32_t smooth) {
-        Window::SetAllowFullscreen(mode, smooth);
+        MainLoop::RunOnMainThread([mode, smooth]() { Window::SetAllowFullscreen(mode, smooth); });
     }
 
     void Graphics::RegisterDefaultIcon(const uint8_t *data, std::size_t size) {

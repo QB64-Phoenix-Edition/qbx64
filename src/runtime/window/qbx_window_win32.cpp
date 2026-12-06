@@ -1889,7 +1889,8 @@ namespace QBX {
             }
 
             void *proc = reinterpret_cast<void *>(wglGetProcAddress(name));
-            if (proc != nullptr) {
+            const uintptr_t procBits = reinterpret_cast<uintptr_t>(proc);
+            if (procBits > 3u && proc != reinterpret_cast<void *>(-1)) {
                 return proc;
             }
 

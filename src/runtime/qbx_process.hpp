@@ -9,6 +9,9 @@
 #include <vector>
 
 #if defined(_WIN32)
+#    ifndef _WIN32_WINNT
+#        define _WIN32_WINNT 0x0600
+#    endif
 #    ifndef NOMINMAX
 #        define NOMINMAX
 #    endif
@@ -167,6 +170,129 @@ namespace QBX {
                 }
             }
 
+            /// Return true when the leading command token is a built-in command
+            /// of cmd.exe (so it is routed through cmd /c instead of direct spawn).
+            inline bool IsCmdBuiltin(std::string_view command) {
+                std::size_t i = 0;
+                while (i < command.size() && (command[i] == ' ' || command[i] == '\t')) {
+                    ++i;
+                }
+                if (i >= command.size() || command[i] == '"') {
+                    return false;
+                }
+                const std::size_t start = i;
+                while (i < command.size() && command[i] != ' ' && command[i] != '\t') {
+                    ++i;
+                }
+                std::string upper;
+                upper.reserve(i - start);
+                for (std::size_t k = start; k < i; ++k) {
+                    const unsigned char ch = static_cast<unsigned char>(command[k]);
+                    upper.push_back(static_cast<char>((ch >= 'a' && ch <= 'z') ? (ch - ('a' - 'A')) : ch));
+                }
+
+                static constexpr std::string_view kBuiltins[] = {
+                    "ASSOC", "BREAK",  "BCDBOOT",  "BCDEDIT",  "CALL",  "CD",   "CHDIR",  "CLS",   "COLOR", "COPY",     "DATE", "DEFRAG",
+                    "DEL",   "DIR",    "ECHO",     "ENDLOCAL", "ERASE", "EXIT", "FOR",    "FTYPE", "GOTO",  "GRAFTABL", "IF",   "MD",
+                    "MKDIR", "MKLINK", "MOVE",     "PATH",     "PAUSE", "POPD", "PROMPT", "PUSHD", "RD",    "REM",      "REN",  "RENAME",
+                    "RMDIR", "SET",    "SETLOCAL", "SHIFT",    "START", "TIME", "TITLE",  "TYPE",  "VER",   "VERIFY",   "VOL"};
+                for (std::string_view name : kBuiltins) {
+                    if (upper == name) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            /// Launch a Windows command line. When hideWindow is true, attaches
+            /// CREATE_NO_WINDOW and redirects std handles to NUL so headless/detached
+            /// environments never fail child console writes (e.g. cmd /c echo).
+            inline bool SpawnWinCommandLine(const std::string &commandLine, bool hideWindow, bool wait, int32_t *exitCode, std::string *errText) {
+                std::vector<char> commandBuffer(commandLine.begin(), commandLine.end());
+                commandBuffer.push_back('\0');
+
+                STARTUPINFOEXA siEx{};
+                siEx.StartupInfo.cb = sizeof(STARTUPINFOA);
+                DWORD creationFlags = hideWindow ? CREATE_NO_WINDOW : 0;
+                BOOL inheritHandles = FALSE;
+
+                HANDLE hNul = INVALID_HANDLE_VALUE;
+                LPPROC_THREAD_ATTRIBUTE_LIST attrList = nullptr;
+                std::vector<uint8_t> attrStorage;
+
+                if (hideWindow) {
+                    SECURITY_ATTRIBUTES sa{};
+                    sa.nLength = sizeof(sa);
+                    sa.bInheritHandle = TRUE;
+                    hNul = CreateFileA("NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
+                                       nullptr);
+                    if (hNul != INVALID_HANDLE_VALUE) {
+                        siEx.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+                        siEx.StartupInfo.hStdInput = hNul;
+                        siEx.StartupInfo.hStdOutput = hNul;
+                        siEx.StartupInfo.hStdError = hNul;
+                        inheritHandles = TRUE;
+
+                        SIZE_T attrSize = 0;
+                        InitializeProcThreadAttributeList(nullptr, 1, 0, &attrSize);
+                        if (attrSize > 0) {
+                            attrStorage.resize(attrSize);
+                            LPPROC_THREAD_ATTRIBUTE_LIST list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attrStorage.data());
+                            if (InitializeProcThreadAttributeList(list, 1, 0, &attrSize) &&
+                                UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, &hNul, sizeof(hNul), nullptr, nullptr)) {
+                                siEx.StartupInfo.cb = sizeof(STARTUPINFOEXA);
+                                siEx.lpAttributeList = list;
+                                creationFlags |= EXTENDED_STARTUPINFO_PRESENT;
+                                attrList = list;
+                            } else {
+                                DeleteProcThreadAttributeList(list);
+                            }
+                        }
+                    }
+                }
+
+                PROCESS_INFORMATION pi{};
+                BOOL created =
+                    CreateProcessA(nullptr, commandBuffer.data(), nullptr, nullptr, inheritHandles, creationFlags, nullptr, nullptr, &siEx.StartupInfo, &pi);
+
+                if (attrList != nullptr) {
+                    DeleteProcThreadAttributeList(attrList);
+                }
+                if (hNul != INVALID_HANDLE_VALUE) {
+                    CloseHandle(hNul);
+                }
+
+                if (!created) {
+                    if (errText) {
+                        char msg[256];
+                        std::snprintf(msg, sizeof(msg), "CreateProcess failed (error %lu)", static_cast<unsigned long>(GetLastError()));
+                        *errText = msg;
+                    }
+                    return false;
+                }
+
+                if (wait) {
+                    WaitForSingleObject(pi.hProcess, INFINITE);
+                    DWORD rc = 0;
+                    if (!GetExitCodeProcess(pi.hProcess, &rc)) {
+                        rc = 1;
+                    }
+                    CloseHandle(pi.hProcess);
+                    CloseHandle(pi.hThread);
+                    if (exitCode) {
+                        *exitCode = static_cast<int32_t>(rc);
+                    }
+                    return true;
+                }
+
+                CloseHandle(pi.hProcess);
+                CloseHandle(pi.hThread);
+                if (exitCode) {
+                    *exitCode = 0;
+                }
+                return true;
+            }
+
 #endif // _WIN32
 
         } // namespace detail
@@ -193,40 +319,11 @@ namespace QBX {
                 commandLine += detail::EscapeWinArg(arg);
             }
 
-            std::vector<char> commandBuffer(commandLine.begin(), commandLine.end());
-            commandBuffer.push_back('\0');
-
-            STARTUPINFOA startupInfo{};
-            startupInfo.cb = sizeof(startupInfo);
-            PROCESS_INFORMATION processInfo{};
-            DWORD creationFlags = hideWindow ? CREATE_NO_WINDOW : 0;
-
-            if (!CreateProcessA(nullptr, commandBuffer.data(), nullptr, nullptr, FALSE, creationFlags, nullptr, nullptr, &startupInfo, &processInfo)) {
-                if (errText) {
-                    char msg[256];
-                    std::snprintf(msg, sizeof(msg), "CreateProcess failed (error %lu)", static_cast<unsigned long>(GetLastError()));
-                    *errText = msg;
-                }
+            int32_t exitCode = 0;
+            if (!detail::SpawnWinCommandLine(commandLine, hideWindow, wait, &exitCode, errText)) {
                 return -1;
             }
-
-            if (!wait) {
-                CloseHandle(processInfo.hProcess);
-                CloseHandle(processInfo.hThread);
-                return 0;
-            }
-
-            WaitForSingleObject(processInfo.hProcess, INFINITE);
-
-            DWORD exitCode = 0;
-            if (!GetExitCodeProcess(processInfo.hProcess, &exitCode)) {
-                exitCode = 1;
-            }
-
-            CloseHandle(processInfo.hProcess);
-            CloseHandle(processInfo.hThread);
-
-            return static_cast<int32_t>(exitCode);
+            return exitCode;
 #else
             std::vector<char *> argv;
             argv.reserve(args.size() + 1);
@@ -317,38 +414,11 @@ namespace QBX {
             }
 
 #if defined(_WIN32)
-            // If the command does not contain shell metacharacters, try to run it
-            // directly. This avoids launching cmd.exe for simple program invocations
-            // like SHELL "notepad file.txt" and keeps SHELL useful even if the default
-            // shell is ever removed.
-            if (!detail::HasShellMetacharacters(command)) {
-                std::vector<char> commandBuffer(command.begin(), command.end());
-                commandBuffer.push_back('\0');
-
-                STARTUPINFOA si{};
-                si.cb = sizeof(si);
-                PROCESS_INFORMATION pi{};
-                DWORD creationFlags = hideWindow ? CREATE_NO_WINDOW : 0;
-
-                if (CreateProcessA(nullptr, commandBuffer.data(), nullptr, nullptr, FALSE, creationFlags, nullptr, nullptr, &si, &pi)) {
-                    if (wait) {
-                        WaitForSingleObject(pi.hProcess, INFINITE);
-                        DWORD rc = 0;
-                        if (!GetExitCodeProcess(pi.hProcess, &rc)) {
-                            rc = 1;
-                        }
-                        CloseHandle(pi.hProcess);
-                        CloseHandle(pi.hThread);
-                        if (exitCode) {
-                            *exitCode = static_cast<int32_t>(rc);
-                        }
-                        return 0;
-                    }
-                    CloseHandle(pi.hProcess);
-                    CloseHandle(pi.hThread);
-                    if (exitCode) {
-                        *exitCode = 0;
-                    }
+            // If the command does not contain shell metacharacters and is not a
+            // cmd.exe builtin, try to run it directly. This avoids launching
+            // cmd.exe for simple program invocations like SHELL "notepad file.txt".
+            if (!detail::HasShellMetacharacters(command) && !detail::IsCmdBuiltin(command)) {
+                if (detail::SpawnWinCommandLine(command, hideWindow, wait, exitCode, nullptr)) {
                     return 0;
                 }
 
@@ -418,44 +488,7 @@ namespace QBX {
             // The interpreter receives argv like ["/c", command] or ["-Command", command],
             // so redirection, pipelines and internal commands work as expected.
             std::string shellCommand = detail::EscapeWinArg(shell) + " " + detail::GetShellSwitch(shell) + " " + command;
-
-            std::vector<char> commandBuffer(shellCommand.begin(), shellCommand.end());
-            commandBuffer.push_back('\0');
-
-            STARTUPINFOA si{};
-            si.cb = sizeof(si);
-            PROCESS_INFORMATION pi{};
-            DWORD creationFlags = hideWindow ? CREATE_NO_WINDOW : 0;
-
-            if (!CreateProcessA(nullptr, commandBuffer.data(), nullptr, nullptr, FALSE, creationFlags, nullptr, nullptr, &si, &pi)) {
-                if (errText) {
-                    char msg[256];
-                    std::snprintf(msg, sizeof(msg), "CreateProcess failed (error %lu)", static_cast<unsigned long>(GetLastError()));
-                    *errText = msg;
-                }
-                return -1;
-            }
-
-            if (wait) {
-                WaitForSingleObject(pi.hProcess, INFINITE);
-                DWORD rc = 0;
-                if (!GetExitCodeProcess(pi.hProcess, &rc)) {
-                    rc = 1;
-                }
-                CloseHandle(pi.hProcess);
-                CloseHandle(pi.hThread);
-                if (exitCode) {
-                    *exitCode = static_cast<int32_t>(rc);
-                }
-                return 0;
-            }
-
-            CloseHandle(pi.hProcess);
-            CloseHandle(pi.hThread);
-            if (exitCode) {
-                *exitCode = 0;
-            }
-            return 0;
+            return detail::SpawnWinCommandLine(shellCommand, hideWindow, wait, exitCode, errText) ? 0 : -1;
 #else
             const char *shell = std::getenv("SHELL");
             if (!shell || !*shell) {

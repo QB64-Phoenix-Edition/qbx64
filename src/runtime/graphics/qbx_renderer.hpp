@@ -51,6 +51,7 @@ namespace QBX {
             int height = 0;
         };
 
+        bool SupportsRenderTextures();
         RenderTexture LoadRenderTexture(int width, int height);
         void UnloadRenderTexture(const RenderTexture &rt);
 

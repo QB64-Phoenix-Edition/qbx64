@@ -26426,6 +26426,12 @@ static GLADapiproc glad_gl_get_proc(void *vuserptr, const char *name) {
 
     if(userptr.gl_get_proc_address_ptr != NULL) {
         result = GLAD_GNUC_EXTENSION (GLADapiproc) userptr.gl_get_proc_address_ptr(name);
+#if GLAD_PLATFORM_WIN32
+        /* wglGetProcAddress may return 1, 2, 3, or -1 on failure for core/unsupported entry points. */
+        if ((size_t)result <= 3u || result == (GLADapiproc)(intptr_t)-1) {
+            result = NULL;
+        }
+#endif
     }
     if(result == NULL) {
         result = glad_dlsym_handle(userptr.handle, name);
