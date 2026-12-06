@@ -1,5 +1,5 @@
 // QBX64 String Utilities
-// Copyright (c) 2026 QB64 Phoenix Edition Team
+// Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #pragma once
 

@@ -1,5 +1,5 @@
 // QBX64 Runtime - Legacy MS-DOS Compatibility Routines
-// Copyright (c) 2026 QB64 Phoenix Edition Team
+// Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "qbx_error.hpp"
 #include <cstdint>
