@@ -404,6 +404,7 @@ namespace QBC {
     struct SelectStmt final : Stmt {
         ExprPtr testExpr;
         std::vector<CaseClause> cases;
+        bool everyCase = false;
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "Select";
@@ -636,7 +637,7 @@ namespace QBC {
     };
 
     struct OnEventStmt final : Stmt {
-        enum class EventType { Key, Timer, Strig, Pen, Play, Signal, UEvent };
+        enum class EventType { Key, Timer, Strig, Pen, Play, Com, Signal, UEvent };
         EventType eventType;
         ExprPtr n;
         ExprPtr interval;
@@ -733,9 +734,14 @@ namespace QBC {
     };
 
     struct OpenStmt final : Stmt {
+        enum class AccessMode : int32_t { Default = 0, Read = 1, Write = 2, ReadWrite = 3 };
+        enum class ShareMode : int32_t { Default = 0, Shared = 1, LockRead = 2, LockWrite = 3, LockReadWrite = 4 };
+
         ExprPtr fileName;
         ExprPtr legacyModeExpr;
         TokenKind mode = TokenKind::KwInput; // INPUT, OUTPUT, APPEND, RANDOM, BINARY
+        AccessMode accessMode = AccessMode::Default;
+        ShareMode shareMode = ShareMode::Default;
         std::optional<ExprPtr> fileNum;
         std::optional<ExprPtr> recLen;
 
@@ -1055,7 +1061,7 @@ namespace QBC {
     };
 
     struct ExitStmt final : Stmt {
-        enum class Target { Sub, Function, DefFn, For, Do, While, Select };
+        enum class Target { Sub, Function, DefFn, For, Do, While, Select, Case };
         Target target = Target::Sub;
 
         [[nodiscard]] std::string_view NodeKind() const override {

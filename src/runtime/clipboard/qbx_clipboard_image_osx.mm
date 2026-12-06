@@ -49,7 +49,9 @@ Image GetClipboardImageNative() {
   @autoreleasepool {
     NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
 
-    NSArray *types = @[ NSPasteboardTypePNG, @"public.png", @"public.jpeg" ];
+    NSArray *types = @[
+      NSPasteboardTypePNG, NSPasteboardTypeTIFF, @"public.png", @"public.jpeg"
+    ];
 
     NSData *data =
         [pasteboard dataForType:[pasteboard availableTypeFromArray:types]];
@@ -57,9 +59,19 @@ Image GetClipboardImageNative() {
       return Image{};
     }
 
+    NSData *loadData = data;
+    NSBitmapImageRep *rep = [NSBitmapImageRep imageRepWithData:data];
+    if (rep != nil) {
+      NSData *pngRep =
+          [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+      if (pngRep != nil) {
+        loadData = pngRep;
+      }
+    }
+
     std::vector<uint8_t> buffer;
-    buffer.resize(data.length);
-    std::memcpy(buffer.data(), data.bytes, data.length);
+    buffer.resize(loadData.length);
+    std::memcpy(buffer.data(), loadData.bytes, loadData.length);
 
     int width = 0;
     int height = 0;
@@ -89,14 +101,18 @@ bool SetClipboardImageNative(Image image) {
   @autoreleasepool {
     NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
 
-    // The image is 32-bit BGRA with alpha as the last byte
-    // (little-endian 0xAARRGGBB). NSBitmapImageRep uses
-    // NSBitmapFormatThirtyTwoBitLittleEndian with alpha-last.
-    NSBitmapFormat bitmapFormat = NSBitmapFormatThirtyTwoBitLittleEndian |
-                                  NSBitmapFormatAlphaNonpremultiplied;
+    const std::size_t numPixels =
+        static_cast<std::size_t>(image.width) * static_cast<std::size_t>(image.height);
+    std::vector<uint8_t> rgba(numPixels * 4);
+    const uint8_t *src = static_cast<const uint8_t *>(image.data);
+    for (std::size_t i = 0; i < numPixels; ++i) {
+      rgba[i * 4 + 0] = src[i * 4 + 2]; // R
+      rgba[i * 4 + 1] = src[i * 4 + 1]; // G
+      rgba[i * 4 + 2] = src[i * 4 + 0]; // B
+      rgba[i * 4 + 3] = src[i * 4 + 3]; // A
+    }
 
-    unsigned char *planes[1] = {static_cast<unsigned char *>(image.data)};
-
+    unsigned char *planes[1] = {rgba.data()};
     NSBitmapImageRep *bitmap =
         [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:planes
                                                 pixelsWide:image.width
@@ -106,7 +122,7 @@ bool SetClipboardImageNative(Image image) {
                                                   hasAlpha:YES
                                                   isPlanar:NO
                                             colorSpaceName:NSDeviceRGBColorSpace
-                                              bitmapFormat:bitmapFormat
+                                              bitmapFormat:NSBitmapFormatAlphaNonpremultiplied
                                                bytesPerRow:image.width * 4
                                               bitsPerPixel:32];
 
@@ -114,14 +130,21 @@ bool SetClipboardImageNative(Image image) {
       return false;
     }
 
-    NSData *data = bitmap.TIFFRepresentation;
-    if (!data) {
+    NSData *pngData =
+        [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    NSData *tiffData = bitmap.TIFFRepresentation;
+    [bitmap release];
+
+    if (!pngData && !tiffData) {
       return false;
     }
 
+    [pasteboard clearContents];
     bool result = false;
-    if ([pasteboard clearContents] &&
-        [pasteboard setData:data forType:NSPasteboardTypeTIFF]) {
+    if (pngData && [pasteboard setData:pngData forType:NSPasteboardTypePNG]) {
+      result = true;
+    }
+    if (tiffData && [pasteboard setData:tiffData forType:NSPasteboardTypeTIFF]) {
       result = true;
     }
 

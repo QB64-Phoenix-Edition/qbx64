@@ -1,0 +1,1 @@
+midisoundfont_deprecated.bas:1:1: error: $MIDISOUNDFONT is deprecated and not supported; use _MIDISOUNDBANK instead

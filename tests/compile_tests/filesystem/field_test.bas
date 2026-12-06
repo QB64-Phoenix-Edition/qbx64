@@ -1,3 +1,4 @@
+$CONSOLE:ONLY
 OPTION _EXPLICIT
 DIM filename AS STRING
 DIM A$, B$, X$, Y$
@@ -26,4 +27,5 @@ IF Y$ <> "      64" THEN _ASSERT 0
 
 CLOSE #1
 KILL filename
+_ECHO "PASS"
 SYSTEM

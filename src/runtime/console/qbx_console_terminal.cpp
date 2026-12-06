@@ -317,8 +317,17 @@ namespace QBX {
     }
 
     void Console::ConsoleTitle(const char *title) {
-        (void)title;
-        // Console title changes are not supported on POSIX platforms per QB64-PE docs.
+        if (s_terminal == nullptr || !s_terminal->isTtyOut || title == nullptr) {
+            return;
+        }
+        std::string sanitized;
+        for (const unsigned char *p = reinterpret_cast<const unsigned char *>(title); *p != '\0'; ++p) {
+            if (*p >= 0x20 && *p != 0x7F) {
+                sanitized.push_back(static_cast<char>(*p));
+            }
+        }
+        std::fprintf(stdout, "\033]0;%s\007", sanitized.c_str());
+        std::fflush(stdout);
     }
 
     void Console::SetControlChr(bool off) {
@@ -421,16 +430,55 @@ namespace QBX {
         Graphics::SetColor(fg, bg, border);
     }
 
+    namespace {
+
+        int32_t AsciiToAtScanCode(unsigned char uc) {
+            if (uc == '\r' || uc == '\n') {
+                return 28;
+            }
+            if (uc == '\b' || uc == 0x7F) {
+                return 14;
+            }
+            if (uc == '\t') {
+                return 15;
+            }
+            if (uc == 0x1B) {
+                return 1;
+            }
+            if (uc == ' ') {
+                return 57;
+            }
+            static constexpr int32_t Table[95] = {
+                57, 2,  40, 4,  5,  6,  8,  40, 10, 11, 9,  13, 51, 12, 52, 53, // ' '..'/'
+                11, 2,  3,  4,  5,  6,  7,  8,  9,  10, 39, 39, 51, 13, 52, 53, // '0'..'?'
+                3,  30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50, 49, 24, // '@'..'O'
+                25, 16, 19, 31, 20, 22, 47, 17, 45, 21, 44, 26, 43, 27, 7,  12, // 'P'..'_'
+                41, 30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50, 49, 24, // '`'..'o'
+                25, 16, 19, 31, 20, 22, 47, 17, 45, 21, 44, 26, 43, 27, 41      // 'p'..'~'
+            };
+            if (uc >= 0x20 && uc <= 0x7E) {
+                return Table[uc - 0x20];
+            }
+            return 0;
+        }
+
+    } // namespace
+
     void Console::FeedInput(char c) {
         if (s_inputClosed) {
             return;
         }
 
         const bool outputToTerminal = s_terminal != nullptr && s_terminal->isTtyOut;
+        const int32_t scanCode = AsciiToAtScanCode(static_cast<unsigned char>(c));
 
         if (c == '\r' || c == '\n') {
             std::lock_guard<std::mutex> lock(s_inputMutex);
             s_inputBuffer.push_back('\r');
+            if (scanCode != 0) {
+                s_consoleKeyQueue.push_back(scanCode);
+                s_consoleKeyQueue.push_back(-scanCode);
+            }
             if (outputToTerminal) {
                 TerminalWrite("\n");
             }
@@ -446,16 +494,34 @@ namespace QBX {
                     TerminalWrite("\b \b");
                 }
             }
+            if (scanCode != 0) {
+                s_consoleKeyQueue.push_back(scanCode);
+                s_consoleKeyQueue.push_back(-scanCode);
+            }
             s_inputCv.notify_all();
             return;
         }
 
-        if (c >= 0x20 && c <= 0x7E) {
+        const unsigned char uc = static_cast<unsigned char>(c);
+        if (uc >= 0x20 && uc != 0x7F) {
             std::lock_guard<std::mutex> lock(s_inputMutex);
             s_inputBuffer.push_back(c);
+            if (scanCode != 0) {
+                s_consoleKeyQueue.push_back(scanCode);
+                s_consoleKeyQueue.push_back(-scanCode);
+            }
             if (outputToTerminal) {
                 TerminalWriteChar(c);
             }
+            s_inputCv.notify_all();
+            return;
+        }
+
+        if (c == '\t') {
+            std::lock_guard<std::mutex> lock(s_inputMutex);
+            s_inputBuffer.push_back('\t');
+            s_consoleKeyQueue.push_back(15);
+            s_consoleKeyQueue.push_back(-15);
             s_inputCv.notify_all();
             return;
         }
@@ -485,7 +551,79 @@ namespace QBX {
         char buf[256];
         const ssize_t n = ::read(STDIN_FILENO, buf, sizeof(buf) - 1);
         if (n > 0) {
+            auto pushExtKey = [](unsigned char scanCode) {
+                std::lock_guard<std::mutex> lock(s_inputMutex);
+                s_inputBuffer.push_back('\0');
+                s_inputBuffer.push_back(static_cast<char>(scanCode));
+                s_consoleKeyQueue.push_back(static_cast<int32_t>(scanCode));
+                s_consoleKeyQueue.push_back(-static_cast<int32_t>(scanCode));
+                s_inputCv.notify_all();
+            };
+
             for (ssize_t i = 0; i < n; ++i) {
+                if (buf[i] == 0x1B && i + 2 < n && buf[i + 1] == '[') {
+                    const char code = buf[i + 2];
+                    if (code == 'A') {
+                        pushExtKey(72); // Up
+                        i += 2;
+                        continue;
+                    }
+                    if (code == 'B') {
+                        pushExtKey(80); // Down
+                        i += 2;
+                        continue;
+                    }
+                    if (code == 'C') {
+                        pushExtKey(77); // Right
+                        i += 2;
+                        continue;
+                    }
+                    if (code == 'D') {
+                        pushExtKey(75); // Left
+                        i += 2;
+                        continue;
+                    }
+                    if (code == 'H') {
+                        pushExtKey(71); // Home
+                        i += 2;
+                        continue;
+                    }
+                    if (code == 'F') {
+                        pushExtKey(79); // End
+                        i += 2;
+                        continue;
+                    }
+                    if (i + 3 < n && buf[i + 3] == '~') {
+                        unsigned char sc = 0;
+                        if (code == '2')
+                            sc = 82; // Insert
+                        else if (code == '3')
+                            sc = 83; // Delete
+                        else if (code == '5')
+                            sc = 73; // Page Up
+                        else if (code == '6')
+                            sc = 81; // Page Down
+                        if (sc != 0) {
+                            pushExtKey(sc);
+                            i += 3;
+                            continue;
+                        }
+                    }
+                } else if (buf[i] == 0x1B && i + 2 < n && buf[i + 1] == 'O') {
+                    const char code = buf[i + 2];
+                    if (code >= 'P' && code <= 'S') {
+                        pushExtKey(static_cast<unsigned char>(59 + (code - 'P'))); // F1..F4
+                        i += 2;
+                        continue;
+                    }
+                } else if (buf[i] == 0x1B && i + 1 == n) {
+                    std::lock_guard<std::mutex> lock(s_inputMutex);
+                    s_inputBuffer.push_back('\x1B');
+                    s_consoleKeyQueue.push_back(1);
+                    s_consoleKeyQueue.push_back(-1);
+                    s_inputCv.notify_all();
+                    continue;
+                }
                 FeedInput(buf[i]);
             }
             TerminalFlush();

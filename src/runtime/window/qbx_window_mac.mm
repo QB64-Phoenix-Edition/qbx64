@@ -1,4 +1,5 @@
 #include "qbx_window.hpp"
+#include "qbx_window_common.hpp"
 
 #if defined(__APPLE__)
 
@@ -6,10 +7,14 @@
 // qbx_window_x11.cpp and is compiled only when __APPLE__ is defined.
 
 #include <Cocoa/Cocoa.h>
+#include <IOKit/hid/IOHIDManager.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #include <dlfcn.h>
 
+#include <algorithm>
 #include <array>
+#include <deque>
+#include <mutex>
 #include <queue>
 #include <string>
 
@@ -32,17 +37,44 @@ struct State {
   bool cursorHidden = false;
 
   std::bitset<QBX::Window::KeyStateCount> keyDown{};
+  std::bitset<QBX::Window::KeyStateCount> keyPressedEdges{};
   std::bitset<QBX::Window::KeyboardButtonCount> keyboardButtons{};
   std::queue<int> keyPressed;
   std::queue<int> charPressed;
 
   Vec2 mousePos{};
+  float mouseDeltaX = 0.0f;
+  float mouseDeltaY = 0.0f;
   float mouseWheel = 0.0f;
   float mouseHWheel = 0.0f;
   NSCursor *customCursor = nil;
   std::array<bool, MouseButtonCount> mouseDown{};
-  std::queue<int> mousePressed;
-  std::queue<int> mouseReleased;
+  std::deque<int> mousePressed;
+  std::deque<int> mouseReleased;
+
+  struct GamepadAxis {
+    IOHIDElementRef element = nullptr;
+    CFIndex minVal = 0;
+    CFIndex maxVal = 255;
+  };
+  struct GamepadSlot {
+    IOHIDDeviceRef device = nullptr;
+    bool available = false;
+    std::string name;
+    int axisCount = 0;
+    int buttonCount = 0;
+    std::array<GamepadAxis, 8> axisElems{};
+    std::array<IOHIDElementRef, 32> buttonElems{};
+    std::array<float, 8> axes{};
+    std::array<bool, 32> buttons{};
+  };
+  IOHIDManagerRef hidManager = nullptr;
+  std::array<GamepadSlot, 4> gamepads{};
+  std::queue<int> gamepadButtonPressed;
+  uint32_t gamepadProbeCounter = 0;
+
+  std::mutex dropMtx;
+  std::vector<std::string> droppedFiles;
 };
 
 State &S() {
@@ -58,11 +90,12 @@ void ProcessFlagsChanged(NSEvent *event);
 void ProcessMouseButton(int button, bool down, NSEvent *event);
 void ProcessMouseMove(NSEvent *event);
 void ProcessScrollWheel(NSEvent *event);
+void ProcessDroppedFiles(NSArray<NSURL *> *urls);
 
 } // namespace Window
 } // namespace QBX
 
-@interface QBXView : NSView
+@interface QBXView : NSView <NSDraggingDestination>
 @end
 
 @implementation QBXView
@@ -129,6 +162,23 @@ void ProcessScrollWheel(NSEvent *event);
 
 - (void)scrollWheel:(NSEvent *)event {
   QBX::Window::ProcessScrollWheel(event);
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+  (void)sender;
+  return NSDragOperationCopy;
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+  NSPasteboard *pb = [sender draggingPasteboard];
+  NSArray<NSURL *> *urls =
+      [pb readObjectsForClasses:@[ [NSURL class] ]
+                        options:@{NSPasteboardURLReadingFileURLsOnlyKey : @YES}];
+  if (urls != nil && [urls count] > 0) {
+    QBX::Window::ProcessDroppedFiles(urls);
+    return YES;
+  }
+  return NO;
 }
 
 @end
@@ -507,6 +557,9 @@ void SetKeyState(int key, bool down) {
     return;
   }
   State &s = S();
+  if (down && !s.keyDown.test(static_cast<std::size_t>(key))) {
+    s.keyPressedEdges.set(static_cast<std::size_t>(key));
+  }
   s.keyDown.set(static_cast<std::size_t>(key), down);
 
   switch (key) {
@@ -566,6 +619,13 @@ void UpdateMousePosition(NSEvent *event) {
 
 void ProcessKeyEvent(NSEvent *event, bool down) {
   const unsigned short code = [event keyCode];
+  if (down && ![event isARepeat] &&
+      ([event modifierFlags] & NSEventModifierFlagOption) != 0 &&
+      (code == 36 || code == 76)) {
+    if (Internal::TryCycleFullscreen()) {
+      return;
+    }
+  }
   SetKeyboardButton(MapMacKeyCodeToButton0(code), down);
   int key = MapKeyCode(code);
   SetKeyState(key, down);
@@ -644,18 +704,39 @@ void ProcessMouseButton(int button, bool down, NSEvent *event) {
   State &s = S();
   s.mouseDown[static_cast<std::size_t>(button)] = down;
   if (down) {
-    s.mousePressed.push(button);
+    s.mousePressed.push_back(button);
   } else {
-    s.mouseReleased.push(button);
+    s.mouseReleased.push_back(button);
   }
 }
 
-void ProcessMouseMove(NSEvent *event) { UpdateMousePosition(event); }
+void ProcessMouseMove(NSEvent *event) {
+  UpdateMousePosition(event);
+  State &s = S();
+  s.mouseDeltaX += static_cast<float>([event deltaX]);
+  s.mouseDeltaY += static_cast<float>([event deltaY]);
+}
 
 void ProcessScrollWheel(NSEvent *event) {
   UpdateMousePosition(event);
   S().mouseWheel += static_cast<float>([event deltaY]);
   S().mouseHWheel += static_cast<float>([event deltaX]);
+}
+
+void ProcessDroppedFiles(NSArray<NSURL *> *urls) {
+  if (urls == nil) {
+    return;
+  }
+  State &s = S();
+  std::lock_guard<std::mutex> lock(s.dropMtx);
+  for (NSURL *url in urls) {
+    if ([url isFileURL]) {
+      const char *fsPath = [url fileSystemRepresentation];
+      if (fsPath != nullptr && fsPath[0] != '\0') {
+        s.droppedFiles.emplace_back(fsPath);
+      }
+    }
+  }
 }
 
 bool Initialize(int width, int height, const std::string &title, bool hidden,
@@ -731,6 +812,8 @@ bool Initialize(int width, int height, const std::string &title, bool hidden,
                                         defer:NO];
     [window setTitle:[NSString stringWithUTF8String:title.c_str()]];
     [window setReleasedWhenClosed:NO];
+    [window setAcceptsMouseMovedEvents:YES];
+    [window setCollectionBehavior:NSWindowCollectionBehaviorFullScreenPrimary];
 
     // Center the window on the primary screen by default.
     NSScreen *screen = [window screen];
@@ -767,7 +850,15 @@ bool Initialize(int width, int height, const std::string &title, bool hidden,
     s.height = height;
     s.resizable = resizable;
     s.hidden = hidden;
-    s.shouldClose = false;
+    if (s.hidManager != nullptr) {
+    IOHIDManagerClose(s.hidManager, kIOHIDOptionsTypeNone);
+    CFRelease(s.hidManager);
+    s.hidManager = nullptr;
+  }
+  for (auto &slot : s.gamepads) {
+    slot = State::GamepadSlot{};
+  }
+  s.shouldClose = false;
 
     if (!hidden) {
       [window makeKeyAndOrderFront:nil];
@@ -799,6 +890,14 @@ void Shutdown() {
   s.window = nil;
   s.view = nil;
 
+  if (s.hidManager != nullptr) {
+    IOHIDManagerClose(s.hidManager, kIOHIDOptionsTypeNone);
+    CFRelease(s.hidManager);
+    s.hidManager = nullptr;
+  }
+  for (auto &slot : s.gamepads) {
+    slot = State::GamepadSlot{};
+  }
   s.shouldClose = false;
   s.hidden = false;
   s.resizable = true;
@@ -830,6 +929,7 @@ void PollEvents() {
       [NSApp sendEvent:event];
     }
   }
+  PollGamepads();
 }
 
 void SwapBuffers() {
@@ -953,17 +1053,107 @@ bool IsMinimized() {
   return s.window != nil && [s.window isMiniaturized] == YES;
 }
 
-static int g_fullscreenMode = 0;
-static int g_fullscreenSmooth = 0;
-
 void SetFullscreen(int mode, int smooth) {
-  g_fullscreenMode = mode;
-  g_fullscreenSmooth = (smooth != 0) ? -1 : 0;
+  State &s = S();
+  const int sanitizedMode = (mode == 1 || mode == 2) ? mode : 0;
+  const int sanitizedSmooth = (sanitizedMode != 0 && smooth != 0) ? -1 : 0;
+
+  if (s.window != nil) {
+    const bool currentlyFull =
+        ([s.window styleMask] & NSWindowStyleMaskFullScreen) != 0;
+    if ((sanitizedMode != 0) != currentlyFull) {
+      [s.window toggleFullScreen:nil];
+    }
+    NSView *contentView = [s.window contentView];
+    if (contentView != nil) {
+      NSSize contentSize = [contentView bounds].size;
+      s.width = static_cast<int>(contentSize.width);
+      s.height = static_cast<int>(contentSize.height);
+    }
+  }
+
+  Internal::RecordFullscreenState(sanitizedMode, sanitizedSmooth);
 }
 
-int GetFullscreen() { return g_fullscreenMode; }
+static NSImage *CreateNSImageFromBgra(const uint32_t *pixels, int width,
+                                      int height) {
+  NSBitmapImageRep *rep =
+      [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nil
+                                              pixelsWide:width
+                                              pixelsHigh:height
+                                           bitsPerSample:8
+                                         samplesPerPixel:4
+                                                hasAlpha:YES
+                                                isPlanar:NO
+                                          colorSpaceName:NSDeviceRGBColorSpace
+                                            bitmapFormat:0
+                                             bytesPerRow:width * 4
+                                            bitsPerPixel:32];
+  if (rep == nil) {
+    return nil;
+  }
+  uint8_t *bitmapData = [rep bitmapData];
+  for (int y = 0; y < height; ++y) {
+    for (int x = 0; x < width; ++x) {
+      const uint32_t p = pixels[y * width + x];
+      const int offset = (y * width + x) * 4;
+      bitmapData[offset + 0] = static_cast<uint8_t>((p >> 16) & 0xFF);
+      bitmapData[offset + 1] = static_cast<uint8_t>((p >> 8) & 0xFF);
+      bitmapData[offset + 2] = static_cast<uint8_t>(p & 0xFF);
+      bitmapData[offset + 3] = static_cast<uint8_t>((p >> 24) & 0xFF);
+    }
+  }
+  NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(width, height)];
+  [image addRepresentation:rep];
+  [rep release];
+  return image;
+}
 
-int GetFullscreenSmooth() { return g_fullscreenSmooth; }
+void SetIcon(const uint32_t *pixels, int width, int height,
+             const uint32_t *smallPixels, int smallWidth, int smallHeight) {
+  (void)smallPixels;
+  (void)smallWidth;
+  (void)smallHeight;
+  if (pixels == nullptr || width <= 0 || height <= 0) {
+    ResetIcon();
+    return;
+  }
+  @autoreleasepool {
+    NSImage *image = CreateNSImageFromBgra(pixels, width, height);
+    if (image != nil) {
+      [NSApp setApplicationIconImage:image];
+      [image release];
+    }
+  }
+}
+
+void SetAcceptFileDrop(bool enabled) {
+  State &s = S();
+  if (s.view == nil) {
+    return;
+  }
+  @autoreleasepool {
+    if (enabled) {
+      [s.view registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]];
+    } else {
+      [s.view unregisterDraggedTypes];
+    }
+  }
+}
+
+std::vector<std::string> TakeDroppedFiles() {
+  State &s = S();
+  std::lock_guard<std::mutex> lock(s.dropMtx);
+  std::vector<std::string> out = std::move(s.droppedFiles);
+  s.droppedFiles.clear();
+  return out;
+}
+
+void ResetIcon() {
+  @autoreleasepool {
+    [NSApp setApplicationIconImage:nil];
+  }
+}
 
 void HideCursor() {
   State &s = S();
@@ -987,6 +1177,7 @@ static bool s_macMouseLocked = false;
 
 void SetMouseLock(bool locked) {
   s_macMouseLocked = locked;
+  CGAssociateMouseAndMouseCursorPosition(locked ? FALSE : TRUE);
   if (locked) {
     HideCursor();
   } else {
@@ -1003,45 +1194,28 @@ void SetCustomCursor(const uint32_t *pixels, int width, int height,
     return;
   }
   @autoreleasepool {
-    NSBitmapImageRep *rep =
-        [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nil
-                                                pixelsWide:width
-                                                pixelsHigh:height
-                                             bitsPerSample:8
-                                           samplesPerPixel:4
-                                                  hasAlpha:YES
-                                                  isPlanar:NO
-                                            colorSpaceName:NSDeviceRGBColorSpace
-                                              bitmapFormat:0
-                                               bytesPerRow:width * 4
-                                              bitsPerPixel:32];
-    if (rep == nil) {
+    NSImage *image = CreateNSImageFromBgra(pixels, width, height);
+    if (image == nil) {
       return;
     }
-    uint8_t *bitmapData = [rep bitmapData];
-    for (int y = 0; y < height; ++y) {
-      for (int x = 0; x < width; ++x) {
-        uint32_t p = pixels[y * width + x];
-        int offset = (y * width + x) * 4;
-        bitmapData[offset + 0] = static_cast<uint8_t>((p >> 16) & 0xFF); // R
-        bitmapData[offset + 1] = static_cast<uint8_t>((p >> 8) & 0xFF);  // G
-        bitmapData[offset + 2] = static_cast<uint8_t>(p & 0xFF);         // B
-        bitmapData[offset + 3] = static_cast<uint8_t>((p >> 24) & 0xFF); // A
-      }
-    }
-    NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(width, height)];
-    [image addRepresentation:rep];
     NSCursor *cursor =
         [[NSCursor alloc] initWithImage:image
                                 hotSpot:NSMakePoint(hotspotX, hotspotY)];
+    [image release];
     [cursor set];
+    if (S().customCursor != nil) {
+      [S().customCursor release];
+    }
     S().customCursor = cursor;
   }
 }
 
 void ResetCustomCursor() {
   [[NSCursor arrowCursor] set];
-  S().customCursor = nil;
+  if (S().customCursor != nil) {
+    [S().customCursor release];
+    S().customCursor = nil;
+  }
 }
 
 void SetSizeLimits(bool hasMin, int minWidth, int minHeight, bool hasMax,
@@ -1160,8 +1334,16 @@ void GetKeyboardButtonsDown(std::bitset<KeyboardButtonCount> &out) {
   out = S().keyboardButtons;
 }
 
-bool IsKeyPressed(int /*key*/) {
-  // The queued key-press API does not retain per-key pressed state.
+bool IsKeyPressed(int key) {
+  if (key < 0 || static_cast<std::size_t>(key) >= KeyStateCount) {
+    return false;
+  }
+  State &s = S();
+  const std::size_t idx = static_cast<std::size_t>(key);
+  if (s.keyPressedEdges.test(idx)) {
+    s.keyPressedEdges.reset(idx);
+    return true;
+  }
   return false;
 }
 
@@ -1197,9 +1379,69 @@ bool GetNumLockState() {
   return (flags & kCGEventFlagMaskNumericPad) != 0;
 }
 
-bool GetScrollLockState() { return false; }
+bool GetScrollLockState() {
+  if (CGEventSourceKeyState(kCGEventSourceStateHIDSystemState, 0x6B)) {
+    return true;
+  }
+  IOHIDManagerRef mgr =
+      IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone);
+  if (!mgr) {
+    return false;
+  }
+  NSDictionary *matching = @{
+    @kIOHIDDeviceUsagePageKey : @(kHIDPage_GenericDesktop),
+    @kIOHIDDeviceUsageKey : @(kHIDUsage_GD_Keyboard)
+  };
+  IOHIDManagerSetDeviceMatching(mgr, (__bridge CFDictionaryRef)matching);
+  if (IOHIDManagerOpen(mgr, kIOHIDOptionsTypeNone) != kIOReturnSuccess) {
+    CFRelease(mgr);
+    return false;
+  }
+  bool active = false;
+  CFSetRef devs = IOHIDManagerCopyDevices(mgr);
+  if (devs) {
+    CFIndex n = CFSetGetCount(devs);
+    if (n > 0) {
+      std::vector<const void *> vals(static_cast<std::size_t>(n));
+      CFSetGetValues(devs, vals.data());
+      for (CFIndex i = 0; i < n && !active; ++i) {
+        auto dev = static_cast<IOHIDDeviceRef>(const_cast<void *>(vals[i]));
+        CFArrayRef elems = IOHIDDeviceCopyMatchingElements(dev, NULL, kIOHIDOptionsTypeNone);
+        if (elems) {
+          CFIndex ec = CFArrayGetCount(elems);
+          for (CFIndex j = 0; j < ec; ++j) {
+            auto el = static_cast<IOHIDElementRef>(const_cast<void *>(CFArrayGetValueAtIndex(elems, j)));
+            if (IOHIDElementGetUsagePage(el) == kHIDPage_LEDs &&
+                IOHIDElementGetUsage(el) == kHIDUsage_LED_ScrollLock) {
+              IOHIDValueRef val = nullptr;
+              if (IOHIDDeviceGetValue(dev, el, &val) == kIOReturnSuccess && val) {
+                if (IOHIDValueGetIntegerValue(val) != 0) {
+                  active = true;
+                  break;
+                }
+              }
+            }
+          }
+          CFRelease(elems);
+        }
+      }
+    }
+    CFRelease(devs);
+  }
+  IOHIDManagerClose(mgr, kIOHIDOptionsTypeNone);
+  CFRelease(mgr);
+  return active;
+}
 
 Vec2 GetMousePosition() { return S().mousePos; }
+
+Vec2 GetMouseDelta() {
+  State &s = S();
+  Vec2 d{s.mouseDeltaX, s.mouseDeltaY};
+  s.mouseDeltaX = 0.0f;
+  s.mouseDeltaY = 0.0f;
+  return d;
+}
 
 float GetMouseWheelMove(int axis) {
   State &s = S();
@@ -1225,8 +1467,9 @@ bool IsMouseButtonPressed(int button) {
     return false;
   }
   State &s = S();
-  if (!s.mousePressed.empty() && s.mousePressed.front() == button) {
-    s.mousePressed.pop();
+  auto it = std::find(s.mousePressed.begin(), s.mousePressed.end(), button);
+  if (it != s.mousePressed.end()) {
+    s.mousePressed.erase(it);
     return true;
   }
   return false;
@@ -1237,22 +1480,206 @@ bool IsMouseButtonReleased(int button) {
     return false;
   }
   State &s = S();
-  if (!s.mouseReleased.empty() && s.mouseReleased.front() == button) {
-    s.mouseReleased.pop();
+  auto it = std::find(s.mouseReleased.begin(), s.mouseReleased.end(), button);
+  if (it != s.mouseReleased.end()) {
+    s.mouseReleased.erase(it);
     return true;
   }
   return false;
 }
 
-bool IsGamepadAvailable(int /*gamepad*/) { return false; }
+void PollGamepads() {
+  State &s = S();
+  if (s.hidManager == nullptr) {
+    s.hidManager =
+        IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone);
+    if (s.hidManager != nullptr) {
+      int pages[] = {kHIDPage_GenericDesktop};
+      int usages[] = {kHIDUsage_GD_Joystick, kHIDUsage_GD_GamePad,
+                      kHIDUsage_GD_MultiAxisController};
+      CFMutableArrayRef criteria =
+          CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
+      for (int u : usages) {
+        CFMutableDictionaryRef dict = CFDictionaryCreateMutable(
+            kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks,
+            &kCFTypeDictionaryValueCallBacks);
+        CFNumberRef pageNum =
+            CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &pages[0]);
+        CFNumberRef usageNum =
+            CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &u);
+        CFDictionarySetValue(dict, CFSTR(kIOHIDDeviceUsagePageKey), pageNum);
+        CFDictionarySetValue(dict, CFSTR(kIOHIDDeviceUsageKey), usageNum);
+        CFArrayAppendValue(criteria, dict);
+        CFRelease(pageNum);
+        CFRelease(usageNum);
+        CFRelease(dict);
+      }
+      IOHIDManagerSetDeviceMatchingMultiple(s.hidManager, criteria);
+      CFRelease(criteria);
+      IOHIDManagerOpen(s.hidManager, kIOHIDOptionsTypeNone);
+    }
+  }
+  if (s.hidManager == nullptr) {
+    return;
+  }
 
-const char *GetGamepadName(int /*gamepad*/) { return nullptr; }
+  const uint32_t probeTick = s.gamepadProbeCounter++;
+  if (probeTick == 0 || (probeTick % 60) == 0) {
+    CFSetRef devSet = IOHIDManagerCopyDevices(s.hidManager);
+    for (auto &slot : s.gamepads) {
+      slot.available = false;
+      slot.axisCount = 0;
+      slot.buttonCount = 0;
+    }
+    if (devSet != nullptr) {
+      CFIndex count = CFSetGetCount(devSet);
+      std::vector<const void *> vals(static_cast<std::size_t>(count));
+      CFSetGetValues(devSet, vals.data());
+      std::size_t slotIdx = 0;
+      for (CFIndex i = 0; i < count && slotIdx < s.gamepads.size(); ++i) {
+        IOHIDDeviceRef dev =
+            static_cast<IOHIDDeviceRef>(const_cast<void *>(vals[i]));
+        auto &slot = s.gamepads[slotIdx];
+        slot.device = dev;
+        slot.available = true;
+        slot.name = "Controller " + std::to_string(slotIdx + 1);
+        CFTypeRef prod = IOHIDDeviceGetProperty(dev, CFSTR(kIOHIDProductKey));
+        if (prod != nullptr && CFGetTypeID(prod) == CFStringGetTypeID()) {
+          char buf[128] = {};
+          if (CFStringGetCString(static_cast<CFStringRef>(prod), buf,
+                                 sizeof(buf), kCFStringEncodingUTF8)) {
+            slot.name = buf;
+          }
+        }
+        CFArrayRef elems = IOHIDDeviceCopyMatchingElements(
+            dev, nullptr, kIOHIDOptionsTypeNone);
+        if (elems != nullptr) {
+          CFIndex ec = CFArrayGetCount(elems);
+          for (CFIndex ei = 0; ei < ec; ++ei) {
+            IOHIDElementRef elem = static_cast<IOHIDElementRef>(
+                const_cast<void *>(CFArrayGetValueAtIndex(elems, ei)));
+            const uint32_t up = IOHIDElementGetUsagePage(elem);
+            const uint32_t u = IOHIDElementGetUsage(elem);
+            if (up == kHIDPage_Button && u >= 1 && slot.buttonCount < 32) {
+              slot.buttonElems[static_cast<std::size_t>(slot.buttonCount++)] =
+                  elem;
+            } else if (up == kHIDPage_GenericDesktop && u >= kHIDUsage_GD_X &&
+                       u <= kHIDUsage_GD_Rz && slot.axisCount < 8) {
+              auto &ax = slot.axisElems[static_cast<std::size_t>(slot.axisCount++)];
+              ax.element = elem;
+              ax.minVal = IOHIDElementGetLogicalMin(elem);
+              ax.maxVal = IOHIDElementGetLogicalMax(elem);
+            }
+          }
+          CFRelease(elems);
+        }
+        ++slotIdx;
+      }
+      CFRelease(devSet);
+    }
+  }
 
-bool IsGamepadButtonDown(int /*gamepad*/, int /*button*/) { return false; }
+  for (auto &slot : s.gamepads) {
+    if (!slot.available || slot.device == nullptr) {
+      continue;
+    }
+    for (int a = 0; a < slot.axisCount; ++a) {
+      IOHIDValueRef val = nullptr;
+      if (IOHIDDeviceGetValue(slot.device, slot.axisElems[a].element, &val) ==
+              kIOReturnSuccess &&
+          val != nullptr) {
+        const CFIndex raw = IOHIDValueGetIntegerValue(val);
+        const CFIndex minV = slot.axisElems[a].minVal;
+        const CFIndex maxV = slot.axisElems[a].maxVal;
+        if (maxV > minV) {
+          const float n = (static_cast<float>(raw - minV) /
+                           static_cast<float>(maxV - minV)) *
+                              2.0f -
+                          1.0f;
+          slot.axes[a] = std::clamp(n, -1.0f, 1.0f);
+        }
+      }
+    }
+    for (int b = 0; b < slot.buttonCount; ++b) {
+      IOHIDValueRef val = nullptr;
+      if (IOHIDDeviceGetValue(slot.device, slot.buttonElems[b], &val) ==
+              kIOReturnSuccess &&
+          val != nullptr) {
+        const bool down = (IOHIDValueGetIntegerValue(val) != 0);
+        if (down && !slot.buttons[b] && s.gamepadButtonPressed.size() < 128) {
+          s.gamepadButtonPressed.push(b + 1);
+        }
+        slot.buttons[b] = down;
+      }
+    }
+  }
+}
 
-float GetGamepadAxisMovement(int /*gamepad*/, int /*axis*/) { return 0.0f; }
+bool IsGamepadAvailable(int gamepad) {
+  State &s = S();
+  if (gamepad < 0 || static_cast<std::size_t>(gamepad) >= s.gamepads.size()) {
+    return false;
+  }
+  return s.gamepads[static_cast<std::size_t>(gamepad)].available;
+}
 
-int GetGamepadButtonPressed() { return 0; }
+const char *GetGamepadName(int gamepad) {
+  State &s = S();
+  if (!IsGamepadAvailable(gamepad)) {
+    return nullptr;
+  }
+  return s.gamepads[static_cast<std::size_t>(gamepad)].name.c_str();
+}
+
+int GetGamepadButtonCount(int gamepad) {
+  State &s = S();
+  if (!IsGamepadAvailable(gamepad)) {
+    return 0;
+  }
+  return s.gamepads[static_cast<std::size_t>(gamepad)].buttonCount;
+}
+
+int GetGamepadAxisCount(int gamepad) {
+  State &s = S();
+  if (!IsGamepadAvailable(gamepad)) {
+    return 0;
+  }
+  return s.gamepads[static_cast<std::size_t>(gamepad)].axisCount;
+}
+
+bool IsGamepadButtonDown(int gamepad, int button) {
+  State &s = S();
+  if (!IsGamepadAvailable(gamepad) || button < 0 || button >= 32) {
+    return false;
+  }
+  const auto &slot = s.gamepads[static_cast<std::size_t>(gamepad)];
+  if (button >= slot.buttonCount) {
+    return false;
+  }
+  return slot.buttons[static_cast<std::size_t>(button)];
+}
+
+float GetGamepadAxisMovement(int gamepad, int axis) {
+  State &s = S();
+  if (!IsGamepadAvailable(gamepad) || axis < 0 || axis >= 8) {
+    return 0.0f;
+  }
+  const auto &slot = s.gamepads[static_cast<std::size_t>(gamepad)];
+  if (axis >= slot.axisCount) {
+    return 0.0f;
+  }
+  return slot.axes[static_cast<std::size_t>(axis)];
+}
+
+int GetGamepadButtonPressed() {
+  State &s = S();
+  if (s.gamepadButtonPressed.empty()) {
+    return 0;
+  }
+  const int btn = s.gamepadButtonPressed.front();
+  s.gamepadButtonPressed.pop();
+  return btn;
+}
 
 void Minimize() {
   State &s = S();
@@ -1338,6 +1765,7 @@ void ScreenPrint(const QBX::DString &text) {
   NSUInteger len = [nsStr length];
   unichar *chars = (unichar *)std::malloc(len * sizeof(unichar));
   [nsStr getCharacters:chars range:NSMakeRange(0, len)];
+  [nsStr release];
 
   CGEventRef event = CGEventCreateKeyboardEvent(NULL, 0, true);
   if (event) {
@@ -1395,6 +1823,8 @@ Image ScreenImage(int x, int y, int width, int height) {
                }
                dispatch_semaphore_signal(sem);
              }];
+    [filter release];
+    [config release];
   }];
 
   dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
@@ -1416,8 +1846,8 @@ Image ScreenImage(int x, int y, int width, int height) {
   CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
   CGContextRef context = CGBitmapContextCreate(
       buffer, w, h, 8, w * 4, colorSpace,
-      static_cast<uint32_t>(kCGImageAlphaPremultipliedLast) |
-          static_cast<uint32_t>(kCGBitmapByteOrder32Big));
+      static_cast<uint32_t>(kCGImageAlphaPremultipliedFirst) |
+          static_cast<uint32_t>(kCGBitmapByteOrder32Little));
   CGColorSpaceRelease(colorSpace);
 
   if (context) {

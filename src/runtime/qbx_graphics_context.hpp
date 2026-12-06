@@ -155,6 +155,9 @@ namespace QBX {
         void SetTitle(std::string title);
         int64_t GetIcon() const;
         void SetIcon(int64_t icon);
+        void RegisterDefaultIcon(const uint8_t *data, std::size_t size);
+        bool HasDefaultIcon() const;
+        bool ApplyDefaultIcon();
 
         // File drop state
         void AcceptFileDrop(bool enabled);
@@ -206,8 +209,8 @@ namespace QBX {
         int64_t InitializeConsoleImage();
         int64_t ConsoleImageHandle() const;
         bool IsConsoleImage(int64_t handle) const;
-        int64_t HardwareLayerHandle() const;
-        int64_t Hardware1LayerHandle() const;
+        int64_t HardwareLayerHandle();
+        int64_t Hardware1LayerHandle();
 
         // Screen pages
         int64_t GetScreenMode() const;
@@ -331,7 +334,7 @@ namespace QBX {
         void UnloadBuiltinFonts();
         void InitializeHardwareLayers();
         Color GetTextColor(uint32_t attr, const ImageState &state) const;
-        void CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data);
+        void CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data, int32_t horizScale = 1);
         bool BuildFontFromTtf(FontData &bf, std::vector<uint8_t> data, int64_t size, const char *style);
         bool StyleContains(const char *style, std::string_view option) const;
         void UpdatePalettedTexture(std::size_t index);
@@ -362,6 +365,7 @@ namespace QBX {
         bool m_resizable = true;
         std::atomic<int32_t> m_resizeMode{0};
         int64_t m_icon = 0;
+        std::vector<uint8_t> m_defaultIconBytes;
         std::string m_title;
 
         std::atomic<bool> m_active{false};
@@ -414,8 +418,11 @@ namespace QBX {
 
       private:
         FontData m_font8;
+        FontData m_font9;
         FontData m_font14;
+        FontData m_font15;
         FontData m_font16;
+        FontData m_font17;
         std::unordered_map<int64_t, std::unique_ptr<FontData>> m_loadedFonts;
         int64_t m_nextFontHandle = 256;
     };

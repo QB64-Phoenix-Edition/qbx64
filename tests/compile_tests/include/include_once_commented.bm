@@ -1,0 +1,3 @@
+'$INCLUDEONCE
+DIM SHARED onceCount AS LONG
+onceCount = onceCount + 1

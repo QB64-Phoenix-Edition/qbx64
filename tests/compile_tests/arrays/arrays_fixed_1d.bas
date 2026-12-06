@@ -1,4 +1,4 @@
-'$CONSOLE:ONLY
+$CONSOLE:ONLY
 
 ' Test 1D fixed arrays with various bounds
 REM Test basic 0-based indexing

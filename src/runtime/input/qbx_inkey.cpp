@@ -9,14 +9,19 @@ namespace QBX {
 
         DString Inkey() {
             int32_t codepoint = Console::ReadChar();
-            if (codepoint > 0 && codepoint <= 127) {
-                return DString(std::string(1, static_cast<char>(codepoint)));
+            if (codepoint >= 0) {
+                if (codepoint == 0) {
+                    const int32_t ext = Console::ReadChar();
+                    if (ext >= 0) {
+                        std::string pair(2, '\0');
+                        pair[1] = static_cast<char>(ext & 0xFF);
+                        return DString(pair.data(), 2);
+                    }
+                    return DString("");
+                }
+                return DString(std::string(1, static_cast<char>(codepoint & 0xFF)));
             }
-            codepoint = InputState::CharPressed();
-            if (codepoint > 0 && codepoint <= 127) {
-                return DString(std::string(1, static_cast<char>(codepoint)));
-            }
-            return DString("");
+            return InputState::Inkey();
         }
 
     } // namespace Input

@@ -1,6 +1,9 @@
+#include "graphics/stb/stb_image.h"
+#include "qbx_color.hpp"
 #include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
+#include "qbx_graphics_internal.hpp"
 #include "qbx_input_state.hpp"
 #include "qbx_mainloop.hpp"
 #include "window/qbx_window.hpp"
@@ -8,6 +11,10 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace QBX {
+    Image LoadCurIcoImage(const uint8_t *data, int32_t dataSize);
+}
 
 namespace QBX {
 
@@ -235,10 +242,187 @@ namespace QBX {
         }
     }
 
+    void Graphics::SetFullscreen(int32_t mode, int32_t smooth) {
+        if (!Graphics::IsActive()) {
+            Window::SetFullscreen(mode, smooth);
+            return;
+        }
+        if (MainLoop::IsMainThread()) {
+            Window::SetFullscreen(mode, smooth);
+        } else {
+            MainLoop::RunOnMainThread([mode, smooth]() { Window::SetFullscreen(mode, smooth); });
+        }
+    }
+
+    void Graphics::AllowFullscreen(int32_t mode, int32_t smooth) {
+        Window::SetAllowFullscreen(mode, smooth);
+    }
+
+    void Graphics::RegisterDefaultIcon(const uint8_t *data, std::size_t size) {
+        GraphicsContext::Instance().RegisterDefaultIcon(data, size);
+    }
+
+    void GraphicsContext::RegisterDefaultIcon(const uint8_t *data, std::size_t size) {
+        if (data == nullptr || size == 0) {
+            m_defaultIconBytes.clear();
+            return;
+        }
+        m_defaultIconBytes.assign(data, data + size);
+        if (Graphics::IsActive() && (m_icon == 0 || m_icon == -1)) {
+            ApplyDefaultIcon();
+        }
+    }
+
+    bool GraphicsContext::HasDefaultIcon() const {
+        return !m_defaultIconBytes.empty();
+    }
+
+    bool GraphicsContext::ApplyDefaultIcon() {
+        if (m_defaultIconBytes.empty()) {
+            return false;
+        }
+
+        Image decoded{};
+        const uint8_t *data = m_defaultIconBytes.data();
+        const std::size_t size = m_defaultIconBytes.size();
+        if (size >= 4 && data[0] == 0x00 && data[1] == 0x00 && (data[2] == 0x01 || data[2] == 0x02)) {
+            decoded = LoadCurIcoImage(data, static_cast<int32_t>(size));
+        } else {
+            int w = 0;
+            int h = 0;
+            int ch = 0;
+            unsigned char *raw = stbi_load_from_memory(data, static_cast<int>(size), &w, &h, &ch, 4);
+            if (raw != nullptr) {
+                decoded.data = raw;
+                decoded.width = w;
+                decoded.height = h;
+                decoded.mipmaps = 1;
+                decoded.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+                decoded.owner = std::shared_ptr<void>(raw, stbi_image_free);
+                ImageSwapRedBlue(decoded);
+            }
+        }
+
+        if (decoded.data == nullptr || decoded.width <= 0 || decoded.height <= 0) {
+            FreeImageData(decoded);
+            return false;
+        }
+
+        const int w = decoded.width;
+        const int h = decoded.height;
+        const std::size_t count = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+        std::vector<uint32_t> pixels(count);
+        std::memcpy(pixels.data(), decoded.data, count * 4u);
+        FreeImageData(decoded);
+
+        if (!Graphics::IsActive()) {
+            return true;
+        }
+
+        if (MainLoop::IsMainThread()) {
+            Window::SetIcon(pixels.data(), w, h, nullptr, 0, 0);
+        } else {
+            MainLoop::RunOnMainThread([pixels = std::move(pixels), w, h]() { Window::SetIcon(pixels.data(), w, h, nullptr, 0, 0); });
+        }
+        return true;
+    }
+
     void Graphics::SetIcon(int64_t handle, int64_t smallHandle) {
-        (void)handle;
-        (void)smallHandle;
-        // Icon images are not supported in this slice; _SCREENICON remains 0.
+        GraphicsContext &gc = GraphicsContext::Instance();
+        gc.SetIcon(handle);
+
+        if (!Graphics::IsActive()) {
+            return;
+        }
+
+        if (handle == -1 && smallHandle == -1) {
+            if (gc.HasDefaultIcon() && gc.ApplyDefaultIcon()) {
+                return;
+            }
+            if (MainLoop::IsMainThread()) {
+                Window::ResetIcon();
+            } else {
+                MainLoop::RunOnMainThread([]() { Window::ResetIcon(); });
+            }
+            return;
+        }
+
+        auto extractBgra = [&](int64_t imgHandle, std::vector<uint32_t> &outPixels, int &outW, int &outH) -> bool {
+            if (imgHandle == -1) {
+                return false;
+            }
+            if (imgHandle != 0 && !gc.IsImageHandleValid(imgHandle)) {
+                Error::Raise(Error::Code::InvalidHandle);
+                return false;
+            }
+            if (gc.IsTextMode(imgHandle)) {
+                Image rendered = gc.RenderTextSurface(imgHandle, outW, outH);
+                if (rendered.data != nullptr && outW > 0 && outH > 0) {
+                    const std::size_t count = static_cast<std::size_t>(outW) * static_cast<std::size_t>(outH);
+                    outPixels.resize(count);
+                    std::memcpy(outPixels.data(), rendered.data, count * 4u);
+                    FreeImageData(rendered);
+                    return true;
+                }
+                if (rendered.data != nullptr) {
+                    FreeImageData(rendered);
+                }
+                return false;
+            }
+
+            const int64_t mode = gc.GetMode(imgHandle);
+            int64_t h32 = imgHandle;
+            bool freeTemp = false;
+            if (mode != 32) {
+                h32 = gc.CopyImage(imgHandle, 32);
+                freeTemp = true;
+            }
+            Image &img = gc.GetImage(h32);
+            bool ok = false;
+            if (img.data != nullptr && img.width > 0 && img.height > 0) {
+                outW = img.width;
+                outH = img.height;
+                const std::size_t count = static_cast<std::size_t>(outW) * static_cast<std::size_t>(outH);
+                outPixels.resize(count);
+                std::memcpy(outPixels.data(), img.data, count * 4u);
+                ok = true;
+            }
+            if (freeTemp) {
+                gc.FreeImage(h32);
+            }
+            return ok;
+        };
+
+        std::vector<uint32_t> bigPixels;
+        std::vector<uint32_t> smallPixels;
+        int bigW = 0;
+        int bigH = 0;
+        int smallW = 0;
+        int smallH = 0;
+
+        const bool hasBig = extractBgra(handle, bigPixels, bigW, bigH);
+        const bool hasSmall = extractBgra(smallHandle, smallPixels, smallW, smallH);
+        if (!hasBig && !hasSmall) {
+            if (MainLoop::IsMainThread()) {
+                Window::ResetIcon();
+            } else {
+                MainLoop::RunOnMainThread([]() { Window::ResetIcon(); });
+            }
+            return;
+        }
+        if (!hasBig) {
+            bigPixels = smallPixels;
+            bigW = smallW;
+            bigH = smallH;
+        }
+
+        if (MainLoop::IsMainThread()) {
+            Window::SetIcon(bigPixels.data(), bigW, bigH, hasSmall ? smallPixels.data() : nullptr, smallW, smallH);
+        } else {
+            MainLoop::RunOnMainThread([bigPixels = std::move(bigPixels), smallPixels = std::move(smallPixels), bigW, bigH, smallW, smallH, hasSmall]() {
+                Window::SetIcon(bigPixels.data(), bigW, bigH, hasSmall ? smallPixels.data() : nullptr, smallW, smallH);
+            });
+        }
     }
 
     void Graphics::ScreenMove(int32_t x, int32_t y) {

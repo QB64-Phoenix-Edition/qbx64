@@ -1,0 +1,10 @@
+$CONSOLE:ONLY
+TYPE Foo
+    a AS LONG
+END TYPE
+TYPE Bar
+    a AS LONG
+END TYPE
+DIM f AS Foo, b AS Bar
+f = b
+SYSTEM

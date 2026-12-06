@@ -1,0 +1,4 @@
+$CONSOLE:ONLY
+DIM x AS INTEGER
+x = "hello"
+SYSTEM

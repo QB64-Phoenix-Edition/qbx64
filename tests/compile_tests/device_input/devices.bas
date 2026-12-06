@@ -1,18 +1,6 @@
-$CONSOLE
-$SCREENHIDE
-_DEST _CONSOLE
+$CONSOLE:ONLY
 
-$IF LINUX THEN
-
-' FIXME: Linux works but the test gives some kind of freeglut error, presumably
-'        some kind of rece condition
-print -1;
-
-$ELSE
-
-print _DEVICES > 1;
-_DELAY 1
-
-$END IF
+_ECHO _DEVICES > 1;
+_DELAY 0.1
 
 SYSTEM

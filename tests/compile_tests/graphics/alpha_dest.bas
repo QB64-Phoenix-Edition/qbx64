@@ -1,0 +1,19 @@
+$CONSOLE:ONLY
+OPTION _EXPLICIT
+
+DIM img AS LONG
+img = _NEWIMAGE(8, 8, 32)
+_DEST img
+DIM aDest AS LONG
+aDest = _ALPHA(_RGBA32(10, 20, 30, 128))
+_DEST 0
+DIM aText AS LONG
+aText = _ALPHA(_RGBA32(10, 20, 30, 128))
+_FREEIMAGE img
+
+IF aDest = 128 AND aText = 255 THEN
+    _ECHO "PASS"
+ELSE
+    _ECHO "FAIL"; aDest; aText
+END IF
+SYSTEM

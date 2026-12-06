@@ -48,9 +48,8 @@ Use this skill when preparing and building release distributions for QBX64 acros
      ```
    - Verify `lib/libqbx64.a` was created.
 
-7. **Tagging & Documentation**:
-   - Update `CHANGELOG.md` or release notes.
-   - Tag the release commit:
+7. **Tagging & Release Notes**:
+   - Tag the release commit (pushing tag `v*` triggers `.github/workflows/release.yml`, which auto-generates GitHub Release notes):
      ```bash
      git tag -a vX.Y.Z -m "Release vX.Y.Z"
      ```

@@ -138,7 +138,10 @@ namespace QBX {
         static void MouseShow();
         static void MouseCursor(int64_t imageHandle, int32_t hotspotX = 0, int32_t hotspotY = 0);
         static void WindowSizeLimit(bool hasMin, int32_t minW, int32_t minH, bool hasMax, int32_t maxW, int32_t maxH);
+        static void SetFullscreen(int32_t mode = 0, int32_t smooth = 0);
+        static void AllowFullscreen(int32_t mode = 3, int32_t smooth = 2);
         static void SetIcon(int64_t handle = -1, int64_t smallHandle = -1);
+        static void RegisterDefaultIcon(const uint8_t *data, std::size_t size);
 
         // File drop support (Renderer/Windows).
         static void AcceptFileDrop(bool enabled);

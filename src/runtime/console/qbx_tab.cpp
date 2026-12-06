@@ -11,6 +11,10 @@ namespace QBX {
         if (Error::IsPending()) {
             return;
         }
+        if (IsLprintMode()) {
+            LprintTab(column);
+            return;
+        }
         constexpr int64_t ColumnWidth = 14;
 
         if (ShouldUseTerminal()) {
@@ -30,6 +34,7 @@ namespace QBX {
                 if (targetCol < currentCol) {
                     TerminalWrite("\n");
                     textCursorCol = 0;
+                    ++textCursorRow;
                     currentCol = 0;
                     targetCol = 0;
                 }
@@ -125,6 +130,7 @@ namespace QBX {
             if (targetCol < currentCol) {
                 std::cout << std::endl;
                 textCursorCol = 0;
+                ++textCursorRow;
                 currentCol = 0;
                 targetCol = 0;
             }

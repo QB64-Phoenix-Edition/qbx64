@@ -1,0 +1,28 @@
+$CONSOLE:ONLY
+OPTION _EXPLICIT
+
+DIM img AS LONG
+img = _NEWIMAGE(120, 120, 32)
+_DEST img
+_SOURCE img
+CLS , _RGB32(0, 0, 0)
+
+' Full circle (red)
+CIRCLE (60, 60), 20, _RGB32(255, 0, 0)
+_ECHO "FULL_TOP:"; _RED32(POINT(60, 40)); "FULL_CENTER:"; _RED32(POINT(60, 60))
+
+' Partial arc in quadrant 1 (0 to PI/2)
+CIRCLE (60, 60), 25, _RGB32(0, 255, 0), 0, 1.5707963
+_ECHO "ARC_Q1:"; _GREEN32(POINT(78, 42)); "ARC_Q3:"; _GREEN32(POINT(42, 78))
+
+' Negative angles draw radial lines to endpoints
+CIRCLE (60, 60), 30, _RGB32(0, 0, 255), -0.0001, -1.5707963
+_ECHO "RAY_HORIZ:"; _BLUE32(POINT(75, 60)); "RAY_VERT:"; _BLUE32(POINT(60, 45))
+
+' Elliptical aspect
+CLS , _RGB32(0, 0, 0)
+CIRCLE (60, 60), 30, _RGB32(255, 255, 0), , , 0.5
+_ECHO "ASP_Y15:"; _RED32(POINT(60, 45)); "ASP_Y30:"; _RED32(POINT(60, 30))
+
+_FREEIMAGE img
+SYSTEM

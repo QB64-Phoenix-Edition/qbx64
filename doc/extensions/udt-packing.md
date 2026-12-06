@@ -116,7 +116,7 @@ PRINT LEN(AlignedOuter) ' 6
 - `_PACKED` is accepted for explicit clarity but is redundant because it is the default.
 - `_ALIGNED` is a QBX64-specific extension; it is not recognized by QB64-PE.
 - `LEN` and `_MEM(...).SIZE` report the user-visible logical size. For packed types this equals the sum of field sizes; for aligned types it includes the alignment padding that the C++ compiler inserts.
-- Fixed-size arrays inside UDTs still reserve their normal storage (including any offset slots used for non-zero lower bounds). `LEN` and `_MEM` for the whole UDT return the logical data size, excluding those internal slots, while the generated C++ struct is sized for the actual storage.
+- 1D fixed-size arrays with `lower > 0` preserve a leading `[0]` compatibility offset slot (excluded from logical `LEN` and `_MEM` spans), while multi-dimensional fixed-size arrays store their exact `upper - lower + 1` elements per dimension cleanly for contiguous packed struct layout.
 
 ## Related Files / Tests
 

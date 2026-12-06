@@ -1,15 +1,33 @@
 #include "../qbx_filesystem.hpp"
+#include "../qbx_console.hpp"
 #include "../qbx_error.hpp"
 
 #include "../qbx_boolean.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#ifdef _WIN32
+#    ifndef WIN32_LEAN_AND_MEAN
+#        define WIN32_LEAN_AND_MEAN
+#    endif
+#    ifndef NOMINMAX
+#        define NOMINMAX
+#    endif
+#    include <initguid.h>
+#    include <knownfolders.h>
+#    include <shlobj.h>
+#    include <windows.h>
+#    undef CreateDirectory
+#    undef RemoveDirectory
+#endif
 
 namespace QBX {
 
@@ -130,6 +148,42 @@ namespace QBX {
                 return EnvOr("HOME", EnvOr("USERPROFILE", ""));
             }
 
+#ifdef _WIN32
+            std::string KnownFolderUtf8(REFKNOWNFOLDERID folderId) {
+                PWSTR wpath = nullptr;
+                if (FAILED(::SHGetKnownFolderPath(folderId, 0, nullptr, &wpath)) || wpath == nullptr) {
+                    return "";
+                }
+                int utf8Len = ::WideCharToMultiByte(CP_UTF8, 0, wpath, -1, nullptr, 0, nullptr, nullptr);
+                std::string out;
+                if (utf8Len > 1) {
+                    out.resize(static_cast<std::size_t>(utf8Len - 1));
+                    ::WideCharToMultiByte(CP_UTF8, 0, wpath, -1, out.data(), utf8Len, nullptr, nullptr);
+                }
+                ::CoTaskMemFree(wpath);
+                return out;
+            }
+
+            std::string WinTempDir() {
+                DWORD len = ::GetTempPathW(0, nullptr);
+                if (len == 0) {
+                    return EnvOr("TEMP", EnvOr("TMP", ""));
+                }
+                std::vector<wchar_t> buf(static_cast<std::size_t>(len) + 1, L'\0');
+                DWORD written = ::GetTempPathW(static_cast<DWORD>(buf.size()), buf.data());
+                if (written == 0 || written >= buf.size()) {
+                    return EnvOr("TEMP", EnvOr("TMP", ""));
+                }
+                int utf8Len = ::WideCharToMultiByte(CP_UTF8, 0, buf.data(), static_cast<int>(written), nullptr, 0, nullptr, nullptr);
+                std::string out;
+                if (utf8Len > 0) {
+                    out.resize(static_cast<std::size_t>(utf8Len));
+                    ::WideCharToMultiByte(CP_UTF8, 0, buf.data(), static_cast<int>(written), out.data(), utf8Len, nullptr, nullptr);
+                }
+                return out;
+            }
+#endif
+
             std::string CanonicalSpec(std::string_view spec) {
                 std::string result = QBX::String::ToUpper(QBX::String::Trim(spec));
                 result.erase(std::remove_if(result.begin(), result.end(), [](char c) { return c == ' ' || c == '(' || c == ')'; }), result.end());
@@ -158,11 +212,48 @@ namespace QBX {
                 }
                 std::string result(base);
                 if (result.back() != '/' && result.back() != '\\') {
+#ifdef _WIN32
+                    result.push_back('\\');
+#else
                     result.push_back('/');
+#endif
                 }
                 result.append(sub);
                 return result;
             }
+
+#if !defined(_WIN32) && !defined(__APPLE__)
+            std::string ReadXdgUserDir(const std::string &home, const char *xdgKey, const char *fallbackSub) {
+                if (const char *envVal = GetEnv(xdgKey); envVal != nullptr && envVal[0] != '\0') {
+                    return envVal;
+                }
+                std::string configHome = EnvOr("XDG_CONFIG_HOME", SubDir(home, ".config"));
+                std::ifstream ifs(SubDir(configHome, "user-dirs.dirs"));
+                if (ifs.is_open()) {
+                    std::string line;
+                    const std::string prefix = std::string(xdgKey) + "=";
+                    while (std::getline(ifs, line)) {
+                        std::size_t first = line.find_first_not_of(" \t");
+                        if (first == std::string::npos || line[first] == '#') {
+                            continue;
+                        }
+                        if (line.compare(first, prefix.size(), prefix) == 0) {
+                            std::string val = line.substr(first + prefix.size());
+                            if (val.size() >= 2 && val.front() == '"' && val.back() == '"') {
+                                val = val.substr(1, val.size() - 2);
+                            }
+                            if (val.rfind("$HOME", 0) == 0) {
+                                val = home + val.substr(5);
+                            }
+                            if (!val.empty()) {
+                                return val;
+                            }
+                        }
+                    }
+                }
+                return SubDir(home, fallbackSub);
+            }
+#endif
 
         } // namespace
 
@@ -172,41 +263,124 @@ namespace QBX {
 
             std::string result;
 
+#ifdef _WIN32
+            auto pickKnown = [&](REFKNOWNFOLDERID folderId, const char *envFallback, const char *subFallback) {
+                std::string p = KnownFolderUtf8(folderId);
+                if (p.empty() && envFallback != nullptr) {
+                    p = EnvOr(envFallback, "");
+                }
+                if (p.empty() && subFallback != nullptr) {
+                    p = SubDir(home, subFallback);
+                }
+                return p;
+            };
+
+            if (spec == "HOME" || spec == "USER" || spec == "PROFILE" || spec == "USERPROFILE") {
+                result = pickKnown(FOLDERID_Profile, "USERPROFILE", "");
+                if (result.empty()) {
+                    result = home;
+                }
+            } else if (spec == "DESKTOP" || spec == "MYDESKTOP") {
+                result = pickKnown(FOLDERID_Desktop, nullptr, "Desktop");
+            } else if (spec == "DOWNLOAD" || spec == "DOWNLOADS" || spec == "MYDOWNLOADS") {
+                result = pickKnown(FOLDERID_Downloads, nullptr, "Downloads");
+            } else if (spec == "DOCUMENT" || spec == "DOCUMENTS" || spec == "MYDOCUMENTS" || spec == "TEXT" || spec == "MYDOCUMENT") {
+                result = pickKnown(FOLDERID_Documents, nullptr, "Documents");
+            } else if (spec == "MUSIC" || spec == "MYMUSIC" || spec == "AUDIO" || spec == "SOUND" || spec == "SOUNDS") {
+                result = pickKnown(FOLDERID_Music, nullptr, "Music");
+            } else if (spec == "PICTURE" || spec == "PICTURES" || spec == "MYPICTURES" || spec == "IMAGE" || spec == "IMAGES" || spec == "PHOTO" ||
+                       spec == "PHOTOS" || spec == "DCIM" || spec == "CAMERA" || spec == "CAMERAROLL") {
+                result = pickKnown(FOLDERID_Pictures, nullptr, "Pictures");
+            } else if (spec == "VIDEO" || spec == "VIDEOS" || spec == "MYVIDEOS" || spec == "MOVIE" || spec == "MOVIES") {
+                result = pickKnown(FOLDERID_Videos, nullptr, "Videos");
+            } else if (spec == "DATA" || spec == "APPDATA" || spec == "APPLICATIONDATA" || spec == "PROGRAMDATA") {
+                result = pickKnown(FOLDERID_RoamingAppData, "APPDATA", "AppData\\Roaming");
+            } else if (spec == "LOCALDATA" || spec == "LOCALAPPDATA" || spec == "LOCALAPPLICATIONDATA" || spec == "LOCALPROGRAMDATA") {
+                result = pickKnown(FOLDERID_LocalAppData, "LOCALAPPDATA", "AppData\\Local");
+            } else if (spec == "COMMONPROGRAMDATA" || spec == "COMMONAPPLICATIONDATA" || spec == "COMMONAPPDATA" || spec == "COMMONDATA") {
+                result = pickKnown(FOLDERID_ProgramData, "PROGRAMDATA", "");
+            } else if (spec == "PROGRAMFILESX86" || spec == "PROGRAMFILES86") {
+                result = pickKnown(FOLDERID_ProgramFilesX86, "PROGRAMFILES(X86)", "");
+                if (result.empty()) {
+                    result = pickKnown(FOLDERID_ProgramFiles, "PROGRAMFILES", "");
+                }
+            } else if (spec == "PROGRAMFILES" || spec == "PROGRAMFILE") {
+                result = pickKnown(FOLDERID_ProgramFiles, "PROGRAMFILES", "");
+            } else if (spec == "TEMP" || spec == "TMP" || spec == "TEMPORARY") {
+                result = WinTempDir();
+            } else if (spec == "FONT" || spec == "FONTS") {
+                result = pickKnown(FOLDERID_Fonts, nullptr, "");
+            } else if (spec == "USERFONT" || spec == "USERFONTS" || spec == "USER FONT") {
+                result = SubDir(pickKnown(FOLDERID_LocalAppData, "LOCALAPPDATA", "AppData\\Local"), "Microsoft\\Windows\\Fonts");
+            } else {
+                result = pickKnown(FOLDERID_Desktop, nullptr, "Desktop");
+            }
+#elif defined(__APPLE__)
             if (spec == "HOME" || spec == "USER" || spec == "PROFILE" || spec == "USERPROFILE") {
                 result = home;
             } else if (spec == "DESKTOP" || spec == "MYDESKTOP") {
-                result = EnvOr("XDG_DESKTOP_DIR", SubDir(home, "Desktop"));
+                result = SubDir(home, "Desktop");
             } else if (spec == "DOWNLOAD" || spec == "DOWNLOADS" || spec == "MYDOWNLOADS") {
-                result = EnvOr("XDG_DOWNLOAD_DIR", SubDir(home, "Downloads"));
+                result = SubDir(home, "Downloads");
             } else if (spec == "DOCUMENT" || spec == "DOCUMENTS" || spec == "MYDOCUMENTS" || spec == "TEXT" || spec == "MYDOCUMENT") {
-                result = EnvOr("XDG_DOCUMENTS_DIR", SubDir(home, "Documents"));
+                result = SubDir(home, "Documents");
             } else if (spec == "MUSIC" || spec == "MYMUSIC" || spec == "AUDIO" || spec == "SOUND" || spec == "SOUNDS") {
-                result = EnvOr("XDG_MUSIC_DIR", SubDir(home, "Music"));
+                result = SubDir(home, "Music");
             } else if (spec == "PICTURE" || spec == "PICTURES" || spec == "MYPICTURES" || spec == "IMAGE" || spec == "IMAGES" || spec == "PHOTO" ||
                        spec == "PHOTOS" || spec == "DCIM" || spec == "CAMERA" || spec == "CAMERAROLL") {
-                result = EnvOr("XDG_PICTURES_DIR", SubDir(home, "Pictures"));
+                result = SubDir(home, "Pictures");
             } else if (spec == "VIDEO" || spec == "VIDEOS" || spec == "MYVIDEOS" || spec == "MOVIE" || spec == "MOVIES") {
-                result = EnvOr("XDG_VIDEOS_DIR", SubDir(home, "Videos"));
+                result = SubDir(home, "Movies");
+            } else if (spec == "DATA" || spec == "APPDATA" || spec == "APPLICATIONDATA" || spec == "PROGRAMDATA" || spec == "LOCALDATA" ||
+                       spec == "LOCALAPPDATA" || spec == "LOCALAPPLICATIONDATA" || spec == "LOCALPROGRAMDATA") {
+                result = SubDir(home, "Library/Application Support");
+            } else if (spec == "COMMONPROGRAMDATA" || spec == "COMMONAPPLICATIONDATA" || spec == "COMMONAPPDATA" || spec == "COMMONDATA") {
+                result = "/Library/Application Support";
+            } else if (spec == "PROGRAMFILESX86" || spec == "PROGRAMFILES86" || spec == "PROGRAMFILES" || spec == "PROGRAMFILE") {
+                result = "/Applications";
+            } else if (spec == "TEMP" || spec == "TMP" || spec == "TEMPORARY") {
+                result = EnvOr("TMPDIR", "/tmp");
+            } else if (spec == "FONT" || spec == "FONTS") {
+                result = "/Library/Fonts";
+            } else if (spec == "USERFONT" || spec == "USERFONTS" || spec == "USER FONT") {
+                result = SubDir(home, "Library/Fonts");
+            } else {
+                result = SubDir(home, "Desktop");
+            }
+#else
+            if (spec == "HOME" || spec == "USER" || spec == "PROFILE" || spec == "USERPROFILE") {
+                result = home;
+            } else if (spec == "DESKTOP" || spec == "MYDESKTOP") {
+                result = ReadXdgUserDir(home, "XDG_DESKTOP_DIR", "Desktop");
+            } else if (spec == "DOWNLOAD" || spec == "DOWNLOADS" || spec == "MYDOWNLOADS") {
+                result = ReadXdgUserDir(home, "XDG_DOWNLOAD_DIR", "Downloads");
+            } else if (spec == "DOCUMENT" || spec == "DOCUMENTS" || spec == "MYDOCUMENTS" || spec == "TEXT" || spec == "MYDOCUMENT") {
+                result = ReadXdgUserDir(home, "XDG_DOCUMENTS_DIR", "Documents");
+            } else if (spec == "MUSIC" || spec == "MYMUSIC" || spec == "AUDIO" || spec == "SOUND" || spec == "SOUNDS") {
+                result = ReadXdgUserDir(home, "XDG_MUSIC_DIR", "Music");
+            } else if (spec == "PICTURE" || spec == "PICTURES" || spec == "MYPICTURES" || spec == "IMAGE" || spec == "IMAGES" || spec == "PHOTO" ||
+                       spec == "PHOTOS" || spec == "DCIM" || spec == "CAMERA" || spec == "CAMERAROLL") {
+                result = ReadXdgUserDir(home, "XDG_PICTURES_DIR", "Pictures");
+            } else if (spec == "VIDEO" || spec == "VIDEOS" || spec == "MYVIDEOS" || spec == "MOVIE" || spec == "MOVIES") {
+                result = ReadXdgUserDir(home, "XDG_VIDEOS_DIR", "Videos");
             } else if (spec == "DATA" || spec == "APPDATA" || spec == "APPLICATIONDATA" || spec == "PROGRAMDATA" || spec == "LOCALDATA" ||
                        spec == "LOCALAPPDATA" || spec == "LOCALAPPLICATIONDATA" || spec == "LOCALPROGRAMDATA") {
                 result = EnvOr("XDG_CONFIG_HOME", SubDir(home, ".config"));
-            } else if (spec == "COMMONPROGRAMDATA" || spec == "COMMONAPPLICATIONDATA" || spec == "COMMONAPPDATA" || spec == "COMMONDATA" ||
-                       spec == "COMMONPROGRAMDATA") {
-                result = EnvOr("PROGRAMDATA", "/usr/share");
-            } else if (spec == "PROGRAMFILESX86" || spec == "PROGRAMFILES86") {
-                result = EnvOr("PROGRAMFILES(X86)", EnvOr("PROGRAMFILES", "/usr"));
-            } else if (spec == "PROGRAMFILES" || spec == "PROGRAMFILE") {
-                result = EnvOr("PROGRAMFILES", "/usr");
+            } else if (spec == "COMMONPROGRAMDATA" || spec == "COMMONAPPLICATIONDATA" || spec == "COMMONAPPDATA" || spec == "COMMONDATA") {
+                result = "/usr/share";
+            } else if (spec == "PROGRAMFILESX86" || spec == "PROGRAMFILES86" || spec == "PROGRAMFILES" || spec == "PROGRAMFILE") {
+                result = "/usr/bin";
             } else if (spec == "TEMP" || spec == "TMP" || spec == "TEMPORARY") {
-                result = EnvOr("TMPDIR", EnvOr("TEMP", EnvOr("TMP", "/tmp")));
+                result = EnvOr("TMPDIR", "/tmp");
             } else if (spec == "FONT" || spec == "FONTS") {
                 result = "/usr/share/fonts";
-            } else if (spec == "USERFONT" || spec == "USERFONTS" || spec == "USER FONT" || spec == "USERFONT") {
+            } else if (spec == "USERFONT" || spec == "USERFONTS" || spec == "USER FONT") {
                 result = SubDir(EnvOr("XDG_DATA_HOME", SubDir(home, ".local/share")), "fonts");
             } else {
                 // Unknown folder specification defaults to the Desktop per QB64-PE docs.
-                result = EnvOr("XDG_DESKTOP_DIR", SubDir(home, "Desktop"));
+                result = ReadXdgUserDir(home, "XDG_DESKTOP_DIR", "Desktop");
             }
+#endif
 
             return DString(WithSeparator(result));
         }
@@ -217,13 +391,85 @@ namespace QBX {
             std::size_t filesEnumIndex = 0;
 
             bool WildcardMatches(std::string_view name, std::string_view pattern) {
-                if (pattern == "*") {
-                    return true;
+                auto eqChar = [](char a, char b) -> bool {
+#ifdef _WIN32
+                    return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+#else
+                    return a == b;
+#endif
+                };
+
+                std::size_t ni = 0;
+                std::size_t pi = 0;
+                std::size_t starIdx = std::string_view::npos;
+                std::size_t matchIdx = 0;
+
+                while (ni < name.size()) {
+                    if (pi < pattern.size() && (pattern[pi] == '?' || eqChar(pattern[pi], name[ni]))) {
+                        ++ni;
+                        ++pi;
+                    } else if (pi < pattern.size() && pattern[pi] == '*') {
+                        starIdx = pi++;
+                        matchIdx = ni;
+                    } else if (starIdx != std::string_view::npos) {
+                        pi = starIdx + 1;
+                        ni = ++matchIdx;
+                    } else {
+                        return false;
+                    }
                 }
-                if (pattern == "*.*") {
-                    return name.find('.') != std::string_view::npos;
+                while (pi < pattern.size() && pattern[pi] == '*') {
+                    ++pi;
                 }
-                return name == pattern;
+                return pi == pattern.size();
+            }
+
+            std::vector<std::string> CollectMatchingEntries(std::string_view pattern, bool appendDirSeparator, bool includeDotDirs) {
+                std::vector<std::string> results;
+                std::filesystem::path dirPath = std::filesystem::current_path();
+                std::string filePat(pattern);
+
+                if (!filePat.empty()) {
+                    const std::size_t lastSlash = filePat.find_last_of("/\\");
+                    if (lastSlash != std::string::npos) {
+                        std::string dirStr = filePat.substr(0, lastSlash + 1);
+                        filePat = filePat.substr(lastSlash + 1);
+                        dirPath = std::filesystem::path(dirStr);
+                    }
+                }
+
+                const bool emptyOrStarDotStar = filePat.empty() || filePat == "*.*";
+                if (includeDotDirs && emptyOrStarDotStar) {
+#ifdef _WIN32
+                    results.emplace_back(appendDirSeparator ? ".\\" : ".");
+                    results.emplace_back(appendDirSeparator ? "..\\" : "..");
+#else
+                    results.emplace_back(appendDirSeparator ? "./" : ".");
+                    results.emplace_back(appendDirSeparator ? "../" : "..");
+#endif
+                }
+                if (filePat.empty()) {
+                    filePat = "*";
+                }
+
+                std::error_code ec;
+                for (const auto &entry : std::filesystem::directory_iterator(dirPath, ec)) {
+                    if (ec) {
+                        break;
+                    }
+                    std::string name = entry.path().filename().string();
+                    if (WildcardMatches(name, filePat)) {
+                        if (appendDirSeparator && entry.is_directory(ec)) {
+#ifdef _WIN32
+                            name.push_back('\\');
+#else
+                            name.push_back('/');
+#endif
+                        }
+                        results.emplace_back(std::move(name));
+                    }
+                }
+                return results;
             }
 
             DString NextFile() {
@@ -243,35 +489,38 @@ namespace QBX {
             filesEnum.clear();
             filesEnumIndex = 0;
 
-            std::error_code ec;
-            const std::string pat(pattern);
-
-            if (pat.empty()) {
-                filesEnum.emplace_back(".");
-                filesEnum.emplace_back("..");
-                for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::current_path(), ec)) {
-                    if (ec) {
-                        break;
-                    }
-                    filesEnum.emplace_back(entry.path().filename().string());
-                }
-            } else {
-                if (pat == "*.*") {
-                    filesEnum.emplace_back(".");
-                    filesEnum.emplace_back("..");
-                }
-                for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::current_path(), ec)) {
-                    if (ec) {
-                        break;
-                    }
-                    std::string name = entry.path().filename().string();
-                    if (WildcardMatches(name, pat)) {
-                        filesEnum.emplace_back(std::move(name));
-                    }
-                }
+            std::vector<std::string> matches = CollectMatchingEntries(pattern, false, true);
+            filesEnum.reserve(matches.size());
+            for (std::string &entry : matches) {
+                filesEnum.emplace_back(std::move(entry));
             }
 
             return NextFile();
+        }
+
+        void PrintFiles(std::string_view pattern) {
+            std::filesystem::path dirPath = std::filesystem::current_path();
+            if (!pattern.empty()) {
+                const std::size_t lastSlash = pattern.find_last_of("/\\");
+                if (lastSlash != std::string_view::npos) {
+                    dirPath = std::filesystem::path(pattern.substr(0, lastSlash + 1));
+                }
+            }
+            std::error_code ec;
+            if (!std::filesystem::exists(dirPath, ec) || !std::filesystem::is_directory(dirPath, ec)) {
+                Error::Raise(Error::Code::PathNotFound);
+                return;
+            }
+
+            std::vector<std::string> matches = CollectMatchingEntries(pattern, true, false);
+            if (matches.empty()) {
+                Error::Raise(Error::Code::FileNotFound);
+                return;
+            }
+            std::sort(matches.begin(), matches.end());
+            for (const std::string &entry : matches) {
+                Console::Print(DString(entry), true);
+            }
         }
 
         DString FullPath(std::string_view path) {

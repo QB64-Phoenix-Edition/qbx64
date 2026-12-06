@@ -17,6 +17,7 @@
 #include <variant>
 #include <vector>
 
+#include "qbx_input_state.hpp"
 #include "qbx_log.hpp"
 #include "qbx_signal.hpp"
 #include "qbx_string.hpp"
@@ -25,6 +26,12 @@
 
 namespace QBX {
 
+    enum class MemBlockState : uint32_t {
+        Uninitialized = 0,
+        Active = 1,
+        Freed = 2,
+    };
+
     typedef struct type_mem_block {
         intptr_t offset;
         int64_t size;
@@ -32,6 +39,7 @@ namespace QBX {
         int64_t elementsize;
         int64_t image;
         int64_t sound;
+        uint32_t state;
     } type_mem_block;
 
     // Signed bit-width integer: holds exactly N bits, sign-extended on assignment.
@@ -110,6 +118,7 @@ namespace QBX {
 
         template <typename T> static T Read() {
             if (m_index >= m_count) {
+                RaiseOutOfData();
                 return T{};
             }
             std::string_view item(m_data + m_offsets[m_index], m_offsets[m_index + 1] - m_offsets[m_index]);
@@ -201,6 +210,8 @@ namespace QBX {
         }
 
       private:
+        static void RaiseOutOfData();
+
         [[nodiscard]] static bool IsDataSpace(char c) noexcept {
             return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == '\v';
         }

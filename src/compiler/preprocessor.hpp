@@ -25,7 +25,7 @@
 
 #if defined(_WIN32)
 struct HINSTANCE__;
-extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(struct HINSTANCE__ *hModule, char *lpFilename, unsigned long nSize);
+extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameW(struct HINSTANCE__ *hModule, wchar_t *lpFilename, unsigned long nSize);
 #elif defined(__APPLE__)
 #    include <mach-o/dyld.h>
 #elif defined(__linux__)
@@ -67,6 +67,8 @@ namespace QBC {
         bool assertsConsole = false;
         // Set by the $SCREENHIDE metacommand (suppresses auto-creation of the program window).
         bool screenHidden = false;
+        // Set by $RESIZE:{OFF,ON,STRETCH,SMOOTH} (-1 if unset; 0=OFF, 1=ON, 2=STRETCH, 3=SMOOTH).
+        int32_t resizeMode = -1;
         // Set by $DEBUG; requests debug-info emission in the compiled binary.
         bool debugInfo = false;
         // Set by $ERRORLOCATION; requests per-statement source-line tracking.
@@ -119,22 +121,46 @@ namespace QBC {
         static std::filesystem::path AutoDetectCompilerRoot(const std::filesystem::path &hintPath = {}) {
             std::filesystem::path startPath = std::filesystem::current_path();
 #ifdef _WIN32
-            char buffer[1024];
-            if (GetModuleFileNameA(NULL, buffer, sizeof(buffer)) > 0) {
-                startPath = std::filesystem::path(buffer).parent_path();
+            std::vector<wchar_t> buffer(1024, L'\0');
+            for (;;) {
+                unsigned long len = GetModuleFileNameW(nullptr, buffer.data(), static_cast<unsigned long>(buffer.size()));
+                if (len == 0) {
+                    break;
+                }
+                if (len < buffer.size()) {
+                    startPath = std::filesystem::path(buffer.data()).parent_path();
+                    break;
+                }
+                if (buffer.size() > 1024 * 1024) {
+                    break;
+                }
+                buffer.assign(buffer.size() * 2, L'\0');
             }
 #elif defined(__APPLE__)
-            char buffer[1024];
-            uint32_t size = sizeof(buffer);
-            if (_NSGetExecutablePath(buffer, &size) == 0) {
-                startPath = std::filesystem::path(buffer).parent_path();
+            uint32_t size = 0;
+            _NSGetExecutablePath(nullptr, &size);
+            if (size > 0) {
+                std::vector<char> buffer(size, '\0');
+                if (_NSGetExecutablePath(buffer.data(), &size) == 0) {
+                    startPath = std::filesystem::path(buffer.data()).parent_path();
+                }
             }
 #elif defined(__linux__)
-            char buffer[4096];
-            ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
-            if (len > 0) {
-                buffer[len] = '\0';
-                startPath = std::filesystem::path(buffer).parent_path();
+            std::vector<char> buffer(4096, '\0');
+            for (;;) {
+                ssize_t len = readlink("/proc/self/exe", buffer.data(), buffer.size() - 1);
+                if (len <= 0) {
+                    break;
+                }
+                if (static_cast<std::size_t>(len) < buffer.size() - 1) {
+                    buffer[static_cast<std::size_t>(len)] = '\0';
+                    startPath = std::filesystem::path(buffer.data()).parent_path();
+                    break;
+                }
+                if (buffer.size() > 1024 * 1024) {
+                    break;
+                }
+                buffer.assign(buffer.size() * 2, '\0');
             }
 #endif
             if (!hintPath.empty()) {
@@ -206,6 +232,8 @@ namespace QBC {
             metadata.consoleMode = (consoleIt != defines.end()) ? consoleIt->second.AsInt() : 0;
             auto screenHideIt = defines.find("_SCREENHIDE_");
             metadata.screenHidden = (screenHideIt != defines.end()) && (screenHideIt->second.AsInt() != 0);
+            auto resizeIt = defines.find("_RESIZE_MODE_");
+            metadata.resizeMode = (resizeIt != defines.end()) ? resizeIt->second.AsInt() : -1;
             auto assertsIt = defines.find("_ASSERTS_");
             metadata.assertsEnabled = (assertsIt != defines.end()) && (assertsIt->second.AsInt() != 0);
             auto assertsConsoleIt = defines.find("_ASSERTS_CONSOLE_");
@@ -837,10 +865,11 @@ namespace QBC {
                 }
                 std::string meta = QBX::String::TrimCopy(rest.substr(1));
                 const auto cmd = ParseMetaCommand(meta);
-                if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaInclude) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaStatic) ||
-                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaDynamic) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaFormat) ||
-                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaEmbed) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaExeIcon) ||
-                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaUseLibrary) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaVersionInfo)) {
+                if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaInclude) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaIncludeOnce) ||
+                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaStatic) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaDynamic) ||
+                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaFormat) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaEmbed) ||
+                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaExeIcon) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaUseLibrary) ||
+                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaVersionInfo)) {
                     return meta;
                 }
                 return "";
@@ -917,11 +946,11 @@ namespace QBC {
                 return true;
             }
 
-            if (StartsWithKeyword(upper, "OPTION _EXPLICIT")) {
-                SetDefine("_EXPLICIT_", 1);
+            if (StartsWithKeyword(upper, "OPTION _EXPLICITARRAY")) {
                 SetDefine("_EXPLICITARRAY_", 1);
                 return false;
-            } else if (StartsWithKeyword(upper, "OPTION _EXPLICITARRAY")) {
+            } else if (StartsWithKeyword(upper, "OPTION _EXPLICIT")) {
+                SetDefine("_EXPLICIT_", 1);
                 SetDefine("_EXPLICITARRAY_", 1);
                 return false;
             }
@@ -1277,16 +1306,26 @@ namespace QBC {
             }
 
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaUnstable)) {
-                // $UNSTABLE is recognized by the preprocessor. TYPEFIELDS is supported
-                // natively, so it is accepted without a warning; all other tags are
-                // ignored with a warning.
+                // $UNSTABLE:TYPEFIELDS is active natively; MIDI and HTTP were stabilized
+                // in QB64-PE and remain accepted; unknown tags are rejected.
                 if (cmd.value.empty()) {
                     errAt("invalid $UNSTABLE syntax; expected a feature tag");
                     return;
                 }
-                if (QBX::String::ToUpper(cmd.value) != Keyword::K_TYPEFIELDS) {
-                    warnAt("$UNSTABLE feature tags are not supported by QBX64 and are ignored");
+                if (upperValue == Keyword::K_TYPEFIELDS || upperValue == "MIDI" || upperValue == "HTTP") {
+                    return;
                 }
+                errAt("unknown $UNSTABLE feature tag: " + cmd.value);
+                return;
+            }
+
+            if (cmd.keyword == "MIDISOUNDFONT") {
+                errAt("$MIDISOUNDFONT is deprecated and not supported; use _MIDISOUNDBANK instead");
+                return;
+            }
+
+            if (cmd.keyword == "NOPREFIX") {
+                errAt("$NOPREFIX is deprecated and not supported; use underscore-prefixed keywords");
                 return;
             }
 

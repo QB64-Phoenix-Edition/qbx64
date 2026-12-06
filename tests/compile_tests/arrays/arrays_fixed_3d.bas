@@ -1,4 +1,4 @@
-'$CONSOLE:ONLY
+$CONSOLE:ONLY
 
 ' Test 3D fixed arrays with triple nesting
 DIM cube(0 TO 1, 0 TO 1, 0 TO 1) AS LONG

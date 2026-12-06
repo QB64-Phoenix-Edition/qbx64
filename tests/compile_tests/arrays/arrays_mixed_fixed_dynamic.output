@@ -1,0 +1,5 @@
+Fixed array:   10            20 
+Dynamic array:               100           130 
+Fixed 2D array:              11            22 
+Dynamic 2D array:            200           222 
+Dynamic after REDIM PRESERVE:              500 

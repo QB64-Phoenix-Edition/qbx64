@@ -19,8 +19,9 @@ This file applies to the `src/runtime/` subsystem. It provides specific instruct
    4. Clang compiler intrinsics (`__builtin_clz`, `__builtin_ctz`, `__builtin_popcount`, `__builtin_bswap`).
    5. OS-specific APIs as last resort (Win32, termios, X11, Cocoa).
 
-3. **No Assembly Language**:
+3. **No Assembly Language & No Arbitrary Limits**:
    - Runtime code must be portable C++20 across x86-64 and ARM64.
+   - Do not introduce arbitrary limits, fixed-size buffers, maximum handle/record counts, or synthetic caps unless strictly dictated by the OS, external API, or language specification; verify runtime behavior across Windows, Linux, and macOS (and against `../QB64pe/` when documentation is ambiguous).
 
 ---
 

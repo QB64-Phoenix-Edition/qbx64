@@ -170,7 +170,7 @@ PRINT Result   ' 60
 
 - `_RETAIN` is a QBX64 keyword but is not documented in QB64-PE; it is provided for compatibility with the earlier QBX runtime behavior.
 - Array return types from `FUNCTION`s are not supported.
-- Array initializer syntax in `DIM`/`REDIM` is not yet supported by the parser.
+- Brace initializer syntax (`{ ... }`) is supported for fixed and dynamic `DIM` arrays as well as `REDIM` arrays; see [inline-initialization.md](inline-initialization.md).
 
 ## Related Files / Tests
 
@@ -186,4 +186,4 @@ PRINT Result   ' 60
   - `Retain_Preserve.bas`
   - `retain_test.bas`
   - `redim_initializer.bas`
-  - `whole_member_array_memops_numeric.bas`
+  - `08_whole_member_array_memops_numeric.bas`

@@ -42,8 +42,7 @@ namespace QBX {
 
     void Graphics::Circle(double x, double y, double r, std::optional<uint32_t> color, std::optional<double> start, std::optional<double> end,
                           std::optional<double> aspect, int32_t flags) {
-        (void)start;
-        (void)end;
+        SetCursor(static_cast<float>(x), static_cast<float>(y));
 
         const int64_t destHandle = GetDest();
         Image &img = GraphicsInternal::GetImage(destHandle);
@@ -147,6 +146,104 @@ namespace QBX {
             }
         }
 
+        auto PlotPoint = [&](int32_t px, int32_t py) {
+            if (state.hasView && (px < state.viewMinX || px > state.viewMaxX || py < state.viewMinY || py > state.viewMaxY)) {
+                return;
+            }
+            if (isIndexed) {
+                DrawPixel(img, px, py, index);
+            } else {
+                DrawPixel(img, px, py, c, blend);
+            }
+        };
+
+        auto DrawRadialLine = [&](int32_t x2, int32_t y2) {
+            int32_t x1 = ix;
+            int32_t y1 = iy;
+            int32_t dx = std::abs(x2 - x1);
+            int32_t dy = std::abs(y2 - y1);
+            int32_t sx = (x1 < x2) ? 1 : -1;
+            int32_t sy = (y1 < y2) ? 1 : -1;
+            int32_t err = dx - dy;
+            while (true) {
+                PlotPoint(x1, y1);
+                if (x1 == x2 && y1 == y2) {
+                    break;
+                }
+                const int32_t e2 = 2 * err;
+                if (e2 > -dy) {
+                    err -= dy;
+                    x1 += sx;
+                }
+                if (e2 < dx) {
+                    err += dx;
+                    y1 += sy;
+                }
+            }
+        };
+
+        // Partial arc / sector sweep when start or end angles are provided.
+        if (start.has_value() || end.has_value()) {
+            double s = start.value_or(0.0);
+            double e = end.value_or(kTwoPi);
+            bool drawStartRay = false;
+            bool drawEndRay = false;
+            if (s < 0.0) {
+                drawStartRay = true;
+                s = -s;
+            }
+            if (e < 0.0) {
+                drawEndRay = true;
+                e = -e;
+            }
+
+            const double rawSpan = std::abs(e - s);
+            auto wrapAngle = [](double ang) {
+                double m = std::fmod(ang, kTwoPi);
+                if (m < 0.0) {
+                    m += kTwoPi;
+                }
+                return m;
+            };
+            double sNorm = wrapAngle(s);
+            double eNorm = wrapAngle(e);
+            if (rawSpan >= kTwoPi - 1e-6) {
+                eNorm = sNorm + kTwoPi;
+            } else if (eNorm < sNorm) {
+                eNorm += kTwoPi;
+            }
+
+            const double arcSweep = eNorm - sNorm;
+            const double maxRadius = std::max(xspan, yspan);
+            const int32_t steps = std::max<int32_t>(1, static_cast<int32_t>(std::ceil(maxRadius * arcSweep * 2.0)) + 2);
+
+            int32_t prevPx = std::numeric_limits<int32_t>::min();
+            int32_t prevPy = std::numeric_limits<int32_t>::min();
+            for (int32_t step = 0; step <= steps; ++step) {
+                const double t = static_cast<double>(step) / static_cast<double>(steps);
+                const double theta = sNorm + arcSweep * t;
+                const int32_t px = ix + RoundCenter(std::cos(theta) * xspan);
+                const int32_t py = iy - RoundCenter(std::sin(theta) * yspan);
+                if (px != prevPx || py != prevPy) {
+                    PlotPoint(px, py);
+                    prevPx = px;
+                    prevPy = py;
+                }
+            }
+
+            if (drawStartRay) {
+                const int32_t sx = ix + RoundCenter(std::cos(sNorm) * xspan);
+                const int32_t sy = iy - RoundCenter(std::sin(sNorm) * yspan);
+                DrawRadialLine(sx, sy);
+            }
+            if (drawEndRay) {
+                const int32_t ex = ix + RoundCenter(std::cos(eNorm) * xspan);
+                const int32_t ey = iy - RoundCenter(std::sin(eNorm) * yspan);
+                DrawRadialLine(ex, ey);
+            }
+            return;
+        }
+
         double circumference = kTwoPi * scaledR;
         int32_t pixels = static_cast<int32_t>(circumference / 4.0 + 0.5);
         if (pixels < 1) {
@@ -163,17 +260,6 @@ namespace QBX {
         int32_t lastplotted_y = -1;
         int32_t lastchecked_x = 0;
         int32_t lastchecked_y = 0;
-
-        auto PlotPoint = [&](int32_t px, int32_t py) {
-            if (state.hasView && (px < state.viewMinX || px > state.viewMaxX || py < state.viewMinY || py > state.viewMaxY)) {
-                return;
-            }
-            if (isIndexed) {
-                DrawPixel(img, px, py, index);
-            } else {
-                DrawPixel(img, px, py, c, blend);
-            }
-        };
 
         auto Plot4 = [&](int32_t x2, int32_t y2) {
             PlotPoint(ix + x2, iy + y2);

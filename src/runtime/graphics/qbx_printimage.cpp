@@ -14,6 +14,10 @@
 #    include <windows.h>
 #    undef Rectangle
 #    include <wingdi.h>
+#else
+#    include "qbx_process.hpp"
+#    include "stb/stb_image_write.h"
+#    include <unistd.h>
 #endif
 
 #include <cstdint>
@@ -62,8 +66,8 @@ namespace QBX {
         const int32_t srcH = srcImg.height;
 
 #ifdef _WIN32
-        typedef BOOL(WINAPI * GetDefaultPrinterAFn)(LPSTR, LPDWORD);
-        HMODULE hWinspool = ::LoadLibraryA("winspool.drv");
+        typedef BOOL(WINAPI * GetDefaultPrinterWFn)(LPWSTR, LPDWORD);
+        HMODULE hWinspool = ::LoadLibraryW(L"winspool.drv");
         if (!hWinspool) {
             if (tempTextRenderHandle < -1) {
                 FreeImage(tempTextRenderHandle);
@@ -71,8 +75,8 @@ namespace QBX {
             return;
         }
 
-        auto pGetDefaultPrinterA = reinterpret_cast<GetDefaultPrinterAFn>(::GetProcAddress(hWinspool, "GetDefaultPrinterA"));
-        if (!pGetDefaultPrinterA) {
+        auto pGetDefaultPrinterW = reinterpret_cast<GetDefaultPrinterWFn>(::GetProcAddress(hWinspool, "GetDefaultPrinterW"));
+        if (!pGetDefaultPrinterW) {
             ::FreeLibrary(hWinspool);
             if (tempTextRenderHandle < -1) {
                 FreeImage(tempTextRenderHandle);
@@ -80,9 +84,10 @@ namespace QBX {
             return;
         }
 
-        char szPrinterName[MAX_PATH] = {0};
-        DWORD dwNameLen = sizeof(szPrinterName);
-        if (!pGetDefaultPrinterA(szPrinterName, &dwNameLen)) {
+        DWORD dwNameLen = 0;
+        pGetDefaultPrinterW(nullptr, &dwNameLen);
+        std::vector<wchar_t> printerName(static_cast<std::size_t>(dwNameLen), L'\0');
+        if (dwNameLen == 0 || !pGetDefaultPrinterW(printerName.data(), &dwNameLen) || printerName[0] == L'\0') {
             ::FreeLibrary(hWinspool);
             if (tempTextRenderHandle < -1) {
                 FreeImage(tempTextRenderHandle);
@@ -91,7 +96,7 @@ namespace QBX {
         }
         ::FreeLibrary(hWinspool);
 
-        HDC dc = ::CreateDCA("WINSPOOL", szPrinterName, NULL, NULL);
+        HDC dc = ::CreateDCW(L"WINSPOOL", printerName.data(), nullptr, nullptr);
         if (!dc) {
             if (tempTextRenderHandle < -1) {
                 FreeImage(tempTextRenderHandle);
@@ -99,22 +104,22 @@ namespace QBX {
             return;
         }
 
-        std::string tempOut;
-        std::error_code ec;
-        auto tmpDir = std::filesystem::temp_directory_path(ec);
-        if (!ec) {
-            tempOut = (tmpDir / "qbx_print_output.tmp").string();
+        const char *outEnv = std::getenv("QBX64_PRINT_OUTPUT");
+        std::wstring wideOut;
+        if (outEnv != nullptr && outEnv[0] != '\0') {
+            int wideLen = ::MultiByteToWideChar(CP_UTF8, 0, outEnv, -1, nullptr, 0);
+            if (wideLen > 1) {
+                wideOut.resize(static_cast<std::size_t>(wideLen - 1));
+                ::MultiByteToWideChar(CP_UTF8, 0, outEnv, -1, wideOut.data(), wideLen);
+            }
         }
 
-        DOCINFOA di;
-        std::memset(&di, 0, sizeof(di));
+        DOCINFOW di{};
         di.cbSize = sizeof(di);
-        di.lpszDocName = "QBX64 Print";
-        if (!tempOut.empty()) {
-            di.lpszOutput = tempOut.c_str();
-        }
+        di.lpszDocName = L"QBX64 Print";
+        di.lpszOutput = wideOut.empty() ? nullptr : wideOut.c_str();
 
-        if (::StartDocA(dc, &di) <= 0) {
+        if (::StartDocW(dc, &di) <= 0) {
             ::DeleteDC(dc);
             if (tempTextRenderHandle < -1) {
                 FreeImage(tempTextRenderHandle);
@@ -170,13 +175,56 @@ namespace QBX {
         ::EndPage(dc);
         ::EndDoc(dc);
         ::DeleteDC(dc);
-
-        if (!tempOut.empty()) {
-            std::filesystem::remove(tempOut, ec);
-        }
 #else
-        (void)srcW;
-        (void)srcH;
+        if (srcImg.data != nullptr && srcW > 0 && srcH > 0) {
+            const std::size_t pixelCount = static_cast<std::size_t>(srcW) * static_cast<std::size_t>(srcH);
+            std::vector<uint8_t> rgba(pixelCount * 4);
+            const uint8_t *srcPixels = static_cast<const uint8_t *>(srcImg.data);
+
+            if (srcImg.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+                const auto &palette = m_imageStates[actualSrcIndex].palette;
+                for (std::size_t i = 0; i < pixelCount; ++i) {
+                    const uint8_t idx = srcPixels[i];
+                    const uint32_t argb = (idx < palette.size()) ? palette[idx] : PackColor(idx, idx, idx);
+                    rgba[i * 4 + 0] = static_cast<uint8_t>((argb >> 16) & 0xFFu);
+                    rgba[i * 4 + 1] = static_cast<uint8_t>((argb >> 8) & 0xFFu);
+                    rgba[i * 4 + 2] = static_cast<uint8_t>(argb & 0xFFu);
+                    rgba[i * 4 + 3] = static_cast<uint8_t>((argb >> 24) & 0xFFu);
+                }
+            } else if (srcImg.format == PIXELFORMAT_UNCOMPRESSED_R8G8B8) {
+                for (std::size_t i = 0; i < pixelCount; ++i) {
+                    rgba[i * 4 + 0] = srcPixels[i * 3 + 2];
+                    rgba[i * 4 + 1] = srcPixels[i * 3 + 1];
+                    rgba[i * 4 + 2] = srcPixels[i * 3 + 0];
+                    rgba[i * 4 + 3] = 255;
+                }
+            } else {
+                for (std::size_t i = 0; i < pixelCount; ++i) {
+                    rgba[i * 4 + 0] = srcPixels[i * 4 + 2];
+                    rgba[i * 4 + 1] = srcPixels[i * 4 + 1];
+                    rgba[i * 4 + 2] = srcPixels[i * 4 + 0];
+                    rgba[i * 4 + 3] = srcPixels[i * 4 + 3];
+                }
+            }
+
+            const char *outEnv = std::getenv("QBX64_PRINT_OUTPUT");
+            if (outEnv != nullptr && outEnv[0] != '\0') {
+                stbi_write_png(outEnv, srcW, srcH, 4, rgba.data(), srcW * 4);
+            } else {
+                std::error_code ec;
+                std::filesystem::path tmpDir = std::filesystem::temp_directory_path(ec);
+                if (!ec && !tmpDir.empty()) {
+                    std::filesystem::path tmpPng = tmpDir / ("qbx_print_" + std::to_string(static_cast<long>(::getpid())) + ".png");
+                    if (stbi_write_png(tmpPng.string().c_str(), srcW, srcH, 4, rgba.data(), srcW * 4) != 0) {
+                        int32_t rc = QBX::Process::Run({"lp", "-o", "fit-to-page", tmpPng.string()}, nullptr, true, true);
+                        if (rc != 0) {
+                            (void)QBX::Process::Run({"lpr", tmpPng.string()}, nullptr, true, true);
+                        }
+                    }
+                    std::filesystem::remove(tmpPng, ec);
+                }
+            }
+        }
 #endif
 
         if (tempTextRenderHandle < -1) {

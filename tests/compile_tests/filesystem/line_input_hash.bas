@@ -1,3 +1,4 @@
+$CONSOLE:ONLY
 OPTION _EXPLICIT
 
 DIM fh AS LONG
@@ -14,4 +15,5 @@ LINE INPUT #fh, lineText
 CLOSE #fh
 
 KILL "line_input_hash.tmp"
+IF lineText = "hello" THEN _ECHO "PASS" ELSE _ECHO "FAIL: "; lineText
 SYSTEM

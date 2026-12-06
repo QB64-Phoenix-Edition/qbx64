@@ -30,6 +30,10 @@ namespace QBX {
 
         static void SetLprintMode(bool enabled);
         static bool IsLprintMode();
+        static int64_t Lpos(int32_t printer = 1);
+        static void LprintAppend(std::string_view text, bool newline);
+        static void LprintTab(int64_t column = -1);
+        static void FlushLprint();
         static void SetVisible(bool visible);
         static bool IsVisible();
         static void ConsoleCursor(int32_t visible, int32_t size);
@@ -40,9 +44,11 @@ namespace QBX {
         static bool ControlChrOff();
 
         static void Print(std::string_view s, bool newline = true);
+
         inline static void Print(const char *s, bool newline = true) {
             Print(std::string_view(s ? s : ""), newline);
         }
+
         static void Print(int64_t i, bool newline = true);
         static void Print(uint64_t i, bool newline = true);
 
@@ -62,9 +68,11 @@ namespace QBX {
         static void Print(bool b, bool newline = true);
 
         static void Echo(std::string_view s, bool newline = true);
+
         inline static void Echo(const char *s, bool newline = true) {
             Echo(std::string_view(s ? s : ""), newline);
         }
+
         static void Echo(int64_t i, bool newline = true);
         static void Echo(uint64_t i, bool newline = true);
         static void Echo(long double f, bool newline = true);
@@ -194,6 +202,8 @@ namespace QBX {
         static void EchoTab(int64_t column = -1);
         static void EchoSpc(int64_t count);
         static void Locate(int64_t row, int64_t col, int32_t visible = -1);
+        static int64_t CursorRow();
+        static int64_t CursorCol();
         static void Cls();
         static void SetColor(int32_t fg, int32_t bg, int32_t border);
         static int64_t Width();
@@ -225,6 +235,7 @@ namespace QBX {
         static int64_t textCursorX;
         static int64_t textCursorY;
         static int64_t textCursorCol;
+        static int64_t textCursorRow;
 
         static Mode s_mode;
         static ConsoleTerminalData *s_terminal;
@@ -255,6 +266,7 @@ namespace QBX {
         static bool ShouldUseTerminal();
         static int64_t TerminalWidth();
         static void AdvanceTextCursor(std::string_view text, int64_t &cursorCol);
+        static void AdvanceTextCursor(std::string_view text, int64_t &cursorCol, int64_t &cursorRow);
         static std::string FilterControlCharacters(std::string_view text);
 
         static void FeedInput(char c);

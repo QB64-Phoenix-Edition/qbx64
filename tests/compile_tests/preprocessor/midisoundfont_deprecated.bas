@@ -1,0 +1,2 @@
+$MIDISOUNDFONT:'test.sf2'
+SYSTEM

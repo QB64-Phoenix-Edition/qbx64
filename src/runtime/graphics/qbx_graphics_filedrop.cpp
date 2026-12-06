@@ -1,36 +1,29 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
+#include "qbx_mainloop.hpp"
 #include "qbx_string.hpp"
 #include "window/qbx_window.hpp"
 
-#ifdef _WIN32
-#    ifndef NOMINMAX
-#        define NOMINMAX
-#    endif
-#    ifndef WIN32_LEAN_AND_MEAN
-#        define WIN32_LEAN_AND_MEAN
-#    endif
-#    define NOGDI
-#    include <windows.h>
-
-#    include <shellapi.h>
-#endif
+#include <string>
+#include <vector>
 
 namespace QBX {
 
     namespace {
 
         void ApplyAcceptFileDrop(bool enabled) {
-#ifdef _WIN32
-            if (Window::IsInitialized()) {
-                void *handle = Window::GetHandle();
-                if (handle != nullptr) {
-                    DragAcceptFiles(reinterpret_cast<HWND>(handle), enabled ? TRUE : FALSE);
-                }
+            if (!Graphics::IsActive() || !Window::IsInitialized()) {
+                return;
             }
-#else
-            (void)enabled;
-#endif
+            if (MainLoop::IsMainThread()) {
+                Window::SetAcceptFileDrop(enabled);
+            } else {
+                MainLoop::RunOnMainThread([enabled]() {
+                    if (Window::IsInitialized()) {
+                        Window::SetAcceptFileDrop(enabled);
+                    }
+                });
+            }
         }
 
     } // namespace
@@ -41,10 +34,17 @@ namespace QBX {
     }
 
     void GraphicsContext::PollFileDrops() {
-        if (!m_acceptFileDrop.load()) {
+        if (!m_acceptFileDrop.load() || !Window::IsInitialized()) {
             return;
         }
-        // Native file-drop events are not yet implemented for the X11 backend.
+        std::vector<std::string> newlyDropped = Window::TakeDroppedFiles();
+        if (newlyDropped.empty()) {
+            return;
+        }
+        std::lock_guard<std::mutex> lock(m_dropMutex);
+        for (std::string &path : newlyDropped) {
+            m_droppedFiles.push_back(std::move(path));
+        }
     }
 
     int64_t GraphicsContext::TotalDroppedFiles() const {

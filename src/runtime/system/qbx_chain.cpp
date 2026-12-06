@@ -4,8 +4,11 @@
 #include "../qbx_system.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -17,13 +20,44 @@
 #    ifndef NOMINMAX
 #        define NOMINMAX
 #    endif
+#    include <process.h>
 #    include <windows.h>
+#else
+#    include <unistd.h>
 #endif
 
 namespace QBX {
     namespace System {
 
         namespace {
+
+            CommonSerializerFn g_commonSerializer = nullptr;
+            CommonDeserializerFn g_commonDeserializer = nullptr;
+            std::atomic<uint64_t> g_chainTempCounter{0};
+
+            std::string WriteTempCommonFile(const std::vector<uint8_t> &payload) {
+                std::error_code ec;
+                std::filesystem::path dir = std::filesystem::temp_directory_path(ec);
+                if (ec || dir.empty()) {
+                    dir = std::filesystem::current_path(ec);
+                }
+#if defined(_WIN32)
+                const unsigned long pid = static_cast<unsigned long>(GetCurrentProcessId());
+#else
+                const unsigned long pid = static_cast<unsigned long>(getpid());
+#endif
+                const uint64_t seq = g_chainTempCounter.fetch_add(1, std::memory_order_relaxed);
+                const std::filesystem::path filePath = dir / ("qbx_common_" + std::to_string(pid) + "_" + std::to_string(seq) + ".bin");
+                std::ofstream ofs(filePath, std::ios::binary | std::ios::trunc);
+                if (!ofs.is_open()) {
+                    return {};
+                }
+                if (!payload.empty()) {
+                    ofs.write(reinterpret_cast<const char *>(payload.data()), static_cast<std::streamsize>(payload.size()));
+                }
+                ofs.close();
+                return ofs ? filePath.string() : std::string{};
+            }
 
             std::vector<std::string> TokenizeArguments(const std::string &params) {
                 std::vector<std::string> args;
@@ -116,7 +150,7 @@ namespace QBX {
                 return {};
             }
 
-            void ExecuteHandoff(const DString &target, const DString &params) {
+            void ExecuteHandoff(const DString &target, const DString &params, bool preserveCommon) {
                 if (target.Length() == 0) {
                     Error::Raise(Error::Code::IllegalFunctionCall);
                     return;
@@ -128,7 +162,20 @@ namespace QBX {
                     return;
                 }
 
+                std::string tempCommonPath;
+                if (preserveCommon && g_commonSerializer) {
+                    std::vector<uint8_t> payload;
+                    g_commonSerializer(payload);
+                    tempCommonPath = WriteTempCommonFile(payload);
+                    if (!tempCommonPath.empty()) {
+                        SetEnv("QBX_COMMON_FILE=" + tempCommonPath);
+                    }
+                } else {
+                    SetEnv("QBX_COMMON_FILE=");
+                }
+
                 IO::CloseAll();
+                std::fflush(nullptr);
 
                 std::vector<std::string> args = {resolved};
                 if (params.Length() > 0) {
@@ -137,23 +184,60 @@ namespace QBX {
                 }
 
                 std::string errText;
-                int32_t rc = Process::Run(args, &errText, /*hideWindow=*/false, /*wait=*/false);
+                int32_t rc = Process::Run(args, &errText, /*hideWindow=*/false, /*wait=*/true);
+
+                if (!tempCommonPath.empty()) {
+                    SetEnv("QBX_COMMON_FILE=");
+                    std::error_code ec;
+                    std::filesystem::remove(tempCommonPath, ec);
+                }
+
                 if (rc < 0) {
                     Error::Raise(Error::Code::IllegalFunctionCall);
                     return;
                 }
 
-                throw EndException(0);
+                throw EndException(rc);
             }
 
         } // unnamed namespace
 
+        void RegisterCommonHandlers(CommonSerializerFn serializer, CommonDeserializerFn deserializer) {
+            g_commonSerializer = serializer;
+            g_commonDeserializer = deserializer;
+        }
+
+        void LoadChainCommon() {
+            const std::string filePath = GetEnv("QBX_COMMON_FILE");
+            if (filePath.empty()) {
+                return;
+            }
+            SetEnv("QBX_COMMON_FILE=");
+            std::vector<uint8_t> bytes;
+            {
+                std::ifstream ifs(filePath, std::ios::binary | std::ios::ate);
+                if (ifs.is_open()) {
+                    const std::streamoff sz = ifs.tellg();
+                    if (sz > 0) {
+                        ifs.seekg(0, std::ios::beg);
+                        bytes.resize(static_cast<std::size_t>(sz));
+                        ifs.read(reinterpret_cast<char *>(bytes.data()), sz);
+                    }
+                }
+            }
+            std::error_code ec;
+            std::filesystem::remove(filePath, ec);
+            if (!bytes.empty() && g_commonDeserializer) {
+                g_commonDeserializer(bytes.data(), bytes.size());
+            }
+        }
+
         void RunProgram(const DString &filespec, const DString &params) {
-            ExecuteHandoff(filespec, params);
+            ExecuteHandoff(filespec, params, false);
         }
 
         void Chain(const DString &moduleName, const DString &params) {
-            ExecuteHandoff(moduleName, params);
+            ExecuteHandoff(moduleName, params, true);
         }
 
     } // namespace System

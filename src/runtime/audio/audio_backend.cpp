@@ -156,18 +156,32 @@ namespace QBX {
             void *callbackUserData = nullptr;
 
             void ThreadLoop() {
-                std::vector<float> buffer(periodFrames * 2, 0.0f);
+                std::vector<float> mixBuffer(periodFrames * 2, 0.0f);
+                std::vector<float> resampleBuffer;
+                const uint32_t hwRate = actualSampleRate > 0 ? actualSampleRate : 44100;
+                const uint32_t mixFrames =
+                    (hwRate == 44100) ? static_cast<uint32_t>(periodFrames)
+                                      : std::max<uint32_t>(1, static_cast<uint32_t>((static_cast<uint64_t>(periodFrames) * 44100ULL + hwRate - 1) / hwRate));
+                mixBuffer.resize(static_cast<std::size_t>(mixFrames) * 2, 0.0f);
+
                 while (running) {
                     if (callback) {
-                        callback(buffer.data(), static_cast<uint32_t>(periodFrames), callbackUserData);
+                        callback(mixBuffer.data(), mixFrames, callbackUserData);
                     } else {
-                        std::fill(buffer.begin(), buffer.end(), 0.0f);
+                        std::fill(mixBuffer.begin(), mixBuffer.end(), 0.0f);
+                    }
+
+                    const float *outData = mixBuffer.data();
+                    snd_pcm_uframes_t toWrite = mixFrames;
+                    if (hwRate != 44100) {
+                        Resample(mixBuffer, resampleBuffer, 2, 2, 44100, hwRate);
+                        outData = resampleBuffer.data();
+                        toWrite = static_cast<snd_pcm_uframes_t>(resampleBuffer.size() / 2);
                     }
 
                     snd_pcm_sframes_t written = 0;
-                    snd_pcm_uframes_t toWrite = periodFrames;
                     while (toWrite > 0 && running) {
-                        snd_pcm_sframes_t ret = snd_pcm_writei(handle, buffer.data() + written * 2, toWrite);
+                        snd_pcm_sframes_t ret = snd_pcm_writei(handle, outData + written * 2, toWrite);
                         if (ret == -EAGAIN) {
                             continue;
                         }

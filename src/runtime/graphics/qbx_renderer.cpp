@@ -12,6 +12,11 @@ namespace QBX {
 
             int g_frameWidth = 0;
             int g_frameHeight = 0;
+            int g_vpX = 0;
+            int g_vpY = 0;
+            int g_vpW = 0;
+            int g_vpH = 0;
+            bool g_hasCustomViewport = false;
 
             struct ScopedColor {
                 uint8_t r = 0;
@@ -197,10 +202,31 @@ namespace QBX {
         void SetViewport(int width, int height) {
             g_frameWidth = width;
             g_frameHeight = height;
+            g_vpX = 0;
+            g_vpY = 0;
+            g_vpW = width;
+            g_vpH = height;
+            g_hasCustomViewport = false;
             glViewport(0, 0, width, height);
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
             glOrtho(0.0, static_cast<double>(width), static_cast<double>(height), 0.0, -1.0, 1.0);
+            glMatrixMode(GL_MODELVIEW);
+            glLoadIdentity();
+        }
+
+        void SetViewportRect(int vpX, int vpY, int vpW, int vpH, int virtW, int virtH) {
+            g_frameWidth = virtW;
+            g_frameHeight = virtH;
+            g_vpX = vpX;
+            g_vpY = vpY;
+            g_vpW = vpW;
+            g_vpH = vpH;
+            g_hasCustomViewport = true;
+            glViewport(vpX, vpY, vpW, vpH);
+            glMatrixMode(GL_PROJECTION);
+            glLoadIdentity();
+            glOrtho(0.0, static_cast<double>(virtW), static_cast<double>(virtH), 0.0, -1.0, 1.0);
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
         }
@@ -212,15 +238,36 @@ namespace QBX {
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         }
 
-        void BeginFrame() {
-            glFlush();
-            SetViewport(g_frameWidth, g_frameHeight);
-            glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        void Restore2DState() {
+            glMatrixMode(GL_TEXTURE);
+            glLoadIdentity();
+            if (g_hasCustomViewport) {
+                SetViewportRect(g_vpX, g_vpY, g_vpW, g_vpH, g_frameWidth, g_frameHeight);
+            } else {
+                SetViewport(g_frameWidth, g_frameHeight);
+            }
             glDisable(GL_DEPTH_TEST);
             glDisable(GL_CULL_FACE);
+            glDisable(GL_LIGHTING);
+            glDisable(GL_FOG);
+            glDisable(GL_ALPHA_TEST);
+            glDisable(GL_SCISSOR_TEST);
+            glDisable(GL_STENCIL_TEST);
+            glDisable(GL_COLOR_LOGIC_OP);
+            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+            glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+            glDepthMask(GL_TRUE);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glDisable(GL_TEXTURE_2D);
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        }
+
+        void BeginFrame() {
+            glFlush();
+            Restore2DState();
+            glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         }
 
         void EndFrame() {

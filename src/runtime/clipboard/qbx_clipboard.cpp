@@ -145,8 +145,7 @@ namespace QBX {
             }
 
             if (Graphics::IsActive()) {
-                // The platform helper expects RGBA for encoding; QBX images are BGRA.
-                ImageSwapRedBlue(bgraCopy);
+                // Platform backends expect 32-bit BGRA data per qbx_clipboard_image.hpp.
                 MainLoop::RunOnMainThread([bgraCopy]() mutable { detail::SetClipboardImageNative(bgraCopy); });
             } else {
                 // No OS backend available; keep a process-local fallback (BGRA).

@@ -1,4 +1,4 @@
-'$CONSOLE:ONLY
+$CONSOLE:ONLY
 
 ' Test UDTs with fixed array member fields
 TYPE Point3D

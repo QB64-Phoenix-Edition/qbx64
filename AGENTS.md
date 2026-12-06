@@ -32,6 +32,7 @@ Tests are orchestrated by a native C++20 Catch2 v3.16.0 test runner (`test_runne
 - Test cases live in `tests/compile_tests/<category>/` and `tests/qbasic_testcases/`.
 - Test cases **must** use `_ECHO` (never `PRINT`) and exit with `SYSTEM` (never `END`) to avoid hanging automated runners.
 - Expected error diagnostics are defined in `.err` files; compiler flag overrides use `.flags`.
+- **Targeted vs. Full Test Runs**: Running the entire test suite takes a long time (~20+ minutes). Prefer targeted Catch2 category or section filters (e.g., `./test_runner "[category]"`, `./test_runner "compile/cat" -c "<case>"`) for localized changes, and run the full test suite only for large, cross-cutting, or sweeping changes.
 
 ---
 
@@ -40,6 +41,13 @@ Tests are orchestrated by a native C++20 Catch2 v3.16.0 test runner (`test_runne
 - **Primary Compatibility**: Microsoft QuickBASIC 4.5.
 - **Modern Baseline**: Latest QB64-PE release (v4.7.0).
 - **Secondary Targets**: PDS 7.1 / VBDOS 1.0 (`ON LOCAL ERROR`, `LOCAL`, `CALLS`, `ON SIGNAL`, `ON UEVENT`, `_`-prefixed extensions).
+- **Limit-Removing Policy**: QB64-PE is a limit-removing compiler. Never introduce arbitrary limits, fixed-size buffers, maximum counts, or restrictions unless strictly required by the underlying implementation, operating system, external API, or language specification.
+- **Documentation & Verification Order**: Always consult the `qb64pe-wiki` MCP first before assuming language/runtime semantics:
+  1. QuickBASIC 4.5 / PDS 7.1 / VBDOS 1.0 features: `doc/MS-BASIC/`.
+  2. QB64-PE extensions, enhancements, and changes: `doc/extensions/` and verify via `qb64pe-wiki` MCP.
+  3. Fallback documentation: `doc/QB64-PE/`.
+  4. Runtime/compiler source verification: inspect `../QB64pe/` whenever documentation alone is insufficient. Preserve QB64-PE semantics unless a documented extension specifies otherwise.
+- **No Ad-Hoc Special Cases**: Question per-keyword or single-builtin workarounds; handle statement vs. function rules uniformly via `Builtins` / `TokenKind` and verify behavior consistently across Windows, Linux, and macOS.
 - **Toolchains**: Clang hard requirement (LLVM-MinGW for Windows, Apple Clang for macOS, standard Clang for Linux); C++20 (`gnu++20`) minimum.
 - **Platforms**: Windows, macOS, Linux on both x86-64 and ARM64.
 - **Zero Third-Party Runtime Dependencies**: Self-contained C++20 runtime using native OS APIs (Win32, Cocoa, X11, winmm, ALSA, AudioQueue) and standard libraries.

@@ -1,10 +1,24 @@
 #include "../qbx_system.hpp"
 
 #include <filesystem>
+#include <mutex>
 #include <string>
 
 namespace QBX {
     namespace System {
+
+        namespace {
+            std::once_flag g_startDirOnce;
+            std::string g_startDirectory;
+
+            void CaptureStartDirectory() {
+                std::error_code ec;
+                std::filesystem::path p = std::filesystem::current_path(ec);
+                if (!ec) {
+                    g_startDirectory = p.string();
+                }
+            }
+        } // namespace
 
         int g_argc = 0;
         char **g_argv = nullptr;
@@ -27,7 +41,7 @@ namespace QBX {
         }
 
         DString CommandArg(int64_t index) {
-            if (index >= 1 && index < g_argc) {
+            if (index >= 0 && index < g_argc) {
                 return DString(g_argv[index]);
             }
             return DString("");
@@ -37,8 +51,13 @@ namespace QBX {
             return DString(std::filesystem::current_path().string());
         }
 
+        void InitializeStartDirectory() {
+            std::call_once(g_startDirOnce, CaptureStartDirectory);
+        }
+
         DString StartDirectory() {
-            return DString(std::filesystem::current_path().string());
+            InitializeStartDirectory();
+            return DString(g_startDirectory);
         }
 
         DString OperatingSystem() {

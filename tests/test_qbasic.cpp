@@ -81,7 +81,8 @@ namespace QBC::Test {
 
             for (const auto &[suiteName, suitePath] : suites) {
                 std::string testCaseName = "qbasic/" + suiteName;
-                std::string tagStr = "[.qbasic][qbasic][" + suiteName + "]";
+                const bool runByDefault = (suiteName == "encoded" || suiteName == "open_gl");
+                std::string tagStr = (runByDefault ? std::string("[qbasic][") : std::string("[.qbasic][qbasic][")) + suiteName + "]";
                 Catch::AutoReg(Catch::Detail::make_unique<QBasicSuiteInvoker>(suiteName, suitePath), CATCH_INTERNAL_LINEINFO, Catch::StringRef(),
                                Catch::NameAndTags{testCaseName.c_str(), tagStr.c_str()});
             }

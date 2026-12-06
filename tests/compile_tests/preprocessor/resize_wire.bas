@@ -1,0 +1,4 @@
+$CONSOLE:ONLY
+$RESIZE:SMOOTH
+_ECHO "resize_ok"
+SYSTEM

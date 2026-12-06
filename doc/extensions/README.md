@@ -31,4 +31,6 @@ This directory documents language features and deviations supported by **QBX64**
 | [procedures.md](procedures.md) | Procedures | Parameter modifiers (`BYVAL`/`BYREF`), defaults (`= expr`), `CONST` parameters, `FUNCTION ... AS <type>`, prefix `STATIC`, and return discarding (`CALL`). |
 | [run-chain.md](run-chain.md) | Program Control & Execution | In-process execution restart with variable/state reset (`RUN [line_number]`), external application handoff (`RUN filespec$`), and process launching (`CHAIN moduleName$`). |
 | [shift-operators.md](shift-operators.md) | Operators | Infix binary operator syntax for bitwise shifts and rotates (`_SHL`, `_SHR`, `_ROL`, `_ROR`). |
+| [signal.md](signal.md) | Event Handling & IPC | Cross-platform `ON SIGNAL`, `SIGNAL`, and inter-process signaling (`SIGINT`, `SIGTERM`, etc.). |
 | [udt-packing.md](udt-packing.md) | Memory & UDTs | Memory layout control via `TYPE _ALIGNED`, `TYPE _PACKED`, and the `$ALIGN:ON`/`$ALIGN:OFF` metacommand. |
+| [uevent.md](uevent.md) | Event Handling | Multi-channel `ON UEVENT`, `UEVENT`, `SETUEVENT`, and C/C++ native triggering API (`SetUEvent`). |

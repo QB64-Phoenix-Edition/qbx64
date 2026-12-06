@@ -1,0 +1,1 @@
+assign_udt_mismatch.bas:9:1: error: Type mismatch in assignment: expected FOO, got BAR

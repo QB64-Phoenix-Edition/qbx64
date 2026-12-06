@@ -78,9 +78,10 @@ These directives are recognized and acted on by the current compiler pipeline:
 - `$SCREENHIDE`
 - `$SCREENSHOW`
 - `$STATIC`
+- `$UNSTABLE` (supported feature opt-in, e.g. `$UNSTABLE:TYPEFIELDS`, `$UNSTABLE:HTTP`, `$UNSTABLE:MIDI`)
 - `$USELIBRARY`
-- `$VERSIONINFO` (metadata captured; resource wiring on Windows builds)
-- `$EXEICON` (icon path captured; resource wiring on Windows builds)
+- `$VERSIONINFO` (Win32 PE `VERSIONINFO` + Common Controls v6 manifest, macOS Mach-O `__TEXT,__info_plist`, ELF `.qbx64_versioninfo` section)
+- `$EXEICON` (Win32 PE icon resource + automatic cross-platform runtime window icon on Windows, Linux/X11, and macOS)
 - `$EMBED`
 
 Notes:
@@ -154,17 +155,12 @@ $IF VERSION < 4.7.0 THEN
 $END IF
 ```
 
-## Compatibility-Accepted Directives
+## Deprecated & Rejected Directives
 
-These directives are intentionally deprecated in QBX64 and scheduled for removal:
+These QB64-PE legacy directives were deprecated upstream and are explicitly rejected at compile time in QBX64:
 
-- `$MIDISOUNDFONT`
-- `$NOPREFIX`
-
-Current behavior:
-
-- The preprocessor recognizes these directives and does not reject them as unknown metacommands.
-- QBX64 treats these deprecated directives as unsupported.
+- `$MIDISOUNDFONT` (deprecated in QB64-PE v3.14.0): rejected with a diagnostic directing callers to `_MIDISOUNDBANK`.
+- `$NOPREFIX` (deprecated in QB64-PE v4.0.0): rejected with a diagnostic requiring underscore-prefixed QB64 extensions.
 
 ## Related Files
 

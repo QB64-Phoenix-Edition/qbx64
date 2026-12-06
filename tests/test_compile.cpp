@@ -73,7 +73,11 @@ namespace QBC::Test {
 
             std::filesystem::path outputFile = testDir / (testName + ".output");
             if (!std::filesystem::exists(outputFile)) {
-                return; // Compile-only success test
+                std::filesystem::path compileOnlyFile = testDir / (testName + ".compile-only");
+                INFO("Missing expected output/error file (" << outputFile.filename().string() << " or " << (testName + ".err") << ") and no "
+                                                            << compileOnlyFile.filename().string() << " opt-in marker");
+                REQUIRE(std::filesystem::exists(compileOnlyFile));
+                return;
             }
 
             std::string expectedOutput = NormalizeLineEndings(ReadAllText(outputFile));
@@ -87,10 +91,17 @@ namespace QBC::Test {
             runArgs.push_back(cfg.compileResultsDir.string());
             runArgs.push_back(category + "-" + testName);
 
+            std::filesystem::path printOutPath = cfg.compileResultsDir / (category + "-" + testName + "-print.txt");
+            {
+                std::error_code ec;
+                std::filesystem::remove(printOutPath, ec);
+            }
+
             std::vector<std::pair<std::string, std::string>> runEnv = {
                 {"QB64PE_LOG_HANDLERS", "file"},
                 {"QB64PE_LOG_SCOPES", "qb64,libqb,libqb-image,libqb-audio"},
-                {"QB64PE_LOG_FILE_PATH", (cfg.compileResultsDir / (category + "-" + testName + "-log.txt")).string()}};
+                {"QB64PE_LOG_FILE_PATH", (cfg.compileResultsDir / (category + "-" + testName + "-log.txt")).string()},
+                {"QBX64_PRINT_OUTPUT", printOutPath.string()}};
 
             ProcessResult runRes = RunProcessAndCapture(runArgs, testDir, runEnv, cfg.defaultTimeoutSeconds);
 
@@ -153,7 +164,16 @@ namespace QBC::Test {
             std::vector<std::pair<std::string, std::filesystem::path>> categories;
             for (const auto &entry : std::filesystem::directory_iterator(cfg.compileTestsDir, ec)) {
                 if (entry.is_directory()) {
-                    categories.emplace_back(entry.path().filename().string(), entry.path());
+                    bool hasBas = false;
+                    for (const auto &sub : std::filesystem::directory_iterator(entry.path(), ec)) {
+                        if (sub.is_regular_file() && sub.path().extension() == ".bas") {
+                            hasBas = true;
+                            break;
+                        }
+                    }
+                    if (hasBas) {
+                        categories.emplace_back(entry.path().filename().string(), entry.path());
+                    }
                 }
             }
 
