@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------------------------------
 // Windows Cursor & Icon (ICO/CUR) loader for QBX64
 //
-// Adapted from the QB64-PE curico loader by a740g (og/qb64pe/internal/c/parts/video/image/sg_curico).
+// Adapted from the QB64-PE curico loader by a740g.
 // Rewritten to return a Renderer Image using the C standard library memory allocators.
 //-----------------------------------------------------------------------------------------------------
 

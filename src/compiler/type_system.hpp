@@ -8,8 +8,7 @@
 // Design notes:
 //  - Types are interned: identical type descriptions share the same TypeInfo
 //    object. Use TypeSystem::Intern() to obtain a TypeRef.
-//  - Maps directly onto QB64-PE's type model (see og/qb64pe source and
-//    qbc/src/types.hh for reference) while using our naming conventions.
+//  - Maps directly onto QB64-PE's type model while using our naming conventions.
 //  - TypeRef (defined in ast.hpp) is the lightweight handle. TypeInfo is the
 //    full backing record; callers rarely need the full record.
 
