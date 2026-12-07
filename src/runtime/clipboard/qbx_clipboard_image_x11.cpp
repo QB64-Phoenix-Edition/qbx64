@@ -1,6 +1,9 @@
 // Linux X11 image clipboard helper for _CLIPBOARDIMAGE (statement).
 // Derived from the "clip" clipboard library by David Capello (MIT).
 //
+// QBX64 Runtime
+// Copyright (c) 2026, QB64 Phoenix Edition Team
+
 // This is a minimal X11 selection owner that serves the clipboard image as
 // "image/png" (encoded by stb_image_write). It also responds to
 // TARGETS, SAVE_TARGETS, and MULTIPLE requests in a background thread.

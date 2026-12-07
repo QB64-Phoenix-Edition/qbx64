@@ -1,3 +1,6 @@
+// QBX64 Runtime
+// Copyright (c) 2026, QB64 Phoenix Edition Team
+
 #include "qbx_graphics_context.hpp"
 #include "graphics/qbx_renderer.hpp"
 #include "qbx_console.hpp"

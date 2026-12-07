@@ -1,3 +1,6 @@
+// QBX64 Runtime
+// Copyright (c) 2026, QB64 Phoenix Edition Team
+
 #include "audio_backend.hpp"
 #include "resample.hpp"
 

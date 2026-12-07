@@ -1,3 +1,6 @@
+// QBX64 Runtime
+// Copyright (c) 2026, QB64 Phoenix Edition Team
+
 #include "graphics/stb/stb_image.h"
 #include "qbx_color.hpp"
 #include "qbx_error.hpp"
