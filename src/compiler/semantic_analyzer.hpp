@@ -2980,6 +2980,9 @@ namespace QBC {
         Symbol *symbol = symbols.LookupSubOrFunction(call.name, true);
         if (symbol) {
             symbol->isReferenced = true;
+        } else if (call.builtinId == BuiltinId::None && (call.kind == TokenKind::Identifier || call.kind == TokenKind::FunctionIdent)) {
+            sink.Error("Unknown procedure '" + call.name + "'", call.location);
+            return;
         }
 
         if (symbol && symbol->kind == SymbolKind::Function && !call.isExplicitCall) {

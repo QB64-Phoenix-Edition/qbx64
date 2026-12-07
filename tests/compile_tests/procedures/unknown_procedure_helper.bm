@@ -1,0 +1,3 @@
+SUB OtherModuleSub
+    _ECHO "entered OtherModuleSub"
+END SUB

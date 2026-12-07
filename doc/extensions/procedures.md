@@ -94,6 +94,8 @@ CALL name[(argumentlist)]
 CALLS name[(argumentlist)]
 ```
 
+A user procedure can be called before its definition in the same module. To call a procedure defined in another module or library, provide a matching `DECLARE` in the calling module. This applies to bare calls, `CALL`, and `CALLS`.
+
 - **Parentheses Requirement**: Both `CALL` and `CALLS` strictly require parentheses when arguments are passed (`CALL MySub(a, b)` and `CALLS MySub(a, b)`). Calling with arguments without parentheses (e.g. `CALLS MySub 5`) emits a compile-time error.
 - **No-Argument Invocation**: When no arguments are passed, both forms omit parentheses (`CALL MySub` and `CALLS MySub`). Empty parentheses (`CALLS MySub()`) are rejected at compile time.
 - **`FUNCTION` / `DEF FN` Return Discarding**: QB64-PE requires `CALL` to target `SUB`s only. In QBX64, both `CALL` and `CALLS` may be used with user-defined `FUNCTION` and `DEF FN` procedures when the procedure is executed solely for its side effects and the return value is intentionally discarded:
