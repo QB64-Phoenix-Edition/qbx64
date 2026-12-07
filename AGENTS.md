@@ -23,12 +23,14 @@ make clean        # Remove all intermediate objects and build outputs
 ### Native Catch2 Test Runner
 
 Tests are orchestrated by a native C++20 Catch2 v3.16.0 test runner (`test_runner` / `test_runner.exe`):
+
 ```bash
 ./test_runner [arrays]            # Run tests in tests/compile_tests/arrays/
 ./test_runner [qbasic]            # Run legacy QBasic smoke test suite
 ./test_runner --compiler ./my_qbc # Use custom compiler path
 ./test_runner --list-tests        # List all available test cases
 ```
+
 - Test cases live in `tests/compile_tests/<category>/` and `tests/qbasic_testcases/`.
 - Test cases **must** use `_ECHO` (never `PRINT`) and exit with `SYSTEM` (never `END`) to avoid hanging automated runners.
 - Expected error diagnostics are defined in `.err` files; compiler flag overrides use `.flags`.
@@ -50,7 +52,7 @@ Tests are orchestrated by a native C++20 Catch2 v3.16.0 test runner (`test_runne
 - **No Ad-Hoc Special Cases**: Question per-keyword or single-builtin workarounds; handle statement vs. function rules uniformly via `Builtins` / `TokenKind` and verify behavior consistently across Windows, Linux, and macOS.
 - **Toolchains**: Clang hard requirement (LLVM-MinGW for Windows, Apple Clang for macOS, standard Clang for Linux); C++20 (`gnu++20`) minimum.
 - **Platforms**: Windows, macOS, Linux on both x86-64 and ARM64.
-- **Zero Third-Party Runtime Dependencies**: Self-contained C++20 runtime using native OS APIs (Win32, Cocoa, X11, winmm, ALSA, AudioQueue) and standard libraries.
+- **Zero Third-Party Runtime Dependencies**: Self-contained C++20 runtime using native OS APIs (Win32, Cocoa, X11, WASAPI, ALSA, AudioQueue) and standard libraries.
 
 ---
 
@@ -72,6 +74,7 @@ Specific subsystem instructions are maintained in directory-scoped `AGENTS.md` f
 ## 4. Subsystem Architecture Overview
 
 ### Compiler Pipeline (`src/compiler/`)
+
 Detailed guide: [src/compiler/AGENTS.md](src/compiler/AGENTS.md)
 
 - **Header-Only C++20 Pipeline**: Single source of truth for types, diagnostics, and code emission.
@@ -82,6 +85,7 @@ Detailed guide: [src/compiler/AGENTS.md](src/compiler/AGENTS.md)
 - **Emitted C++**: Functions use `FUNC_Name`, subroutines use `SUB_Name`, types use `TYPE_Name` with fields `mbr_FieldName`, variables use `VAR_<CPPTYPE>_name`. Emitted flush-left (0 leading indentation) for maximum compilation throughput.
 
 ### Runtime Foundation (`src/runtime/`)
+
 Detailed guide: [src/runtime/AGENTS.md](src/runtime/AGENTS.md)
 
 - **Dependency Hierarchy**: C++20 stdlib -> C stdlib -> POSIX -> Clang intrinsics -> OS APIs as last resort. No external frameworks (no SDL, raylib, or GLFW). No assembly language.
@@ -107,6 +111,7 @@ Detailed guide: [src/runtime/AGENTS.md](src/runtime/AGENTS.md)
 ## 6. Diagnostic & Error Message Style
 
 Compiler diagnostic messages must follow these rules:
+
 1. **Mention the offending item**: `'x'`, `'foo'`.
 2. **Capitalize first letter**, write as a sentence fragment, and do **not** add a trailing period.
 3. **Quote code names**: `'MySub'`, `'INTEGER'`.

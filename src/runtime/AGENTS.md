@@ -10,7 +10,7 @@ This file applies to the `src/runtime/` subsystem. It provides specific instruct
    - No external multimedia frameworks (no SDL, no raylib, no GLFW).
    - Use OpenGL hardware acceleration + software rasterizer fallback.
    - Native platform windowing: Win32 (Windows), Cocoa (macOS), X11 (Linux).
-   - Native audio backends: `winmm` (Windows), ALSA (Linux), `AudioQueue` (macOS).
+   - Native audio backends: WASAPI (Windows), ALSA (Linux), AudioQueue (macOS).
 
 2. **Dependency Hierarchy** (use earliest applicable):
    1. C++20 standard library (`<algorithm>`, `<filesystem>`, `<chrono>`, `<thread>`, `<mutex>`, `<charconv>`).
