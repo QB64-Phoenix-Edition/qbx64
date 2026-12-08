@@ -85,4 +85,4 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 7. **Radix Literals**:
    - Resolve radix values and types in the parser. Use fixed-width signed interpretation for unsuffixed literals and honor an explicit integral suffix. Constant folding uses the interpreted value.
 8. **Metacommand Comments**:
-   - Recognize `$DYNAMIC`, `$INCLUDE`, and `$STATIC` in apostrophe and `REM` comments. Accept bare syntax for all supported metacommands.
+   - Recognize `$DYNAMIC`, `$INCLUDE`, and `$STATIC` in apostrophe and `REM` comments, and accept their bare forms. `$FORMAT:ON/OFF` is formatter-only and uses comment syntax; other non-legacy metacommands use bare syntax.

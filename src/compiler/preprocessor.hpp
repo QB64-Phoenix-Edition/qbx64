@@ -836,6 +836,12 @@ namespace QBC {
                     continue;
                 }
 
+                if (IsBareFormatMeta(line)) {
+                    sink.Error("Metacommand '$FORMAT' must appear in a comment", SourceLocation{logicalFile, lineNo, 1});
+                    out << '\n';
+                    continue;
+                }
+
                 if (ApplyLineSideEffects(line)) {
                     out << line;
                 }
@@ -845,17 +851,31 @@ namespace QBC {
             includeStack.pop_back();
         }
 
+        [[nodiscard]] bool IsBareFormatMeta(std::string_view lineText) const {
+            const std::string trimmed = QBX::String::TrimCopy(lineText);
+            if (trimmed.empty() || trimmed.front() != '$') {
+                return false;
+            }
+            const std::string meta = QBX::String::TrimCopy(trimmed.substr(1));
+            return ParseMetaCommand(meta).keyword == KeywordNameNoDollar(TokenKind::MetaFormat);
+        }
+
         std::string ExtractMetaContent(std::string_view lineText) const {
             const std::string trimmed = QBX::String::TrimCopy(lineText);
             if (trimmed.empty()) {
                 return "";
             }
             if (trimmed.front() == '$') {
-                return QBX::String::TrimCopy(trimmed.substr(1));
+                const std::string meta = QBX::String::TrimCopy(trimmed.substr(1));
+                if (IsBareFormatMeta(trimmed)) {
+                    return "";
+                }
+                return meta;
             }
 
-            // The DOS BASIC metacommands also support their historical comment form.
-            auto maybeLegacyMeta = [&](std::string_view s) -> std::string {
+            // DOS BASIC metacommands support their historical comment form. QB64-PE's
+            // formatter-only $FORMAT directive is also comment-only.
+            auto maybeCommentMeta = [&](std::string_view s) -> std::string {
                 std::string rest = QBX::String::TrimCopy(s);
                 if (rest.empty() || rest.front() != '$') {
                     return "";
@@ -866,15 +886,18 @@ namespace QBC {
                     cmd.keyword == KeywordNameNoDollar(TokenKind::MetaDynamic)) {
                     return meta;
                 }
+                if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaFormat) && ParseFormatPolicy(cmd.value) != FormatPolicy::Invalid) {
+                    return meta;
+                }
                 return "";
             };
 
             std::string upper = QBX::String::ToUpper(trimmed);
             if (QBX::String::BeginsWith(upper, KeywordName(TokenKind::KwRem))) {
-                return maybeLegacyMeta(trimmed.substr(3));
+                return maybeCommentMeta(trimmed.substr(3));
             }
             if (trimmed.front() == '\'') {
-                return maybeLegacyMeta(trimmed.substr(1));
+                return maybeCommentMeta(trimmed.substr(1));
             }
             return "";
         }

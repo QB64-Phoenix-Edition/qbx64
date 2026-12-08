@@ -32,7 +32,7 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
 
 ### Key Architectural Learnings & Pitfalls
 
-- `$DYNAMIC`, `$INCLUDE`, and `$STATIC` accept the legacy apostrophe and `REM` forms as well as bare syntax. Modern metacommands use bare syntax. Restricting comment recognition in `ExtractMetaContent` keeps prose such as `' $INCLUDEONCE path-normalization notes` from reaching directive validation. [Issue #19](https://github.com/QB64-Phoenix-Edition/qbx64/issues/19)
+- `$DYNAMIC`, `$INCLUDE`, and `$STATIC` accept their legacy apostrophe and `REM` forms as well as bare syntax. `$FORMAT:ON/OFF` is a formatter-only comment directive; it is valid behind apostrophe or `REM`, but not bare. Other modern metacommands use bare syntax. Restricting comment recognition in `ExtractMetaContent` keeps prose such as `' $INCLUDEONCE path-normalization notes` from reaching directive validation. [Issue #19](https://github.com/QB64-Phoenix-Edition/qbx64/issues/19)
 
 - QuickBASIC 4.5, PDS, and Visual Basic for DOS interpret `&H`, `&O`, and bare `&` octal using the full signed integer width selected for their bit pattern. `&H8008` is `INTEGER -32760` and `&H8008&` is `LONG 32776`. QB64-PE's `&B` and `_INTEGER64` follow the same rule. The parser resolves the width and sign once for expressions, `CONST`, and type lengths. Leading zeros have no effect on width. [Microsoft KB Q38888](https://jeffpar.github.io/kbarchive/kb/038/Q38888/)
 

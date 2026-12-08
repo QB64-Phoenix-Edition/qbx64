@@ -1,5 +1,5 @@
 $CONSOLE:ONLY
-' $FORMAT:OFF controls formatting in source files when used as a bare directive
+' Modern metacommands in comments remain ordinary prose.
 REM $EMBED:'./ignored_meta_asset.bin','unused'
 ' $EXEICON:'./ignored_meta_icon.ico'
 REM $USELIBRARY:'ignored_meta_library'
