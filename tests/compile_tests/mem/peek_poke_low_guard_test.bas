@@ -1,29 +1,37 @@
 $CONSOLE:ONLY
-' Verify that PEEK and POKE with low/legacy DOS addresses (< 0x10000)
-' raise Error 80 (Feature removed) instead of crashing with a hardware segfault.
+' Verify that PEEK and POKE raise Error 80 (Feature removed) for legacy DOS
+' offsets in both unsigned and sign-extended forms.
 
 ON ERROR GOTO Handler
 
 DIM trappedCount AS INTEGER
 trappedCount = 0
 
-' Test 1: PEEK on legacy BIOS keyboard flag address (&H417)
+' Legacy BIOS keyboard flag offset.
 DIM b AS INTEGER
 b = PEEK(&H417)
 
-' Test 2: POKE on legacy VGA address (&HA000)
+' The VGA word can be written as a signed INTEGER or a positive LONG.
+DIM legacyOffset AS INTEGER
+legacyOffset = &HA000
+b = PEEK(legacyOffset)
 POKE &HA000, 15
+POKE &HA000&, 15
 
-' Test 3: PEEK on address 0
+' Boundaries of the sign-extended range and the largest unsigned DOS offset.
+b = PEEK(&H8000)
+POKE &HFFFF, 15
+b = PEEK(&HFFFF&)
+
+' Null address in both operations.
 b = PEEK(0)
-
-' Test 4: POKE on address 0
 POKE 0, 0
 
-IF trappedCount = 4 THEN
+IF trappedCount = 9 THEN
     _ECHO "PASS"
 ELSE
-    _ECHO "FAIL: trapped "; trappedCount; " times instead of 4"
+    _ECHO "FAIL: trapped "; trappedCount; " times instead of 9"
+    SYSTEM 1
 END IF
 SYSTEM
 
