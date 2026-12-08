@@ -32,6 +32,8 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
 
 ### Key Architectural Learnings & Pitfalls
 
+- A line-start `Name:` follows QuickBASIC's label grammar. QB64-PE can interpret the same syntax as a SUB call. QBX64's `-w` diagnostic uses the SUB signature available at the label and suggests an explicit `CALL` when the SUB is callable without arguments.
+
 - `CallStmt` represents both user-procedure calls and keyword statements. After declaration hoisting, a missing procedure symbol is an error for user identifiers, including suffixed identifiers. Registry builtins carry a `BuiltinId`, while statements such as `CLS` are identified by their `TokenKind`. This check exposed an invalid `_OPTION EXPLICIT` in `offset_expressions.bas` that previously fell through to the unresolved call path. The preprocessor recognizes `OPTION _EXPLICIT`.
 
 - **Strict Procedure Dichotomy on Graphics & Utility Builtins (GL/GLU)**: Treating all graphics commands uniformly as void statements causes silent data loss on functions that produce return values (such as `glGetError`, `glGenLists`, `gluProject`, `gluNewQuadric`), while allowing functions to be called without `CALL` violates QuickBASIC syntax rules. Enforcing the strict dichotomy via `QBC_GL_BUILTIN` (void statements, added to `statementBuiltins_`) and `QBC_GL_FUNCTION` (typed functions, excluded from `statementBuiltins_`) guarantees that return values cannot be inadvertently ignored at compile time, permits calling in expressions without parentheses for 0-argument builtins via `GenVariable`, and allows explicit return-value discarding via `CALL` through `GenCallStmt`.
