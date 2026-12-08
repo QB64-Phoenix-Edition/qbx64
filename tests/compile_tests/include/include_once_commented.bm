@@ -1,3 +1,4 @@
 '$INCLUDEONCE
-DIM SHARED onceCount AS LONG
+' $INCLUDEONCE path-normalization notes for cross-includes
+REM $INCLUDEONCE is discussed in the documentation
 onceCount = onceCount + 1

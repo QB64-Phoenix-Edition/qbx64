@@ -1,0 +1,1 @@
+include_once_invalid.bas:2:1: error: invalid $INCLUDEONCE syntax; expected no arguments

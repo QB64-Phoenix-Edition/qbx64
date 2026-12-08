@@ -2,13 +2,11 @@
 
 QBX64 handles metacommands during preprocessing, before lexing and parsing the active source file.
 
-Most of the metacommands listed below are standard QB64-PE directives. This page primarily documents QBX64-specific behavior and deviations from the QB64-PE baseline, particularly `$USELIBRARY` resolution and `$FORMAT` control. Standard metacommands are included for completeness so that the QBX64-specific interactions are visible in context.
+Most of the metacommands listed below are standard QB64-PE directives. This page primarily documents QBX64-specific behavior and support details, particularly `$USELIBRARY` resolution and `$FORMAT` support. Standard metacommands are included for completeness so that the QBX64-specific interactions are visible in context.
 
 ## Legacy Metacommands
 
-Legacy QBasic-style metacommands are accepted in both commented and non-commented form.
-
-Supported legacy directives:
+QBX64 accepts `$DYNAMIC`, `$INCLUDE`, and `$STATIC` after an apostrophe or `REM`, following the DOS BASIC syntax. It also accepts their bare forms. `$FORMAT:ON` and `$FORMAT:OFF` are formatter directives that use the QB64-PE comment syntax only.
 
 ```vb
 '$DYNAMIC
@@ -21,10 +19,17 @@ $INCLUDE:'path/to/file.bi'
 $STATIC
 ```
 
-QBX64 extension:
+Other compiler metacommands use bare syntax. In an include file, `$INCLUDEONCE` marks the file for single inclusion and `'$INCLUDEONCE` is a comment.
 
-- The preprocessor accepts both apostrophe and `REM` forms for legacy metacommands.
-- It also accepts the non-commented forms of the legacy directives (`$DYNAMIC`, `$STATIC`, `$INCLUDE`, and `$FORMAT`) as an extension; they are processed exactly like their `'`/`REM` prefixed counterparts.
+## Formatter Directive
+
+QB64-PE's `$FORMAT` directive controls formatting in the IDE and with the `-y` command-line option. It must follow an apostrophe or `REM` comment and does not affect compiled programs. Bare `$FORMAT` is rejected.
+
+```vb
+' $FORMAT:OFF
+DATA 10,   20,   30
+' $FORMAT:ON
+```
 
 ## String Literals in Metacommands
 
@@ -95,7 +100,7 @@ Notes:
 - `$IF/$ELSEIF/$ELSE/$END IF` are compile-time branch controls, not runtime statements.
 - `$PRINT expr` and `$WARNING expr` are QBX64-specific diagnostic directives. They evaluate `expr` using the same preprocessor expression evaluator as `$LET` and `$IF`, and emit a note or warning diagnostic, respectively. They are skipped inside inactive `$IF` branches. The expression must be present.
 - `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.
-- `$FORMAT:ON` / `$FORMAT:OFF` controls whether formatting is applied to the source file (for example via `-y`).
+- `$FORMAT:ON` / `$FORMAT:OFF` controls source formatting (for example via `-y`) and must appear in an apostrophe or `REM` comment. It has no effect on compiled programs; bare `$FORMAT` is not a supported metacommand.
 
 ## Preprocessor Conditional Expressions ($IF / $ELSEIF)
 

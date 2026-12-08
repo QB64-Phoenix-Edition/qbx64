@@ -822,26 +822,35 @@ namespace QBC {
             return !toks.empty();
         }
 
-        [[nodiscard]] static std::optional<bool> DetectFormatToggle(const LogicalGroup &group) {
-            if (group.tokens.empty()) {
+        [[nodiscard]] static std::optional<bool> ParseFormatComment(std::string_view text) {
+            constexpr std::string_view formatKeyword = "$FORMAT";
+            const std::string comment = QBX::String::TrimCopy(text);
+            const std::string upper = QBX::String::ToUpper(comment);
+            if (!QBX::String::BeginsWith(upper, formatKeyword) || comment.size() <= formatKeyword.size() || comment[formatKeyword.size()] != ':') {
                 return std::nullopt;
             }
-            const FmtToken &first = group.tokens[0];
-            if (first.kind != FmtTokKind::Metacommand || first.kwKind != TokenKind::MetaFormat) {
-                return std::nullopt;
-            }
-            if (group.tokens.size() < 2) {
-                return std::nullopt;
-            }
-            std::string arg = QBX::String::ToUpper(QBX::String::TrimCopy(group.tokens[1].raw));
-            if (!arg.empty() && arg.front() == ':') {
-                arg = QBX::String::TrimCopy(arg.substr(1));
-            }
-            if (arg == "OFF") {
+            const std::string argument = QBX::String::ToUpper(QBX::String::TrimCopy(std::string_view(comment).substr(formatKeyword.size() + 1)));
+            if (argument == "OFF") {
                 return false;
             }
-            if (arg == "ON") {
+            if (argument == "ON") {
                 return true;
+            }
+            return std::nullopt;
+        }
+
+        [[nodiscard]] static std::optional<bool> DetectFormatToggle(const LogicalGroup &group) {
+            if (!group.tokens.empty() || group.lineTokens.size() != 1) {
+                return std::nullopt;
+            }
+
+            for (const FmtToken &token : group.lineTokens.front()) {
+                if (token.kind == FmtTokKind::Comment && !token.raw.empty() && token.raw.front() == '\'') {
+                    return ParseFormatComment(std::string_view(token.raw).substr(1));
+                }
+                if (token.kind == FmtTokKind::RemComment) {
+                    return ParseFormatComment(token.remTail);
+                }
             }
             return std::nullopt;
         }

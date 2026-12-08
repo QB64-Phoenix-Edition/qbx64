@@ -1,0 +1,1 @@
+format_bare_invalid.bas:1:1: error: Metacommand '$FORMAT' must appear in a comment

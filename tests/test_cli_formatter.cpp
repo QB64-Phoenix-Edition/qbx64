@@ -332,9 +332,9 @@ TEST_CASE("formatter/options_and_idempotency", "[formatter]") {
                                   "end type\n"
                                   "$End If\n"
                                   "\n"
-                                  "$FORMAT:OFF\n"
+                                  "' $FORMAT:OFF\n"
                                   "   keep_raw = 1+2  ' untouched\n"
-                                  "$FORMAT:ON\n"
+                                  "REM $FORMAT:ON\n"
                                   "\n"
                                   "sub Demo(x as integer,y as long)\n"
                                   "? \"val=\";x\n"
@@ -443,9 +443,9 @@ TEST_CASE("formatter/opengl_constants_extensions_and_user_identifiers", "[format
                                   "$if defined(MYFLAG) and not undefined(win) and 64bit and version >= 4.7.0 then\n"
                                   "$end if\n"
                                   "\n"
-                                  "$format:off\n"
+                                  "' $FORMAT:OFF\n"
                                   "DIM ignoredIdent AS INTEGER\n"
-                                  "$format:on\n"
+                                  "REM $FORMAT:ON\n"
                                   "dim IgnoredIdent as integer\n"
                                   "\n"
                                   "const AliceBlue~& = 4293982463\n"
@@ -608,6 +608,25 @@ TEST_CASE("formatter/opengl_constants_extensions_and_user_identifiers", "[format
         CHECK(outUpper.find("$ALIGN:off\n") != std::string::npos);
         CHECK(outUpper.find("$WARNING 'careful'\n") != std::string::npos);
     }
+}
+
+TEST_CASE("formatter/format_toggle_requires_comment", "[formatter]") {
+    auto &cfg = QBC::Test::GetConfig();
+    std::filesystem::path dir = MakeCliWorkDir("fmt_format_comment");
+    std::filesystem::path inPath = dir / "raw.bas";
+    std::filesystem::path outPath = dir / "formatted.bas";
+
+    const std::string rawSource = "$FORMAT:OFF\n"
+                                  "print 1+2\n"
+                                  "$FORMAT:ON\n";
+    REQUIRE(QBC::Test::WriteAllText(inPath, rawSource));
+
+    auto result = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-y", "-q", "-m", inPath.string(), "-o", outPath.string()}, dir);
+    INFO(result.output);
+    REQUIRE(result.exitCode == 0);
+
+    const std::string formatted = QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(outPath));
+    CHECK(formatted.find("PRINT 1 + 2\n") != std::string::npos);
 }
 
 TEST_CASE("cli/multifile_metadata_merge", "[cli]") {

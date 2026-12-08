@@ -1,7 +1,8 @@
 $CONSOLE:ONLY
+DIM onceCount AS LONG
 '$INCLUDE: 'include_once_commented.bm'
-'$INCLUDE: 'include_once_commented.bm'
-IF onceCount = 1 THEN
+REM $INCLUDE: 'include_once_commented.bm'
+IF onceCount = 2 THEN
     _ECHO "PASS"
 ELSE
     _ECHO "FAIL"; onceCount
