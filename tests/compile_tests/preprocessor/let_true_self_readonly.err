@@ -1,0 +1,1 @@
+let_true_self_readonly.bas:2:1: error: preprocessor symbol 'TRUE' is read-only

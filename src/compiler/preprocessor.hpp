@@ -5,20 +5,21 @@
 
 #include "diagnostics.hpp"
 #include "keywords.hpp"
+#include "lexer.hpp"
 #include "preproc_expression.hpp"
 #include "util.hpp"
-#include "version.hpp"
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -116,6 +117,11 @@ namespace QBC {
         PreprocessMetadata metadata;
     };
 
+    struct PreprocessOptions {
+        bool requireExplicit = false;
+        bool debugInfo = false;
+    };
+
     class Preprocessor {
       public:
         static std::filesystem::path AutoDetectCompilerRoot(const std::filesystem::path &hintPath = {}) {
@@ -195,7 +201,6 @@ namespace QBC {
             if (compilerRoot_.empty()) {
                 compilerRoot_ = AutoDetectCompilerRoot();
             }
-            ResetDefines();
         }
 
         void SetCompilerRoot(std::filesystem::path compilerRoot) {
@@ -206,9 +211,8 @@ namespace QBC {
             return compilerRoot_;
         }
 
-        PreprocessResult Process(std::string_view source, std::string_view filename) {
-            ResetDefines();
-            metadata = PreprocessMetadata{};
+        PreprocessResult Process(std::string_view source, std::string_view filename, PreprocessOptions options = {}) {
+            ResetDefines(options);
             PreprocessResult result;
             std::ostringstream out;
 
@@ -222,22 +226,15 @@ namespace QBC {
             }
 
             result.ok = !sink.HasErrors();
-            auto arraysMode = defines.find("_DEFAULT_ARRAYS_DYNAMIC_");
-            metadata.defaultArraysDynamic = (arraysMode != defines.end()) && (arraysMode->second.AsInt() != 0);
-            auto explicitVars = defines.find("_EXPLICIT_");
-            metadata.requireExplicitVariables = (explicitVars != defines.end()) && (explicitVars->second.AsInt() != 0);
-            auto explicitArrays = defines.find("_EXPLICITARRAY_");
-            metadata.requireExplicitArrays = (explicitArrays != defines.end()) && (explicitArrays->second.AsInt() != 0);
-            auto consoleIt = defines.find("_CONSOLE_");
-            metadata.consoleMode = (consoleIt != defines.end()) ? consoleIt->second.AsInt() : 0;
-            auto screenHideIt = defines.find("_SCREENHIDE_");
-            metadata.screenHidden = (screenHideIt != defines.end()) && (screenHideIt->second.AsInt() != 0);
-            auto resizeIt = defines.find("_RESIZE_MODE_");
-            metadata.resizeMode = (resizeIt != defines.end()) ? resizeIt->second.AsInt() : -1;
-            auto assertsIt = defines.find("_ASSERTS_");
-            metadata.assertsEnabled = (assertsIt != defines.end()) && (assertsIt->second.AsInt() != 0);
-            auto assertsConsoleIt = defines.find("_ASSERTS_CONSOLE_");
-            metadata.assertsConsole = (assertsConsoleIt != defines.end()) && (assertsConsoleIt->second.AsInt() != 0);
+            metadata.defaultArraysDynamic = symbols.GetInteger(PreprocPreset::ArraysDynamic) != 0;
+            metadata.requireExplicitVariables = symbols.GetInteger(PreprocPreset::Explicit) != 0;
+            metadata.requireExplicitArrays = symbols.GetInteger(PreprocPreset::ExplicitArray) != 0;
+            metadata.consoleMode = symbols.GetInteger(PreprocPreset::ConsoleMode);
+            metadata.screenHidden = symbols.GetInteger(PreprocPreset::ScreenHide) != 0;
+            metadata.assertsEnabled = symbols.GetInteger(PreprocPreset::Asserts) != 0;
+            metadata.assertsConsole = symbols.GetInteger(PreprocPreset::AssertsConsole) != 0;
+            metadata.debugInfo = symbols.GetInteger(PreprocPreset::Debug) != 0;
+            metadata.errorLocationEnabled = symbols.GetInteger(PreprocPreset::ErrorLocation) != 0;
             result.source = out.str();
             result.metadata = metadata;
             return result;
@@ -254,17 +251,20 @@ namespace QBC {
         };
 
         DiagnosticSink &sink;
-        std::unordered_map<std::string, PreprocValue> defines;
-        std::unordered_set<std::string> reservedDefines;
+        PreprocSymbols symbols;
+        std::optional<std::size_t> socketScanStart;
         std::unordered_set<std::string> includeOnceFiles;
         std::vector<std::string> includeStack;
         std::vector<IfFrame> ifStack;
         PreprocessMetadata metadata;
         std::filesystem::path compilerRoot_;
 
-        void ResetDefines() {
-            defines.clear();
-            reservedDefines.clear();
+        void ResetDefines(PreprocessOptions options) {
+            symbols.Reset();
+            symbols.SetBoolean(PreprocPreset::Explicit, options.requireExplicit);
+            symbols.SetBoolean(PreprocPreset::ExplicitArray, options.requireExplicit);
+            symbols.SetBoolean(PreprocPreset::Debug, options.debugInfo);
+            socketScanStart.reset();
             ifStack.clear();
             includeOnceFiles.clear();
             includeStack.clear();
@@ -272,66 +272,6 @@ namespace QBC {
 
             // Sentinel frame for root scope.
             ifStack.push_back(IfFrame{});
-
-            // OS preprocessor flags are mutually exclusive: only the flags for
-            // the host OS are defined. This differs from QB64-PE, which also
-            // sets the non-host OS flags to 0.
-#ifdef _WIN32
-            SetDefine("WIN", 1);
-            SetDefine("WINDOWS", 1);
-#elif defined(__APPLE__)
-            SetDefine("MACOSX", 1);
-            SetDefine("MAC", 1);
-            SetDefine("MACOS", 1);
-#elif defined(__linux__)
-            SetDefine("LINUX", 1);
-            SetDefine("LNX", 1);
-#endif
-
-            SetDefine("32BIT", (sizeof(void *) == 4) ? 1 : 0);
-            SetDefine("64BIT", (sizeof(void *) == 8) ? 1 : 0);
-#if defined(__aarch64__) || defined(_M_ARM64) || defined(__arm__) || defined(_M_ARM)
-            SetDefine("_ARM_", 1);
-#else
-            SetDefine("_ARM_", 0);
-#endif
-
-            SetDefine("_QB64PE_", -1);
-            SetDefine("VERSION", PreprocValue{std::string(VersionString)});
-            SetDefine("_QBX64_", -1);
-            SetDefine("QBX64", -1);
-
-            SetDefine("_DEBUG_", 0);
-            SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 0);
-            SetDefine("_ASSERTS_", 0);
-            SetDefine("_ASSERTS_CONSOLE_", 0);
-            SetDefine("_CHECKING_", 1);
-            SetDefine("_CONSOLE_", 0);
-            SetDefine("_SOCKETS_", 0);
-            SetDefine("_EXPLICIT_", 0);
-            SetDefine("_EXPLICITARRAY_", 0);
-            SetDefine("_ALIGN_", 0);
-
-            // Reserved preprocessor constants. These are never placed in the
-            // defines map as user-visible values, but their names cannot be
-            // reassigned via $LET.
-            ReserveDefineName(PreprocTrue);
-            ReserveDefineName(PreprocFalse);
-
-            // Reserve all OS flags (including non-host ones) and all internal
-            // state names that may be set later by metacommands.
-            ReserveDefineName("WIN");
-            ReserveDefineName("WINDOWS");
-            ReserveDefineName("MACOSX");
-            ReserveDefineName("MAC");
-            ReserveDefineName("MACOS");
-            ReserveDefineName("LINUX");
-            ReserveDefineName("LNX");
-            ReserveDefineName("_ARM_");
-            ReserveDefineName("_ERRORLOCATION_");
-            ReserveDefineName("_SCREENHIDE_");
-            ReserveDefineName("_RESIZE_");
-            ReserveDefineName("_RESIZE_MODE_");
         }
 
         [[nodiscard]] bool CurrentBranchActive() const {
@@ -826,26 +766,27 @@ namespace QBC {
 
                 const std::string meta = ExtractMetaContent(line);
                 if (!meta.empty()) {
+                    ObserveSocketCalls(out.view());
                     HandleMetaCommand(meta, logicalFile, lineNo, out);
                     out << '\n';
+                    FinishSocketScan(out.view());
                     continue;
                 }
 
                 if (!CurrentBranchActive()) {
                     out << '\n';
+                    FinishSocketScan(out.view());
                     continue;
                 }
 
                 if (IsBareFormatMeta(line)) {
                     sink.Error("Metacommand '$FORMAT' must appear in a comment", SourceLocation{logicalFile, lineNo, 1});
                     out << '\n';
+                    FinishSocketScan(out.view());
                     continue;
                 }
 
-                if (ApplyLineSideEffects(line)) {
-                    out << line;
-                }
-                out << '\n';
+                ProcessBasicLine(line, out);
             }
 
             includeStack.pop_back();
@@ -903,80 +844,87 @@ namespace QBC {
         }
 
         [[nodiscard]] PreprocValue EvaluateExpression(const std::string &expr, const SourceLocation &loc) const {
-            PreprocExpressionEvaluator eval(defines, sink, loc);
+            PreprocExpressionEvaluator eval(symbols, sink, loc);
             return eval.Evaluate(expr);
         }
 
         [[nodiscard]] bool EvalCondition(const std::string &expr, const SourceLocation &loc) const {
-            PreprocExpressionEvaluator eval(defines, sink, loc);
+            PreprocExpressionEvaluator eval(symbols, sink, loc);
             return eval.EvaluateToBool(expr);
         }
 
-        void SetDefine(std::string name, int32_t value) {
-            const std::string upper = QBX::String::ToUpper(QBX::String::TrimCopy(name));
-            defines[upper] = PreprocValue{value};
-            reservedDefines.insert(upper);
-        }
-
-        void SetDefine(std::string name, const PreprocValue &value) {
-            const std::string upper = QBX::String::ToUpper(QBX::String::TrimCopy(name));
-            defines[upper] = value;
-            reservedDefines.insert(upper);
-        }
-
-        void SetDefine(std::string name, const std::string &value) {
-            const std::string upper = QBX::String::ToUpper(QBX::String::TrimCopy(name));
-            defines[upper] = PreprocValue{value};
-            reservedDefines.insert(upper);
-        }
-
-        void ReserveDefineName(std::string_view name) {
-            reservedDefines.insert(QBX::String::ToUpper(QBX::String::TrimCopy(name)));
-        }
-
         [[nodiscard]] bool IsReservedDefineName(const std::string &name) const {
-            if (reservedDefines.find(name) != reservedDefines.end()) {
-                return true;
-            }
-            return KeywordFromName(name) != TokenKind::Identifier;
+            return FindPreprocPreset(name).has_value() || KeywordFromName(name) != TokenKind::Identifier;
         }
 
-        void SetConsoleMode(int32_t mode) {
-            int32_t current = 0;
-            auto it = defines.find("_CONSOLE_");
-            if (it != defines.end()) {
-                current = it->second.AsInt();
-            }
-            if (mode > current) {
-                SetDefine("_CONSOLE_", mode);
+        void RequestConsoleMode(PreprocConsoleMode mode) {
+            if (static_cast<int32_t>(mode) > symbols.GetInteger(PreprocPreset::ConsoleMode)) {
+                symbols.SetMode(mode);
             }
         }
 
-        bool ApplyLineSideEffects(const std::string &line) {
+        void SetResizeMode(PreprocResizeMode mode) {
+            symbols.SetMode(mode);
+            // The public default is OFF. Link metadata still distinguishes an explicit OFF from no directive.
+            metadata.resizeMode = static_cast<int32_t>(mode);
+        }
+
+        void ObserveSocketCalls(std::string_view source) {
+            if (!socketScanStart) {
+                return;
+            }
+
+            // Scan the emitted logical line so the lexer sees continuations, comments and include markers together.
+            CollectingDiagnosticSink scanSink;
+            Lexer lexer(source.substr(*socketScanStart), {}, scanSink);
+            bool inData = false;
+            bool afterDot = false;
+            bool afterSocketFunction = false;
+            for (Token token = lexer.NextToken(); token.kind != TokenKind::Eof; token = lexer.NextToken()) {
+                if (token.kind == TokenKind::Newline || token.kind == TokenKind::Colon) {
+                    inData = false;
+                } else if (token.kind == TokenKind::KwData) {
+                    inData = true;
+                }
+
+                if (!inData && afterSocketFunction && token.kind == TokenKind::LParen) {
+                    symbols.SetBoolean(PreprocPreset::Sockets, true);
+                    socketScanStart.reset();
+                    return;
+                }
+                afterSocketFunction = !inData && !afterDot && (token.builtinId == BuiltinId::OpenHost || token.builtinId == BuiltinId::OpenClient);
+                afterDot = token.kind == TokenKind::Dot;
+            }
+        }
+
+        void FinishSocketScan(std::string_view source) {
+            ObserveSocketCalls(source);
+            socketScanStart.reset();
+        }
+
+        void ProcessBasicLine(const std::string &line, std::ostringstream &out) {
             const std::string trimmed = QBX::String::TrimCopy(line);
             const std::string upper = QBX::String::ToUpper(trimmed);
-
-            if (trimmed.empty()) {
-                return false;
-            }
-            if (trimmed.front() == '\'' || QBX::String::BeginsWith(upper, KeywordName(TokenKind::KwRem))) {
-                return true;
-            }
+            std::string_view emitted = trimmed.empty() ? std::string_view{} : std::string_view{line};
 
             if (StartsWithKeyword(upper, "OPTION _EXPLICITARRAY")) {
-                SetDefine("_EXPLICITARRAY_", 1);
-                return false;
+                symbols.SetBoolean(PreprocPreset::ExplicitArray, true);
+                emitted = {};
             } else if (StartsWithKeyword(upper, "OPTION _EXPLICIT")) {
-                SetDefine("_EXPLICIT_", 1);
-                SetDefine("_EXPLICITARRAY_", 1);
-                return false;
+                symbols.SetBoolean(PreprocPreset::Explicit, true);
+                symbols.SetBoolean(PreprocPreset::ExplicitArray, true);
+                emitted = {};
             }
 
-            if (upper.find("_OPENCLIENT(") != std::string::npos || upper.find("_OPENHOST(") != std::string::npos) {
-                SetDefine("_SOCKETS_", 1);
+            const bool mayContinue = !emitted.empty() && trimmed.ends_with('_');
+            if (!socketScanStart && symbols.GetInteger(PreprocPreset::Sockets) == 0 &&
+                (mayContinue || upper.find(Keyword::K__OPENCLIENT) != std::string::npos || upper.find(Keyword::K__OPENHOST) != std::string::npos)) {
+                socketScanStart = out.view().size();
             }
-
-            return true;
+            out << emitted << '\n';
+            if (!mayContinue) {
+                FinishSocketScan(out.view());
+            }
         }
 
         void HandleMetaCommand(std::string meta, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
@@ -1105,6 +1053,10 @@ namespace QBC {
                     return;
                 }
                 const std::string name = QBX::String::ToUpper(QBX::String::TrimCopy(let.first));
+                if (IsReservedDefineName(name)) {
+                    errAt("preprocessor symbol '" + name + "' is read-only");
+                    return;
+                }
                 if (!IsValidDefineName(name)) {
                     errAt("invalid $LET symbol name");
                     return;
@@ -1113,11 +1065,7 @@ namespace QBC {
                 if (sink.HasErrors()) {
                     return;
                 }
-                if (IsReservedDefineName(name)) {
-                    errAt("preprocessor symbol '" + name + "' is read-only");
-                    return;
-                }
-                defines[name] = value;
+                symbols.SetUserName(name, std::move(value));
                 return;
             }
 
@@ -1135,8 +1083,7 @@ namespace QBC {
                     errAt("invalid $ERRORLOCATION syntax; expected no arguments");
                     return;
                 }
-                SetDefine("_ERRORLOCATION_", 1);
-                metadata.errorLocationEnabled = true;
+                symbols.SetBoolean(PreprocPreset::ErrorLocation, true);
                 return;
             }
 
@@ -1145,7 +1092,7 @@ namespace QBC {
                     errAt("invalid $STATIC syntax; expected no arguments");
                     return;
                 }
-                SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 0);
+                symbols.SetBoolean(PreprocPreset::ArraysDynamic, false);
                 metadata.arrayModeChanges.emplace_back(SourceLocation{filename, lineNo, 1}, false);
                 return;
             }
@@ -1154,7 +1101,7 @@ namespace QBC {
                     errAt("invalid $DYNAMIC syntax; expected no arguments");
                     return;
                 }
-                SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 1);
+                symbols.SetBoolean(PreprocPreset::ArraysDynamic, true);
                 metadata.arrayModeChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
                 return;
             }
@@ -1168,12 +1115,12 @@ namespace QBC {
             }
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaChecking)) {
                 if (upperValue == Keyword::K_ON) {
-                    SetDefine("_CHECKING_", 1);
+                    symbols.SetBoolean(PreprocPreset::Checking, true);
                     metadata.checkingChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
                     return;
                 }
                 if (upperValue == Keyword::K_OFF) {
-                    SetDefine("_CHECKING_", 0);
+                    symbols.SetBoolean(PreprocPreset::Checking, false);
                     metadata.checkingChanges.emplace_back(SourceLocation{filename, lineNo, 1}, false);
                     return;
                 }
@@ -1183,12 +1130,12 @@ namespace QBC {
 
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaAlign)) {
                 if (upperValue == Keyword::K_ON) {
-                    SetDefine("_ALIGN_", 1);
+                    symbols.SetBoolean(PreprocPreset::Align, true);
                     metadata.alignChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
                     return;
                 }
                 if (upperValue == Keyword::K_OFF) {
-                    SetDefine("_ALIGN_", 0);
+                    symbols.SetBoolean(PreprocPreset::Align, false);
                     metadata.alignChanges.emplace_back(SourceLocation{filename, lineNo, 1}, false);
                     return;
                 }
@@ -1198,11 +1145,11 @@ namespace QBC {
 
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaConsole)) {
                 if (upperValue.empty()) {
-                    SetConsoleMode(1);
+                    RequestConsoleMode(PreprocConsoleMode::Enabled);
                     return;
                 }
                 if (upperValue == Keyword::K_ONLY) {
-                    SetConsoleMode(2);
+                    RequestConsoleMode(PreprocConsoleMode::Only);
                     return;
                 }
                 errAt("invalid $CONSOLE argument; expected ONLY or no argument");
@@ -1210,14 +1157,14 @@ namespace QBC {
             }
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaAsserts)) {
                 if (upperValue.empty()) {
-                    SetDefine("_ASSERTS_", 1);
-                    SetDefine("_ASSERTS_CONSOLE_", 0);
+                    symbols.SetBoolean(PreprocPreset::Asserts, true);
+                    symbols.SetBoolean(PreprocPreset::AssertsConsole, false);
                     return;
                 }
                 if (upperValue == Keyword::K_CONSOLE) {
-                    SetDefine("_ASSERTS_", 1);
-                    SetDefine("_ASSERTS_CONSOLE_", 1);
-                    SetConsoleMode(1);
+                    symbols.SetBoolean(PreprocPreset::Asserts, true);
+                    symbols.SetBoolean(PreprocPreset::AssertsConsole, true);
+                    RequestConsoleMode(PreprocConsoleMode::Enabled);
                     return;
                 }
                 errAt("invalid $ASSERTS argument; expected CONSOLE or no argument");
@@ -1228,10 +1175,7 @@ namespace QBC {
                     errAt("invalid $DEBUG syntax; expected no arguments");
                     return;
                 }
-                SetDefine("_DEBUG_", 1);
-                // QBX64 does not tie $DEBUG to _SOCKETS_; the debugger will use
-                // an external debugger (e.g. lldb) rather than a custom TCP one.
-                metadata.debugInfo = true;
+                symbols.SetBoolean(PreprocPreset::Debug, true);
                 return;
             }
 
@@ -1240,7 +1184,7 @@ namespace QBC {
                     errAt("invalid $SCREENHIDE syntax; expected no arguments");
                     return;
                 }
-                SetDefine("_SCREENHIDE_", 1);
+                symbols.SetBoolean(PreprocPreset::ScreenHide, true);
                 return;
             }
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaScreenshow)) {
@@ -1248,28 +1192,24 @@ namespace QBC {
                     errAt("invalid $SCREENSHOW syntax; expected no arguments");
                     return;
                 }
-                SetDefine("_SCREENHIDE_", 0);
+                symbols.SetBoolean(PreprocPreset::ScreenHide, false);
                 return;
             }
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaResize)) {
                 if (upperValue == Keyword::K_ON) {
-                    SetDefine("_RESIZE_", 1);
-                    SetDefine("_RESIZE_MODE_", 1);
+                    SetResizeMode(PreprocResizeMode::On);
                     return;
                 }
                 if (upperValue == Keyword::K_OFF) {
-                    SetDefine("_RESIZE_", 0);
-                    SetDefine("_RESIZE_MODE_", 0);
+                    SetResizeMode(PreprocResizeMode::Off);
                     return;
                 }
                 if (upperValue == Keyword::K_STRETCH) {
-                    SetDefine("_RESIZE_", 1);
-                    SetDefine("_RESIZE_MODE_", 2);
+                    SetResizeMode(PreprocResizeMode::Stretch);
                     return;
                 }
                 if (upperValue == Keyword::K_SMOOTH) {
-                    SetDefine("_RESIZE_", 1);
-                    SetDefine("_RESIZE_MODE_", 3);
+                    SetResizeMode(PreprocResizeMode::Smooth);
                     return;
                 }
                 errAt("invalid $RESIZE argument; expected ON, OFF, STRETCH, or SMOOTH");

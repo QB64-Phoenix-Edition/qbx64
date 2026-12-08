@@ -265,7 +265,8 @@ namespace QBC {
             };
 
             Preprocessor preprocessor(pipelineSink, FindRepoRoot());
-            PreprocessResult ppRes = preprocessor.Process(sourceText, inputPath);
+            PreprocessResult ppRes =
+                preprocessor.Process(sourceText, inputPath, {.requireExplicit = opts.requireExplicitVariables, .debugInfo = opts.debugInfo});
             forwardDiagnostics(pipelineSink);
             if (!ppRes.ok || sink.HasErrors()) {
                 res.errorCount = sink.ErrorCount();
@@ -291,7 +292,7 @@ namespace QBC {
             SymbolTable symbols;
             TypeSystem types;
             pipelineSink.Clear();
-            if (!RunSemanticPhase(parseRes.tu, pipelineSink, symbols, types, ppRes.metadata, opts.requireExplicitVariables)) {
+            if (!RunSemanticPhase(parseRes.tu, pipelineSink, symbols, types, ppRes.metadata)) {
                 forwardDiagnostics(pipelineSink);
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
@@ -360,7 +361,7 @@ namespace QBC {
         bool ShouldFormat(std::string_view source, std::string_view filename = "<stdin>") const {
             CollectingDiagnosticSink sink;
             Preprocessor preprocessor(sink, FindRepoRoot());
-            PreprocessResult result = preprocessor.Process(source, filename);
+            PreprocessResult result = preprocessor.Process(source, filename, {.requireExplicit = opts.requireExplicitVariables, .debugInfo = opts.debugInfo});
             if (!result.ok) {
                 return true;
             }
@@ -769,7 +770,7 @@ namespace QBC {
             return rc;
         }
 
-        int CompileCppToObject(const std::string &cppPath, std::string_view outputPath, std::string *errText = nullptr) const {
+        int CompileCppToObject(const std::string &cppPath, std::string_view outputPath, std::string *errText = nullptr, bool metadataDebug = false) const {
             std::filesystem::path repoRoot = FindRepoRoot();
             std::vector<std::string> args;
             args.push_back("clang++");
@@ -783,7 +784,7 @@ namespace QBC {
                 args.push_back("-std=" + opts.cxxStd);
             }
             args.push_back("-I" + (repoRoot / "src" / "runtime").string());
-            AppendCommonCxxFlags(args);
+            AppendCommonCxxFlags(args, /*includeDebugMetadata=*/true, metadataDebug);
             args.push_back(cppPath);
             args.push_back("-o");
             args.push_back(std::string(outputPath));
@@ -872,14 +873,12 @@ namespace QBC {
             return res;
         }
 
-        bool RunSemanticPhase(TranslationUnit &tu, CollectingDiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const PreprocessMetadata &metadata,
-                              bool cliRequireExplicit = false) const {
+        bool RunSemanticPhase(TranslationUnit &tu, CollectingDiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types,
+                              const PreprocessMetadata &metadata) const {
             SemanticAnalyzerOptions semOpts;
             semOpts.defaultArraysDynamic = metadata.defaultArraysDynamic;
-            semOpts.requireExplicitVariables = metadata.requireExplicitVariables || cliRequireExplicit;
-            // The -e command-line switch is equivalent to OPTION _EXPLICIT, which implies
-            // OPTION _EXPLICITARRAY, so arrays must also be explicitly declared (by DIM or REDIM).
-            semOpts.requireExplicitArrays = metadata.requireExplicitArrays || cliRequireExplicit;
+            semOpts.requireExplicitVariables = metadata.requireExplicitVariables;
+            semOpts.requireExplicitArrays = metadata.requireExplicitArrays;
             semOpts.arrayModeChanges = metadata.arrayModeChanges;
             semOpts.alignChanges = metadata.alignChanges;
             semOpts.isMainModule = opts.isMainModule;

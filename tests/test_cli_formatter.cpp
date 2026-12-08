@@ -308,6 +308,24 @@ TEST_CASE("cli/keep_cpp_and_z", "[cli]") {
         CHECK(!std::filesystem::exists(exePath));
     }
 
+    SECTION("An unset resize mode reads as zero and only explicit OFF emits a resize setting") {
+        const std::string source = "$CONSOLE:ONLY\n"
+                                   "$IF _RESIZE_MODE_ <> 0 OR _RESIZE_ <> FALSE THEN\n"
+                                   "    $ERROR Expected resize to be off\n"
+                                   "$END IF\n"
+                                   "SYSTEM\n";
+        const auto generate = [&](const std::string &program) {
+            cleanupOutputs();
+            REQUIRE(QBC::Test::WriteAllText(basPath, program));
+            auto res = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-z", "-q", "-m", basPath.string(), "-o", exePath.string()}, dir);
+            INFO(res.output);
+            REQUIRE(res.exitCode == 0);
+            return QBC::Test::ReadAllText(cppPath);
+        };
+        CHECK(generate(source).find("QBX::Graphics::SetResizeMode(") == std::string::npos);
+        CHECK(generate("$RESIZE:OFF\n" + source).find("QBX::Graphics::SetResizeMode(0);") != std::string::npos);
+    }
+
     SECTION("Removed legacy flags -z0 and -z1 emit unknown option warnings") {
         auto z0Res = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-z0", "-k", "-q", "-m", basPath.string()}, dir);
         CHECK(z0Res.output.find("warning: unknown option '-z0' ignored") != std::string::npos);
@@ -440,7 +458,7 @@ TEST_CASE("formatter/opengl_constants_extensions_and_user_identifiers", "[format
     std::filesystem::path outPath2 = dir / "fmt_gl2.bas";
 
     const std::string rawSource = "$let myFlag = 1\n"
-                                  "$if defined(MYFLAG) and not undefined(win) and 64bit and version >= 4.7.0 then\n"
+                                  "$if defined(MYFLAG) and not undefined(win) and 64bit and version >= 4.7.0 and true and not _arrays_dynamic_ then\n"
                                   "$end if\n"
                                   "\n"
                                   "' $FORMAT:OFF\n"
@@ -522,7 +540,8 @@ TEST_CASE("formatter/opengl_constants_extensions_and_user_identifiers", "[format
 
     SECTION("CamelCase (ProperCase) formats OpenGL/GLU, _PI, constants uppercase, and first-seen identifiers") {
         std::string out = runFmt({"-f:KeywordCapitals=false", "-f:KeywordLowercase=false"});
-        CHECK(out.find("$If Defined(myFlag) And Not Undefined(WIN) And 64BIT And VERSION >= 4.7.0 Then\n") != std::string::npos);
+        CHECK(out.find("$If Defined(myFlag) And Not Undefined(WIN) And 64BIT And VERSION >= 4.7.0 And TRUE And Not _ARRAYS_DYNAMIC_ Then\n") !=
+              std::string::npos);
         CHECK(out.find("Dim IgnoredIdent As Integer\n") != std::string::npos);
         CHECK(out.find("fooBAR = _TRUE\n") != std::string::npos);
         CHECK(out.find("FOOBAR = ") == std::string::npos);
@@ -556,7 +575,8 @@ TEST_CASE("formatter/opengl_constants_extensions_and_user_identifiers", "[format
 
     SECTION("Lowercase formats keywords/OpenGL lowercase while constants remain UPPERCASE and SUB _gl lowercases") {
         std::string out = runFmt({"-f:KeywordLowercase=true"});
-        CHECK(out.find("$if defined(myFlag) and not undefined(WIN) and 64BIT and VERSION >= 4.7.0 then\n") != std::string::npos);
+        CHECK(out.find("$if defined(myFlag) and not undefined(WIN) and 64BIT and VERSION >= 4.7.0 and TRUE and not _ARRAYS_DYNAMIC_ then\n") !=
+              std::string::npos);
         CHECK(out.find("piVal# = _pi + _pi(2)\n") != std::string::npos);
         CHECK(out.find("fooBAR = _TRUE\n") != std::string::npos);
         CHECK(out.find("eVal## = _E##\n") != std::string::npos);
@@ -571,7 +591,8 @@ TEST_CASE("formatter/opengl_constants_extensions_and_user_identifiers", "[format
 
     SECTION("Uppercase formats keywords, OpenGL, SUB _GL, and constants UPPERCASE while preserving first-seen user identifiers") {
         std::string out = runFmt({});
-        CHECK(out.find("$IF DEFINED(myFlag) AND NOT UNDEFINED(WIN) AND 64BIT AND VERSION >= 4.7.0 THEN\n") != std::string::npos);
+        CHECK(out.find("$IF DEFINED(myFlag) AND NOT UNDEFINED(WIN) AND 64BIT AND VERSION >= 4.7.0 AND TRUE AND NOT _ARRAYS_DYNAMIC_ THEN\n") !=
+              std::string::npos);
         CHECK(out.find("piVal# = _PI + _PI(2)\n") != std::string::npos);
         CHECK(out.find("fooBAR = _TRUE\n") != std::string::npos);
         CHECK(out.find("SUB _GL\n") != std::string::npos);

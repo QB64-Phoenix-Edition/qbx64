@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.4) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.5) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -86,3 +86,5 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
    - Resolve radix values and types in the parser. Use fixed-width signed interpretation for unsuffixed literals and honor an explicit integral suffix. Constant folding uses the interpreted value.
 8. **Metacommand Comments**:
    - Recognize `$DYNAMIC`, `$INCLUDE`, and `$STATIC` in apostrophe and `REM` comments, and accept their bare forms. `$FORMAT:ON/OFF` is formatter-only and uses comment syntax; other non-legacy metacommands use bare syntax.
+9. **Preprocessor Constants**:
+   - Register compiler presets in `preproc_presets.hpp`. The evaluator and formatter share the registry, and aliases resolve to the same read-only value. Set Boolean presets through `SetBoolean` so true is `-1` and false is `0`. Keep public default values separate from metadata that records whether a directive was specified.

@@ -1,14 +1,14 @@
 $CONSOLE:ONLY
-$IF VERSION < 4.7.4 THEN
+$IF VERSION < 4.7.5 THEN
     $ERROR 'version should not be less than current'
 $END IF
-$IF VERSION = 4.7.4 THEN
+$IF VERSION = 4.7.5 THEN
     _ECHO "exact version match"
 $END IF
-$IF VERSION <= 4.7.4 THEN
+$IF VERSION <= 4.7.5 THEN
     _ECHO "version le match"
 $END IF
-$IF VERSION >= 4.7.4 THEN
+$IF VERSION >= 4.7.5 THEN
     _ECHO "version ge match"
 $END IF
 $IF VERSION < 5.0.0 THEN
@@ -51,5 +51,12 @@ $IF DEFINED(FUNC_FLAG) THEN
 $END IF
 $IF NOT UNDEFINED(FUNC_FLAG) THEN
     _ECHO "not undefined ok"
+$END IF
+$LET COPIED_VERSION = VERSION
+$IF COPIED_VERSION <> '4.7.5.0' OR 1.2 <> v1.02.0 OR 3.100000000000000000000.0 < 3.9.0 THEN
+    $ERROR Expected a numeric version comparison
+$END IF
+$IF '001' = '1' OR '3.14.1' > '3.9.0' OR 'v1.2' = '1.2' THEN
+    $ERROR Quoted text should use text comparison
 $END IF
 SYSTEM

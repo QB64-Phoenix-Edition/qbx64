@@ -66,7 +66,7 @@ END TYPE
 $ALIGN:OFF
 ```
 
-`$ALIGN:ON` / `$ALIGN:OFF` also sets the `_ALIGN_` preprocessor flag to `1` / `0`, so it can be tested inside `$IF` blocks (see `doc/extensions/preprocessor-defines.md`).
+`$ALIGN:ON` / `$ALIGN:OFF` also sets the `_ALIGN_` preprocessor flag to `TRUE` (`-1`) or `FALSE` (`0`) for use in `$IF` blocks. See [preprocessor defines](preprocessor-defines.md).
 
 ## Examples
 
