@@ -1,18 +1,18 @@
-'--- this will set _ASSERTS_ = 1
+'--- Sets _ASSERTS_ to TRUE
 '$ASSERTS
-'--- this will set _ASSERTS_ = 1 and _CONSOLE_ = 1
+'--- Sets _ASSERTS_ and _ASSERTS_CONSOLE_ to TRUE and requests _CONSOLE_ mode 1
 '$ASSERTS:CONSOLE
 '--- this will set _CONSOLE_ = 1
 $CONSOLE
 '--- this will set/override to _CONSOLE_ = 2
 '$CONSOLE:ONLY
-'--- this will set _DEBUG_ = 1 and _SOCKETS_ = 1 (as $DEBUG contains _OPENHOST/CLIENT)
+'--- Sets _DEBUG_ to TRUE
 '$DEBUG
-'--- this will set _SOCKETS_ = 1
+'--- Sets _SOCKETS_ to TRUE after an active socket call
 h = _OPENCLIENT("http:")
-'--- this will set _EXPLICIT_ = 1 and _EXPLICITARRAY_ = 1
+'--- Sets _EXPLICIT_ and _EXPLICITARRAY_ to TRUE
 'OPTION _EXPLICIT
-'--- this will set _EXPLICITARRAY_ = 1
+'--- Sets _EXPLICITARRAY_ to TRUE
 'OPTION _EXPLICITARRAY
 
 '======================================

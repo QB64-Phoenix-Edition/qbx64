@@ -91,12 +91,12 @@ These directives are recognized and acted on by the current compiler pipeline:
 
 Notes:
 
-- `$ALIGN:ON` / `$ALIGN:OFF` controls the default memory layout for `TYPE` definitions that appear after it in the same source file. `$ALIGN:ON` makes unqualified `TYPE` declarations use natural alignment (`_ALIGNED`); `$ALIGN:OFF` restores the default packed layout (`_PACKED`). Explicit `TYPE _ALIGNED` and `TYPE _PACKED` always override the current `$ALIGN` setting. It also sets the `_ALIGN_` preprocessor flag to `1`/`0` for use in `$IF` blocks. See `doc/extensions/udt-packing.md` for details.
+- `$ALIGN:ON` / `$ALIGN:OFF` controls the default memory layout for `TYPE` definitions that appear after it in the same source file. `$ALIGN:ON` makes unqualified `TYPE` declarations use natural alignment (`_ALIGNED`) and sets `_ALIGN_` to `TRUE`. `$ALIGN:OFF` restores packed layout (`_PACKED`) and sets `_ALIGN_` to `FALSE`. Explicit `TYPE _ALIGNED` and `TYPE _PACKED` always override the current setting. See [UDT packing](udt-packing.md) for details.
 - `$CHECKING:ON` / `$CHECKING:OFF`, `$RESIZE:ON` / `$RESIZE:OFF` / `$RESIZE:STRETCH` / `$RESIZE:SMOOTH`, `$COLOR:0` / `$COLOR:32`, and `$FORMAT:ON` / `$FORMAT:OFF` require an explicit argument; a bare metacommand is a syntax error.
 - `$COLOR:0` and `$COLOR:32` auto-include the matching support files from `inc/`.
-- `$DEBUG` sets the `_DEBUG_` preprocessor flag and requests debug-info emission (`-g`) in the compiled binary. Unlike QB64-PE, QBX64 does not define `_SOCKETS_` for `$DEBUG`; the debugger will be an external tool such as lldb.
+- `$DEBUG` sets `_DEBUG_` to `TRUE` and requests native debug information (`-g`) for a debugger such as LLDB. See [preprocessor defines](preprocessor-defines.md) for the flags and their defaults.
 - `$ERROR` emits a compiler diagnostic during preprocessing.
-- `$ERRORLOCATION` enables per-statement source-line tracking; it also defines `_ERRORLOCATION_` for use in `$IF` blocks. The code generator emits `QBX::Error::SetLineInfo` before each runtime statement, so `_ERRORLINE` reflects the current line even when an error is raised in the middle of a statement.
+- `$ERRORLOCATION` enables per-statement source-line tracking and sets `_ERRORLOCATION_` to `TRUE` for use in `$IF` blocks. The code generator emits `QBX::Error::SetLineInfo` before each runtime statement, so `_ERRORLINE` reflects the current line even when an error is raised in the middle of a statement.
 - `$IF/$ELSEIF/$ELSE/$END IF` are compile-time branch controls, not runtime statements.
 - `$PRINT expr` and `$WARNING expr` are QBX64-specific diagnostic directives. They evaluate `expr` using the same preprocessor expression evaluator as `$LET` and `$IF`, and emit a note or warning diagnostic, respectively. They are skipped inside inactive `$IF` branches. The expression must be present.
 - `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.
@@ -104,7 +104,13 @@ Notes:
 
 ## Preprocessor Conditional Expressions ($IF / $ELSEIF)
 
-QBX64 features a full compile-time expression evaluator for `$IF` and `$ELSEIF` conditions. Beyond basic integer and string relational operations, QBX64 introduces several key extensions over QB64-PE:
+Preprocessor expressions support integer and string operations, definition
+checks, and version comparisons.
+
+Numeric expressions use signed 32-bit integers and BASIC bitwise operators.
+A conditional expression treats zero and empty strings as false and any
+nonzero integer or nonempty string as true. Use `+` to concatenate strings.
+Comparisons between ordinary strings and numbers produce a diagnostic.
 
 ### Function-Style `DEFINED()` and `UNDEFINED()` (QBX64 Extension)
 
@@ -150,9 +156,10 @@ QB64-PE programs frequently guard language features using version checks such as
 
 QBX64 includes native semantic version comparison:
 
-- Multi-period literals (e.g., `1.2.34`, `0.2.17`, `3.14.1`) are recognized directly by the preprocessor tokenizer as semantic versions.
-- Relational comparisons (`=`, `<>`, `<`, `<=`, `>`, `>=`) evaluate version numbers segment-by-segment with trailing zero padding (e.g., `1.2` is equal to `1.2.0`).
-- The `VERSION` preset contains the semantic version string of the running QBX64 compiler.
+- Unquoted dotted numeric literals such as `1.2.34` and `v3.14.1` are version values, as is the `VERSION` preset.
+- When either operand is a version, relational comparisons use numeric components and pad with trailing zeroes. For example, `1.2` equals `1.2.0`, and `VERSION >= '4.7.0'` is a version comparison.
+- A version can be compared with another version, a nonnegative integer, or text containing valid version components. `$LET` preserves the version type when copying a value. Concatenation produces ordinary text.
+- Two ordinary strings compare as text. For example, `'001'` and `'1'` are distinct, and `'3.14.1'` sorts before `'3.9.0'` as text.
 
 ```vb
 $IF VERSION < 4.7.0 THEN

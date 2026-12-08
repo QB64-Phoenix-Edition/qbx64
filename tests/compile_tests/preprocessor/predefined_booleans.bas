@@ -17,6 +17,11 @@ $IF TRUE <> -1 OR FALSE <> 0 THEN
     $ERROR Unexpected preprocessor Boolean value
 $END IF
 
+$IF TRUE = DEFINED(FALSE) AND FALSE = UNDEFINED(TRUE) THEN
+$ELSE
+    $ERROR Definition functions must work as comparison operands
+$END IF
+
 CONST FALSE = 0, TRUE = NOT FALSE
 IF TRUE = -1 AND FALSE = 0 THEN _ECHO "ok"
 SYSTEM

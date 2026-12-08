@@ -1,6 +1,6 @@
 $CONSOLE:ONLY
 
-$IF LNX THEN
+$IF LINUX THEN
 
 ' This file is missing the regular symbol table and only contains the dynamic symbol table
 $IF _ARM_ THEN

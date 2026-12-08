@@ -15,6 +15,7 @@
 #include "builtins.hpp"
 #include "diagnostics.hpp"
 #include "keywords.hpp"
+#include "preproc_presets.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -24,7 +25,6 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -327,40 +327,6 @@ namespace QBC {
             return it == table.end() ? std::string_view{} : std::string_view(it->second);
         }
 
-        [[nodiscard]] static bool IsBuiltinPreprocDefine(std::string_view upper) {
-            static const std::unordered_set<std::string_view> defines = {
-                "WIN",
-                "WINDOWS",
-                "MAC",
-                "MACOSX",
-                "MACOS",
-                "LNX",
-                "LINUX",
-                "32BIT",
-                "64BIT",
-                "_ARM_",
-                "_QBX64_",
-                "QBX64",
-                "_QB64PE_",
-                "VERSION",
-                "_CHECKING_",
-                "_ASSERTS_",
-                "_ASSERTS_CONSOLE_",
-                "_CONSOLE_",
-                "_DEBUG_",
-                "_SOCKETS_",
-                "_ALIGN_",
-                "_DEFAULT_ARRAYS_DYNAMIC_",
-                "_EXPLICIT_",
-                "_EXPLICITARRAY_",
-                "_RESIZE_",
-                "_RESIZE_MODE_",
-                "_SCREENHIDE_",
-                "_ERRORLOCATION_",
-            };
-            return defines.find(upper) != defines.end();
-        }
-
         [[nodiscard]] static bool IsPolymorphicValueBuiltin(std::string_view upper) {
             return upper == Keyword::K__CAST || upper == Keyword::K__IIF || upper == Keyword::K__ROL || upper == Keyword::K__ROR || upper == Keyword::K__SHL ||
                    upper == Keyword::K__SHR;
@@ -384,7 +350,7 @@ namespace QBC {
                     tok.isValueBuiltin = true;
                     return;
                 }
-                if (IsBuiltinPreprocDefine(tok.upper) || IsBuiltinConstantName(tok.upper)) {
+                if (FindPreprocPreset(tok.upper) || IsBuiltinConstantName(tok.upper)) {
                     tok.kind = FmtTokKind::BuiltinConstant;
                     return;
                 }

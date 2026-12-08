@@ -483,10 +483,10 @@ int main(int argc, char *argv[]) {
         int totalErrorCount = 0;
         bool allOk = true;
 
-        auto compileOneToObject = [&](const std::string &srcPath, const std::string &targetObj, bool removeTempCpp) {
+        auto compileOneToObject = [&](const std::string &srcPath, const std::string &targetObj, bool removeTempCpp, bool metadataDebug = false) {
             QBC::Compiler objCompiler(opts);
             std::string compileErr;
-            int rc = objCompiler.CompileCppToObject(srcPath, targetObj, &compileErr);
+            int rc = objCompiler.CompileCppToObject(srcPath, targetObj, &compileErr, metadataDebug);
             if (rc != 0) {
                 cliSink.Error("native compile to object failed (" + std::to_string(rc) + ")" + (compileErr.empty() ? "" : ": ") + compileErr, {});
                 allOk = false;
@@ -515,7 +515,7 @@ int main(int argc, char *argv[]) {
                 allOk = false;
                 totalErrorCount += result.errorCount;
             } else if (!generateCppOnly && !opts.syntaxCheckOnly) {
-                compileOneToObject(result.cppPath, targetObj, true);
+                compileOneToObject(result.cppPath, targetObj, true, result.metadata.debugInfo);
             } else if (!opts.quiet && generateCppOnly && !opts.syntaxCheckOnly) {
                 std::printf("generated: %s\n", result.cppPath.c_str());
             }

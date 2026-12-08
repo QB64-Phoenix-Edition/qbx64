@@ -1,0 +1,1 @@
+defined_expression_invalid.bas:2:1: error: Expected a symbol name before 'DEFINED' or 'UNDEFINED'
