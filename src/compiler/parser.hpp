@@ -9,7 +9,7 @@
 //  - Driven by the Lexer pull interface; the parser owns one Lexer instance.
 //  - No boost::spirit, no yacc/bison. All grammar rules are plain C++ methods.
 //  - Precedence climbing is used for expression parsing, modelled on the QB64-PE
-//    isoperator() table in og/qb64pe/source/qb64pe.bas (from tightest to loosest:
+//    isoperator() table (from tightest to loosest:
 //    ^, * /, \, MOD, + -, comparisons, AND, OR, XOR, EQV, IMP, _ANDALSO, _ORELSE).
 //  - Error recovery: the parser skips to the next Newline on a syntax error
 //    so that diagnostics are collected for the whole file in one pass.
@@ -29,7 +29,7 @@
 
 namespace QBC {
 
-    // Operator precedence levels mirror og/qb64pe/source/qb64pe.bas isoperator().
+    // Operator precedence levels mirror QB64-PE isoperator().
     // Higher numeric values bind tighter.
     enum class Precedence : int {
         OrElse = 1,  // _ORELSE

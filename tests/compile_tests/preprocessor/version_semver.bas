@@ -1,14 +1,14 @@
 $CONSOLE:ONLY
-$IF VERSION < 4.7.0 THEN
+$IF VERSION < 4.7.1 THEN
     $ERROR 'version should not be less than current'
 $END IF
-$IF VERSION = 4.7.0 THEN
+$IF VERSION = 4.7.1 THEN
     _ECHO "exact version match"
 $END IF
-$IF VERSION <= 4.7.0 THEN
+$IF VERSION <= 4.7.1 THEN
     _ECHO "version le match"
 $END IF
-$IF VERSION >= 4.7.0 THEN
+$IF VERSION >= 4.7.1 THEN
     _ECHO "version ge match"
 $END IF
 $IF VERSION < 5.0.0 THEN

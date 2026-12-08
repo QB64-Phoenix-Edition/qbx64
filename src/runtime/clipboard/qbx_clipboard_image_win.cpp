@@ -1,3 +1,6 @@
+// QBX64 Runtime
+// Copyright (c) 2026, QB64 Phoenix Edition Team
+
 // Windows image clipboard helper for _CLIPBOARDIMAGE (statement).
 // Derived from the "clip" clipboard library by David Capello (MIT).
 

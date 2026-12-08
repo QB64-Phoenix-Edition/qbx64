@@ -76,6 +76,12 @@ make format
 
 ---
 
+## **Contributing**
+
+Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on development workflow, testing, and issue reporting.
+
+---
+
 ## **License**
 
 See [LICENSE.txt](LICENSE.txt).

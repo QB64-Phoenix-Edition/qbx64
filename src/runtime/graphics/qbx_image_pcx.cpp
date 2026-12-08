@@ -1,7 +1,10 @@
+// QBX64 Runtime
+// Copyright (c) 2026, QB64 Phoenix Edition Team
+
 //-----------------------------------------------------------------------------------------------------
 // PCX image loader for QBX64
 //
-// Adapted from the QB64-PE PCX loader by a740g (og/qb64pe/internal/c/parts/video/image/sg_pcx).
+// Adapted from the QB64-PE PCX loader by a740g.
 // Rewritten to return a Renderer Image using the C standard library memory allocators.
 //-----------------------------------------------------------------------------------------------------
 

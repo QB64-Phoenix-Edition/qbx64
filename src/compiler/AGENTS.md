@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (`4.7.0`) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -64,6 +64,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 ## Key Compiler Rules
 
 1. **Strict Procedure Dichotomy on Builtins**:
+   - Resolve user-procedure calls against definitions and declarations in the calling module, including forward definitions and `DECLARE LIBRARY` entries.
    - Builtins returning values (e.g. `_glGetError`, `_gluNewQuadric`, `_gluProject`) are strictly **`FUNCTION`s**. Bare statement calls are rejected at compile time; use `CALL[S]` to discard the return value.
    - Plain `void` procedures are `SUB`s (`returnType == nullptr` in `Builtins`), callable bare or via `CALL[S]`, and uniformly rejected when used in function/expression positions without special-casing individual keywords.
    - Verify builtin signatures, argument counts, and semantics against `qb64pe-wiki` MCP, `doc/MS-BASIC/`, `doc/QB64-PE/`, and `../QB64pe/` before adding or changing compiler rules; do not invent arbitrary caps or extra arguments (e.g. `FREEFILE` takes 0 arguments).

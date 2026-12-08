@@ -1,4 +1,5 @@
-// Single-translation-unit build of stb_image_write.
+// QBX64 Runtime
+// Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"

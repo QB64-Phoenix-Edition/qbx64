@@ -1,3 +1,6 @@
+// QBX64 Runtime
+// Copyright (c) 2026, QB64 Phoenix Edition Team
+
 #include "qbx_error.hpp"
 #include "qbx_mbf.hpp"
 #include "qbx_string.hpp"

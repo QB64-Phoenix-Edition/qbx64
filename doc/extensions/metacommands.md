@@ -147,7 +147,7 @@ QBX64 includes native semantic version comparison:
 
 - Multi-period literals (e.g., `1.2.34`, `0.2.17`, `3.14.1`) are recognized directly by the preprocessor tokenizer as semantic versions.
 - Relational comparisons (`=`, `<>`, `<`, `<=`, `>`, `>=`) evaluate version numbers segment-by-segment with trailing zero padding (e.g., `1.2` is equal to `1.2.0`).
-- The `VERSION` preset contains the semantic version string of QBX64 (`"4.7.0"`).
+- The `VERSION` preset contains the semantic version string of the running QBX64 compiler.
 
 ```vb
 $IF VERSION < 4.7.0 THEN

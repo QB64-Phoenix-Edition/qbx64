@@ -1,3 +1,6 @@
+// QBX64 Runtime
+// Copyright (c) 2026, QB64 Phoenix Edition Team
+
 // QBX64 runtime: cross-platform clipboard text and image support.
 //
 // OS clipboard access uses the platform-specific helpers declared in

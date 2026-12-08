@@ -1,0 +1,4 @@
+unknown_procedure.bas:3:1: error: Unknown procedure 'Helper'
+unknown_procedure.bas:4:1: error: Unknown procedure 'MissingWithArgs'
+unknown_procedure.bas:5:1: error: Unknown procedure 'MissingFunction&'
+unknown_procedure.bas:6:1: error: Unknown procedure 'OtherModuleSub'
