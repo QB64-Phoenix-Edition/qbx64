@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.3) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.4) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -84,3 +84,5 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
    - Update matching `.err` tests in `tests/compile_tests/` when modifying error diagnostics.
 7. **Radix Literals**:
    - Resolve radix values and types in the parser. Use fixed-width signed interpretation for unsuffixed literals and honor an explicit integral suffix. Constant folding uses the interpreted value.
+8. **Metacommand Comments**:
+   - Recognize `$DYNAMIC`, `$INCLUDE`, and `$STATIC` in apostrophe and `REM` comments. Accept bare syntax for all supported metacommands.

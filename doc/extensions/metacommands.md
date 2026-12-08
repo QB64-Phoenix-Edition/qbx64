@@ -6,9 +6,7 @@ Most of the metacommands listed below are standard QB64-PE directives. This page
 
 ## Legacy Metacommands
 
-Legacy QBasic-style metacommands are accepted in both commented and non-commented form.
-
-Supported legacy directives:
+QBX64 accepts `$DYNAMIC`, `$INCLUDE`, and `$STATIC` after an apostrophe or `REM`, following the DOS BASIC syntax. It also accepts their bare forms.
 
 ```vb
 '$DYNAMIC
@@ -21,10 +19,7 @@ $INCLUDE:'path/to/file.bi'
 $STATIC
 ```
 
-QBX64 extension:
-
-- The preprocessor accepts both apostrophe and `REM` forms for legacy metacommands.
-- It also accepts the non-commented forms of the legacy directives (`$DYNAMIC`, `$STATIC`, `$INCLUDE`, and `$FORMAT`) as an extension; they are processed exactly like their `'`/`REM` prefixed counterparts.
+The other metacommands use bare syntax. In an include file, `$INCLUDEONCE` marks the file for single inclusion and `'$INCLUDEONCE` is a comment.
 
 ## String Literals in Metacommands
 

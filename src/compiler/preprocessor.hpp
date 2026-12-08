@@ -854,10 +854,7 @@ namespace QBC {
                 return QBX::String::TrimCopy(trimmed.substr(1));
             }
 
-            // Legacy metacommands are traditionally commented. QBX64 extends
-            // them so the same directive works in both commented and direct
-            // form for the legacy subset: INCLUDE, INCLUDEONCE, STATIC,
-            // DYNAMIC, and FORMAT.
+            // The DOS BASIC metacommands also support their historical comment form.
             auto maybeLegacyMeta = [&](std::string_view s) -> std::string {
                 std::string rest = QBX::String::TrimCopy(s);
                 if (rest.empty() || rest.front() != '$') {
@@ -865,11 +862,8 @@ namespace QBC {
                 }
                 std::string meta = QBX::String::TrimCopy(rest.substr(1));
                 const auto cmd = ParseMetaCommand(meta);
-                if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaInclude) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaIncludeOnce) ||
-                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaStatic) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaDynamic) ||
-                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaFormat) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaEmbed) ||
-                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaExeIcon) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaUseLibrary) ||
-                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaVersionInfo)) {
+                if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaInclude) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaStatic) ||
+                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaDynamic)) {
                     return meta;
                 }
                 return "";

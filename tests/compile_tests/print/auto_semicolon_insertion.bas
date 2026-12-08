@@ -4,7 +4,7 @@ $console:only
 'of a string literal.
 
 'Disable formatting otherwise the IDE would ruin this test by inserting ;
-'$Format:Off
+$FORMAT:OFF
 
 'Cases of semicolon insertion:
 
