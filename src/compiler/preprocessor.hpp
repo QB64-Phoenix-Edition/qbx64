@@ -312,11 +312,8 @@ namespace QBC {
             SetDefine("_EXPLICITARRAY_", 0);
             SetDefine("_ALIGN_", 0);
 
-            // Reserved preprocessor constants. These are never placed in the
-            // defines map as user-visible values, but their names cannot be
-            // reassigned via $LET.
-            ReserveDefineName(PreprocTrue);
-            ReserveDefineName(PreprocFalse);
+            SetDefine("TRUE", -1);
+            SetDefine("FALSE", 0);
 
             // Reserve all OS flags (including non-host ones) and all internal
             // state names that may be set later by metacommands.

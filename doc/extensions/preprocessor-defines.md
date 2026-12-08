@@ -7,6 +7,21 @@ inside `$IF`/`$ELSEIF` conditions. These are separate from C/C++ host-compiler
 macros such as `_WIN32` or `__APPLE__`; they are BASIC-level preprocessor
 symbols consumed by `$IF ... THEN`.
 
+## Boolean constants
+
+The preprocessor defines `TRUE` as `-1` and `FALSE` as `0` before reading
+source. Both names are read-only. For example, `$LET TRUE = TRUE` produces
+an error when it appears in an active branch.
+
+`TRUE = DEFINED` and `DEFINED(TRUE)` evaluate to `-1`, while
+`TRUE = UNDEFINED` and `UNDEFINED(TRUE)` evaluate to `0`. The same
+definition checks apply to `FALSE`, whose value is zero.
+
+QBX64 skips the QB64-PE library guard
+`$IF FALSE = UNDEFINED AND TRUE = UNDEFINED THEN`. If the program needs
+ordinary BASIC constants named `TRUE` and `FALSE`, declare them outside
+that preprocessor guard.
+
 ## OS defines
 
 The following pairs are defined only for the host OS on which the compiler is

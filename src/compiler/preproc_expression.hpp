@@ -19,9 +19,6 @@
 
 namespace QBC {
 
-    inline constexpr std::string_view PreprocTrue = "TRUE";
-    inline constexpr std::string_view PreprocFalse = "FALSE";
-
     struct PreprocValue {
         std::variant<int32_t, std::string> value;
 
@@ -266,10 +263,6 @@ namespace QBC {
                         tokens.push_back(MakeToken(TokenKind::Not));
                     } else if (word == Keyword::K_MOD) {
                         tokens.push_back(MakeToken(TokenKind::Mod));
-                    } else if (word == PreprocTrue) {
-                        tokens.push_back(MakeInt(-1));
-                    } else if (word == PreprocFalse) {
-                        tokens.push_back(MakeInt(0));
                     } else if (word == "DEFINED") {
                         tokens.push_back(MakeToken(TokenKind::Defined));
                     } else if (word == "UNDEFINED") {
