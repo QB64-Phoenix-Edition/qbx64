@@ -3349,6 +3349,13 @@ namespace QBC {
             return;
         }
         RegisterLabel(label.label, label.location);
+        if (showWarnings) {
+            const Symbol *sub = symbols.RootScope()->LookupLocal(label.label, SymbolKind::Sub);
+            if (sub && std::ranges::all_of(sub->params, &ParamSpec::hasDefault)) {
+                sink.Warning("Label '" + label.label + "' matches a SUB callable without arguments (use 'CALL " + label.label + "' to invoke it)",
+                             label.location);
+            }
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeGoto(GotoStmt &gt) {

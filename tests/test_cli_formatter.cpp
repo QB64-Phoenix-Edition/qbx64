@@ -53,6 +53,29 @@ TEST_CASE("cli/quiet_warnings", "[cli]") {
     }
 }
 
+TEST_CASE("cli/sub_name_as_label_warning", "[cli]") {
+    const auto &cfg = QBC::Test::GetConfig();
+    const auto dir = cfg.compileTestsDir / "procedures";
+    const std::string source = "sub_name_as_label.bas";
+
+    SECTION("Warnings use the normal -w switch") {
+        const auto result = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-k", source}, dir);
+        INFO(result.output);
+        REQUIRE(result.exitCode == 0);
+        CHECK(result.output.empty());
+    }
+
+    SECTION("A label matching a SUB callable without arguments suggests CALL") {
+        const auto result = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-k", "-w", source}, dir);
+        INFO(result.output);
+        REQUIRE(result.exitCode == 0);
+        CHECK(QBC::Test::NormalizeLineEndings(result.output) ==
+              "sub_name_as_label.bas:7:1: warning: Label 'mainlabel' matches a SUB callable without arguments (use 'CALL mainlabel' to invoke it)\n"
+              "sub_name_as_label.bas:14:5: warning: Label 'LocalLabel' matches a SUB callable without arguments (use 'CALL LocalLabel' to invoke it)\n"
+              "sub_name_as_label.bas:15:5: warning: Label 'OptionalTask' matches a SUB callable without arguments (use 'CALL OptionalTask' to invoke it)");
+    }
+}
+
 TEST_CASE("cli/optimizer_precedence", "[cli]") {
     auto &cfg = QBC::Test::GetConfig();
     std::filesystem::path dir = MakeCliWorkDir("optimizer_precedence");

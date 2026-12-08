@@ -65,6 +65,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 1. **Strict Procedure Dichotomy on Builtins**:
    - Resolve user-procedure calls against definitions and declarations in the calling module, including forward definitions and `DECLARE LIBRARY` entries.
+   - Treat a bare `Name:` at the start of a line as a label. With `-w`, suggest `CALL Name` if the name also resolves to a SUB callable without arguments.
    - Builtins returning values (e.g. `_glGetError`, `_gluNewQuadric`, `_gluProject`) are strictly **`FUNCTION`s**. Bare statement calls are rejected at compile time; use `CALL[S]` to discard the return value.
    - Plain `void` procedures are `SUB`s (`returnType == nullptr` in `Builtins`), callable bare or via `CALL[S]`, and uniformly rejected when used in function/expression positions without special-casing individual keywords.
    - Verify builtin signatures, argument counts, and semantics against `qb64pe-wiki` MCP, `doc/MS-BASIC/`, `doc/QB64-PE/`, and `../QB64pe/` before adding or changing compiler rules; do not invent arbitrary caps or extra arguments (e.g. `FREEFILE` takes 0 arguments).
