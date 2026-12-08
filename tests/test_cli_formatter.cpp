@@ -345,6 +345,7 @@ TEST_CASE("formatter/options_and_idempotency", "[formatter]") {
                                   "for i=1 to 2\n"
                                   "for j=1 to 2\n"
                                   "a = -x + obj.next - (y * -2)\n"
+                                  "a=&100010+&100010&+&O100010\n"
                                   "next j, i\n"
                                   "end sub\n";
     REQUIRE(QBC::Test::WriteAllText(inPath, rawSource));
@@ -384,6 +385,7 @@ TEST_CASE("formatter/options_and_idempotency", "[formatter]") {
         CHECK(formatted.find("        _PRINTSTRING (10, 20), \"hi\" + STR$(x) 'note\n") != std::string::npos);
         CHECK(formatted.find("    ELSE IF x = 0 THEN _ECHO \"zero\"\n") != std::string::npos);
         CHECK(formatted.find("            a = -x + obj.next - (y * -2)\n") != std::string::npos);
+        CHECK(formatted.find("            a = &100010 + &100010& + &O100010\n") != std::string::npos);
         CHECK(formatted.find("    NEXT j, i\n") != std::string::npos);
     }
 

@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <string_view>
 
 namespace QBX {
@@ -29,6 +30,12 @@ namespace QBX {
                 const uint64_t blockSize = static_cast<uint64_t>(m.size);
                 const uint64_t accessSize = static_cast<uint64_t>(byteSize);
                 return delta <= blockSize && accessSize <= (blockSize - delta);
+            }
+
+            [[nodiscard]] constexpr bool IsLegacyDosOffset(uintptr_t address) noexcept {
+                constexpr auto maxOffset = std::numeric_limits<uint16_t>::max();
+                constexpr auto firstSignExtendedOffset = static_cast<uintptr_t>(std::numeric_limits<int16_t>::min());
+                return address <= maxOffset || address >= firstSignExtendedOffset;
             }
 
         } // namespace
@@ -183,7 +190,7 @@ namespace QBX {
         }
 
         uint8_t Peek(uintptr_t address) {
-            if (address < 0x10000) {
+            if (IsLegacyDosOffset(address)) {
                 Error::Raise(Error::Code::FeatureRemoved);
                 return 0;
             }
@@ -191,7 +198,7 @@ namespace QBX {
         }
 
         void Poke(uintptr_t address, uint8_t value) {
-            if (address < 0x10000) {
+            if (IsLegacyDosOffset(address)) {
                 Error::Raise(Error::Code::FeatureRemoved);
                 return;
             }

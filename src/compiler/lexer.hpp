@@ -19,6 +19,7 @@
 #include "builtins.hpp"
 #include "diagnostics.hpp"
 #include "keywords.hpp"
+#include <charconv>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -189,9 +190,11 @@ namespace QBC {
             return ReadNumberLiteral();
         }
 
-        if (c == '&' && (PeekNextChar() == 'H' || PeekNextChar() == 'h' || PeekNextChar() == 'B' || PeekNextChar() == 'b' || PeekNextChar() == 'O' ||
-                         PeekNextChar() == 'o')) {
-            return ReadNumberLiteral();
+        if (c == '&') {
+            const char next = QBX::String::ToUpper(PeekNextChar());
+            if (next == 'H' || next == 'O' || next == 'B' || QBX::String::IsDecimalDigit(next)) {
+                return ReadNumberLiteral();
+            }
         }
 
         return ReadOperator();
@@ -346,20 +349,24 @@ namespace QBC {
         SourceLocation start = MakeLoc();
         std::string text;
         TokenKind kind = TokenKind::IntegerLiteral;
+        int radix = 10;
+        std::size_t firstDigit = 0;
 
         if (PeekChar() == '&') {
             text.push_back(AdvanceChar());
-            char base = QBX::String::ToUpper(PeekChar());
-            if (base == 'H' || base == 'B' || base == 'O') {
+            const char prefix = QBX::String::ToUpper(PeekChar());
+            radix = 8;
+            if (prefix == 'H') {
+                radix = 16;
+            } else if (prefix == 'B') {
+                radix = 2;
+            }
+            if (!QBX::String::IsDecimalDigit(prefix)) {
                 text.push_back(AdvanceChar());
-                while (!IsAtEnd()) {
-                    char c = PeekChar();
-                    if (QBX::String::IsAlphanumeric(c)) {
-                        text.push_back(AdvanceChar());
-                    } else {
-                        break;
-                    }
-                }
+            }
+            firstDigit = text.size();
+            while (!IsAtEnd() && QBX::String::IsAlphanumeric(PeekChar())) {
+                text.push_back(AdvanceChar());
             }
         } else {
             while (!IsAtEnd() && QBX::String::IsDecimalDigit(PeekChar())) {
@@ -416,44 +423,32 @@ namespace QBC {
                    tryConsumeSuffix("&") || tryConsumeSuffix("!") || tryConsumeSuffix("#"));
         }
 
-        try {
-            std::string normalized = text;
-            if (kind == TokenKind::FloatLiteral) {
-                for (char &ch : normalized) {
-                    if (ch == 'D' || ch == 'd' || ch == 'F' || ch == 'f') {
-                        ch = 'E';
-                    }
-                }
+        if (radix != 10) {
+            const char *end = text.data() + text.size();
+            const auto result = std::from_chars(text.data() + firstDigit, end, t.intValue, radix);
+            t.radixError = result.ec;
+            if (result.ec == std::errc{} && result.ptr != end) {
+                t.radixError = std::errc::invalid_argument;
             }
-            if (kind == TokenKind::IntegerLiteral && normalized.size() > 2 && normalized[0] == '&') {
-                int base = 10;
-                char prefix = QBX::String::ToUpper(normalized[1]);
-                if (prefix == 'H') {
-                    base = 16;
-                } else if (prefix == 'O') {
-                    base = 8;
-                } else if (prefix == 'B') {
-                    base = 2;
-                }
-
-                if (base != 10) {
-                    t.intValue = std::stoull(normalized.substr(2), nullptr, base);
-                    t.numericValue = static_cast<long double>(t.intValue);
-                } else {
-                    if (kind == TokenKind::IntegerLiteral) {
-                        t.intValue = std::stoull(normalized);
+            t.numericValue = static_cast<long double>(t.intValue);
+        } else {
+            try {
+                std::string normalized = text;
+                if (kind == TokenKind::FloatLiteral) {
+                    for (char &ch : normalized) {
+                        if (ch == 'D' || ch == 'd' || ch == 'F' || ch == 'f') {
+                            ch = 'E';
+                        }
                     }
-                    t.numericValue = std::stold(normalized);
                 }
-            } else {
                 if (kind == TokenKind::IntegerLiteral) {
                     t.intValue = std::stoull(normalized);
                 }
                 t.numericValue = std::stold(normalized);
+            } catch (...) {
+                t.intValue = 0;
+                t.numericValue = 0.0L;
             }
-        } catch (...) {
-            t.intValue = 0;
-            t.numericValue = 0.0L;
         }
 
         t.location.length = pos - start.offset;

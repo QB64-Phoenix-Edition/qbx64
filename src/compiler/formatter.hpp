@@ -550,12 +550,13 @@ namespace QBC {
                     continue;
                 }
 
-                // &H, &O, &B numeric literals
+                // Radix literals, including QuickBASIC's bare & octal spelling.
                 if (c == '&' && i + 1 < lineText.size()) {
-                    const char base = QBX::String::ToUpper(lineText[i + 1]);
-                    if (base == 'H' || base == 'O' || base == 'B') {
+                    const char prefix = QBX::String::ToUpper(lineText[i + 1]);
+                    const bool bareOctal = QBX::String::IsDecimalDigit(prefix);
+                    if (bareOctal || prefix == 'H' || prefix == 'O' || prefix == 'B') {
                         const std::size_t start = i;
-                        i += 2;
+                        i += bareOctal ? 1 : 2;
                         while (i < lineText.size() && QBX::String::IsAlphanumeric(lineText[i])) {
                             ++i;
                         }

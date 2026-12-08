@@ -18,7 +18,7 @@ When executed, these statements and functions evaluate their arguments for side-
 | **`INP`** | `b% = INP(port)` | Evaluates argument; raises Error 80; returns 0 | See Modern Equivalents below |
 | **`OUT`** | `OUT port, data` | Evaluates arguments; raises Error 80 | See Modern Equivalents below |
 | **`WAIT`** | `WAIT port, andMask [, xorMask]` | Evaluates arguments; raises Error 80 | `_DISPLAY`, `_LIMIT` |
-| **`PEEK` / `POKE`** | `PEEK(addr)`, `POKE addr, data` | Allows flat 64-bit virtual addresses; raises Error 80 if address $< \text{64 KB}$ (`0x10000`) | Native memory access, `_MEMGET`, `_MEMPUT` |
+| **`PEEK` / `POKE`** | `PEEK(addr)`, `POKE addr, data` | Accepts flat 64-bit virtual addresses and raises Error 80 for legacy DOS offsets | Native memory access, `_MEMGET`, `_MEMPUT` |
 | **`IOCTL`** | `IOCTL [#]fileNumber, string` | Evaluates arguments; raises Error 80 (Error 52 if closed) | OS APIs via `DECLARE LIBRARY` |
 | **`IOCTL$`** | `var$ = IOCTL$([#]fileNumber)` | Evaluates argument; raises Error 80 (Error 52 if closed); returns `""` | OS APIs via `DECLARE LIBRARY` |
 
@@ -57,7 +57,7 @@ In QBX64:
 - **`VARPTR(v)`** and **`SADD(s$)`** return flat 64-bit addresses as `_OFFSET` (`intptr_t`), compatible with `_OFFSET(v)`.
 - **`VARSEG(v)`** and **`DEF SEG`** are obsolete in a flat address space; they evaluate their arguments and raise **Error 80 (`Feature removed`)**.
 - **`VARPTR$(v)`** returns a portable 24-character token descriptor (`\x01VAR:<type>:<hex_ptr>;`) encoding the flat pointer address. This is natively decoded and dereferenced by `DRAW` and `PLAY` for variable commands (e.g. `DRAW "X" + VARPTR$(cmd$)` or `PLAY "T=" + VARPTR$(tempo%)`).
-- **`PEEK`** and **`POKE`** accept flat 64-bit memory addresses. To protect against invalid 16-bit segment/offset assumptions and null pointer dereferences, accessing addresses below 64 KB (`< 0x10000`) raises Error 80.
+- **`PEEK`** and **`POKE`** accept flat 64-bit memory addresses. Legacy DOS offsets in the range `0` through `65535` raise Error 80, as do their sign-extended `INTEGER` forms in the range `-32768` through `-1`. For example, both `&HA000` and `&HA000&` raise Error 80 when used as an address.
 
 For full details on 64-bit pointer semantics, C FFI integration, and the `VARPTR$` dynamic token format with `DRAW` and `PLAY`, see [pointers.md](pointers.md).
 
