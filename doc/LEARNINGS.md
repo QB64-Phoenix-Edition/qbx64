@@ -32,6 +32,8 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
 
 ### Key Architectural Learnings & Pitfalls
 
+- QuickBASIC 4.5, PDS, and Visual Basic for DOS interpret `&H`, `&O`, and bare `&` octal using the full signed integer width selected for their bit pattern. `&H8008` is `INTEGER -32760` and `&H8008&` is `LONG 32776`. QB64-PE's `&B` and `_INTEGER64` follow the same rule. The parser resolves the width and sign once for expressions, `CONST`, and type lengths. Leading zeros have no effect on width. [Microsoft KB Q38888](https://jeffpar.github.io/kbarchive/kb/038/Q38888/)
+
 - A line-start `Name:` follows QuickBASIC's label grammar. QB64-PE can interpret the same syntax as a SUB call. QBX64's `-w` diagnostic uses the SUB signature available at the label and suggests an explicit `CALL` when the SUB is callable without arguments.
 
 - `CallStmt` represents both user-procedure calls and keyword statements. After declaration hoisting, a missing procedure symbol is an error for user identifiers, including suffixed identifiers. Registry builtins carry a `BuiltinId`, while statements such as `CLS` are identified by their `TokenKind`. This check exposed an invalid `_OPTION EXPLICIT` in `offset_expressions.bas` that previously fell through to the unresolved call path. The preprocessor recognizes `OPTION _EXPLICIT`.

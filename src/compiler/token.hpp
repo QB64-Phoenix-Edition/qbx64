@@ -6,6 +6,7 @@
 #include "source_location.hpp"
 #include <cstdint>
 #include <string>
+#include <system_error>
 
 namespace QBC {
 
@@ -1193,6 +1194,7 @@ namespace QBC {
         long double numericValue = 0.0L;
         bool hadSign = false;      // True if a unary +/- was consumed
         std::string numericSuffix; // E.g. "%" "!" "#" "&" for typed literals
+        std::errc radixError{};    // Checked by the parser in numeric contexts
 
         Token() = default;
 

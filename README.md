@@ -17,8 +17,8 @@ QBX64 is a modern re-implementation of the QB64-PE CLI compiler and runtime stac
 ## **Compatibility goals**
 
 - **Primary compatibility target:** Microsoft QuickBASIC 4.5.
-- **Baseline:** the latest QB64-PE release.
-- **Secondary target:** selected PDS 7.1 and VBDOS 1.0 features are added as QBX64 language extensions, using the QB64-PE `_`-prefixed naming convention where applicable.
+- **Secondary compatibility target:** The latest QB64-PE release, provided that QB64-PE behavior does not conflict with QuickBASIC 4.5 compatibility.
+- **Language extensions:** Selected PDS 7.1 and VBDOS 1.0 features are added as QBX64 language extensions, using the QB64-PE `_`-prefixed naming convention where applicable.
 - See [doc/extensions/](doc/extensions) for documented QBX64-specific extensions and deviations.
 
 ---

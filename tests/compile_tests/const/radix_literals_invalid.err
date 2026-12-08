@@ -1,0 +1,9 @@
+radix_literals_invalid.bas:2:7: error: Invalid digits in radix literal '&H'
+radix_literals_invalid.bas:3:7: error: Invalid digits in radix literal '&O128'
+radix_literals_invalid.bas:4:7: error: Invalid digits in radix literal '&128'
+radix_literals_invalid.bas:5:7: error: Invalid digits in radix literal '&B12'
+radix_literals_invalid.bas:6:7: error: Radix literal '&H10000000000000000' exceeds 64 bits
+radix_literals_invalid.bas:7:7: error: Radix literal '&H10000%' does not fit 'INTEGER'
+radix_literals_invalid.bas:8:7: error: Radix literal '&O40000000000&' does not fit 'LONG'
+radix_literals_invalid.bas:9:7: error: Radix literal '&H100~%%' does not fit '_UNSIGNED _BYTE'
+radix_literals_invalid.bas:10:7: error: Invalid bit width in radix literal '&H1`65'

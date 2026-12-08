@@ -20,6 +20,8 @@
 #include "builtins.hpp"
 #include "diagnostics.hpp"
 #include "lexer.hpp"
+#include <bit>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -186,6 +188,11 @@ namespace QBC {
         ExprPtr ParseUnary();
         ExprPtr ParsePostfix(ExprPtr base);
         ExprPtr ParsePrimary();
+        IntLiteralExpr ParseIntegerLiteral(const Token &token);
+        [[nodiscard]] static uint32_t IntegerLiteralWidth(const TypeRef &type);
+        static void SetRadixValue(IntLiteralExpr &literal, uint64_t bits, uint32_t width);
+        static void NegateIntegerLiteral(IntLiteralExpr &literal, const SourceLocation &location);
+        uint32_t ParseTypeLength(const Token &token);
         ExprPtr ParseCallArgs(std::string name, SourceLocation loc);
         ExprPtr ParseLenArgs(const VariableExpr &var);
         ExprPtr ParseMemGetArgs(const VariableExpr &var);
@@ -982,7 +989,7 @@ namespace QBC {
             return stmt;
         }
 
-        int64_t baseValue = static_cast<int64_t>(current.numericValue);
+        long double baseValue = ParseIntegerLiteral(current).numericValue;
         if (baseValue != 0 && baseValue != 1) {
             sink.Error("OPTION BASE value must be 0 or 1", current.location);
             baseValue = 0;
@@ -5196,14 +5203,11 @@ namespace QBC {
             // QB precedence: exponentiation binds tighter than unary operators.
             ExprPtr operand = ParseExprPrec(OperatorPrecedence(TokenKind::Caret));
 
-            // Fold unary +/- into numeric literals so their typed value reflects
-            // the sign (e.g. -32768 is INTEGER, not -(Long 32768)).
+            // Fold literal signs after interpreting any radix bit pattern.
+            // A signed decimal magnitude such as -32768 is inferred afterwards.
             if (op.kind == TokenKind::Minus) {
                 if (auto *lit = dynamic_cast<IntLiteralExpr *>(operand.get())) {
-                    lit->location = op.location;
-                    lit->numericValue = -lit->numericValue;
-                    lit->value = static_cast<int64_t>(-static_cast<uint64_t>(lit->value));
-                    lit->rawText = "-" + lit->rawText;
+                    NegateIntegerLiteral(*lit, op.location);
                     return operand;
                 }
                 if (auto *flit = dynamic_cast<FloatLiteralExpr *>(operand.get())) {
@@ -5369,18 +5373,125 @@ namespace QBC {
         return base;
     }
 
+    inline uint32_t Parser::IntegerLiteralWidth(const TypeRef &type) {
+        using Kind = TypeRef::Kind;
+        switch (type.kind) {
+        case Kind::Byte:
+        case Kind::UnsignedByte:
+            return std::numeric_limits<uint8_t>::digits;
+        case Kind::Integer:
+        case Kind::UnsignedInteger:
+            return std::numeric_limits<uint16_t>::digits;
+        case Kind::Long:
+        case Kind::UnsignedLong:
+            return std::numeric_limits<uint32_t>::digits;
+        case Kind::Integer64:
+        case Kind::UnsignedInteger64:
+            return std::numeric_limits<uint64_t>::digits;
+        case Kind::Offset:
+        case Kind::UnsignedOffset:
+            return std::numeric_limits<uintptr_t>::digits;
+        case Kind::Bit:
+        case Kind::UnsignedBit:
+            return type.fixedLength > 0 ? type.fixedLength : 1;
+        default:
+            return 0;
+        }
+    }
+
+    inline IntLiteralExpr Parser::ParseIntegerLiteral(const Token &token) {
+        IntLiteralExpr literal;
+        literal.location = token.location;
+        literal.numericValue = token.numericValue;
+        literal.value = static_cast<int64_t>(token.intValue);
+        literal.numericSuffix = token.numericSuffix;
+        literal.rawText = token.text;
+        if (!token.text.starts_with('&')) {
+            return literal;
+        }
+
+        const std::string spelling = "'" + token.text + token.numericSuffix + "'";
+        if (token.radixError == std::errc::result_out_of_range) {
+            sink.Error("Radix literal " + spelling + " exceeds 64 bits", token.location);
+        } else if (token.radixError != std::errc{}) {
+            sink.Error("Invalid digits in radix literal " + spelling, token.location);
+        }
+
+        if (!token.numericSuffix.empty()) {
+            literal.type = TypeRefFromSuffix("_" + token.numericSuffix);
+            if (!literal.type) {
+                sink.Error("Invalid type suffix in radix literal " + spelling, token.location);
+            }
+        }
+        if (!literal.type) {
+            // QuickBASIC and QB64-PE select a width by the bit pattern, then
+            // interpret it as signed at that width. Leading zeros have no effect.
+            if (token.intValue <= std::numeric_limits<uint16_t>::max()) {
+                literal.type = BuiltinType::Integer();
+            } else if (token.intValue <= std::numeric_limits<uint32_t>::max()) {
+                literal.type = BuiltinType::Long();
+            } else {
+                literal.type = BuiltinType::Integer64();
+            }
+        }
+
+        const uint32_t width = IntegerLiteralWidth(*literal.type);
+        constexpr uint32_t maxWidth = std::numeric_limits<uint64_t>::digits;
+        if (width > maxWidth) {
+            sink.Error("Invalid bit width in radix literal " + spelling, token.location);
+            return literal;
+        }
+        if (width == 0) {
+            return literal;
+        }
+
+        if (static_cast<uint32_t>(std::bit_width(token.intValue)) > width) {
+            sink.Error("Radix literal " + spelling + " does not fit '" + literal.type->TypeName() + "'", token.location);
+        }
+        SetRadixValue(literal, token.intValue, width);
+        return literal;
+    }
+
+    inline void Parser::SetRadixValue(IntLiteralExpr &literal, uint64_t bits, uint32_t width) {
+        constexpr uint32_t maxWidth = std::numeric_limits<uint64_t>::digits;
+        const uint64_t mask = std::numeric_limits<uint64_t>::max() >> (maxWidth - width);
+        bits &= mask;
+        const bool isUnsigned = literal.type->IsUnsigned();
+        if (!isUnsigned && (bits & (uint64_t{1} << (width - 1))) != 0) {
+            bits |= ~mask;
+        }
+        literal.value = static_cast<int64_t>(bits);
+        literal.numericValue = isUnsigned ? static_cast<long double>(bits) : static_cast<long double>(literal.value);
+    }
+
+    inline void Parser::NegateIntegerLiteral(IntLiteralExpr &literal, const SourceLocation &location) {
+        literal.location = location;
+        const uint64_t bits = -static_cast<uint64_t>(literal.value);
+        if (literal.rawText.starts_with('&')) {
+            const uint32_t width = IntegerLiteralWidth(*literal.type);
+            constexpr uint32_t maxWidth = std::numeric_limits<uint64_t>::digits;
+            if (width > 0 && width <= maxWidth) {
+                SetRadixValue(literal, bits, width);
+                return;
+            }
+        }
+        literal.value = static_cast<int64_t>(bits);
+        literal.numericValue = -literal.numericValue;
+    }
+
+    inline uint32_t Parser::ParseTypeLength(const Token &token) {
+        const long double length = ParseIntegerLiteral(token).numericValue;
+        if (length < 0 || length > std::numeric_limits<uint32_t>::max()) {
+            sink.Error("Type length '" + token.text + token.numericSuffix + "' is out of range", token.location);
+            return 0;
+        }
+        return static_cast<uint32_t>(length);
+    }
+
     inline ExprPtr Parser::ParsePrimary() {
         Token t = Peek();
         if (Match(TokenKind::IntegerLiteral)) {
-            auto e = std::make_unique<IntLiteralExpr>();
-            e->location = t.location;
-            // Preserve the full magnitude for type inference and the int64 bit
-            // pattern for code generation.
-            e->numericValue = t.numericValue;
-            e->value = static_cast<int64_t>(t.intValue);
-            e->numericSuffix = t.numericSuffix;
-            e->rawText = t.text;
-            return ParsePostfix(std::move(e));
+            return ParsePostfix(std::make_unique<IntLiteralExpr>(ParseIntegerLiteral(t)));
         }
         if (Match(TokenKind::FloatLiteral)) {
             auto e = std::make_unique<FloatLiteralExpr>();
@@ -5617,7 +5728,7 @@ namespace QBC {
             if (Match(TokenKind::Star)) {
                 t.kind = TypeRef::Kind::FixedString;
                 if (Match(TokenKind::IntegerLiteral)) {
-                    t.fixedLength = static_cast<uint32_t>(current.numericValue);
+                    t.fixedLength = ParseTypeLength(current);
                 } else if (IsNameToken(Peek())) {
                     t.fixedLengthName = Advance().text;
                 } else {
@@ -5638,7 +5749,7 @@ namespace QBC {
             if (Match(TokenKind::Star)) {
                 t.fixedLength = 0;
                 if (Match(TokenKind::IntegerLiteral)) {
-                    t.fixedLength = static_cast<uint32_t>(current.numericValue);
+                    t.fixedLength = ParseTypeLength(current);
                 } else if (IsNameToken(Peek())) {
                     t.fixedLengthName = Advance().text;
                 } else {

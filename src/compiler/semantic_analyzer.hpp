@@ -4958,6 +4958,9 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeIntLiteral(IntLiteralExpr &lit) {
+        if (lit.type) {
+            return;
+        }
         if (!lit.numericSuffix.empty()) {
             const std::string decorated = std::string("_") + lit.numericSuffix;
             if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(decorated)) {
@@ -6218,41 +6221,10 @@ namespace QBC {
             out.intValue = lit->value;
             out.uintValue = static_cast<uint64_t>(lit->value);
 
-            if (lit->rawText.size() > 2 && lit->rawText[0] == '&') {
-                char basePrefix = QBX::String::ToUpper(lit->rawText[1]);
-                int base = 10;
-                int bitsPerDigit = 0;
-                if (basePrefix == 'H') {
-                    base = 16;
-                    bitsPerDigit = 4;
-                } else if (basePrefix == 'O') {
-                    base = 8;
-                    bitsPerDigit = 3;
-                } else if (basePrefix == 'B') {
-                    base = 2;
-                    bitsPerDigit = 1;
-                }
-
-                if (base != 10) {
-                    uint64_t raw = 0;
-                    try {
-                        raw = std::stoull(lit->rawText.substr(2), nullptr, base);
-                    } catch (...) {
-                        raw = 0;
-                    }
-
-                    int bitWidth = static_cast<int>((lit->rawText.size() - 2) * bitsPerDigit);
-                    if (bitWidth > 0 && bitWidth < 64) {
-                        uint64_t mask = (uint64_t{1} << bitWidth) - 1;
-                        raw &= mask;
-                        uint64_t signBit = uint64_t{1} << (bitWidth - 1);
-                        if ((raw & signBit) != 0) {
-                            raw |= ~mask;
-                        }
-                    }
-                    out.intValue = static_cast<int64_t>(raw);
-                    out.uintValue = raw;
-                }
+            if (lit->rawText.starts_with('&')) {
+                // The parser already interpreted the digits at the literal's BASIC width.
+                out.isUnsigned = lit->type->IsUnsigned();
+                return true;
             }
 
             // Apply type suffix semantics for sign extension and detect unsigned types
