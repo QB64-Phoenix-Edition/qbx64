@@ -1,0 +1,1 @@
+for_counter_nonnumeric.bas:2:1: error: FOR counter 'strIndex$' must be numeric

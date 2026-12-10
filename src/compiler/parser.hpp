@@ -20,6 +20,7 @@
 #include "builtins.hpp"
 #include "diagnostics.hpp"
 #include "lexer.hpp"
+#include <algorithm>
 #include <bit>
 #include <limits>
 #include <memory>
@@ -73,9 +74,6 @@ namespace QBC {
         Token peeked3; // Third look-ahead (filled on first Peek3())
         bool hasPeek3 = false;
 
-        // Stack of loop variables closed by a shared NEXT (e.g. NEXT d, c, b pushes c then b).
-        std::vector<std::string> pendingNextVars;
-
         // ── Token management ──────────────────────────────────────────────────────
         Token Peek();
         Token Peek2(); // Second look-ahead: the token after Peek()
@@ -92,9 +90,9 @@ namespace QBC {
         }
 
         // ── Statement parsers ─────────────────────────────────────────────────────
-        StmtPtr ParseStatement();
+        StmtPtr ParseStatement(std::vector<Token> *enclosingNextVars = nullptr);
         StmtPtr ParseBlock(TokenKind terminator1, TokenKind terminator2 = TokenKind::Eof);
-        StmtPtr ParseForBody(const std::string &loopVar);
+        StmtPtr ParseForBody(ForStmt &loop, std::vector<Token> &nextVars);
 
         StmtPtr ParseDim(bool isRedim);
         StmtPtr ParseOption();
@@ -102,7 +100,7 @@ namespace QBC {
         StmtPtr ParseDefType();
         StmtPtr ParseIf();
         StmtPtr ParseSelect();
-        StmtPtr ParseFor();
+        StmtPtr ParseFor(std::vector<Token> *enclosingNextVars);
         StmtPtr ParseDo();
         StmtPtr ParseWhile();
         StmtPtr ParseSub();
@@ -156,7 +154,7 @@ namespace QBC {
         StmtPtr ParseCall();
         StmtPtr ParseGoto();           // GOTO label|number
         StmtPtr ParseLabel();          // label: statement
-        StmtPtr ParseLineNumberStmt(); // [lineNumber] [statement]
+        StmtPtr ParseLineNumberStmt(std::vector<Token> *enclosingNextVars); // [lineNumber] [statement]
         StmtPtr ParseAssignOrCall();   // Ambiguous: could be assignment or sub call
         StmtPtr ParseTimer();          // TIMER ON / OFF / STOP
         StmtPtr ParseDepthBuffer();    // _DEPTHBUFFER ON / OFF / LOCK / _CLEAR [, handle]
@@ -245,8 +243,6 @@ namespace QBC {
         current = Token();
         previous = Token{TokenKind::Eof, {}, SourceLocation{}};
         hasPeek = false;
-        pendingNextVars.clear();
-
         SkipNewlines();
         while (!Check(TokenKind::Eof)) {
             if (Peek().IsMeta()) {
@@ -357,10 +353,10 @@ namespace QBC {
         SkipNewlines();
     }
 
-    inline StmtPtr Parser::ParseStatement() {
+    inline StmtPtr Parser::ParseStatement(std::vector<Token> *enclosingNextVars) {
         Token t = Peek();
         if (t.kind == TokenKind::IntegerLiteral || t.kind == TokenKind::FloatLiteral) {
-            return ParseLineNumberStmt();
+            return ParseLineNumberStmt(enclosingNextVars);
         }
         if (IsNameToken(t)) {
             TokenKind k = Peek2().kind;
@@ -422,7 +418,7 @@ namespace QBC {
         case TokenKind::KwSelect:
             return ParseSelect();
         case TokenKind::KwFor:
-            return ParseFor();
+            return ParseFor(enclosingNextVars);
         case TokenKind::KwDo:
             return ParseDo();
         case TokenKind::KwWhile:
@@ -1337,7 +1333,7 @@ namespace QBC {
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseFor() {
+    inline StmtPtr Parser::ParseFor(std::vector<Token> *enclosingNextVars) {
         Token start = Advance();
         auto stmt = std::make_unique<ForStmt>();
         stmt->location = start.location;
@@ -1352,45 +1348,47 @@ namespace QBC {
         stmt->limit = ParseExpr();
         if (Match(TokenKind::KwStep))
             stmt->step = ParseExpr();
-        SkipNewlines();
-        stmt->body = ParseForBody(stmt->var);
+        // A grouped NEXT can close directly enclosing FOR loops in this statement list.
+        std::vector<Token> localNextVars;
+        stmt->body = ParseForBody(*stmt, enclosingNextVars ? *enclosingNextVars : localNextVars);
+        if (!localNextVars.empty()) {
+            const Token &unmatched = localNextVars.back();
+            sink.Error("NEXT counter '" + unmatched.text + "' has no matching FOR", unmatched.location);
+        }
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseForBody(const std::string &loopVar) {
+    inline StmtPtr Parser::ParseForBody(ForStmt &loop, std::vector<Token> &nextVars) {
         auto block = std::make_unique<BlockStmt>();
         block->location = Peek().location;
 
         SkipNewlines();
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::KwNext)) {
-            StmtPtr stmt = ParseStatement();
+        while (nextVars.empty() && !Check(TokenKind::Eof) && !Check(TokenKind::KwNext)) {
+            StmtPtr stmt = ParseStatement(&nextVars);
             if (stmt) {
                 block->body.push_back(std::move(stmt));
-                if (!pendingNextVars.empty() && pendingNextVars.back() == loopVar) {
-                    pendingNextVars.pop_back();
-                    break;
-                }
             } else {
                 SyncToNextStatement();
             }
-            SkipNewlines();
+            if (nextVars.empty()) {
+                SkipNewlines();
+            }
         }
 
-        if (Match(TokenKind::KwNext)) {
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::vector<std::string> nextVars;
-                do {
-                    nextVars.push_back(Advance().text);
-                } while (Match(TokenKind::Comma));
-
-                if (!nextVars.empty()) {
-                    // The first variable closes the current loop; any remaining close outer loops.
-                    // Push the outer variables in reverse order so the immediate outer is on top.
-                    for (std::size_t i = nextVars.size() - 1; i > 0; --i) {
-                        pendingNextVars.push_back(nextVars[i]);
-                    }
+        if (nextVars.empty() && Match(TokenKind::KwNext) && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
+            nextVars.push_back(Advance());
+            while (Match(TokenKind::Comma)) {
+                if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+                    sink.Error("Expected counter name after ',' in NEXT", Peek().location);
+                    break;
                 }
+                nextVars.push_back(Advance());
             }
+            std::reverse(nextVars.begin(), nextVars.end());
+        }
+        if (!nextVars.empty()) {
+            loop.nextVar = std::move(nextVars.back());
+            nextVars.pop_back();
         }
 
         return block;
@@ -2916,7 +2914,7 @@ namespace QBC {
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseLineNumberStmt() {
+    inline StmtPtr Parser::ParseLineNumberStmt(std::vector<Token> *enclosingNextVars) {
         Token lineTok = Advance();
 
         auto label = std::make_unique<LabelStmt>();
@@ -2944,7 +2942,7 @@ namespace QBC {
         block->location = lineTok.location;
         block->body.push_back(std::move(label));
 
-        StmtPtr trailing = ParseStatement();
+        StmtPtr trailing = ParseStatement(enclosingNextVars);
         if (trailing) {
             block->body.push_back(std::move(trailing));
         } else {

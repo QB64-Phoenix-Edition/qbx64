@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.6) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.7) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -90,3 +90,4 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
    - Register compiler presets in `preproc_presets.hpp`. The evaluator and formatter share the registry, and aliases resolve to the same read-only value. Set Boolean presets through `SetBoolean` so true is `-1` and false is `0`. Keep public default values separate from metadata that records whether a directive was specified.
 10. **Suffixed References**:
    - Match reference suffixes against the resolved storage type and store the declaration name for an alias in the AST. Retain the source spelling for exact array matches so diagnostics quote the original name. Use `MatchesReferenceSuffix` for string-family and exact-width checks. Resolve member aliases after identifying the object's `TYPE` so dotted names keep their own lookup rules.
+   - Resolve `FOR` counters, named `NEXT` entries, and loop-body references with the same scalar lookup, including module storage visible to `DEF FN`. Assign grouped `NEXT` entries in nesting order and validate the symbols during semantic analysis. Emit the increment with the counter's value type so `BYREF` parameters update the caller's storage.

@@ -300,6 +300,14 @@ namespace QBC {
         // Resolve the type of an identifier, applying DEF* defaults if needed.
         [[nodiscard]] std::shared_ptr<TypeRef> ResolveDefaultType(std::string_view name) const;
 
+        struct ReferenceMatch {
+            Symbol *symbol;
+            bool isAlias;
+        };
+
+        [[nodiscard]] ReferenceMatch LookupNamedReference(std::string_view name, std::optional<SymbolKind> kind = std::nullopt);
+        [[nodiscard]] Symbol *LookupReferenceAlias(Scope &scope, std::string_view name, std::optional<SymbolKind> kind);
+
         // Math builtins are overloaded based on their argument type (like std::cos).
         // Returns the result type for a math builtin call, or nullptr if `name` is not
         // a math function. The arguments must already have been analyzed.
@@ -4288,26 +4296,26 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeFor(ForStmt &forStmt) {
         ValidateUserIdentifier(forStmt.var, forStmt.location);
 
-        Symbol *loopVarSym = symbols.Lookup(forStmt.var, SymbolKind::Variable);
-        if (!loopVarSym) {
-            std::shared_ptr<TypeRef> loopVarType = TypeRefFromSuffix(forStmt.var);
-            if (!loopVarType) {
-                loopVarType = ResolveDefaultType(forStmt.var);
-            }
-            forStmt.varType = loopVarType;
-            Symbol loopVarSymbol(SymbolKind::Variable, forStmt.var, loopVarType, forStmt.location);
-            if (inDefFn) {
-                symbols.RootScope()->Declare(std::move(loopVarSymbol));
-            } else {
-                symbols.Declare(std::move(loopVarSymbol));
-            }
-        } else {
-            if (loopVarSym->isConst) {
-                sink.Error("FOR loop control variable cannot be a CONST parameter", forStmt.location);
-            }
-            if (loopVarSym->type) {
-                forStmt.varType = loopVarSym->type;
-            }
+        const Symbol *counter = LookupNamedReference(forStmt.var, SymbolKind::Variable).symbol;
+        if (!counter) {
+            Scope *scope = inDefFn ? symbols.RootScope() : symbols.CurrentScope();
+            scope->Declare(Symbol(SymbolKind::Variable, forStmt.var, ResolveDefaultType(forStmt.var), forStmt.location));
+            counter = scope->LookupLocal(forStmt.var, SymbolKind::Variable);
+        }
+
+        if (counter->isConst) {
+            sink.Error("FOR loop control variable cannot be a CONST parameter", forStmt.location);
+        }
+        forStmt.varType = counter->type;
+        if (forStmt.varType && !forStmt.varType->IsNumeric()) {
+            sink.Error("FOR counter '" + forStmt.var + "' must be numeric", forStmt.location);
+        }
+
+        // Keep the declaring scope and name because declarations in the body can move symbols.
+        const std::string counterName = counter->name;
+        const Scope *counterScope = symbols.CurrentScope();
+        while (counterScope->LookupLocal(counterName, SymbolKind::Variable) != counter) {
+            counterScope = counterScope->Parent();
         }
 
         if (forStmt.start) {
@@ -4322,6 +4330,13 @@ namespace QBC {
         if (forStmt.body) {
             AnalyzeStmt(*forStmt.body);
         }
+        if (forStmt.nextVar) {
+            const Symbol *nextCounter = LookupNamedReference(forStmt.nextVar->text, SymbolKind::Variable).symbol;
+            if (nextCounter != counterScope->LookupLocal(counterName, SymbolKind::Variable)) {
+                sink.Error("NEXT counter '" + forStmt.nextVar->text + "' does not match FOR counter '" + forStmt.var + "'", forStmt.nextVar->location);
+            }
+        }
+        forStmt.var = counterName;
     }
 
     inline void SemanticAnalyzer::AnalyzeDoLoop(DoLoopStmt &doLoop) {
@@ -5105,54 +5120,57 @@ namespace QBC {
         return symbol;
     }
 
-    inline void SemanticAnalyzer::AnalyzeVariable(VariableExpr &var) {
-        Symbol *symbol = symbols.Lookup(var.name);
-        if (!symbol) {
-            std::string baseName(StripTypeSuffix(var.name));
-            if (baseName != var.name) {
-                // The variable has an explicit type suffix. Reuse the base name
-                // if it already exists with the same type, or if it is an array
-                // whose element type matches the suffix.
-                Symbol *baseSymbol = symbols.Lookup(baseName);
-                if (baseSymbol && baseSymbol->type) {
-                    const TypeRef suffixType = TypeRefValueFromSuffix(var.name);
-                    const bool isVariable = baseSymbol->kind == SymbolKind::Variable;
-                    const bool matches = isVariable ? MatchesReferenceSuffix(*baseSymbol->type, suffixType) : baseSymbol->type->kind == suffixType.kind;
-                    if (matches) {
-                        symbol = baseSymbol;
-                        if (isVariable) {
-                            // Keep the resolved storage name for code generation and lvalue checks.
-                            var.name = baseSymbol->name;
-                        }
-                    } else if (baseSymbol->type->IsArray() && baseSymbol->type->elementType && baseSymbol->type->elementType->kind == suffixType.kind) {
-                        symbol = baseSymbol;
-                    }
+    inline Symbol *SemanticAnalyzer::LookupReferenceAlias(Scope &scope, std::string_view name, std::optional<SymbolKind> kind) {
+        const auto lookup = [&](std::string_view candidate) { return kind ? scope.Lookup(candidate, *kind) : scope.Lookup(candidate); };
+        const std::string baseName(StripTypeSuffix(name));
+        if (baseName != name) {
+            if (Symbol *base = lookup(baseName); base && base->type) {
+                const TypeRef suffixType = TypeRefValueFromSuffix(name);
+                const bool matches = base->kind == SymbolKind::Variable ? MatchesReferenceSuffix(*base->type, suffixType) : base->type->kind == suffixType.kind;
+                if (matches || (base->type->IsArray() && base->type->elementType && base->type->elementType->kind == suffixType.kind)) {
+                    return base;
                 }
             }
+        }
+
+        const auto referenceType = ResolveDefaultType(name);
+        for (std::string_view suffix : kQbLookupSuffixes) {
+            const std::string candidate = baseName + std::string(suffix);
+            Symbol *symbol = lookup(candidate);
             if (!symbol) {
-                std::shared_ptr<TypeRef> defaultType = ResolveDefaultType(var.name);
-                for (std::string_view suffix : kQbLookupSuffixes) {
-                    std::string candidate = baseName + std::string(suffix);
-                    Symbol *candidateSymbol = symbols.Lookup(candidate);
-                    if (!candidateSymbol) {
-                        continue;
-                    }
-                    // Functions, subs, and constants are matched regardless of suffix type, so a
-                    // declared FUNCTION name& can be called as Name without a suffix.
-                    if (candidateSymbol->kind == SymbolKind::Function || candidateSymbol->kind == SymbolKind::Sub ||
-                        candidateSymbol->kind == SymbolKind::Constant) {
-                        symbol = candidateSymbol;
-                        break;
-                    }
-                    // Only reuse a non-procedure suffixed symbol if its type matches the default type
-                    // for this name (e.g. DEFINT i can alias i%, but dat must not alias dat$).
-                    TypeRef suffixType = TypeRefValueFromSuffix(candidate);
-                    if (MatchesReferenceSuffix(suffixType, *defaultType)) {
-                        symbol = candidateSymbol;
-                        break;
-                    }
-                }
+                continue;
             }
+            // Procedures and constants can be referenced by base name regardless of suffix type.
+            if (symbol->kind == SymbolKind::Function || symbol->kind == SymbolKind::Sub || symbol->kind == SymbolKind::Constant) {
+                return symbol;
+            }
+            const bool matches = symbol->kind == SymbolKind::Variable && symbol->type
+                                     ? MatchesReferenceSuffix(*symbol->type, *referenceType)
+                                     : MatchesReferenceSuffix(TypeRefValueFromSuffix(candidate), *referenceType);
+            if (matches) {
+                return symbol;
+            }
+        }
+        return nullptr;
+    }
+
+    inline SemanticAnalyzer::ReferenceMatch SemanticAnalyzer::LookupNamedReference(std::string_view name, std::optional<SymbolKind> kind) {
+        const auto lookup = [&](Scope &scope) -> ReferenceMatch {
+            if (Symbol *symbol = kind ? scope.Lookup(name, *kind) : scope.Lookup(name)) {
+                return {symbol, false};
+            }
+            return {LookupReferenceAlias(scope, name, kind), true};
+        };
+        const ReferenceMatch match = lookup(*symbols.CurrentScope());
+        // DEF FN can access module variables without a SHARED declaration.
+        return !match.symbol && inDefFn ? lookup(*symbols.RootScope()) : match;
+    }
+
+    inline void SemanticAnalyzer::AnalyzeVariable(VariableExpr &var) {
+        auto [symbol, isAlias] = LookupNamedReference(var.name);
+        if (symbol && isAlias && symbol->kind == SymbolKind::Variable) {
+            // Keep the resolved storage name for code generation and lvalue checks.
+            var.name = symbol->name;
         }
 
         if (symbol) {

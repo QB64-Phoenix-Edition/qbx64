@@ -434,7 +434,7 @@ namespace QBC {
         ExprPtr limit;
         std::optional<ExprPtr> step;
         StmtPtr body;
-        std::string nextVar; // Optional variable name after NEXT
+        std::optional<Token> nextVar; // Counter name and location after NEXT
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "For";

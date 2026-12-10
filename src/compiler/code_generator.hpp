@@ -2370,8 +2370,9 @@ namespace QBC {
             // Re-init temporaries each loop iteration (for error retry semantics)
             EmitLine(stepVar + " = " + stepExpr + ";");
             EmitLine(limitVar + " = " + GenExpr(*forStmt->limit) + ";");
+            const std::string nextValue = "static_cast<std::remove_reference_t<decltype(" + loopVar + ")>>(" + loopVar + " + " + stepVar + ")";
             EmitLine("for (" + loopVar + " = " + startExpr + "; ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar +
-                     " >= " + limitVar + ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
+                     " >= " + limitVar + ")); " + loopVar + " = " + nextValue + ") {");
             {
                 ++loopDepth;
                 if (forStmt->body) {
