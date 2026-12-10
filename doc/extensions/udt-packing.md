@@ -113,6 +113,7 @@ PRINT LEN(AlignedOuter) ' 6
 
 ## Notes
 
+- A member reference can carry a suffix matching its declared type. For `slot AS LONG`, `item.slot&` refers to `item.slot`. For `tag AS STRING * 3`, `item.tag$` and `item.tag$3` use the same three-byte field. An explicit width must match the declaration.
 - `_PACKED` is accepted for explicit clarity but is redundant because it is the default.
 - `_ALIGNED` is a QBX64-specific extension; it is not recognized by QB64-PE.
 - `LEN` and `_MEM(...).SIZE` report the user-visible logical size. For packed types this equals the sum of field sizes; for aligned types it includes the alignment padding that the C++ compiler inserts.

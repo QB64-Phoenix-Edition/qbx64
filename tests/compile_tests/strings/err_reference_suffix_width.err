@@ -1,0 +1,2 @@
+err_reference_suffix_width.bas:6:7: error: Variable 'codeText$4' must be declared (OPTION _EXPLICIT)
+err_reference_suffix_width.bas:7:7: error: Array 'labels$4' must be declared (OPTION _EXPLICITARRAY)

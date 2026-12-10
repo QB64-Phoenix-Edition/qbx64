@@ -8762,11 +8762,13 @@ namespace QBC {
                 baseSymbol = symbols.RootScope()->LookupLocal(baseName);
             }
             if (baseSymbol && baseSymbol->type) {
-                TypeRef suffixType = TypeRefValueFromSuffix(name);
-                if (baseSymbol->type->kind == suffixType.kind) {
+                const TypeRef suffixType = TypeRefValueFromSuffix(name);
+                const bool matches = baseSymbol->kind == SymbolKind::Variable ? MatchesReferenceSuffix(*baseSymbol->type, suffixType)
+                                                                              : baseSymbol->type->kind == suffixType.kind;
+                if (matches) {
                     return baseSymbol;
                 }
-                if (baseSymbol->type->IsArray() && baseSymbol->type->elementType && baseSymbol->type->elementType->kind == suffixType.kind) {
+                if (baseSymbol->type->IsArray() && baseSymbol->type->elementType && MatchesReferenceSuffix(*baseSymbol->type->elementType, suffixType)) {
                     return baseSymbol;
                 }
             }
@@ -8785,7 +8787,7 @@ namespace QBC {
                 }
                 TypeRef suffixType = TypeRefValueFromSuffix(candidate);
                 TypeRef expectedType = TypeRefValueFromSuffix(name);
-                if (expectedType.kind == TypeRef::Kind::Unknown || suffixType.kind == expectedType.kind) {
+                if (MatchesReferenceSuffix(suffixType, expectedType)) {
                     return candidateSymbol;
                 }
             }

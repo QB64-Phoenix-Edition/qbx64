@@ -11,6 +11,12 @@ In QB64-PE:
 - `$DYNAMIC` and `$STATIC` metacommands change the default array allocation mode.
 - Array parameters are passed by reference and use an open-array syntax `arr()`.
 
+A matching type suffix can be used when referring to an array declared with
+`AS`. After `DIM samples(2 TO 4) AS INTEGER`, `samples%(3)`, `LBOUND(samples%)`,
+and `samples%()` as a procedure argument use the declared array and its bounds.
+For `DIM tags(2 TO 4) AS STRING * 3`, both `tags$(3)` and `tags$3(3)` use
+the three-byte element.
+
 ## QBX64-Extended Syntax
 
 ### `$DYNAMIC` and `$STATIC` defaults

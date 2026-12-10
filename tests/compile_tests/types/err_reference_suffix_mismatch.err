@@ -1,0 +1,3 @@
+err_reference_suffix_mismatch.bas:11:14: error: Type mismatch for TYPE field 'slot%': expected suffix for 'LONG'
+err_reference_suffix_mismatch.bas:12:14: error: Type mismatch for TYPE field 'tag$4': expected suffix for 'STRING * 3'
+err_reference_suffix_mismatch.bas:13:14: error: Type mismatch for TYPE field 'mask~`4': expected suffix for '_UNSIGNED _BIT * 3'

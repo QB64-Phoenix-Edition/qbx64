@@ -95,8 +95,11 @@ namespace QBC {
     };
 
     class SemanticAnalyzer {
-        Symbol *LookupArray(std::string_view name);
-        const Symbol *LookupArray(std::string_view name) const;
+        Symbol *LookupArray(std::string_view name, bool forDeclaration = false);
+        const Symbol *LookupArray(std::string_view name, bool forDeclaration = false) const;
+        const Symbol *BindArrayReference(std::string &name) const;
+        const UserTypeField *ResolveFieldReference(const UserTypeInfo &userType, std::string_view name, const SourceLocation &loc,
+                                                   std::string_view undefinedMessage = {}) const;
 
       public:
         // The analyser takes ownership of nothing; all objects are external.
@@ -1741,7 +1744,7 @@ namespace QBC {
             decl.resolvedType = type;
 
             if (dim.isRedim) {
-                Symbol *existing = LookupArray(decl.name);
+                Symbol *existing = LookupArray(decl.name, /*forDeclaration=*/true);
                 if (!existing) {
                     if (!type || !type->IsArray()) {
                         sink.Error("REDIM target must be an array", dim.location);
@@ -2595,6 +2598,31 @@ namespace QBC {
         return current;
     }
 
+    inline const UserTypeField *SemanticAnalyzer::ResolveFieldReference(const UserTypeInfo &userType, std::string_view name, const SourceLocation &loc,
+                                                                        std::string_view undefinedMessage) const {
+        if (const UserTypeField *field = userType.FindField(name)) {
+            return field;
+        }
+        const std::string_view baseName = StripTypeSuffix(name);
+        if (baseName != name) {
+            if (const UserTypeField *field = userType.FindField(baseName); field && field->type) {
+                const TypeRef *fieldType = LeafElementType(*field->type);
+                const TypeRef suffixType = TypeRefValueFromSuffix(name);
+                if (MatchesReferenceSuffix(*fieldType, suffixType)) {
+                    return field;
+                }
+                std::string declaredType = fieldType->TypeName();
+                if (fieldType->fixedLength != 0) {
+                    declaredType += " * " + std::to_string(fieldType->fixedLength);
+                }
+                sink.Error("Type mismatch for TYPE field '" + std::string(name) + "': expected suffix for '" + declaredType + "'", loc);
+                return nullptr;
+            }
+        }
+        sink.Error(undefinedMessage.empty() ? "Unknown TYPE field '" + std::string(name) + "'" : std::string(undefinedMessage), loc);
+        return nullptr;
+    }
+
     inline const TypeRef *SemanticAnalyzer::GetExprArrayType(const Expr &expr) const {
         if (expr.type && expr.type->IsArray()) {
             return expr.type.get();
@@ -3312,9 +3340,17 @@ namespace QBC {
                         if (objectType->IsUserType()) {
                             std::string resolvedType = ResolveUserType(objectType->userTypeName);
                             const UserTypeInfo *userType = resolvedType.empty() ? nullptr : types.FindUserType(resolvedType);
-                            const UserTypeField *field = userType ? userType->FindField(item.member) : nullptr;
-                            if (!field || !field->type || !field->type->IsArray()) {
-                                sink.Error("Undefined array '" + memberName + "' passed to ERASE", eraseStmt.location);
+                            const std::string undefinedMessage = "Undefined array '" + memberName + "' passed to ERASE";
+                            if (userType) {
+                                if (const UserTypeField *field = ResolveFieldReference(*userType, item.member, eraseStmt.location, undefinedMessage)) {
+                                    if (field->type && field->type->IsArray()) {
+                                        item.member = field->name;
+                                    } else {
+                                        sink.Error(undefinedMessage, eraseStmt.location);
+                                    }
+                                }
+                            } else {
+                                sink.Error(undefinedMessage, eraseStmt.location);
                             }
                         } else {
                             sink.Error("Undefined array '" + memberName + "' passed to ERASE", eraseStmt.location);
@@ -3340,6 +3376,8 @@ namespace QBC {
                 sink.Error("ERASE requires an existing array '" + item.name + "'", eraseStmt.location);
             } else if (symbol->isConst) {
                 sink.Error("Cannot ERASE const array '" + item.name + "'", eraseStmt.location);
+            } else if (symbol->name.size() < item.name.size()) {
+                item.name = symbol->name;
             }
         }
     }
@@ -4407,7 +4445,7 @@ namespace QBC {
                 // array symbol before AnalyzeExpr would otherwise create an implicit
                 // scalar variable for it.
                 if (auto *var = dynamic_cast<VariableExpr *>(gp.array.get())) {
-                    Symbol *arraySym = LookupArray(var->name);
+                    const Symbol *arraySym = BindArrayReference(var->name);
                     if (arraySym && arraySym->type) {
                         var->type = arraySym->type;
                     } else {
@@ -4518,7 +4556,7 @@ namespace QBC {
         if (palette.isUsing) {
             if (palette.usingArray) {
                 if (auto *var = dynamic_cast<VariableExpr *>(palette.usingArray.get())) {
-                    const Symbol *sym = LookupArray(var->name);
+                    const Symbol *sym = BindArrayReference(var->name);
                     if (sym && sym->type) {
                         var->type = sym->type;
                         palette.usingArray->type = sym->type;
@@ -5037,24 +5075,32 @@ namespace QBC {
         lit.type = BuiltinType::String();
     }
 
-    inline Symbol *SemanticAnalyzer::LookupArray(std::string_view name) {
-        return const_cast<Symbol *>(static_cast<const SemanticAnalyzer *>(this)->LookupArray(name));
+    inline Symbol *SemanticAnalyzer::LookupArray(std::string_view name, bool forDeclaration) {
+        return const_cast<Symbol *>(static_cast<const SemanticAnalyzer *>(this)->LookupArray(name, forDeclaration));
     }
 
-    inline const Symbol *SemanticAnalyzer::LookupArray(std::string_view name) const {
-        const Symbol *symbol = symbols.Lookup(name, SymbolKind::Array);
-        if (!symbol) {
-            std::string baseName(StripTypeSuffix(name));
-            if (baseName != name) {
-                if (const Symbol *baseSymbol = LookupArray(baseName)) {
-                    if (baseSymbol->type && baseSymbol->type->IsArray() && baseSymbol->type->elementType) {
-                        TypeRef suffixType = TypeRefValueFromSuffix(name);
-                        if (baseSymbol->type->elementType->kind == suffixType.kind) {
-                            symbol = baseSymbol;
-                        }
-                    }
+    inline const Symbol *SemanticAnalyzer::LookupArray(std::string_view name, bool forDeclaration) const {
+        if (const Symbol *symbol = symbols.Lookup(name, SymbolKind::Array)) {
+            return symbol;
+        }
+        const std::string_view baseName = StripTypeSuffix(name);
+        if (baseName != name) {
+            if (const Symbol *symbol = LookupArray(baseName, forDeclaration); symbol && symbol->type && symbol->type->elementType) {
+                const TypeRef &elementType = *symbol->type->elementType;
+                const TypeRef suffixType = TypeRefValueFromSuffix(name);
+                if (forDeclaration ? elementType.kind == suffixType.kind : MatchesReferenceSuffix(elementType, suffixType)) {
+                    return symbol;
                 }
             }
+        }
+        return nullptr;
+    }
+
+    inline const Symbol *SemanticAnalyzer::BindArrayReference(std::string &name) const {
+        const Symbol *symbol = LookupArray(name);
+        // Suffix lookup removes characters from a name. Exact matches retain their source spelling.
+        if (symbol && symbol->name.size() < name.size()) {
+            name = symbol->name;
         }
         return symbol;
     }
@@ -5069,9 +5115,15 @@ namespace QBC {
                 // whose element type matches the suffix.
                 Symbol *baseSymbol = symbols.Lookup(baseName);
                 if (baseSymbol && baseSymbol->type) {
-                    TypeRef suffixType = TypeRefValueFromSuffix(var.name);
-                    if (baseSymbol->type->kind == suffixType.kind) {
+                    const TypeRef suffixType = TypeRefValueFromSuffix(var.name);
+                    const bool isVariable = baseSymbol->kind == SymbolKind::Variable;
+                    const bool matches = isVariable ? MatchesReferenceSuffix(*baseSymbol->type, suffixType) : baseSymbol->type->kind == suffixType.kind;
+                    if (matches) {
                         symbol = baseSymbol;
+                        if (isVariable) {
+                            // Keep the resolved storage name for code generation and lvalue checks.
+                            var.name = baseSymbol->name;
+                        }
                     } else if (baseSymbol->type->IsArray() && baseSymbol->type->elementType && baseSymbol->type->elementType->kind == suffixType.kind) {
                         symbol = baseSymbol;
                     }
@@ -5095,7 +5147,7 @@ namespace QBC {
                     // Only reuse a non-procedure suffixed symbol if its type matches the default type
                     // for this name (e.g. DEFINT i can alias i%, but dat must not alias dat$).
                     TypeRef suffixType = TypeRefValueFromSuffix(candidate);
-                    if (suffixType.kind == TypeRef::Kind::Unknown || suffixType.kind == defaultType->kind) {
+                    if (MatchesReferenceSuffix(suffixType, *defaultType)) {
                         symbol = candidateSymbol;
                         break;
                     }
@@ -5301,9 +5353,9 @@ namespace QBC {
 
                     // LEN(UDT_Name) or LEN(NumericType) where the type is a bare identifier.
                     if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
-                        Symbol *sym = symbols.Lookup(var->name);
+                        const Symbol *sym = symbols.Lookup(var->name);
                         if (!sym) {
-                            sym = LookupArray(var->name);
+                            sym = BindArrayReference(var->name);
                         }
                         if (!sym && symbols.RootScope()) {
                             sym = symbols.RootScope()->LookupLocal(var->name);
@@ -5359,12 +5411,9 @@ namespace QBC {
             case BuiltinId::Ubound: {
                 if (!call.args.empty() && call.args[0]) {
                     if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
-                        Symbol *sym = symbols.Lookup(var->name);
-                        if (!sym) {
-                            sym = LookupArray(var->name);
-                        }
+                        const Symbol *sym = BindArrayReference(var->name);
                         if (!sym && symbols.RootScope()) {
-                            sym = symbols.RootScope()->LookupLocal(var->name);
+                            sym = symbols.RootScope()->LookupLocal(var->name, SymbolKind::Array);
                         }
                         if (sym && sym->type && sym->type->IsArray()) {
                             var->type = sym->type;
@@ -5779,7 +5828,7 @@ namespace QBC {
             return;
         }
 
-        if (Symbol *directSymbol = LookupArray(call.name)) {
+        if (const Symbol *directSymbol = BindArrayReference(call.name)) {
             if (directSymbol->type && directSymbol->type->IsArray() && directSymbol->type->elementType) {
                 call.type = directSymbol->type->elementType;
             } else {
@@ -5982,9 +6031,8 @@ namespace QBC {
                 out = TypeRef{};
                 return true;
             }
-            const UserTypeField *field = userType->FindField(member->member);
+            const UserTypeField *field = ResolveFieldReference(*userType, member->member, member->location);
             if (!field) {
-                sink.Error("Unknown TYPE field " + member->member, member->location);
                 out = TypeRef{};
                 return true;
             }
@@ -6053,7 +6101,7 @@ namespace QBC {
                 AnalyzeExpr(*expr);
             }
         }
-        if (const Symbol *symbol = LookupArray(idx.name)) {
+        if (const Symbol *symbol = BindArrayReference(idx.name)) {
             if (symbol->type && symbol->type->IsArray() && symbol->type->elementType) {
                 if (!idx.indices.empty() && !symbol->type->dimensions.empty() && idx.indices.size() != symbol->type->dimensions.size()) {
                     sink.Error("Incorrect number of arguments", idx.location);
@@ -6139,6 +6187,20 @@ namespace QBC {
             }
 
             if (!isBaseUserType) {
+                const std::string_view baseName = StripTypeSuffix(possibleFullName);
+                if (baseName != possibleFullName) {
+                    const TypeRef suffixType = TypeRefValueFromSuffix(possibleFullName);
+                    const Symbol *symbol = symbols.Lookup(baseName, SymbolKind::Variable);
+                    if (!symbol || !symbol->type || !MatchesReferenceSuffix(*symbol->type, suffixType)) {
+                        symbol = LookupArray(possibleFullName);
+                    }
+                    if (symbol) {
+                        mem.member = symbol->name.substr(symbol->name.find_last_of('.') + 1);
+                        mem.type = symbol->type;
+                        return;
+                    }
+                }
+
                 // Base is either unknown or not a User Type (e.g. it's a known SINGLE).
                 // Therefore, this cannot be a UDT member access. It must be a new implicit dotted variable.
                 if (requireExplicitVariables) {
@@ -6202,11 +6264,9 @@ namespace QBC {
             sink.Error("Unknown type", mem.location);
             return;
         }
-        if (const UserTypeField *field = userType->FindField(mem.member)) {
-            mem.member = field->name; // normalize to declared case
+        if (const UserTypeField *field = ResolveFieldReference(*userType, mem.member, mem.location)) {
+            mem.member = field->name;
             mem.type = field->type;
-        } else {
-            sink.Error("Unknown TYPE field " + mem.member, mem.location);
         }
     }
 
