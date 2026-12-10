@@ -1,0 +1,8 @@
+$CONSOLE:ONLY
+OPTION _EXPLICIT
+
+DIM codeText AS STRING * 3
+DIM labels(1 TO 3) AS STRING * 3
+_ECHO codeText$4
+_ECHO labels$4(2)
+SYSTEM

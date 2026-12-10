@@ -1046,4 +1046,12 @@ namespace QBC {
         return t;
     }
 
+    // A bare '$' selects either string storage type. Sized suffixes select an exact width.
+    [[nodiscard]] inline bool MatchesReferenceSuffix(const TypeRef &declaredType, const TypeRef &suffixType) noexcept {
+        if (suffixType.kind == TypeRef::Kind::String) {
+            return declaredType.IsString();
+        }
+        return declaredType.kind == suffixType.kind && declaredType.fixedLength == suffixType.fixedLength;
+    }
+
 } // namespace QBC
