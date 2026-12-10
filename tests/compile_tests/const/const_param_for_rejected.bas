@@ -4,3 +4,11 @@ SUB Bad (CONST BYREF i%)
 END SUB
 
 Bad 1
+
+SUB BadAlias (CONST BYREF idx AS INTEGER)
+    FOR idx% = 1 TO 2
+    NEXT idx
+END SUB
+
+BadAlias 1
+SYSTEM

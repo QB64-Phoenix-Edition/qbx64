@@ -1,1 +1,2 @@
 const_param_for_rejected.bas:2:5: error: FOR loop control variable cannot be a CONST parameter
+const_param_for_rejected.bas:9:5: error: FOR loop control variable cannot be a CONST parameter

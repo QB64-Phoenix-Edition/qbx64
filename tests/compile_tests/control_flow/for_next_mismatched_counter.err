@@ -1,0 +1,2 @@
+for_next_mismatched_counter.bas:3:6: error: NEXT counter 'idx&' does not match FOR counter 'idx%'
+for_next_mismatched_counter.bas:7:23: error: NEXT counter 'idx&' does not match FOR counter 'idx%'
