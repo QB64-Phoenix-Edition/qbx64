@@ -45,6 +45,12 @@ Use this skill to execute, filter, and debug test cases in the QBX64 test suite 
   ./test_runner [qbasic]
   ```
 
+## Verify compatibility regressions
+
+- Match the reported build mode. Use `-k` for BASIC diagnostics and `-z` or `-f:KeepCpp=true` to inspect emitted C++. For storage, code generation, and linking bugs, build with `-x` and run the executable.
+- When a change affects scope or type binding, write through the reference and read the original variable from its declaring scope. Cover alternate spellings, `OPTION _EXPLICIT`, and local shadowing where applicable.
+- Use a `.modules` fixture for multi-source builds. When independent objects matter, test `qbc -c` for each module and link the objects through `qbc`, as in the [`COMMON SHARED` object-link test](../../../tests/test_cli_formatter.cpp).
+
 ## Advanced CLI Options
 
 - `--compiler <path>` or `--qbc <path>`: Specify a custom `qbc` binary path to test.

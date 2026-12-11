@@ -24,7 +24,7 @@ QBX64 follows **Semantic Versioning (`Major.Minor.Revision`)**:
 ## 2. Step-by-Step Bump Procedure
 
 ### Step 1: Update the Single Source of Truth
-Edit [`src/compiler/version.hpp`](file:///C:/Users/samue/Source/Repos/a740g/qbx64/src/compiler/version.hpp):
+Edit [`src/compiler/version.hpp`](../../../src/compiler/version.hpp).
 
 ```cpp
 #define QBC_VERSION_MAJOR 4
@@ -35,12 +35,14 @@ Edit [`src/compiler/version.hpp`](file:///C:/Users/samue/Source/Repos/a740g/qbx6
 
 This single header automatically updates `QBC_VERSION_STRING`, `QBC_FILE_VERSION_STRING`, `QBC::Version*` C++ constants, and Windows `VERSIONINFO` resources in `src/compiler/qbc.rc`.
 
-### Step 2: Update Documentation
-Update [`src/compiler/AGENTS.md`](file:///C:/Users/samue/Source/Repos/a740g/qbx64/src/compiler/AGENTS.md) under the **Architecture Overview** table to match the new version string:
+### Step 2. Update docs and exact-version fixtures
+Update the version in the **Architecture Overview** table in [`src/compiler/AGENTS.md`](../../../src/compiler/AGENTS.md).
 
 ```markdown
 | Version | `version.hpp` | Single source of truth for version macros/constants (`4.7.1`) shared across C++ and `qbc.rc`. |
 ```
+
+Update [`compileinfo.output`](../../../tests/compile_tests/compiler_info/compileinfo.output), which compares `_COMPILEINFO` output exactly. Search the test tree for other exact expectations of the old version. Use `VERSION` where a preprocessor test derives an expectation from the running compiler.
 
 ### Step 3: Rebuild and Verify Compiler Version
 Recompile `qbc` and verify the version CLI output (and on Windows, the embedded `FileVersion` / `ProductVersion` metadata):
@@ -55,11 +57,11 @@ Expected output:
 QBC version 4.7.1
 ```
 
-### Step 4: Run Regression Tests
-Ensure all test cases pass:
+### Step 4. Verify version-dependent behavior
+Run the compiler info and preprocessor categories. Choose additional coverage for the underlying change using [test-compiler](../test-compiler/SKILL.md).
 
 ```bash
-make test
+make test ARGS="[compiler_info],[preprocessor]"
 ```
 
 ### Step 5: Git Tagging (For Releases)
