@@ -33,8 +33,8 @@ COMMON [SHARED] [/blockname/] variable [AS type] [, ...]
 ```
 
 - **Blank COMMON Block**: If `/blockname/` is omitted, variables belong to the default blank COMMON block.
-- **Named COMMON Block**: Specifying `/blockname/` places variables into a named common storage block. Variables in the same named block across different translation units share memory by name or sequential layout.
-- **`SHARED` Modifier**: Makes the common variables directly accessible inside procedures within that translation unit without needing a separate `SHARED` declaration.
+- A named COMMON block groups variables under `/blockname/`. In linked QBX64 modules, storage is shared by matching block and variable names with compatible declarations. Microsoft BASIC matched variables by position and type within each block.
+- `COMMON SHARED` makes the declared variables visible to procedures in the same module. A procedure can opt into a plain `COMMON` variable with its own `SHARED` statement.
 
 ### Supported Forms
 
@@ -58,3 +58,4 @@ COMMON block variables are lowered to C++ using inline global variables (`inline
 ## Related Tests
 
 - `tests/compile_tests/legacy/common_test.bas`
+- `tests/compile_tests/legacy/common_shared_linked.bas`

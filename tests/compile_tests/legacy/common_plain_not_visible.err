@@ -1,0 +1,1 @@
+common_plain_not_visible.bas:5:11: error: Variable 'privateValue' must be declared (OPTION _EXPLICIT)

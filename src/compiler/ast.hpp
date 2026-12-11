@@ -27,6 +27,7 @@
 namespace QBC {
 
     // Forward declarations so types can reference each other.
+    class Scope;
     struct TypeRef;
     struct Expr;
     struct Stmt;
@@ -1039,6 +1040,7 @@ namespace QBC {
         std::string name;
         std::vector<ParamDecl> params;
         StmtPtr body;
+        Scope *scope = nullptr; // Owned by the symbol table
         bool isStatic = false;
 
         [[nodiscard]] std::string_view NodeKind() const override {
@@ -1051,6 +1053,7 @@ namespace QBC {
         std::vector<ParamDecl> params;
         TypeRef returnType;
         StmtPtr body;
+        Scope *scope = nullptr; // Owned by the symbol table
         bool returnByRef = false;
         bool isStatic = false;
         bool isDefFn = false;

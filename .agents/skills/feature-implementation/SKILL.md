@@ -1,16 +1,17 @@
 ---
 name: feature-implementation
-description: Implement or extend QBX64 language features across compiler, runtime, and tests
+description: Implement QBX64 language features and compatibility fixes across compiler, runtime, and tests
 ---
 
 # QBX64 Feature Implementation Guide
 
-Use this skill when implementing new BASIC language statements, built-in functions, or runtime features in QBX64.
+Use this skill for QBX64 BASIC language features and compatibility fixes.
 
 ## Step-by-Step Implementation Workflow
 
 1. **Research & Requirements**:
-   - Check `AGENTS.md` and `doc/` for language specifications and compatibility targets (QuickBASIC 4.5 baseline, PDS 7.1 / VBDOS 1.0, and QB64-PE v4.7.0).
+   - Follow the compatibility source order in [`AGENTS.md`](../../../AGENTS.md). For legacy behavior, read the relevant QuickBASIC 4.5, PDS 7.1, and VBDOS 1.0 references in `doc/MS-BASIC/`. Use a reference compiler probe when the manuals leave a material question open.
+   - Reproduce compatibility reports on the current baseline with the reported build mode and module layout. For pre-change reviews, give a minimal BASIC example, the observed and expected results, the compiler stage at fault, and the compatibility decisions that need review.
    - Check if the keyword or function is a statement (`SUB`) or function (`FUNCTION`) per the strict procedure dichotomy.
 
 2. **Compiler Frontend**:
@@ -48,7 +49,7 @@ Use this skill when implementing new BASIC language statements, built-in functio
      ```
 
 7. **Documentation**:
-   - Update `AGENTS.md` under "Project State & Key Learnings" with any architectural decisions, edge cases, or platform quirks discovered.
+   - Record architectural decisions and subtle bugs in `doc/LEARNINGS.md`. Add a rule to the relevant scoped `AGENTS.md` when it directly affects future edits.
 
 8. **Version Bump**:
    - Consult the `version-bump` skill (`.agents/skills/version-bump/SKILL.md`) to determine if the change warrants a Minor (new language feature/subsystem) or Revision/Patch (bug fix/refactoring) increment.
