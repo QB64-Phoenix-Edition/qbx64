@@ -175,6 +175,9 @@ namespace QBC {
         // Returns a pointer to the new scope.
         Scope *PushScope(std::string name);
 
+        // Re-enter an analyzed scope for code generation.
+        void PushScope(Scope &scope);
+
         // Pop the current scope (must be paired with PushScope).
         void PopScope();
 
@@ -373,8 +376,12 @@ namespace QBC {
         auto child = std::make_unique<Scope>(std::move(name), parent);
         Scope *raw = child.get();
         ownedScopes.push_back(std::move(child));
-        scopeStack.push_back(raw);
+        PushScope(*raw);
         return raw;
+    }
+
+    inline void SymbolTable::PushScope(Scope &scope) {
+        scopeStack.push_back(&scope);
     }
 
     inline void SymbolTable::PopScope() {

@@ -674,3 +674,29 @@ TEST_CASE("cli/multifile_metadata_merge", "[cli]") {
     std::string generatedMainCpp = QBC::Test::ReadAllText(dir / "mod_main.bas.cpp");
     CHECK(generatedMainCpp.find("QBC_MAIN_INIT(2,") != std::string::npos);
 }
+
+TEST_CASE("cli/common_shared_object_link", "[cli]") {
+    auto &cfg = QBC::Test::GetConfig();
+    const auto fixtures = cfg.compileTestsDir / "legacy";
+    const auto dir = MakeCliWorkDir("common_shared_object_link");
+    const auto mainObj = dir / "common_main.o";
+    const auto helperObj = dir / "common_helper.o";
+    const auto exe = dir / (cfg.isWindows ? "common_linked.exe" : "common_linked");
+
+    auto compileObject = [&](const std::filesystem::path &source, const std::filesystem::path &object) {
+        const auto result = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-c", "-q", "-m", source.string(), "-o", object.string()}, dir);
+        INFO(result.output);
+        REQUIRE(result.exitCode == 0);
+    };
+    compileObject(fixtures / "common_shared_linked.bas", mainObj);
+    compileObject(fixtures / "common_shared_secondary.bm", helperObj);
+
+    const auto link = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", mainObj.string(), helperObj.string(), "-o", exe.string()}, dir);
+    INFO(link.output);
+    REQUIRE(link.exitCode == 0);
+
+    const auto run = QBC::Test::RunProcessAndCapture({exe.string()}, dir);
+    INFO(run.output);
+    CHECK(run.exitCode == 0);
+    CHECK(QBC::Test::NormalizeLineEndings(run.output) == QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(fixtures / "common_shared_linked.output")));
+}

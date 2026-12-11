@@ -375,6 +375,7 @@ namespace QBC {
             bool isFixedArray = false;
             bool isParam = false;
             bool isStatic = false;
+            bool initializeArrayBounds = false;
             std::vector<std::pair<std::string, std::string>> companionVars; // (varName, initExpr)
         };
 
@@ -2511,21 +2512,8 @@ namespace QBC {
                 GenRead(*read);
             } else if (auto *restore = dynamic_cast<const RestoreStmt *>(&stmt)) {
                 GenRestore(*restore);
-            } else if (auto *sharedStmt = dynamic_cast<const SharedStmt *>(&stmt)) {
-                for (const auto &decl : sharedStmt->vars) {
-                    SymbolKind declKind = decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array;
-                    Symbol *rootSym = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name, declKind) : nullptr;
-                    if (!rootSym && symbols.RootScope()) {
-                        rootSym = symbols.RootScope()->LookupLocal(decl.name);
-                    }
-                    if (rootSym) {
-                        Symbol alias = *rootSym;
-                        alias.isShared = true;
-                        symbols.Declare(std::move(alias));
-                    }
-                }
-            } else if (auto *commonStmt = dynamic_cast<const CommonStmt *>(&stmt)) {
-                (void)commonStmt; // compile-time declaration only
+            } else if (dynamic_cast<const SharedStmt *>(&stmt) || dynamic_cast<const CommonStmt *>(&stmt)) {
+                // Storage and visibility were established during semantic analysis.
             } else if (auto *swapStmt = dynamic_cast<const SwapStmt *>(&stmt)) {
                 GenSwap(*swapStmt);
             } else if (auto *field = dynamic_cast<const FieldStmt *>(&stmt)) {
@@ -3050,6 +3038,7 @@ namespace QBC {
                 functionLocalVariables.push_back(info);
             }
         }
+        symbols.PushScope(*sub.scope);
         if (sub.body) {
             CollectForLoopTemperies(*sub.body);
             CollectLocalVariables(*sub.body);
@@ -3062,16 +3051,6 @@ namespace QBC {
         EmitLine("try {");
         EmitLine("if (__qbc_resume_stmt != 0) goto __qbc_resume_dispatch;");
 
-        symbols.PushScope(sub.name);
-        for (const ParamDecl &param : sub.params) {
-            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
-            std::shared_ptr<TypeRef> pType = types.Intern(paramType);
-            Symbol paramSym(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, sub.location);
-            paramSym.isDynamic = pType->dynamicArray;
-            paramSym.isStatic = !pType->dynamicArray;
-            paramSym.isConst = param.isConst;
-            symbols.Declare(std::move(paramSym));
-        }
         subStack.push_back(&sub);
         constInlineScopes.push_back(constInlineScopes.back());
         if (sub.body) {
@@ -3154,6 +3133,7 @@ namespace QBC {
                 functionLocalVariables.push_back(info);
             }
         }
+        symbols.PushScope(*func.scope);
         if (func.body) {
             CollectForLoopTemperies(*func.body);
             CollectLocalVariables(*func.body);
@@ -3163,16 +3143,6 @@ namespace QBC {
         EmitLocalVariablePrologue();
         EmitSelectCaseTempPrologue();
 
-        symbols.PushScope(func.name);
-        for (const ParamDecl &param : func.params) {
-            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
-            std::shared_ptr<TypeRef> pType = types.Intern(paramType);
-            Symbol paramSym(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, func.location);
-            paramSym.isDynamic = pType->dynamicArray;
-            paramSym.isStatic = !pType->dynamicArray;
-            paramSym.isConst = param.isConst;
-            symbols.Declare(std::move(paramSym));
-        }
         functionStack.push_back(&func);
         constInlineScopes.push_back(constInlineScopes.back());
         if (func.returnByRef) {
@@ -4055,7 +4025,16 @@ namespace QBC {
             return;
         }
 
-        std::shared_ptr<TypeRef> varType = typeRef;
+        const SymbolKind kind = isArray || (typeRef && typeRef->IsArray()) ? SymbolKind::Array : SymbolKind::Variable;
+        const Scope *root = symbols.RootScope();
+        const Scope *scope = symbols.CurrentScope();
+        const Symbol *module = root->LookupLocal(canonicalName, kind);
+        const bool hasCommon = module && !module->commonBlock.empty();
+        const Symbol *local = hasCommon && scope != root ? scope->LookupLocal(canonicalName, kind) : nullptr;
+        if (hasCommon && (!local || !local->commonBlock.empty())) {
+            return;
+        }
+        std::shared_ptr<TypeRef> varType = local ? local->type : typeRef;
         if (!varType || varType->kind == TypeRef::Kind::Unknown) {
             varType = TypeRefFromSuffix(name);
             if (!varType) {
@@ -4063,7 +4042,7 @@ namespace QBC {
             }
         }
 
-        if (isArray && arrayDims > 0) {
+        if (isArray && arrayDims > 0 && !varType->IsArray()) {
             std::vector<TypeRef::Dimension> dims;
             dims.reserve(arrayDims);
             for (std::size_t i = 0; i < arrayDims; ++i) {
@@ -4088,14 +4067,14 @@ namespace QBC {
             // distinct variables in QB (e.g. DIM B(63) and B = 0 are separate), so look
             // up the exact kind (especially Array) rather than relying on PickBest.
             Symbol *rootSymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(name));
-            if (rootSymbol && rootSymbol->type && MangleVar(name, *rootSymbol->type) == mangled) {
+            if (!local && rootSymbol && rootSymbol->type && MangleVar(name, *rootSymbol->type) == mangled) {
                 return;
             }
 
             // Also block if an array with the same emitted name is declared at root,
             // even when a scalar with the same base name exists and would be picked first.
             Symbol *rootArraySymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(name), SymbolKind::Array);
-            if (rootArraySymbol && rootArraySymbol->type && MangleVar(name, *rootArraySymbol->type) == mangled) {
+            if (!local && rootArraySymbol && rootArraySymbol->type && MangleVar(name, *rootArraySymbol->type) == mangled) {
                 return;
             }
 
@@ -4129,6 +4108,7 @@ namespace QBC {
         info.typeRef = varType;
         info.isFixedArray = varType->IsFixedArray();
         info.isStatic = currentProcIsStatic;
+        info.initializeArrayBounds = local && local->isImplicit && varType->dynamicArray;
 
         functionLocalVariables.push_back(std::move(info));
     }
@@ -4168,11 +4148,8 @@ namespace QBC {
                 // The parameter variable itself is declared in the signature.
                 continue;
             }
-            if (info.isStatic) {
-                EmitLine("static " + info.type + " " + info.name + "{};");
-            } else {
-                EmitLine(info.type + " " + info.name + "{};");
-            }
+            const std::string initializer = info.initializeArrayBounds ? " = " + DArrayInitExpr(*info.typeRef) : "{}";
+            EmitLine((info.isStatic ? "static " : "") + info.type + " " + info.name + initializer + ";");
         }
     }
 
@@ -6753,7 +6730,7 @@ namespace QBC {
             return inlined;
         }
 
-        // First try collected local variables (function scopes are popped after semantic analysis).
+        // First try collected local variables and parameters.
         // Use the mangled name derived from the resolved type so a$ only matches a$ and not a%.
         std::string expectedVarName;
         if (var.type) {

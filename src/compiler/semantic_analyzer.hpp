@@ -3717,7 +3717,7 @@ namespace QBC {
         }
 
         // Create a new scope for the SUB body
-        symbols.PushScope(sub.name);
+        sub.scope = symbols.PushScope(sub.name);
         inSub = true;
         BeginLabelContext(sub.name);
 
@@ -3887,7 +3887,7 @@ namespace QBC {
         }
 
         // Create a new scope for the FUNCTION body
-        symbols.PushScope(fn.name);
+        fn.scope = symbols.PushScope(fn.name);
         inFunction = true;
         currentFunctionName = fn.name;
         if (fn.isDefFn) {
@@ -4739,6 +4739,7 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeCommon(CommonStmt &common) {
+        const bool moduleLevel = symbols.CurrentScope() == symbols.RootScope();
         for (DimDecl &decl : common.vars) {
             ValidateUserIdentifier(decl.name, common.location);
             if (decl.memberObject) {
@@ -4825,11 +4826,15 @@ namespace QBC {
             if (existing) {
                 if (!decl.dimensions.empty() && existing->kind != SymbolKind::Array) {
                     sink.Error("Variable '" + decl.name + "' is already defined as a non-array", common.location);
+                    continue;
                 }
                 if (existing->commonBlock.empty()) {
                     existing->commonBlock = common.blockName;
                 }
-                if (decl.isShared && symbols.CurrentScope() != symbols.RootScope()) {
+                decl.resolvedType = existing->type;
+                if (moduleLevel) {
+                    existing->isShared = existing->isShared || decl.isShared;
+                } else if (decl.isShared) {
                     Symbol alias = *existing;
                     alias.isShared = true;
                     symbols.CurrentScope()->Declare(std::move(alias));
@@ -4837,10 +4842,10 @@ namespace QBC {
             } else {
                 Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, common.location);
                 symbol.commonBlock = common.blockName;
-                symbol.isShared = false;
+                symbol.isShared = moduleLevel && decl.isShared;
                 symbols.RootScope()->Declare(symbol);
 
-                if (decl.isShared && symbols.CurrentScope() != symbols.RootScope()) {
+                if (!moduleLevel && decl.isShared) {
                     symbol.isShared = true;
                     symbols.CurrentScope()->Declare(std::move(symbol));
                 }

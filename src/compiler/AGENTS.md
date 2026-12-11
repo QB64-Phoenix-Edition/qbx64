@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.7) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.8) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -91,3 +91,5 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 10. **Suffixed References**:
    - Match reference suffixes against the resolved storage type and store the declaration name for an alias in the AST. Retain the source spelling for exact array matches so diagnostics quote the original name. Use `MatchesReferenceSuffix` for string-family and exact-width checks. Resolve member aliases after identifying the object's `TYPE` so dotted names keep their own lookup rules.
    - Resolve `FOR` counters, named `NEXT` entries, and loop-body references with the same scalar lookup, including module storage visible to `DEF FN`. Assign grouped `NEXT` entries in nesting order and validate the symbols during semantic analysis. Emit the increment with the counter's value type so `BYREF` parameters update the caller's storage.
+11. **COMMON scope**
+    - Set the module symbol's visibility from `COMMON SHARED`, including declarations that reuse a preceding `DIM`. Re-enter the analyzed procedure scope during code generation so local storage and procedure `SHARED` aliases keep their resolved bindings.

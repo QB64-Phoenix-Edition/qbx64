@@ -1,0 +1,37 @@
+OPTION _EXPLICIT
+
+TYPE PayloadRecord
+    countValue AS LONG
+END TYPE
+
+DIM fixedValues(-2 TO 0) AS INTEGER
+COMMON SHARED total&, readyFlag AS LONG
+COMMON SHARED /PayloadBlock/ payload AS PayloadRecord, values() AS LONG
+COMMON SHARED /FixedBlock/ fixedValues() AS INTEGER
+COMMON /PrivateBlock/ manualValue AS LONG
+
+SUB UpdateCommon
+    SHARED manualValue AS LONG
+    _ECHO "Helper ["; total&; readyFlag&; payload.countValue; values(1); fixedValues(-2); manualValue; "]"
+    total& = 15
+    readyFlag& = 16
+    payload.countValue = 17
+    values(1) = 18
+    fixedValues(-2) = 19
+    manualValue = 20
+END SUB
+
+FUNCTION ReadCommon&
+    ReadCommon& = total& + payload.countValue + values(1) + fixedValues(-2)
+END FUNCTION
+
+SUB StaticShadow
+    STATIC total&
+    _ECHO "Static " + LTRIM$(STR$(total&))
+    total& = total& + 1
+END SUB
+
+SUB ParameterShadow (BYVAL readyFlag AS LONG)
+    readyFlag = readyFlag + 1
+    _ECHO "Parameter " + LTRIM$(STR$(readyFlag&))
+END SUB
