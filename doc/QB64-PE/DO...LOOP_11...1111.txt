@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:59:25}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:07:27}}
 '''DO...LOOP''' statements are used in programs to repeat code or return to the start of a procedure.
 
 

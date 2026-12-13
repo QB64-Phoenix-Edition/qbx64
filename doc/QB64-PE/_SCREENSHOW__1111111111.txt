@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:57:16}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:11}}
 {{DISPLAYTITLE:_SCREENSHOW}}
 The [[_SCREENSHOW]] statement can be used to display the main program window in a section of code.
 

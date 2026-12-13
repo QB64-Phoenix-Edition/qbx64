@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:03:09}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:11:22}}
 The '''VAL''' function returns the decimal numerical equivalent value of a [[STRING]] numerical value.
 
 

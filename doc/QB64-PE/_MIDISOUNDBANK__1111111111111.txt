@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:56:00}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:03:51}}
 {{DISPLAYTITLE:_MIDISOUNDBANK}}
 The '''_MIDISOUNDBANK''' command enables [[_SNDOPEN]] to use an external FM Bank or SoundFont when playing MIDI files.
 

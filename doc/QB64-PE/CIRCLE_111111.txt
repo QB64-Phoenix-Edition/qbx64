@@ -1,10 +1,10 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:58:52}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:06:51}}
 The [[CIRCLE]] statement is used in graphic [[SCREEN]] modes to create circles, arcs or ellipses.
 
 
 {{PageSyntax}}
-: [[CIRCLE]] [[[STEP]]]'''('''{{Parameter|column}}''',''' {{Parameter|row}}'''),''' {{Parameter|radius%}}''',''' [{{Parameter|drawColor%}}][, {{Parameter|startRadian!}}, {{Parameter|stopRadian!}}] [, {{Parameter|aspect!}}]
+: [[CIRCLE]] [[[STEP]]]'''('''{{Parameter|column}}''',''' {{Parameter|row}}'''),''' {{Parameter|radius%}}''',''' [{{Parameter|drawColor%}}][, {{Parameter|startRadian!}}, {{Parameter|stopRadian!}}] [, {{Parameter|aspect!}}][, [[_SEAMLESS]]]
 
 
 {{PageParameters}}
@@ -14,6 +14,7 @@ The [[CIRCLE]] statement is used in graphic [[SCREEN]] modes to create circles, 
 * {{Parameter|drawColor%}} is any available color attribute in the [[SCREEN]] mode used.
 * {{Parameter|startRadian!}} and {{Parameter|stopRadian!}} can be any [[SINGLE]] value from 0 to 2 * &pi; to create partial circles or ellipses.
 * {{Parameter|aspect!}} [[SINGLE]] values of 0 to 1 affect the vertical height and values over 1 affect the horizontal width of an ellipse. Aspect = 1 is a normal circle.
+* [[_SEAMLESS]] {{Text|(optional)}} draws the outline as every pixel whose distance from the center rounds to {{Parameter|radius%}}. Circles drawn with consecutive radii then fit together exactly, leaving no gaps between them.
 
 
 {{PageDescription}}
@@ -23,6 +24,9 @@ The [[CIRCLE]] statement is used in graphic [[SCREEN]] modes to create circles, 
 * Commas after the {{Parameter|drawColor%}} parameter are not required when creating a normal circle. {{Parameter|drawColor%}} can also be omitted to use the last color used in a draw statement.
 * The graphic cursor is set to the center of the program window on program start for [[STEP]] relative coordinates.
 * '''CIRCLE can be used in any graphic screen mode, but cannot be used in the default screen mode 0 as it is text only.'''
+* When using [[_SEAMLESS]] the commas for {{Parameter|drawColor%}}, {{Parameter|startRadian!}}, {{Parameter|stopRadian!}} and {{Parameter|aspect!}} must be included even if those parameters are not used, e.g. ''CIRCLE (x, y), r, c, , , , _SEAMLESS''.
+* [[_SEAMLESS]] also works with arcs (start and stop radians) and ellipses (aspect). It is useful for filled rings, radial gradients or any shape built from many adjacent circles, where the default outline leaves pixel holes.
+* A seamless outline may look a little thicker than the default one at some radii.
 
 
 {{PageAvailability}}
@@ -36,6 +40,7 @@ File:Lnx.png|'''yes'''
 File:Osx.png|'''yes'''
 </gallery>
 <!-- additional availability notes go below here -->
+* [[_SEAMLESS]] support was added in '''QB64-PE v4.8.0'''.
 
 
 {{PageExamples}}
@@ -150,8 +155,22 @@ previoushour% = hours% 'hold current hour for later use
 {{Small|code by Terry Ritchie}}
 
 
+''Example 3:'' Filling a disc with concentric circles. Without [[_SEAMLESS]] gaps appear between the rings; with it the disc is solid.
+{{CodeStart}}
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}(640, 480, 32)
+
+{{Cl|FOR...NEXT|FOR}} r = 1 {{Cl|TO}} 150
+    {{Cl|CIRCLE}} (170, 240), r, {{Cl|_RGB32}}(255, r, 0) 'default: leaves holes
+    {{Cl|CIRCLE}} (470, 240), r, {{Cl|_RGB32}}(255, r, 0), , , , {{Cl|_SEAMLESS}} 'no holes
+{{Cl|NEXT}}
+
+{{Cl|_PRINTSTRING}} (120, 410), "Default"
+{{Cl|_PRINTSTRING}} (420, 410), "_SEAMLESS"
+{{CodeEnd}}
+
+
 {{PageSeeAlso}}
-* [[STEP]], [[DRAW]]
+* [[STEP]], [[DRAW]], [[_SEAMLESS]]
 * [[LINE]], [[PSET]], [[PRESET]]
 * [[SCREEN]], [[SCREEN (function)]]
 * [[Alternative circle routine]] {{Text|(member-contributed program)}}

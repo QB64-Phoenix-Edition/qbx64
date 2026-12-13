@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:03:27}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:02:33}}
 {{DISPLAYTITLE: _FILEDATETIME$}}
 The '''_FILEDATETIME$''' function returns the date and time when a file was last modified as a string. The format is "mm-dd-yyyy hh:mm:ss", which matches the format used by [[DATE$]] and [[TIME$]] functions.
 

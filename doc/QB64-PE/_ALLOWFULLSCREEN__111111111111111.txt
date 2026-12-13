@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:53:04}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:00:48}}
 {{DISPLAYTITLE:_ALLOWFULLSCREEN}}
 The [[_ALLOWFULLSCREEN]] statement allows setting the behavior of the ALT+ENTER combo.
 

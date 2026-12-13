@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:56:03}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:03:54}}
 {{DISPLAYTITLE:_MOUSEBUTTON}}
 The [[_MOUSEBUTTON]] function returns the button status of a specified mouse button when read after [[_MOUSEINPUT]].
 

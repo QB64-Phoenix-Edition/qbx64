@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:59:19}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:07:22}}
 The [[DEFINT]] statement defines all variables with names starting with the specified letter (or letter range) AS [[INTEGER]] variables instead of the [[SINGLE]] type default.
 
 

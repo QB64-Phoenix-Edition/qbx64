@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:56:31}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:04:23}}
 {{DISPLAYTITLE:_OS$}}
 The '''_OS$''' function returns the operating system name and QB64(PE) compiler bit version '''used to compile''' a program.
 

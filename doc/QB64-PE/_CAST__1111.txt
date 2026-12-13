@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:53:36}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:01:22}}
 {{DISPLAYTITLE:_CAST}}
 The '''_CAST''' function performs a C-like cast of a numerical value to a specified numerical type.
 

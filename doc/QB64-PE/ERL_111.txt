@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:59:41}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:07:43}}
 The [[ERL]] function returns the closest previous line number before the last error.
 
 

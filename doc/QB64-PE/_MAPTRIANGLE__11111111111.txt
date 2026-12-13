@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:55:38}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:03:28}}
 {{DISPLAYTITLE:_MAPTRIANGLE}}
 The [[_MAPTRIANGLE]] statement maps a triangular portion of an image onto a destination image or screen page.
 
@@ -7,15 +7,16 @@ The [[_MAPTRIANGLE]] statement maps a triangular portion of an image onto a dest
 {{PageSyntax}}
 
 === 2D drawing ===
-:[[_MAPTRIANGLE]] [{_SEAMLESS}] '''('''{{Parameter|sx1}}''',''' {{Parameter|sy1}}''')-('''{{Parameter|sx2}}''',''' {{Parameter|sy2}}''')-('''{{Parameter|sx3}}''',''' {{Parameter|sy3}}'''),''' {{Parameter|source&}} '''TO ('''{{Parameter|dx1}}''',''' {{Parameter|dy1}}''')-('''{{Parameter|dx2}}''',''' {{Parameter|dy2}}''')-('''{{Parameter|dx3}}''',''' {{Parameter|dy3}}''')'''[, {{Parameter|destination&}}][,{_SMOOTH|_SMOOTHSHRUNK|_SMOOTHSTRETCHED}]]
+:[[_MAPTRIANGLE]] [{[[_SEAMLESS]]}] '''('''{{Parameter|sx1}}''',''' {{Parameter|sy1}}''')-('''{{Parameter|sx2}}''',''' {{Parameter|sy2}}''')-('''{{Parameter|sx3}}''',''' {{Parameter|sy3}}'''),''' {{Parameter|source&}} '''TO ('''{{Parameter|dx1}}''',''' {{Parameter|dy1}}''')-('''{{Parameter|dx2}}''',''' {{Parameter|dy2}}''')-('''{{Parameter|dx3}}''',''' {{Parameter|dy3}}''')'''[, {{Parameter|destination&}}][, {_SMOOTH|_SMOOTHSHRUNK|_SMOOTHSTRETCHED}]
 
 === 3D drawing (hardware images only) ===
 
-:[[_MAPTRIANGLE]] [{_CLOCKWISE|_ANTICLOCKWISE}] [{_SEAMLESS}] '''('''{{Parameter|sx1}}''',''' {{Parameter|sy1}}''')-('''{{Parameter|sx2}}''',''' {{Parameter|sy2}}''')-('''{{Parameter|sx3}}''',''' {{Parameter|sy3}}'''),''' {{Parameter|source&}} '''TO ('''{{Parameter|dx1}}''',''' {{Parameter|dy1}}''',''' {{Parameter|dz1}}''')-('''{{Parameter|dx2}}''',''' {{Parameter|dy2}}''',''' {{Parameter|dz2}}''')-('''{{Parameter|dx3}}''',''' {{Parameter|dy3}}''',''' {{Parameter|dz3}}''')'''[, {{Parameter|destination&}}][,{_SMOOTH|_SMOOTHSHRUNK|_SMOOTHSTRETCHED}]]
+:[[_MAPTRIANGLE]] [{_CLOCKWISE|_ANTICLOCKWISE}] [{[[_SEAMLESS]]}] '''('''{{Parameter|sx1}}''',''' {{Parameter|sy1}}''')-('''{{Parameter|sx2}}''',''' {{Parameter|sy2}}''')-('''{{Parameter|sx3}}''',''' {{Parameter|sy3}}'''),''' {{Parameter|source&}} '''TO ('''{{Parameter|dx1}}''',''' {{Parameter|dy1}}''',''' {{Parameter|dz1}}''')-('''{{Parameter|dx2}}''',''' {{Parameter|dy2}}''',''' {{Parameter|dz2}}''')-('''{{Parameter|dx3}}''',''' {{Parameter|dy3}}''',''' {{Parameter|dz3}}''')'''[, {{Parameter|destination&}}][, {_SMOOTH|_SMOOTHSHRUNK|_SMOOTHSTRETCHED}]
 
 
 {{PageParameters}}
-* The '''_SEAMLESS''' option makes the triangle skip the right-most and bottom-most pixels of the triangle. When you make larger objects using several triangles, there can be a "seam" where they overlap when using alpha transparency and the seam would be twice as bright. '''_SEAMLESS''' is ignored when rendering 3D content and is not yet supported when drawing 2D hardware images.'''
+* The [[_SEAMLESS]] option makes the triangle skip the right-most and bottom-most pixels of the triangle. When you make larger objects using several triangles, there can be a "seam" where they overlap when using alpha transparency and the seam would be twice as bright. '''_SEAMLESS''' is ignored when rendering 3D content and is not yet supported when drawing 2D hardware images.
+** The [[_SEAMLESS]] keyword also works with [[CIRCLE]] and [[LINE]], where it fills gaps between adjacent shapes instead of skipping edge pixels.
 * For 3D drawing use the '''_CLOCKWISE''' and '''_ANTICLOCKWISE''' arguments to only draw triangles in the correct direction. See ''Example 4''.
 * Coordinates are [[SINGLE]] values where whole numbers represent the exact center of a pixel of the source texture.
 * {{Parameter|source&}} and optional {{Parameter|destination&}} are [[LONG]] image or screen page handles.
@@ -699,6 +700,7 @@ ss33 = {{Cl|_COPYIMAGE}}(ss32, {{Text|33|#F580B1}}) {{Text|<nowiki>'convert it t
 
 {{PageSeeAlso}}
 * [[_PUTIMAGE]]
+* [[_SEAMLESS]]
 * [[_LOADIMAGE]]
 * [[_COPYIMAGE]]
 * [[GET (graphics statement)]], [[PUT (graphics statement)]]

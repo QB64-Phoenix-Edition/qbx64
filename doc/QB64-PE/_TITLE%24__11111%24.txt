@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:58:05}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:06:01}}
 {{DISPLAYTITLE:_TITLE$}}
 The [[_TITLE$]] function returns the program title last set by the [[_TITLE]] statement.
 

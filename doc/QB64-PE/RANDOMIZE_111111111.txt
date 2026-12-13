@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:03}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:10:13}}
 '''RANDOMIZE''' is used with a seed value to generate different random number sequences using the [[RND]] function.
 
 

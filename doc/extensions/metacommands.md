@@ -91,7 +91,7 @@ These directives are recognized and acted on by the current compiler pipeline:
 
 Notes:
 
-- `$ALIGN:ON` / `$ALIGN:OFF` controls the default memory layout for `TYPE` definitions that appear after it in the same source file. `$ALIGN:ON` makes unqualified `TYPE` declarations use natural alignment (`_ALIGNED`) and sets `_ALIGN_` to `TRUE`. `$ALIGN:OFF` restores packed layout (`_PACKED`) and sets `_ALIGN_` to `FALSE`. Explicit `TYPE _ALIGNED` and `TYPE _PACKED` always override the current setting. See [UDT packing](udt-packing.md) for details.
+- `$ALIGN:ON` / `$ALIGN:OFF` controls the default memory layout for `TYPE` definitions that appear after it in the same source file. `$ALIGN:ON` makes unqualified `TYPE` declarations use natural alignment (`_ALIGNED`) and sets `_ALIGN_` to `TRUE`. `$ALIGN:OFF` restores packed layout (`_PACKED`) and sets `_ALIGN_` to `FALSE`. An explicit `_ALIGNED` or `_PACKED` modifier overrides the current setting. See [UDT packing](udt-packing.md) for both modifier placements.
 - `$CHECKING:ON` / `$CHECKING:OFF`, `$RESIZE:ON` / `$RESIZE:OFF` / `$RESIZE:STRETCH` / `$RESIZE:SMOOTH`, `$COLOR:0` / `$COLOR:32`, and `$FORMAT:ON` / `$FORMAT:OFF` require an explicit argument; a bare metacommand is a syntax error.
 - `$COLOR:0` and `$COLOR:32` auto-include the matching support files from `inc/`.
 - `$DEBUG` sets `_DEBUG_` to `TRUE` and requests native debug information (`-g`) for a debugger such as LLDB. See [preprocessor defines](preprocessor-defines.md) for the flags and their defaults.

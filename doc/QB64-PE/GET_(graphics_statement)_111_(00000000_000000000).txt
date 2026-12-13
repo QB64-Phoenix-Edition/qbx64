@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:59:55}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:07:58}}
 The [[GET (graphics statement)|GET]] statement is used in graphics to store a box area image of the screen into an [[INTEGER]] array.
 
 

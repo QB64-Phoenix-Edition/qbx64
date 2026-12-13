@@ -153,6 +153,7 @@ namespace QBC {
 
         // ── Header / preamble ─────────────────────────────────────────────────────
         void EmitPreamble(const TranslationUnit &tu);
+        void EmitUserTypeSize(const UserTypeInfo &type);
         void IndexProcedures(const TranslationUnit &tu);
         void EmitCommonSerializationHelpers(const TranslationUnit &tu);
         void EmitMainWrapper();
@@ -330,6 +331,7 @@ namespace QBC {
         [[nodiscard]] std::string MangleSub(std::string_view name) const;
         [[nodiscard]] std::string MangleFunction(std::string_view name, const TypeRef &returnType) const;
         [[nodiscard]] std::string MangleType(std::string_view name) const;
+        [[nodiscard]] std::string MangleTypeSize(std::string_view name) const;
         [[nodiscard]] std::string MangleLabel(std::string_view name) const;
         // Mangles a TYPE field name so it cannot collide with C++ reserved words or
         // names introduced by runtime/system headers (e.g. 'class', 'type', 'min').
@@ -728,6 +730,9 @@ namespace QBC {
                 EmitLine("};");
                 if (isPacked) {
                     EmitLine("#pragma pack(pop)");
+                }
+                if (registeredType && !registeredType->fields.empty()) {
+                    EmitUserTypeSize(*registeredType);
                 }
                 const std::string mangledStruct = MangleType(typeKey);
                 EmitLine("inline void QbcCommonWrite(std::vector<uint8_t> &__out, const " + mangledStruct + " &__v) {");
@@ -9047,6 +9052,10 @@ namespace QBC {
         return "TYPE_" + QBX::String::ToUpperIdentifier(name);
     }
 
+    inline std::string CodeGenerator::MangleTypeSize(std::string_view name) const {
+        return "QBC_Size_" + MangleType(name);
+    }
+
     inline std::string CodeGenerator::MangleField(std::string_view name) {
         return "mbr_" + QBX::String::ToUpperIdentifier(name);
     }
@@ -9522,6 +9531,23 @@ namespace QBC {
         return type.CppTypeName() + "{}";
     }
 
+    inline void CodeGenerator::EmitUserTypeSize(const UserTypeInfo &type) {
+        // Start with the target struct size to retain alignment padding. Subtract
+        // each field's storage overhead in a separate constant-evaluated statement.
+        EmitLine("[[maybe_unused]] constexpr int64_t " + MangleTypeSize(type.name) + " = []() constexpr {");
+        EmitLine("int64_t byteSize = static_cast<int64_t>(sizeof(" + MangleType(type.name) + "));");
+        for (const UserTypeField &field : type.fields) {
+            const std::string fieldType = field.type ? field.type->CppTypeName() : "int32_t";
+            const std::string storageSize = "static_cast<int64_t>(sizeof(" + fieldType + "))";
+            const std::string logicalSize = field.type ? BasicTypeSizeExpr(*field.type) : "static_cast<int64_t>(0)";
+            if (storageSize != logicalSize) {
+                EmitLine("byteSize -= " + storageSize + " - " + logicalSize + ";");
+            }
+        }
+        EmitLine("return byteSize;");
+        EmitLine("}();");
+    }
+
     inline std::string CodeGenerator::BasicTypeSizeExpr(const TypeRef &type) const {
         switch (type.kind) {
         case TypeRef::Kind::Byte:
@@ -9552,22 +9578,8 @@ namespace QBC {
         case TypeRef::Kind::Mem:
             return "static_cast<int64_t>(sizeof(QBX::type_mem_block))";
         case TypeRef::Kind::UserType: {
-            // Return the *logical* UDT size: C++ sizeof() includes any offset slots
-            // added to fixed arrays with non-zero lower bounds and alignment padding
-            // for _ALIGNED types. Subtract the storage-vs-logical gap for each field
-            // so LEN and _MEM report the user-visible byte count.
             const UserTypeInfo *info = types.FindUserType(type.userTypeName);
-            if (!info || info->fields.empty()) {
-                return "static_cast<int64_t>(sizeof(" + MangleType(type.userTypeName) + "))";
-            }
-            std::string adjustment = "static_cast<int64_t>(0)";
-            for (const UserTypeField &field : info->fields) {
-                const std::string fieldTypeName = field.type ? field.type->CppTypeName() : "int32_t";
-                const std::string fieldStorage = "sizeof(" + fieldTypeName + ")";
-                const std::string fieldLogical = field.type ? BasicTypeSizeExpr(*field.type) : "static_cast<int64_t>(0)";
-                adjustment = "(" + adjustment + " + (" + fieldStorage + " - " + fieldLogical + "))";
-            }
-            return "static_cast<int64_t>(sizeof(" + MangleType(type.userTypeName) + ") - " + adjustment + ")";
+            return info && !info->fields.empty() ? MangleTypeSize(info->name) : LenTypeSizeExpr(type);
         }
         case TypeRef::Kind::Array: {
             if (!type.elementType) {

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:53:56}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:01:42}}
 {{DISPLAYTITLE:_CONSOLE}}
 The [[_CONSOLE]] statement can be used to turn a console window ON/OFF.
 

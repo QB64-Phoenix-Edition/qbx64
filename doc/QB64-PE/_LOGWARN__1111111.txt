@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:55:37}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:03:27}}
 {{DISPLAYTITLE:_LOGWARN}}
 The '''_LOGWARN''' statement writes a log message at the Warning level.
 

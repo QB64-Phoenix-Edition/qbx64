@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:17}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:10:27}}
 The [[RTRIM$]] function removes trailing space characters from a [[STRING]] value.
 
 

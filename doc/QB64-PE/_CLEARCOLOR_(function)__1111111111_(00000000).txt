@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:53:41}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:01:26}}
 {{DISPLAYTITLE:_CLEARCOLOR (function)}}
 The [[_CLEARCOLOR (function)|_CLEARCOLOR]] function returns the current transparent color of an image or page.
 

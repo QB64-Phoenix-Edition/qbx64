@@ -1,0 +1,6 @@
+packed: 7, 7, 7
+aligned: 8, 8, 8
+nested: 17, 17, 17
+fixed array: 34, 34, 17
+dynamic array: 60, 34, 17
+element: 17, 17, 17

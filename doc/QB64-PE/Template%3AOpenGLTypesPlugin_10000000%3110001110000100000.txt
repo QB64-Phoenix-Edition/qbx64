@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:54}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:11:06}}
 {{FixedStart}}
    Table 2: Relations between the OpenGL variable types vs. C/C++ and QB64.
  ┌──────────────┬────────────────┬──────────────────────────────────────────┐

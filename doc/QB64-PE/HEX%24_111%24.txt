@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:04}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:06}}
 This function returns the hexadecimal (base 16) representation of any numeric value.
 
 

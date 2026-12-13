@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:54:21}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:02:06}}
 {{DISPLAYTITLE:_DESKTOPREFRESHRATE}}
 The '''_DESKTOPREFRESHRATE''' function returns the vertical refresh rate (in Hz) of the monitor currently displaying the application window.
 

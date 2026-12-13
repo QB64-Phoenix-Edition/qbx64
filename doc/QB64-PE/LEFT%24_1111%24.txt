@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:30}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:34}}
 The [[LEFT$]] string function returns a number of characters from the left of a [[STRING]].
 
 

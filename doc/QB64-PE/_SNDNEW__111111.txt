@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:57:38}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:33}}
 {{DISPLAYTITLE:_SNDNEW}}
 The '''_SNDNEW''' function creates a raw empty sound in memory and returns a [[LONG]] handle value for later access.
 

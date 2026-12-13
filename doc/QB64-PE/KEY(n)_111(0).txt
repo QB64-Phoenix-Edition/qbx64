@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:20}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:24}}
 '''KEY(n)''' assigns, enables, disables or suspends event trapping of a keypress by setting the flag [[ON]], [[STOP]] or [[OFF]].
 
 

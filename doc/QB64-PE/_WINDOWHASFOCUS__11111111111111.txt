@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:58:23}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:06:21}}
 {{DISPLAYTITLE:_WINDOWHASFOCUS}}
 The '''_WINDOWHASFOCUS''' function returns true (-1) if the current program's window has focus.
 

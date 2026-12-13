@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:57:58}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:54}}
 {{DISPLAYTITLE:_SOURCE}}
 The [[_SOURCE]] statement establishes the image SOURCE using a handle created by [[_LOADIMAGE]], [[_NEWIMAGE]] or [[_COPYIMAGE]].
 

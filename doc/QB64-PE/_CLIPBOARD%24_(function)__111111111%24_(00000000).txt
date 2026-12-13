@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:53:44}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:01:30}}
 {{DISPLAYTITLE:_CLIPBOARD$ (function)}}
 The '''_CLIPBOARD$''' function returns the current Operating System's clipboard contents as a [[STRING]].
 

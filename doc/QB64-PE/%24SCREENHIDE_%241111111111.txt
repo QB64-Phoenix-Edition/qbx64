@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:52:42}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:00:25}}
 The [[$SCREENHIDE]] [[Metacommand|metacommand]] can be used to hide the main program window throughout a program.
 
 

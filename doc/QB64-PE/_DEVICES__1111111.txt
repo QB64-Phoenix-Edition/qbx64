@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:54:28}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:02:13}}
 {{DISPLAYTITLE:_DEVICES}}
 The '''_DEVICES''' function returns the number of input devices on your computer including keyboard, mouse and game devices.
 

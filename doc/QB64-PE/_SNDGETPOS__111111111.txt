@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:57:33}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:29}}
 {{DISPLAYTITLE:_SNDGETPOS}}
 The [[_SNDGETPOS]] function returns the current playing position in seconds using a handle from [[_SNDOPEN]].
 

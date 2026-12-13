@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:09}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:12}}
 The [[INKEY$]] function returns user input as [[ASCII]] [[STRING]] character(s) from the keyboard buffer.
 
 

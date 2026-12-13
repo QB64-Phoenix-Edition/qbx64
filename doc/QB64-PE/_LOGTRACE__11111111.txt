@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:55:36}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:03:26}}
 {{DISPLAYTITLE:_LOGTRACE}}
 The '''_LOGTRACE''' statement writes a log message at the Trace level.
 

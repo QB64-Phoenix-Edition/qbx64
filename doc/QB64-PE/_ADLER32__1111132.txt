@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:53:03}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:00:47}}
 {{DISPLAYTITLE: _ADLER32}}
 The '''_ADLER32''' function returns the [[Wikipedia:Adler-32|Adler-32]] checksum of any arbitrary string.
 

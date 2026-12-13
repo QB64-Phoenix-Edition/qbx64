@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:03:28}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:02:35}}
 {{DISPLAYTITLE: _FILELEN}}
 The '''_FILELEN''' function returns the size of a file in bytes as an [[_UNSIGNED]] [[_INTEGER64]]. It provides a convenient way to get file size information without having to open the file.
 

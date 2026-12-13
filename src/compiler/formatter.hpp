@@ -1062,6 +1062,14 @@ namespace QBC {
                         appliedPreDedent = true;
                         break;
 
+                    case TokenKind::KwExtAligned:
+                    case TokenKind::KwExtPacked:
+                        if (cursor + 1 < segEnd && toks[cursor + 1].kind == FmtTokKind::Keyword && toks[cursor + 1].kwKind == TokenKind::KwType) {
+                            ++cursor;
+                            continue;
+                        }
+                        break;
+
                     case TokenKind::KwType:
                         stack.push_back(BlockEntry{FmtBlockKind::Type, true});
                         break;

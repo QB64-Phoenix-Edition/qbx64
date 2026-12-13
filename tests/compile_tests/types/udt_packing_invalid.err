@@ -1,0 +1,4 @@
+udt_packing_invalid.bas:2:28: error: Extra packing modifier '_PACKED' in 'TYPE' declaration
+udt_packing_invalid.bas:5:32: error: Extra packing modifier '_ALIGNED' in 'TYPE' declaration
+udt_packing_invalid.bas:8:9: error: Extra packing modifier '_ALIGNED' in 'TYPE' declaration
+udt_packing_invalid.bas:11:1: error: Expected 'TYPE' after packing modifier '_PACKED'

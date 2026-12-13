@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:47}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:10:58}}
 '''STRING''' variables or literal values are one byte per character length text or [[ASCII]] characters.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:57}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:09:02}}
 The '''MID$''' statement substitutes one or more new characters for existing characters of a previously defined [[STRING]].
 
 

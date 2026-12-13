@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:53:32}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:01:17}}
 {{DISPLAYTITLE:_BUTTONCHANGE}}
 The [[_BUTTONCHANGE]] function returns -1 or 1 when a specified button number on a controller device has been pressed or released.
 

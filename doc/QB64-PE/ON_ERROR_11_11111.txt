@@ -1,12 +1,12 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:01:15}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:09:23}}
 The '''ON ERROR''' statement is used in conjunction with [[GOTO]] to handle errors in a program.
 
 
 {{PageSyntax}}
 ; Legacy QuickBASIC/QBasic
 : [[ON ERROR]] [[GOTO]] {''lineNumberOrLabel'' '''|''' ''0''}
-; QB64-PE extension
+; QB64-PE extension (v3.14.1 and later)
 : [[ON ERROR]] [[GOTO]] {'''_LASTHANDLER | _NEWHANDLER''' ''lineNumberOrLabel''}
 
 

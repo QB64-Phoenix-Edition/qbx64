@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:50}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:56}}
 The [[LTRIM$]] function removes leading space characters from a [[STRING]] value.
 
 

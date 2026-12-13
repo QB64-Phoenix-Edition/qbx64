@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:03:29}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:02:53}}
 {{DISPLAYTITLE: _GETATTR}}
 The '''_GETATTR''' function returns the attributes of a file or directory as a bitmask. It provides information about file properties such as read-only status, hidden status, and whether it's a directory.
 

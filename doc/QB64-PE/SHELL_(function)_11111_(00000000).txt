@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:29}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:10:40}}
 The '''SHELL''' function displays the console and returns the [[INTEGER]] code value sent when the external program exits.
 
 

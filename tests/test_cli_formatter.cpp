@@ -350,6 +350,16 @@ TEST_CASE("formatter/options_and_idempotency", "[formatter]") {
                                   "end type\n"
                                   "$End If\n"
                                   "\n"
+                                  "_aligned type AlignedHeader\n"
+                                  "tag as long\n"
+                                  "end type\n"
+                                  "_packed type PackedHeader\n"
+                                  "tag as long\n"
+                                  "end type\n"
+                                  "type PostfixHeader _packed\n"
+                                  "tag as long\n"
+                                  "end type\n"
+                                  "\n"
                                   "' $FORMAT:OFF\n"
                                   "   keep_raw = 1+2  ' untouched\n"
                                   "REM $FORMAT:ON\n"
@@ -397,6 +407,9 @@ TEST_CASE("formatter/options_and_idempotency", "[formatter]") {
         std::string formatted = runFmt({});
         CHECK(formatted.find("$INCLUDEONCE\n") != std::string::npos);
         CHECK(formatted.find("    TYPE Foo\n        nextVal AS LONG\n    END TYPE\n") != std::string::npos);
+        CHECK(formatted.find("_ALIGNED TYPE AlignedHeader\n    tag AS LONG\nEND TYPE\n") != std::string::npos);
+        CHECK(formatted.find("_PACKED TYPE PackedHeader\n    tag AS LONG\nEND TYPE\n") != std::string::npos);
+        CHECK(formatted.find("TYPE PostfixHeader _PACKED\n    tag AS LONG\nEND TYPE\n") != std::string::npos);
         CHECK(formatted.find("   keep_raw = 1+2  ' untouched\n") != std::string::npos);
         CHECK(formatted.find("SUB Demo (x AS INTEGER, y AS LONG)\n") != std::string::npos);
         CHECK(formatted.find("    PRINT \"val=\"; x\n") != std::string::npos);
