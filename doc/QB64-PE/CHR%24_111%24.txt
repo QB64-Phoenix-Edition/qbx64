@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:58:49}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:06:49}}
 The [[CHR$]] function returns the character associated with a certain [[ASCII|character code]] as a [[STRING]].
 
 

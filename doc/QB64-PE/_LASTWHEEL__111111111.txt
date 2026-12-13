@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:55:28}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:03:17}}
 {{DISPLAYTITLE:_LASTWHEEL}}
 The [[_LASTWHEEL]] function returns the number of wheels a specified number INPUT device on your computer has.
 

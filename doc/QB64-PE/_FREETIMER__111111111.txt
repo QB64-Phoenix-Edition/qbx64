@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:54:59}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:02:47}}
 {{DISPLAYTITLE:_FREETIMER}}
 The [[_FREETIMER]] function returns a free [[TIMER]] number for multiple [[ON TIMER(n)]] events.
 

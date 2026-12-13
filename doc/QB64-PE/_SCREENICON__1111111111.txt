@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:57:12}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:07}}
 {{DISPLAYTITLE:_SCREENICON}}
 The [[_SCREENICON]] statement can be used to minimize the main program window to the taskbar.
 

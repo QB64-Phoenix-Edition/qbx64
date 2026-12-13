@@ -1,0 +1,12 @@
+$CONSOLE:ONLY
+_ALIGNED TYPE MixedPacking _PACKED
+    valueField AS LONG
+END TYPE
+TYPE DuplicatePacking _ALIGNED _ALIGNED
+    valueField AS LONG
+END TYPE
+_PACKED _ALIGNED TYPE PrefixConflict
+    valueField AS LONG
+END TYPE
+_PACKED
+SYSTEM

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:59:51}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:07:54}}
 The [[FOR]] statement creates a counter loop using specified start and stop numerical boundaries. The default increment is + 1.
 
 

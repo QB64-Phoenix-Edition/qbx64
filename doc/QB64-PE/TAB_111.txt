@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:51}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:11:03}}
 The [[TAB]] function is used in [[PRINT]] and [[LPRINT]] statements to move to a specified column position.
 
 

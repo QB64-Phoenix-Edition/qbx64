@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:52:57}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:00:41}}
 The '''-''' mathematical operator performs subtraction on two numerical values or [[negation|negates]] a single value.
 
 

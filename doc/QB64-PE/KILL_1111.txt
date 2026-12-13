@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:27}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:31}}
 The [[KILL]] statement deletes a file designated by a [[STRING]] value or variable.
 
 

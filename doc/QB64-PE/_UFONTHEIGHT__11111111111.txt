@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:58:12}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:06:09}}
 {{DISPLAYTITLE:_UFONTHEIGHT}}
 The '''_UFONTHEIGHT''' function returns the global glyph height (incl. ascender/descender) of a font loaded by [[_LOADFONT]].
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:03:00}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:11:12}}
 A '''TIMER''' statement enables, turns off or stops timer event trapping. QBasic only uses the base timer, but '''QB64''' can run many.
 
 

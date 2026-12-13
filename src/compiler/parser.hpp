@@ -432,6 +432,8 @@ namespace QBC {
         case TokenKind::KwDeclare:
             return ParseDeclare();
         case TokenKind::KwType:
+        case TokenKind::KwExtAligned:
+        case TokenKind::KwExtPacked:
             return ParseTypeDef();
         case TokenKind::KwExtEnum:
             return ParseEnumDef();
@@ -1783,9 +1785,26 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseTypeDef() {
-        Token start = Advance();
+        const Token start = Peek();
         auto stmt = std::make_unique<TypeDefStmt>();
         stmt->location = start.location;
+
+        auto parsePackingModifiers = [&]() {
+            while (Check(TokenKind::KwExtAligned) || Check(TokenKind::KwExtPacked)) {
+                const Token modifier = Advance();
+                if (stmt->packing != TypePacking::Default) {
+                    sink.Error("Extra packing modifier '" + modifier.text + "' in 'TYPE' declaration", modifier.location);
+                } else {
+                    stmt->packing = modifier.kind == TokenKind::KwExtAligned ? TypePacking::Aligned : TypePacking::Packed;
+                }
+            }
+        };
+
+        parsePackingModifiers();
+        if (!Match(TokenKind::KwType)) {
+            sink.Error("Expected 'TYPE' after packing modifier '" + start.text + "'", start.location);
+            return nullptr;
+        }
 
         Token nameTok = Peek();
         if (IsNameToken(nameTok)) {
@@ -1796,12 +1815,7 @@ namespace QBC {
             sink.Error("expected TYPE name", nameTok.location);
         }
 
-        // Optional packing modifier: TYPE Foo _ALIGNED / TYPE Foo _PACKED
-        if (Match(TokenKind::KwExtAligned)) {
-            stmt->packing = TypePacking::Aligned;
-        } else if (Match(TokenKind::KwExtPacked)) {
-            stmt->packing = TypePacking::Packed;
-        }
+        parsePackingModifiers();
 
         // Helper: parse one array subscript list into a TypeField's dimensions.
 
@@ -5803,6 +5817,8 @@ namespace QBC {
         case TokenKind::KwXor:
         case TokenKind::KwExtAndAlso:
         case TokenKind::KwExtOrElse:
+        case TokenKind::KwExtAligned:
+        case TokenKind::KwExtPacked:
         case TokenKind::KwExtDynamic:
         case TokenKind::KwExtStatic:
         case TokenKind::KwExtEnum:

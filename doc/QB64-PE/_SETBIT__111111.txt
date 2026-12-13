@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:57:25}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:20}}
 {{DISPLAYTITLE:_SETBIT}}
 The [[_SETBIT]] function is used to set a specified bit of a numerical value to 1 (on state).
 

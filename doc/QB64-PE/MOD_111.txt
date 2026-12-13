@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:01:05}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:09:11}}
 The [[MOD]] operator gives the remainder after division of one number by another (sometimes called modulus).
 
 

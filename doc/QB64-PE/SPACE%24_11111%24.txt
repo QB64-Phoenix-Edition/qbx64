@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:35}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:10:46}}
 The [[SPACE$]] function returns a [[STRING]] consisting of a number of space characters.
 
 

@@ -1,10 +1,10 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:36}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:40}}
 The [[LINE]] statement is used in graphic [[SCREEN]] modes to create lines or boxes.
 
 
 {{PageSyntax}}
-: [[LINE]] [STEP] ['''('''''column1''''',''' ''row1''''')''']'''-'''[STEP] '''('''''column2'', ''row2'''''),''' ''color''[, [{B|BF}], {{Parameter|style%}}]
+: [[LINE]] [STEP] ['''('''''column1''''',''' ''row1''''')''']'''-'''[STEP] '''('''''column2'', ''row2'''''),''' ''color''[, [{B|BF|[[_SEAMLESS]]}], {{Parameter|style%}}]
 
 
 {{PageParameters}}
@@ -13,6 +13,7 @@ The [[LINE]] statement is used in graphic [[SCREEN]] modes to create lines or bo
 * The dash and second coordinate parameters (''column2'', ''row2'') must be designated to complete the line or box.
 * The [[INTEGER]] ''color'' attribute or [[LONG]] [[_RGB32]] 32 bit color value sets the drawing color.  If omitted, the current [[_DEST|destination]] page's [[_DEFAULTCOLOR]] is used.
 * Optional '''B''' keyword creates a rectangle ('''b'''ox) using the start and end coordinates as diagonal corners. '''BF''' creates a '''b'''ox '''f'''illed.
+* Optional [[_SEAMLESS]] keyword (instead of '''B''' or '''BF''') draws a line whose pixels always touch by an edge, never only diagonally by a corner.
 * The ''style%'' signed [[INTEGER]] value sets a dotted pattern to draw the line or rectangle outline.
 
 
@@ -23,6 +24,10 @@ The [[LINE]] statement is used in graphic [[SCREEN]] modes to create lines or bo
 ** '''B''' can be used with a ''style%'' to draw the rectangle outline using the desired pattern.
 ** '''BF''' ignores the {{Parameter|style%}} parameter. See examples 2, 3 and 4 below.
 * The graphic cursor is set to the center of the program window on program start. Using the [[STEP]] keyword makes the coordinates relative to the current graphic cursor.
+* [[_SEAMLESS]] fills in the corner pixel wherever a normal line would step diagonally. Lines drawn next to each other, such as a fan of lines rotating around a point, then leave far fewer pinholes between them.
+** A seamless line looks slightly thicker than a normal one.
+** [[_SEAMLESS]] can be combined with a {{Parameter|style%}} pattern, e.g. ''LINE (x1, y1)-(x2, y2), c, _SEAMLESS, &HF0F0''.
+** [[_SEAMLESS]] cannot be combined with '''B''' or '''BF''' (box edges are always horizontal or vertical, so they have no diagonal steps).
 * [[LINE]] '''can be used in any graphic screen mode, but cannot be used in the default screen mode 0 as it is text only.'''
 
 
@@ -37,6 +42,7 @@ File:Lnx.png|'''yes'''
 File:Osx.png|'''yes'''
 </gallery>
 <!-- additional availability notes go below here -->
+* [[_SEAMLESS]] support was added in '''QB64-PE v4.8.0'''.
 
 
 {{PageExamples}}
@@ -93,9 +99,24 @@ File:Osx.png|'''yes'''
 :''Explanation:'' The binary pattern created with 0s and 1s using the [[&B]] number prefix define the pattern to draw the colored lines.
 
 
+''Example 5:'' Filling a disc with lines rotated around its center. The left disc has pinholes between the lines; the [[_SEAMLESS]] disc on the right is almost solid.
+{{CodeStart}}{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}(640, 480, 32)
+
+{{Cl|FOR...NEXT|FOR}} a = 0 {{Cl|TO}} 359 {{Cl|STEP}} 0.5
+    dx = 150 * {{Cl|COS}}({{Cl|_D2R}}(a))
+    dy = 150 * {{Cl|SIN}}({{Cl|_D2R}}(a))
+    {{Cl|LINE}} (170, 240)-(170 + dx, 240 + dy), {{Cl|_RGB32}}(0, 200, 255) 'default: pinholes
+    {{Cl|LINE}} (470, 240)-(470 + dx, 240 + dy), {{Cl|_RGB32}}(0, 200, 255), {{Cl|_SEAMLESS}} 'seamless
+{{Cl|NEXT}}
+
+{{Cl|_PRINTSTRING}} (140, 410), "Default"
+{{Cl|_PRINTSTRING}} (430, 410), "_SEAMLESS"
+{{CodeEnd}}
+
+
 {{PageSeeAlso}}
 * [[SCREEN]], [[COLOR]]
-* [[DRAW]], [[CIRCLE]], [[STEP]]
+* [[DRAW]], [[CIRCLE]], [[STEP]], [[_SEAMLESS]]
 * [[PSET]], [[PRESET]]
 * [[AND]], [[OR]] {{Text|(logical operators)}}
 

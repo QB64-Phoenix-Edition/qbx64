@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:01:06}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:09:13}}
 The [[NAME]] statement changes the name of a file or directory to a new name.
 
 

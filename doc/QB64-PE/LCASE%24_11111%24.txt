@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:29}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:33}}
 The [[LCASE$]] function outputs an all-lowercase version of a [[STRING]].
 
 

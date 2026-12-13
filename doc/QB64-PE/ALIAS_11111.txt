@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:58:28}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:06:26}}
 The '''ALIAS''' clause in a [[DECLARE LIBRARY]] statement block tells the program the name of the procedure used in the external library.
 
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:56:45}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:04:37}}
 {{DISPLAYTITLE:_R2G}}
 The [[_R2G]] function converts a '''radian''' value into a '''gradient''' value.
 

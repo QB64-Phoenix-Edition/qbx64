@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:58:03}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:59}}
 {{DISPLAYTITLE:_STRCMP}}
 
 The [[_STRCMP]] function compares the relationship between two strings, comparing upper or lower case.

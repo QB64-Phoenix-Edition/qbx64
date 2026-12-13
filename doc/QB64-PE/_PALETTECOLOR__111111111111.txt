@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:56:33}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:04:25}}
 {{DISPLAYTITLE:_PALETTECOLOR}}
 The [[_PALETTECOLOR]] statement sets the color value of a palette entry of an image using 256 color modes or less (4 or 8 BPP).
 

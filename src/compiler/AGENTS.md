@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.10) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.11) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -98,3 +98,6 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
     - Set the module symbol's visibility from `COMMON SHARED`, including declarations that reuse a preceding `DIM`. Re-enter the analyzed procedure scope during code generation so local storage and procedure `SHARED` aliases keep their resolved bindings.
 12. **Compound comparisons**
     - Share comparison spelling rules through `MatchCompoundComparison`. Match spaces and tabs on one physical line and preserve the full source span for `DATA`. Apply canonical spellings only when formatting expressions with `AutoLayout`.
+13. **Record sizes**
+    - Emit one target-compiled logical size constant per user-defined type and reuse it through `BasicTypeSizeExpr`. Start from the target struct size and apply each field adjustment in a separate constant-evaluated statement. This preserves alignment padding and excludes compatibility slots from fixed array byte counts.
+    - Parse the single explicit packing modifier in either position into `TypeDefStmt::packing`. Format both forms as `TYPE` blocks and preserve the modifier's placement.

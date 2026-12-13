@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:11}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:10:21}}
 '''RETURN''' is used in [[GOSUB]] procedures to return to the original call code line or a specified line label.
 
 

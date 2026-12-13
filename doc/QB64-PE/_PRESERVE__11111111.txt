@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:56:36}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:04:29}}
 {{DISPLAYTITLE:_PRESERVE}}
 The [[_PRESERVE]] [[REDIM]] action preserves the current contents of [[$DYNAMIC|dynamic]] [[arrays]], when resizing or changing indices.
 

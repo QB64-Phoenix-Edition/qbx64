@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:53:52}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:01:38}}
 {{DISPLAYTITLE:_COMPILERVERSION$}}
 The '''_COMPILERVERSION$''' function returns the QB64-PE compiler version used to compile a program.
 

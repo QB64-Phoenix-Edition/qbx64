@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:57:27}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:22}}
 {{DISPLAYTITLE:_SHL}}
 The [[_SHL]] function is used to shift the bits of a numerical value to the left.
 

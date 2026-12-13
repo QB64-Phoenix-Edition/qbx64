@@ -1,19 +1,28 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:59:54}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:07:57}}
 A [[FUNCTION]] block statement is used to create a function procedure to return a calculated value to a program.
+
+Starting with QB64-PE v4.8.0, functions also support the [[AS]] clause to explicitly specify their return data type instead of using a type suffix. In addition to standard data types, functions can return user-defined types (UDTs), including those containing nested UDTs and array members.
 
 
 {{PageSyntax}}
-: '''FUNCTION procedureName'''[type-suffix] [(''parameters'')]
-:: ''{code}''
+; Legacy QuickBASIC/QBasic
+:: '''FUNCTION procedureName'''[type-suffix] [(''parameters'')]
 :: 'variable definitions and procedure statements
 :: ⋮
 :: procedureName = returnValue
-: '''END FUNCTION'''
+:: '''END FUNCTION'''
+
+; QB64-PE extension (v4.8.0 and later)
+:: '''FUNCTION procedureName''' [(''parameters'')] '''AS''' type
+:: 'variable definitions and procedure statements
+:: ⋮
+:: procedureName = returnValue
+:: '''END FUNCTION'''
 
 
 {{PageDescription}}
-* The function type can be any variable type that it will return to the program and is represented by the type suffix.
+* In legacy syntax, the return data type of a function is represented by its type suffix or determined by the default data type.
 * Functions hold one return value in the function's name which is a variable type. Other values can be passed through ''parameters''.
 * Functions are often referred to in program calculations, not called like SUB procedures. [[CALL]] cannot be used with functions.
 * If there are no parameters passed or they are [[SHARED]] the ''parameters'' and parenthesis are not required.
@@ -23,9 +32,20 @@ A [[FUNCTION]] block statement is used to create a function procedure to return 
 * All [[$DYNAMIC|dynamic]] variable values return to 0 or null strings when the procedure is exited except when a variable or the entire function is [[STATIC]]. This can save program memory as all [[$DYNAMIC|dynamic]] memory used in a FUNCTION is released on procedure exit.
 * FUNCTION procedure code can use [[GOSUB]] and [[GOTO]] line numbers or labels inside of the procedure when necessary.
 * For early function exits use [[EXIT]] [[FUNCTION]] before [[END FUNCTION]] and [[GOSUB]] procedures using [[RETURN]].
-* '''QB64 ignores all procedural DECLARE statements.''' Define all ''parameter'' [[Data types|types]] in the FUNCTION procedure.
+* [[DECLARE]] FUNCTION statements are optional in QB64-PE.
+* Prior to QB64-PE v4.8.0, procedural DECLARE statements were ignored by the compiler.
+* Starting with QB64-PE v4.8.0, if a DECLARE FUNCTION statement is used, the number, order and data types of its parameters, as well as the function's return data type, must match the corresponding FUNCTION definition.
+* Parameter names in the DECLARE FUNCTION statement do not have to match those in the FUNCTION definition.
+* A mismatch between the declaration and the function definition results in a compile-time error.
 *  '''Images are not deallocated when the [[SUB]] or [[FUNCTION]] they are created in ends. Free them with [[_FREEIMAGE]].'''
 * The IDE can create the FUNCTION and END FUNCTION lines for you. Use the ''New FUNCTION...'' option in the Edit Menu. A box will come up for you to enter a name for the FUNCTION. Enter all code between the FUNCTION and [[END FUNCTION]] lines.
+
+=== QB64-PE v4.8.0 and later ===
+* The return data type of a FUNCTION can be explicitly specified using the [[AS]] clause instead of a type suffix.
+* The AS clause also allows a FUNCTION to return a user-defined type (UDT) declared using [[TYPE]].
+* When a FUNCTION returns a UDT, the entire UDT value is returned to the calling program, including all scalar members, nested UDTs and array members.
+* A UDT value is returned by assigning a compatible UDT value to the function name.
+* The original QuickBASIC/QBasic FUNCTION syntax remains supported.
 
 === QBasic/QuickBASIC ===
 * Once a FUNCTION was created and used, the QBasic IDE would DECLARE it when the file was saved. '''QB64 doesn't need these declarations.'''
@@ -76,10 +96,88 @@ IntegerArray& = ImageBufferSize&(wide&, deep&, mode%) \ 2 ' returns size of an {
 :''Explanation:'' Function calculates the array byte size required when you [[GET (graphics statement)|GET]] an area of a graphics [[SCREEN]]. Each mode may require a different sized array. Since graphics uses [[INTEGER]] arrays, 2 byte elements, the size returned is divided by 2 in the IntegerArray& calculation function reference. Function returns only 4 for [[SCREEN]] 0 which is a text only mode.
 
 
+''Example 3:'' A function using the AS clause to explicitly specify its return data type (QB64-PE v4.8.0 and later).
+{{CodeStart}}
+{{Cl|DIM}} temperature {{Cl|AS}} {{Cl|DOUBLE}}
+
+temperature = CelsiusToFahrenheit(25)
+
+{{Cl|PRINT}} "Temperature in Fahrenheit: "; temperature
+{{Cl|END}}
+
+{{Cl|FUNCTION}} CelsiusToFahrenheit (celsius {{Cl|AS}} {{Cl|DOUBLE}}) {{Cl|AS}} {{Cl|DOUBLE}}
+    CelsiusToFahrenheit = celsius * 9 / 5 + 32
+{{Cl|END FUNCTION}}
+{{CodeEnd}}
+:''Explanation:'' QB64-PE allows the return data type of a FUNCTION to be explicitly specified using the [[AS]] clause instead of a type suffix. In this example, both the parameter and the return value are of type [[DOUBLE]]. The function converts a temperature from degrees Celsius to degrees Fahrenheit and returns the calculated value to the calling program.
+
+
+''Example 4:'' A function returning a user-defined type (UDT) containing the area and perimeter of a rectangle (QB64-PE v4.8.0 and later).
+{{CodeStart}}
+{{Cl|TYPE}} RectangleInfo
+    Area {{Cl|AS}} {{Cl|DOUBLE}}
+    Perimeter {{Cl|AS}} {{Cl|DOUBLE}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} r {{Cl|AS}} RectangleInfo
+
+r = CalculateRectangle(6, 4)
+
+{{Cl|PRINT}} "Area: "; r.Area
+{{Cl|PRINT}} "Perimeter: "; r.Perimeter
+{{Cl|END}}
+
+{{Cl|FUNCTION}} CalculateRectangle (w {{Cl|AS}} {{Cl|DOUBLE}}, h {{Cl|AS}} {{Cl|DOUBLE}}) {{Cl|AS}} RectangleInfo
+    {{Cl|DIM}} result {{Cl|AS}} RectangleInfo
+
+    result.Area = w * h
+    result.Perimeter = 2 * (w + h)
+
+    CalculateRectangle = result
+{{Cl|END FUNCTION}}
+{{CodeEnd}}
+:''Explanation:'' A FUNCTION can return a user-defined type (UDT) declared using [[TYPE]]. The return type is specified using the [[AS]] clause in the FUNCTION definition. The function calculates both the area and perimeter of a rectangle, stores them in a local UDT variable, and assigns the entire variable to the function name. The calling program receives the complete UDT value and can access its individual members using dot notation.
+
+
+''Example 5:'' A function returning a user-defined type (UDT) containing a fixed-size array member (QB64-PE v4.8.0 and later).
+{{CodeStart}}
+{{Cl|TYPE}} TableInfo
+    Number {{Cl|AS}} {{Cl|LONG}}
+    Products(1 {{Cl|TO}} 10) {{Cl|AS}} {{Cl|LONG}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} t {{Cl|AS}} TableInfo
+{{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+
+t = CreateTable(7)
+
+{{Cl|FOR}} i = 1 {{Cl|TO}} 10
+    {{Cl|PRINT}} t.Number; " x "; i; " = "; t.Products(i)
+{{Cl|NEXT}} i
+{{Cl|END}}
+
+{{Cl|FUNCTION}} CreateTable (n {{Cl|AS}} {{Cl|LONG}}) {{Cl|AS}} TableInfo
+    {{Cl|DIM}} result {{Cl|AS}} TableInfo
+    {{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+
+    result.Number = n
+
+    {{Cl|FOR}} i = 1 {{Cl|TO}} 10
+        result.Products(i) = n * i
+    {{Cl|NEXT}} i
+
+    CreateTable = result
+{{Cl|END FUNCTION}}
+{{CodeEnd}}
+:''Explanation:'' A FUNCTION can also return a UDT containing array members. In this example, the function generates a multiplication table and stores the original number and its first ten multiples in a local UDT variable. Assigning this variable to the function name returns the entire UDT, including all elements of its array member. The calling program can access both scalar members and individual array elements using dot notation.
+
+
 {{PageSeeAlso}}
 * [[SUB]], [[SCREEN]]
 * [[EXIT]] (statement), [[END]]
 * [[_EXIT (function)]]
+* [[TYPE]], [[AS]]
+* [[DECLARE]]
 
 
 {{PageNavigation}}

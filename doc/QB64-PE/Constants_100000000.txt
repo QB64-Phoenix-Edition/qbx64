@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:59:02}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:07:03}}
 Starting with '''QB64-PE v4.0.0''' the compiler provides a huge set of preset [[CONST]] values. The list of constants shown below is available for use in every compiled program. Note that the names of all these preset constants have to be preceeded with an underscore, just like all the other QB64(PE) specific keywords.
 
 Library makers can use the the also new '''_QB64PE_''' [[$IF|precompiler]] flag in their include files to find out if these new preset constants are available for use or not.

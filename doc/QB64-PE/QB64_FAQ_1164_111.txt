@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:01:55}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:10:04}}
 {| align="center"
 |  __TOC__
 |}
@@ -213,7 +213,7 @@ A: Yes! Just type QB64pe '''-?''' at the command prompt to see a list of availab
 :*The '''-z''' option does not open the IDE and does not create an executable file, it performs the first compile pass only (syntax checking and generate C code), so it can be used to scan your program for errors.
 
 {{FixedStart}}
-QB64-PE Compiler V4.7.0
+QB64-PE Compiler V4.8.0
 
 USAGE: qb64pe [options] <source file> [-o <output file>]
 
@@ -276,6 +276,8 @@ Supported (-f) Compiler settings:
   -f                                    Show this list of supported settings
   -f:OptimizeCppProgram=[true|false]    Compile with C++ Optimization flag
   -f:StripDebugSymbols=[true|false]     Strip C++ Symbols from executable
+  -f:SplitObjectFiles=[true|false]      Build the C++ as multiple object
+                                        files instead of a single one
   -f:AbsoluteDebugPaths=[true|false]    Name source files by absolute path in
                                         the C++ debug info, instead of
                                         relative to the main source file

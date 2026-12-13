@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:53:57}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:01:43}}
 {{DISPLAYTITLE:_CONSOLECURSOR}}
 The '''_CONSOLECURSOR''' statement is used to switch the text cursor in [[Console Window]]s off/on or change its size.
 

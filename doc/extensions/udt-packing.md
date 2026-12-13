@@ -1,4 +1,4 @@
-# `TYPE _ALIGNED`, `TYPE _PACKED`, and `$ALIGN`
+# `TYPE` packing with `_ALIGNED`, `_PACKED`, and `$ALIGN`
 
 QBX64 lets you control the memory layout of user-defined types with `_ALIGNED` and `_PACKED` modifiers on the `TYPE ... END TYPE` declaration, and with the `$ALIGN` metacommand that sets the default layout for subsequent `TYPE` definitions.
 
@@ -7,6 +7,8 @@ QBX64 lets you control the memory layout of user-defined types with `_ALIGNED` a
 QB64-PE user-defined types are **packed by default**: fields are laid out back-to-back with no padding, so the type size is exactly the sum of its field sizes. QBX64 preserves this behavior for unmodified `TYPE` declarations.
 
 ## QBX64-Extended Syntax
+
+A `TYPE` declaration can have one packing modifier. Place it before `TYPE` or after the type name. Both placements select the same layout.
 
 ```vb
 TYPE PackedType
@@ -31,12 +33,24 @@ TYPE ExplicitPackedType _PACKED
 END TYPE
 ```
 
-- No modifier (or `_PACKED`): fields are packed tightly. `LEN` returns the sum of the logical field sizes.
-- `_ALIGNED`: the C++ compiler applies its natural alignment rules to the struct, inserting padding between fields and at the end so that each field is aligned to its type's normal boundary.
+```vb
+_ALIGNED TYPE AlignedPrefix
+    tag AS _BYTE
+    payload AS LONG
+END TYPE
+
+_PACKED TYPE PackedPrefix
+    tag AS _BYTE
+    payload AS LONG
+END TYPE
+```
+
+- `_PACKED` places fields back-to-back. `LEN` returns the sum of their logical sizes.
+- `_ALIGNED` uses the target C++ compiler's natural field alignment, including padding between fields and at the end of the record.
 
 ## `$ALIGN` Metacommand
 
-`$ALIGN:ON` and `$ALIGN:OFF` set the default UDT layout for `TYPE` declarations that follow in the same source file. Explicit `TYPE _ALIGNED` and `TYPE _PACKED` always override the current `$ALIGN` state.
+`$ALIGN:ON` and `$ALIGN:OFF` set the default UDT layout for unqualified `TYPE` declarations that follow in the same source file. The initial default is packed. An explicit packing modifier in either position overrides the current `$ALIGN` state.
 
 ```vb
 $ALIGN:OFF
@@ -114,15 +128,15 @@ PRINT LEN(AlignedOuter) ' 6
 ## Notes
 
 - A member reference can carry a suffix matching its declared type. For `slot AS LONG`, `item.slot&` refers to `item.slot`. For `tag AS STRING * 3`, `item.tag$` and `item.tag$3` use the same three-byte field. An explicit width must match the declaration.
-- `_PACKED` is accepted for explicit clarity but is redundant because it is the default.
-- `_ALIGNED` is a QBX64-specific extension; it is not recognized by QB64-PE.
+- `_ALIGNED` and `_PACKED` are QBX64 extensions.
 - `LEN` and `_MEM(...).SIZE` report the user-visible logical size. For packed types this equals the sum of field sizes; for aligned types it includes the alignment padding that the C++ compiler inserts.
 - 1D fixed-size arrays with `lower > 0` preserve a leading `[0]` compatibility offset slot (excluded from logical `LEN` and `_MEM` spans), while multi-dimensional fixed-size arrays store their exact `upper - lower + 1` elements per dimension cleanly for contiguous packed struct layout.
 
 ## Related Files / Tests
 
 - `src/compiler/ast.hpp` (`TypePacking` enum)
-- `src/compiler/parser.hpp` (`TYPE ... _ALIGNED` / `_PACKED` parsing)
+- `src/compiler/parser.hpp` (prefix and postfix packing modifiers)
+- `src/compiler/formatter.hpp` (indentation and modifier placement)
 - `src/compiler/preprocessor.hpp` (`$ALIGN:ON` / `$ALIGN:OFF` handling, `_ALIGN_` define)
 - `src/compiler/semantic_analyzer.hpp` (UDT registration, `$ALIGN` default application)
 - `src/compiler/code_generator.hpp` (`#pragma pack` emission, `BasicTypeSizeExpr`, `_MEM` size calculation)

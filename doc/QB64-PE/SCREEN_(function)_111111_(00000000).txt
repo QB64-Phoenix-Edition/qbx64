@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:20}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:10:31}}
 The '''SCREEN''' function returns the [[ASCII]] code of a text character or the color attribute at a set text location on the screen.
 
 

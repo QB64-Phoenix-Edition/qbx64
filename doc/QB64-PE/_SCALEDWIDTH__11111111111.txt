@@ -1,0 +1,103 @@
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:01}}
+{{DISPLAYTITLE:_SCALEDWIDTH}}
+The '''_SCALEDWIDTH''' function returns the current width of the program window's OpenGL framebuffer in physical pixels.
+
+
+{{PageSyntax}}
+: {{Parameter|pixelWidth&}} = [[_SCALEDWIDTH]]
+
+
+{{PageDescription}}
+* Returns a signed [[LONG]] value representing the width of the OpenGL framebuffer in physical pixels (rather than logical screen pixels or text columns).
+* It updates automatically whenever the physical framebuffer size changes - including [[SCREEN]] mode changes, user resizing when [[$RESIZE]] is enabled, toggling [[_FULLSCREEN]], or moving the window between displays with different DPI scaling.
+* Unlike [[_WIDTH (function)|_WIDTH]], which returns the width of the active image or screen surface (text columns in [[SCREEN]] 0 or logical pixels in graphics modes), '''_SCALEDWIDTH''' returns the actual physical pixel width of the rendered window framebuffer.
+* Unlike [[_RESIZEWIDTH]], which returns 0 prior to a [[_RESIZE (function)|_RESIZE]] event and reports logical window dimensions on DPI-scaled displays, '''_SCALEDWIDTH''' always reflects the current physical framebuffer width even without [[$RESIZE]] enabled.
+* On high-DPI (HiDPI / Retina) displays, '''_SCALEDWIDTH''' can be larger than the logical screen or window width (for example, returning 1280 for a 640-wide logical window at 200% scaling).
+* Use '''_SCALEDWIDTH''' together with [[_SCALEDHEIGHT]] inside [[_GL|SUB _GL]] when setting [[_glViewport]] so custom OpenGL rendering fills the physical framebuffer accurately across HiDPI displays, resized windows, and fullscreen modes.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''no'''
+File:Qbpe.png|'''v4.8.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+;Example 1: Comparing the logical screen dimensions ([[_WIDTH (function)|_WIDTH]], [[_HEIGHT]]), logical window resize dimensions ([[_RESIZEWIDTH]], [[_RESIZEHEIGHT]]), and physical OpenGL framebuffer dimensions ('''_SCALEDWIDTH''', [[_SCALEDHEIGHT]]).
+{{CodeStart}}
+{{Cm|$RESIZE}}:{{Cl|SMOOTH}}
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}({{Text|640|#F580B1}}, {{Text|400|#F580B1}}, {{Text|32|#F580B1}})
+{{Cl|_TITLE}} {{Text|<nowiki>"Resize or press Alt+Enter - _SCALEDWIDTH & _SCALEDHEIGHT"</nowiki>|#FFB100}}
+
+{{Cl|DIM}} resizedW {{Cl|AS}} {{Cl|LONG}}, resizedH {{Cl|AS}} {{Cl|LONG}}
+
+{{Cl|DO}}
+    {{Cl|_LIMIT}} {{Text|30|#F580B1}}
+    {{Cl|WHILE}} {{Cl|_RESIZE (function)|_RESIZE}}
+        resizedW = {{Cl|_RESIZEWIDTH}}
+        resizedH = {{Cl|_RESIZEHEIGHT}}
+    {{Cl|WEND}}
+
+    {{Cl|CLS}}
+    {{Cl|PRINT}} {{Text|<nowiki>"Screen image (_WIDTH x _HEIGHT):"</nowiki>|#FFB100}}; {{Cl|_WIDTH (function)|_WIDTH}}; {{Text|<nowiki>"x"</nowiki>|#FFB100}}; {{Cl|_HEIGHT}}
+    {{Cl|PRINT}} {{Text|<nowiki>"Framebuffer (_SCALEDWIDTH x _SCALEDHEIGHT):"</nowiki>|#FFB100}}; {{Cl|_SCALEDWIDTH}}; {{Text|<nowiki>"x"</nowiki>|#FFB100}}; {{Cl|_SCALEDHEIGHT}}
+    {{Cl|IF}} resizedW > {{Text|0|#F580B1}} {{Cl|AND (boolean)|AND}} resizedH > {{Text|0|#F580B1}} {{Cl|THEN}}
+        {{Cl|PRINT}} {{Text|<nowiki>"Window client (_RESIZEWIDTH x _RESIZEHEIGHT):"</nowiki>|#FFB100}}; resizedW; {{Text|<nowiki>"x"</nowiki>|#FFB100}}; resizedH
+        {{Cl|PRINT USING}} {{Text|<nowiki>"Scale ratio (framebuffer / window): #.##x , #.##x"</nowiki>|#FFB100}}; {{Cl|_SCALEDWIDTH}} / resizedW; {{Cl|_SCALEDHEIGHT}} / resizedH
+    {{Cl|ELSE}}
+        {{Cl|PRINT}} {{Text|<nowiki>"Drag a window border or press Alt+Enter to test scaling."</nowiki>|#FFB100}}
+    {{Cl|END IF}}
+    {{Cl|_DISPLAY}}
+{{Cl|DO...LOOP|LOOP UNTIL}} {{Cl|_KEYHIT}} = {{Text|27|#F580B1}}
+{{Cl|END}}
+{{CodeEnd}}
+: ''Explanation:'' While the logical screen remains 640x400, dragging a window border or entering fullscreen updates '''_SCALEDWIDTH''' and '''_SCALEDHEIGHT''' to the current physical framebuffer pixel dimensions. On DPI-scaled displays where window client units differ from physical pixels, the framebuffer-to-window ratio reflects the display scale factor.
+
+----
+
+;Example 2: Using '''_SCALEDWIDTH''' and '''_SCALEDHEIGHT''' with [[_glViewport]] inside [[_GL|SUB _GL]] so OpenGL rendering stays fitted to the physical framebuffer when resizing or running on high-DPI displays.
+{{CodeStart}}
+{{Cm|$RESIZE}}:{{Cl|ON}}
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}({{Text|640|#F580B1}}, {{Text|480|#F580B1}}, {{Text|32|#F580B1}})
+{{Cl|_TITLE}} {{Text|<nowiki>"OpenGL Viewport (_SCALEDWIDTH x _SCALEDHEIGHT) - Press ESC to quit"</nowiki>|#FFB100}}
+
+{{Cl|DO}}
+    {{Cl|_LIMIT}} {{Text|60|#F580B1}}
+{{Cl|DO...LOOP|LOOP UNTIL}} {{Cl|_KEYHIT}} = {{Text|27|#F580B1}}
+{{Cl|END}}
+
+{{Cl|SUB}} _GL
+    {{Cl|_GLVIEWPORT}} {{Text|0|#F580B1}}, {{Text|0|#F580B1}}, {{Cl|_SCALEDWIDTH}}, {{Cl|_SCALEDHEIGHT}}
+    {{Cl|_GLCLEARCOLOR}} {{Text|0.1|#F580B1}}, {{Text|0.15|#F580B1}}, {{Text|0.25|#F580B1}}, {{Text|1.0|#F580B1}}
+    {{Cl|_GLCLEAR}} _GL_COLOR_BUFFER_BIT
+
+    {{Cl|_GLBEGIN}} _GL_TRIANGLES
+    {{Cl|_GLCOLOR3F}} {{Text|1.0|#F580B1}}, {{Text|0.2|#F580B1}}, {{Text|0.2|#F580B1}}: {{Cl|_GLVERTEX2F}} {{Text|0.0|#F580B1}}, {{Text|0.75|#F580B1}}
+    {{Cl|_GLCOLOR3F}} {{Text|0.2|#F580B1}}, {{Text|1.0|#F580B1}}, {{Text|0.2|#F580B1}}: {{Cl|_GLVERTEX2F}} {{Text|-0.75|#F580B1}}, {{Text|-0.75|#F580B1}}
+    {{Cl|_GLCOLOR3F}} {{Text|0.2|#F580B1}}, {{Text|0.4|#F580B1}}, {{Text|1.0|#F580B1}}: {{Cl|_GLVERTEX2F}} {{Text|0.75|#F580B1}}, {{Text|-0.75|#F580B1}}
+    {{Cl|_GLEND}}
+{{Cl|END SUB}}
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [[_SCALEDHEIGHT]]
+* [[_WIDTH (function)]], [[_HEIGHT]]
+* [[$RESIZE]], [[_RESIZE]], [[_RESIZE (function)]]
+* [[_RESIZEWIDTH]], [[_RESIZEHEIGHT]]
+* [[_DESKTOPWIDTH]], [[_DESKTOPHEIGHT]]
+* [[_FULLSCREEN]], [[_FULLSCREEN (function)]]
+* [[_WINDOWSIZELIMIT]]
+* [[_GL|SUB _GL]], [[_glViewport]], [[_GLRENDER]]
+* [[_NEWIMAGE]], [[SCREEN]]
+
+
+{{PageNavigation}}

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:54:43}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:02:28}}
 {{DISPLAYTITLE:_ENVIRONCOUNT}}
 The [[_ENVIRONCOUNT]] function returns the number of items (key/value pairs) currently stored in the system environment variables table.
 

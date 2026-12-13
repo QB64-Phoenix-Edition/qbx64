@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:57:30}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:05:25}}
 {{DISPLAYTITLE:_SNDBAL}}
 The [[_SNDBAL]] statement attempts to set the balance or 3D position of a sound.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:03:05}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:11:17}}
 The [[UCASE$]] function outputs an all-uppercase version of a [[STRING]].
 
 

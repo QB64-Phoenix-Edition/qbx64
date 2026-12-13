@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:56:29}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:04:21}}
 {{DISPLAYTITLE:_OPENHOST}}
 The [[_OPENHOST]] function opens a Host which listens for new connections and returns a Host status handle.
 

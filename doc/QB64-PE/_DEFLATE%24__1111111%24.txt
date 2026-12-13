@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:54:16}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:02:02}}
 {{DISPLAYTITLE:_DEFLATE$}}
 The [[_DEFLATE$]] function compresses a [[STRING|string]].
 

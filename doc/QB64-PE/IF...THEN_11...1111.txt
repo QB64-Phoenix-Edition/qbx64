@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:05}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:08}}
 [[IF...THEN]] statements make boolean (true or false) evaluations to automate program decision making.
 
 

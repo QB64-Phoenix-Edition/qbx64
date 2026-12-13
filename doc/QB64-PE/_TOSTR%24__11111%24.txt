@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:58:08}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:06:04}}
 {{DISPLAYTITLE:_TOSTR$}}
 The '''_TOSTR$''' function returns the [[STRING]] representation of a numerical value. It's a successor of the legacy [[STR$]] function.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:03:02}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:11:15}}
 '''TYPE''' definitions are used to create variables that can hold more than one value of a specific [[Variable Types|variable type]] and fixed byte length. Comparable to structures in C/C++.
 
 

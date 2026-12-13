@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:44}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:08:49}}
 [[LONG]] defines a variable as a 4 byte number type definition for larger [[INTEGER]] values.
 
 

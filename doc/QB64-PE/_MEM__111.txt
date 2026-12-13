@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:55:44}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:03:35}}
 {{DISPLAYTITLE:_MEM}}
 The [[_MEM]] variable type can be used when working with memory blocks. It has no variable [[Variable Types|type]] suffix.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:55:25}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:03:14}}
 {{DISPLAYTITLE:_KEYHIT}}
 The [[_KEYHIT]] function returns [[ASCII]] one and two byte, OpenGL Virtual Key and Unicode keyboard key press codes.
 

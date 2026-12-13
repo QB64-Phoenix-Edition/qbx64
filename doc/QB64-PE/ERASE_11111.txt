@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:59:40}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:07:42}}
 The '''ERASE''' statement is used to clear all data from an array.
 
 

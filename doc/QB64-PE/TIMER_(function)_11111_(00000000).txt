@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:02:59}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:11:11}}
 The '''TIMER''' function returns the number of seconds past the previous midnite down to an accuracy of 1/18th (QuickBASIC) or 1/1000th (QB64) of a second.
 
 
@@ -17,6 +17,20 @@ The '''TIMER''' function returns the number of seconds past the previous midnite
 * TIMER loops should use a midnight adjustment to avoid non-ending loops in QBasic.
 * TIMER can also be used for timing program Events. See [[ON TIMER(n)]] or the [[TIMER]] statement.
 * '''QB64''' can use a [[_DELAY]] down to .001(one millisecond) or [[_LIMIT]] loops per second. Both help limit program CPU usage.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''all'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* Since '''QB64-PE v4.8.0''' the resolution of the optional {{Parameter|accuracy!}} can be down to .000001 seconds.
 
 
 {{PageExamples}}

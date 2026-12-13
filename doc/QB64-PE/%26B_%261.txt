@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:52:48}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:00:32}}
 The [[&B]] prefix denotes that an integer value is expressed in a Binary base 2 format. Every 8 digits represent a [[_BYTE]].
 
 

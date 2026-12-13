@@ -1,5 +1,5 @@
-{{QBDLDATE:01-28-2023}}
-{{QBDLTIME:11:50:15}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:01:08:10}}
 {{DISPLAYTITLE:_glGetString}}
 The '''_glGetString''' function returns a string describing the current OpenGL connection.
 

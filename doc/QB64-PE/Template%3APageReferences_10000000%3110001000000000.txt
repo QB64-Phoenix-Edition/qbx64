@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:03:11}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:11:24}}
 == QB64 Programming References ==
 
 <center>'''Wiki Pages'''</center>

@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:16:00:58}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:09:04}}
 The [[MKD$]] function encodes a [[DOUBLE]] numerical value into an 8-byte [[ASCII]] [[STRING]] value.
 
 

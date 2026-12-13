@@ -1,5 +1,5 @@
-{{QBDLDATE:12-05-2026}}
-{{QBDLTIME:15:55:30}}
+{{QBDLDATE:12-14-2026}}
+{{QBDLTIME:03:03:20}}
 {{DISPLAYTITLE:_LOADFONT}}
 The '''_LOADFONT''' function loads a FreeType supported font file in a specific size and style and returns a [[LONG]] font handle.
 
@@ -10,7 +10,7 @@ The '''_LOADFONT''' function loads a FreeType supported font file in a specific 
 
 {{PageDescription}}
 * The assigned [[LONG]] font {{Parameter|handle&}} variable return value designates a font style to be used somewhere in a program. Valid handle values are greater than 0 ('''{{Parameter|handle&}} > 0''').
-* {{Parameter|fontFileName$}} is the filename of a font. It can include the path to the font file. '''TTF, TTC, OTF, FNT, FON, PCF and BDF''' font file formats are supported. Best practice is to include font files with a program.
+* {{Parameter|fontFileName$}} is the filename of a font. It can include the path to the font file. '''TTF, TTC, OTF, FNT, FON, PCF, BDF, and PSF''' font file formats are supported. Best practice is to include font files with a program.
 * If no path is specified for {{Parameter|fontFileName$}} and the font file isn't in the same folder as the resulting binary, QB64 attempts to load from the default ''%SystemRoot%\Fonts'' path. Similar known locations are searched in other operating systems.
 * {{Parameter|size&}} is the [[INTEGER]] height of the font. If the size is too large or small an [[ERROR Codes|error]] will occur.
 * Optional comma separated ''style'' parameter(s) used are literal [[STRING]]s (in quotes) or can be contained in variable(s).
