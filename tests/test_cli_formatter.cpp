@@ -716,6 +716,26 @@ TEST_CASE("cli/relational_operator_boundaries", "[cli]") {
     }
 }
 
+TEST_CASE("cli/iif_as_any_temporary", "[cli][iif]") {
+    const auto &cfg = QBC::Test::GetConfig();
+    const auto dir = MakeCliWorkDir("iif_as_any_temporary");
+    const auto source = dir / "source.bas";
+    const auto cpp = dir / "source.bas.cpp";
+    REQUIRE(QBC::Test::WriteAllText(source, "$CONSOLE:ONLY\n"
+                                            "DECLARE LIBRARY\n"
+                                            "    SUB InspectValue (item AS ANY)\n"
+                                            "END DECLARE\n"
+                                            "InspectValue _IIF(-1, 1.5#, 2)\n"
+                                            "SYSTEM\n"));
+
+    const auto result = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-w", "-z", source.string()}, dir);
+    INFO(result.output);
+    REQUIRE(result.exitCode == 0);
+    CHECK(result.output.find("warning: conditional expression passed to BYREF parameter 'item'") != std::string::npos);
+    const auto generated = QBC::Test::ReadAllText(cpp);
+    CHECK(generated.find("double __qbc_any_tmp_") != std::string::npos);
+}
+
 TEST_CASE("cli/multifile_metadata_merge", "[cli]") {
     auto &cfg = QBC::Test::GetConfig();
     std::filesystem::path dir = MakeCliWorkDir("multifile_metadata_merge");

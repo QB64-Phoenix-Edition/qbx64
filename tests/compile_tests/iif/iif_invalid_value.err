@@ -1,0 +1,7 @@
+iif_invalid_value.bas:3:7: error: Type mismatch in '_IIF' branches: got STRING and INTEGER
+iif_invalid_value.bas:4:15: error: Argument to '_OFFSET' must refer to addressable storage
+iif_invalid_value.bas:5:14: error: Argument to 'VARPTR' must refer to addressable storage
+iif_invalid_value.bas:6:15: error: Argument to 'VARPTR$' must refer to addressable storage
+iif_invalid_value.bas:7:17: error: Argument to '_OFFSET' must refer to addressable storage
+iif_invalid_value.bas:8:14: error: Argument to '_OFFSET' must refer to addressable storage
+iif_invalid_value.bas:9:27: error: Argument to '_OFFSET' must refer to addressable storage

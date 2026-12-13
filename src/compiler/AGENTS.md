@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.9) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.10) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -78,6 +78,9 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
    - Emitted `.cpp` files are intermediate native compiler artifacts. Emit flush-left (0 leading indentation) with `EmitLine()` dropping empty lines to minimize compilation overhead.
 5. **BYREF Temporaries**:
    - When passing constants/literals/expressions to `BYREF` parameters, generate an lvalue temporary copy (e.g. `uint32_t __qbc_byref_tmp_N = ...;`).
+   - Pass conditional values such as `_IIF` through a temporary. Check typed scalar call results with `TypeSystem::IsConvertible` when they initialize a temporary.
+   - Preserve a function's `BYREF` return when wrapping a call that needs temporary arguments.
+   - Resolve `_IIF` from the two value branches and emit each arm as a value of the resolved type. Check address operands for backing storage in semantic analysis.
 6. **Diagnostics Style**:
    - Start with capital letter, sentence fragment, no trailing period.
    - Quote code names: `'MySub'`, `'INTEGER'`.

@@ -33,6 +33,11 @@ strPtr%& = SADD(stringVariable$)
    - Compatible with C-style string buffers and external C libraries via `DECLARE LIBRARY`.
    - If the string is empty, returns `0` (or the address of a null terminator).
 
+`_OFFSET`, `VARPTR`, and `VARPTR$` take an operand backed by storage, such as
+a variable, array element, field, or a function result returned by reference.
+Use `_IIF(flag, _OFFSET(a), _OFFSET(b))` to select an address. To take the address
+of a computed value, assign it to a variable first.
+
 ### C FFI and Interoperability
 
 Because `VARPTR` and `SADD` return `_OFFSET`, their return values can be passed directly to external libraries without manual truncation or casting:

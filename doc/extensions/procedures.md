@@ -23,7 +23,13 @@ SUB | FUNCTION | DEF FN name ([CONST] [BYVAL | BYREF] param [AS type] [= default
   - In `SUB`/`FUNCTION`, `CONST` defaults to `CONST BYREF` (preventing mutation without making an unnecessary copy).
   - In `DEF FN`, `CONST` defaults to `CONST BYVAL` (matching `DEF FN`'s default `BYVAL` scalar semantics).
   - Explicit combinations like `CONST BYVAL n AS INTEGER` and `CONST BYREF arr() AS INTEGER` are supported.
-- **Temporary ByRef Copies**: Passing a non-lvalue expression (literal, arithmetic result, function call, or parenthesized variable) to a non-`CONST` `BYREF` parameter passes a temporary copy and issues a compiler warning. Double parentheses (e.g. `SubName ((x))`) explicitly pass by value without a warning.
+- A literal, arithmetic result, conditional expression, value-returning function call, or parenthesized argument can initialize a `BYREF` temporary. For example, `Bump _IIF(flag, a, b)` gives `Bump` a reference to a copy of the selected value. A typed scalar temporary follows the parameter type's assignment conversion rules for call results. With `-w`, the compiler warns about implicit copies for mutable parameters. Parenthesizing an argument requests a copy explicitly and suppresses the warning.
+
+`_IIF(condition, first, second)` evaluates the condition once and converts only
+the selected branch to the common result type. Matching branch types retain
+their type. Mixed numeric branches use arithmetic promotion, and different
+string types yield a variable-length `STRING`. For example,
+`_IIF(flag, 1.5#, 2)` produces a `DOUBLE` value.
 
 ### Restrictions
 

@@ -142,6 +142,12 @@ namespace QBC {
         // Determine the result type of a binary operation, or nullptr if invalid.
         [[nodiscard]] std::shared_ptr<TypeRef> BinaryResultType(const TypeRef &left, TokenKind op, const TypeRef &right) const;
 
+        // Apply the numeric promotion used by math operations that combine several values.
+        [[nodiscard]] std::shared_ptr<TypeRef> CommonNumericType(const std::shared_ptr<TypeRef> &left, const std::shared_ptr<TypeRef> &right) const;
+
+        // Determine the common value type of two conditional branches.
+        [[nodiscard]] std::shared_ptr<TypeRef> ConditionalResultType(const std::shared_ptr<TypeRef> &left, const std::shared_ptr<TypeRef> &right) const;
+
         // Determine the result type of a unary operation, or nullptr if invalid.
         [[nodiscard]] std::shared_ptr<TypeRef> UnaryResultType(TokenKind op, const TypeRef &operand) const;
 
@@ -749,6 +755,68 @@ namespace QBC {
             return BuiltinType::Single();
         }
         return resultType;
+    }
+
+    inline std::shared_ptr<TypeRef> TypeSystem::CommonNumericType(const std::shared_ptr<TypeRef> &left, const std::shared_ptr<TypeRef> &right) const {
+        const auto promote = [](const std::shared_ptr<TypeRef> &type) {
+            if (!type) {
+                return type;
+            }
+            switch (type->kind) {
+            case TypeRef::Kind::Byte:
+            case TypeRef::Kind::UnsignedByte:
+            case TypeRef::Kind::Integer:
+            case TypeRef::Kind::UnsignedInteger:
+                return BuiltinType::Long();
+            case TypeRef::Kind::Offset:
+                return BuiltinType::Integer64();
+            case TypeRef::Kind::UnsignedOffset:
+                return BuiltinType::UnsignedInt64();
+            default:
+                return type;
+            }
+        };
+        const auto lhs = promote(left);
+        const auto rhs = promote(right);
+        if (!lhs || !rhs) {
+            return lhs ? lhs : rhs;
+        }
+
+        const int lhsRank = NumericRank(*lhs);
+        const int rhsRank = NumericRank(*rhs);
+        if (rhsRank > lhsRank || (rhsRank == lhsRank && rhs->IsUnsigned() && !lhs->IsUnsigned())) {
+            return rhs;
+        }
+        return lhs;
+    }
+
+    inline std::shared_ptr<TypeRef> TypeSystem::ConditionalResultType(const std::shared_ptr<TypeRef> &left, const std::shared_ptr<TypeRef> &right) const {
+        if (!left || !right) {
+            return nullptr;
+        }
+        if (left == right || QBX::String::ToUpper(TypeKey(*left)) == QBX::String::ToUpper(TypeKey(*right))) {
+            return left;
+        }
+        if (left->IsString() && right->IsString()) {
+            return BuiltinType::String();
+        }
+        if (!left->IsNumeric() || !right->IsNumeric()) {
+            return nullptr;
+        }
+
+        // Mixed enums and bit-width integers take part through their numeric representation.
+        const auto numericOperand = [](const std::shared_ptr<TypeRef> &type) {
+            const auto base = type->IsEnum() ? (type->elementType ? type->elementType : BuiltinType::Long()) : type;
+            if (base->kind != TypeRef::Kind::Bit && base->kind != TypeRef::Kind::UnsignedBit) {
+                return base;
+            }
+            constexpr uint32_t longBits = std::numeric_limits<uint32_t>::digits;
+            if (base->fixedLength > longBits) {
+                return base->IsUnsigned() ? BuiltinType::UnsignedInt64() : BuiltinType::Integer64();
+            }
+            return base->fixedLength == longBits && base->IsUnsigned() ? BuiltinType::UnsignedLong() : BuiltinType::Long();
+        };
+        return CommonNumericType(numericOperand(left), numericOperand(right));
     }
 
     inline std::shared_ptr<TypeRef> TypeSystem::UnaryResultType(TokenKind op, const TypeRef &operand) const {
