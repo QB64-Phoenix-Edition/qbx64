@@ -1,0 +1,13 @@
+bump 12
+bump 12
+variables 2,3
+bump 10
+bump 20
+slot 10
+bump 20
+nested slot 20
+function 5
+evaluations 2,1
+right changed
+text left,right
+const 2

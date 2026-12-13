@@ -7046,7 +7046,8 @@ namespace QBC {
 
         if (needsByRefTemps) {
             std::ostringstream lambda;
-            lambda << "([&]() {";
+            // Preserve a BYREF function's result slot through the temporary arguments.
+            lambda << (procSymbol->returnByRef ? "([&]() -> decltype(auto) {" : "([&]() {");
             for (const auto &arg : builtArgs) {
                 if (!arg.second.empty()) {
                     lambda << " " << arg.second;
@@ -8144,7 +8145,9 @@ namespace QBC {
                 sink.Error("_IIF requires exactly 3 arguments", call.location);
                 return "0";
             }
-            return "((" + GenExpr(*call.args[0]) + ") ? (" + GenExpr(*call.args[1]) + ") : (" + GenExpr(*call.args[2]) + "))";
+            const std::string resultType = call.type ? call.type->CppTypeName() : "int32_t";
+            const auto value = [&](const Expr &branch) { return "static_cast<" + resultType + ">(" + GenExpr(branch) + ")"; };
+            return "((" + GenExpr(*call.args[0]) + ") ? " + value(*call.args[1]) + " : " + value(*call.args[2]) + ")";
         }
         if (call.builtinId == BuiltinId::Embedded && call.args.size() == 1) {
             return "FUNC__EMBEDDED(" + GenExpr(*call.args[0]) + ")";

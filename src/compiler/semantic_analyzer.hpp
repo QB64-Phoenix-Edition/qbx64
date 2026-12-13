@@ -36,6 +36,7 @@
 #include <memory>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace QBC {
@@ -382,12 +383,16 @@ namespace QBC {
         // Ensure lvalue is assignable (variable, array element, or member).
         bool CheckLvalue(const Expr &expr);
 
+        [[nodiscard]] static std::pair<const VariableExpr *, std::string> DottedVariablePath(const MemberExpr &member);
+        [[nodiscard]] bool HasAddressableStorage(const Expr &expr);
+        void ValidateStorageAddressArgument(BuiltinId id, std::string_view name, const Expr *arg, const SourceLocation &loc);
+
         // Returns true if the expression denotes a const variable/parameter or a member/index
         // of a const object. Used to reject assignment and non-const BYREF binding.
         [[nodiscard]] bool IsConstExpression(const Expr &expr) const;
 
-        // Check if an expression is valid as a BYREF argument (more lenient than CheckLvalue).
-        bool IsByRefArgumentValid(const Expr &expr, const ParamSpec &param, bool isSubCall = false);
+        // Validate BYREF binding, including function results copied to a temporary.
+        void ValidateByRefArgument(const Expr &expr, const ParamSpec &param);
 
         // Returns true if the expression is an lvalue that can be bound to a BYREF
         // parameter: a variable, array element, member, whole-array reference, or
@@ -1318,55 +1323,13 @@ namespace QBC {
     }
 
     inline std::shared_ptr<TypeRef> SemanticAnalyzer::CommonMathType(const std::vector<ExprPtr> &args) const {
-        std::shared_ptr<TypeRef> result = BuiltinType::Single();
-        bool hasResult = false;
+        std::shared_ptr<TypeRef> result;
         for (const ExprPtr &arg : args) {
-            if (!arg || !arg->type || !arg->type->IsNumeric()) {
-                continue;
-            }
-
-            std::shared_ptr<TypeRef> candidate = arg->type;
-            // Small integer types are promoted to LONG for mixed-type arithmetic.
-            if (candidate->IsInteger()) {
-                switch (candidate->kind) {
-                case TypeRef::Kind::Byte:
-                case TypeRef::Kind::UnsignedByte:
-                case TypeRef::Kind::Integer:
-                case TypeRef::Kind::UnsignedInteger:
-                case TypeRef::Kind::Long:
-                    candidate = BuiltinType::Long();
-                    break;
-                case TypeRef::Kind::UnsignedLong:
-                    candidate = BuiltinType::UnsignedLong();
-                    break;
-                case TypeRef::Kind::Integer64:
-                case TypeRef::Kind::Offset:
-                    candidate = BuiltinType::Integer64();
-                    break;
-                case TypeRef::Kind::UnsignedInteger64:
-                case TypeRef::Kind::UnsignedOffset:
-                    candidate = BuiltinType::UnsignedInt64();
-                    break;
-                default:
-                    break;
-                }
-            }
-
-            if (!hasResult) {
-                result = candidate;
-                hasResult = true;
-                continue;
-            }
-
-            const int rankA = types.NumericRank(*result);
-            const int rankB = types.NumericRank(*candidate);
-            if (rankB > rankA) {
-                result = candidate;
-            } else if (rankB == rankA && !result->IsUnsigned() && candidate->IsUnsigned()) {
-                result = candidate;
+            if (arg && arg->type && arg->type->IsNumeric()) {
+                result = types.CommonNumericType(result, arg->type);
             }
         }
-        return result;
+        return result ? result : BuiltinType::Single();
     }
 
     inline bool SemanticAnalyzer::IsSingleLeadingUnderscore(std::string_view name) {
@@ -2273,73 +2236,109 @@ namespace QBC {
         return false;
     }
 
-    // Check if an expression is valid as a BYREF argument.
-    // Non-string BYREF parameters accept lvalues, arithmetic expressions, literals,
-    // and value-returning function calls; the C++ backend emits a temporary variable
-    // when the expression is not a direct lvalue.
-    // STRING BYREF parameters accept any string expression because the compiler emits a temporary DString.
-    // CONST variables/expressions are allowed for non-const BYREF scalars: the backend creates a
-    // temporary copy. CONST arrays cannot bind to non-const BYREF array parameters because a
-    // deep copy would be required.
-    inline bool SemanticAnalyzer::IsByRefArgumentValid(const Expr &expr, const ParamSpec &param, bool isSubCall) {
-        (void)isSubCall;
-        const TypeRef paramType = param.type ? *param.type : TypeRef{};
-
-        // A const array may not bind to a non-const BYREF array parameter (it would require
-        // a deep copy). For scalars, CONST actuals are allowed: the backend emits a temporary
-        // copy so the original cannot be modified.
-        if (!param.byVal && !param.isConst && IsConstExpression(expr) && paramType.IsArray()) {
-            return false;
+    inline std::pair<const VariableExpr *, std::string> SemanticAnalyzer::DottedVariablePath(const MemberExpr &member) {
+        std::string suffix;
+        const Expr *base = &member;
+        while (const auto *part = dynamic_cast<const MemberExpr *>(base)) {
+            suffix = "." + part->member + suffix;
+            base = part->object.get();
         }
+        const auto *var = dynamic_cast<const VariableExpr *>(base);
+        return {var, var ? var->name + suffix : std::string{}};
+    }
 
-        if (paramType.IsString()) {
-            return expr.type && expr.type->IsString();
-        }
-
-        if (dynamic_cast<const VariableExpr *>(&expr)) {
-            return true;
-        }
-
-        if (dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
-            return true;
-        }
-
-        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            // _IIF returns a value, not an lvalue - can't bind to BYREF
-            if (call->builtinId == BuiltinId::Iif) {
+    inline bool SemanticAnalyzer::HasAddressableStorage(const Expr &expr) {
+        if (const auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (var->builtinId != BuiltinId::None) {
                 return false;
             }
-            // Array element access via () is a valid lvalue
-            if (symbols.Lookup(call->name, SymbolKind::Array)) {
+            const Symbol *symbol = LookupNamedReference(var->name).symbol;
+            if (!symbol) {
+                return false;
+            }
+            if (symbol->kind == SymbolKind::Variable || symbol->kind == SymbolKind::Array) {
                 return true;
             }
-            // Functions returning BYREF are valid
-            if (Symbol *symbol = symbols.LookupSubOrFunction(call->name)) {
-                if (symbol->kind == SymbolKind::Function && symbol->returnByRef) {
+            if (symbol->kind == SymbolKind::Function) {
+                const bool isResultVariable = inFunction && QBX::String::ToUpper(currentFunctionName) == QBX::String::ToUpper(symbol->name);
+                return isResultVariable || symbol->returnByRef;
+            }
+            return false;
+        }
+        if (const auto *index = dynamic_cast<const IndexExpr *>(&expr)) {
+            if (index->isDottedCall) {
+                const Symbol *symbol = symbols.LookupSubOrFunction(index->dottedCallName);
+                return symbol && symbol->kind == SymbolKind::Function && symbol->returnByRef;
+            }
+            return index->object ? HasAddressableStorage(*index->object) : LookupArray(index->name) != nullptr;
+        }
+        if (const auto *member = dynamic_cast<const MemberExpr *>(&expr)) {
+            const auto [base, name] = DottedVariablePath(*member);
+            if (base) {
+                if (base == member->object.get() && types.FindEnum(QBX::String::ToUpper(base->name))) {
+                    return false;
+                }
+                if (symbols.Lookup(name, SymbolKind::Variable) || symbols.Lookup(name, SymbolKind::Array)) {
                     return true;
                 }
             }
-            // Value-returning function calls and SUB-call arguments may be passed as
-            // temporaries; the C++ backend emits a by-reference temporary when needed.
-            return true;
+            return member->object && HasAddressableStorage(*member->object);
         }
-
-        // Arithmetic and unary expressions are allowed as temporaries in any call context.
-        if (dynamic_cast<const BinaryExpr *>(&expr) || dynamic_cast<const UnaryExpr *>(&expr)) {
-            return true;
+        if (const auto *call = dynamic_cast<const CallExpr *>(&expr); call && call->builtinId == BuiltinId::None) {
+            if (LookupArray(call->name)) {
+                return true;
+            }
+            const Symbol *symbol = symbols.LookupSubOrFunction(call->name);
+            return symbol && symbol->kind == SymbolKind::Function && symbol->returnByRef;
         }
-
-        // Numeric literals and simple arithmetic expressions can be passed to BYREF
-        // parameters; the C++ backend emits a temporary variable for non-lvalues.
-        if (dynamic_cast<const IntLiteralExpr *>(&expr) || dynamic_cast<const FloatLiteralExpr *>(&expr)) {
-            return true;
-        }
-
-        if (paramType.kind == TypeRef::Kind::Any && dynamic_cast<const StringLiteralExpr *>(&expr)) {
-            return true;
-        }
-
         return false;
+    }
+
+    inline void SemanticAnalyzer::ValidateStorageAddressArgument(BuiltinId id, std::string_view name, const Expr *arg, const SourceLocation &loc) {
+        if (id != BuiltinId::Offset && id != BuiltinId::Varptr && id != BuiltinId::VarptrDollar) {
+            return;
+        }
+        if (!arg || !HasAddressableStorage(*arg)) {
+            sink.Error("Argument to '" + std::string(name) + "' must refer to addressable storage", arg ? arg->location : loc);
+        }
+    }
+
+    inline void SemanticAnalyzer::ValidateByRefArgument(const Expr &expr, const ParamSpec &param) {
+        const TypeRef paramType = param.type ? *param.type : TypeRef{};
+        const TypeRef *argType = expr.type.get();
+        const bool isCall = dynamic_cast<const CallExpr *>(&expr) != nullptr;
+
+        // A function result must be convertible to the scalar type of its temporary.
+        const bool typedScalar = !param.isArray && !paramType.IsArray() && paramType.kind != TypeRef::Kind::Any && paramType.kind != TypeRef::Kind::Unknown;
+        if (isCall && typedScalar && argType && argType->kind != TypeRef::Kind::Unknown && !types.IsConvertible(*argType, paramType) &&
+            (expr.parenthesized || !IsByRefLvalue(expr))) {
+            sink.Error("Type mismatch for BYREF parameter '" + param.name + "': expected " + paramType.TypeName() + ", got " + argType->TypeName(),
+                       expr.location);
+            return;
+        }
+
+        bool canBind;
+        if (paramType.IsString()) {
+            canBind = argType && argType->IsString();
+        } else {
+            const bool variableAccess =
+                dynamic_cast<const VariableExpr *>(&expr) || dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr);
+            const bool arithmetic = dynamic_cast<const BinaryExpr *>(&expr) || dynamic_cast<const UnaryExpr *>(&expr);
+            const bool numericLiteral = dynamic_cast<const IntLiteralExpr *>(&expr) || dynamic_cast<const FloatLiteralExpr *>(&expr);
+            const bool anyStringLiteral = paramType.kind == TypeRef::Kind::Any && dynamic_cast<const StringLiteralExpr *>(&expr);
+            canBind = variableAccess || isCall || arithmetic || numericLiteral || anyStringLiteral;
+        }
+
+        // Binding a const array to a mutable parameter would require a deep copy.
+        const bool constArrayNeedsCopy = paramType.IsArray() && !param.isConst && IsConstExpression(expr);
+        if (!canBind || constArrayNeedsCopy) {
+            sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", expr.location);
+            return;
+        }
+
+        if (!param.isConst) {
+            WarnByRefTemporary(&expr, param, expr.location);
+        }
     }
 
     inline bool SemanticAnalyzer::IsByRefLvalue(const Expr &expr) const {
@@ -2589,8 +2588,9 @@ namespace QBC {
             sink.Warning("literal passed to BYREF parameter '" + param.name + "' will not affect the caller", loc);
         } else if (dynamic_cast<const BinaryExpr *>(arg) || dynamic_cast<const UnaryExpr *>(arg) || dynamic_cast<const CastExpr *>(arg)) {
             sink.Warning("expression passed to BYREF parameter '" + param.name + "' will not affect the caller", loc);
-        } else if (dynamic_cast<const CallExpr *>(arg)) {
-            sink.Warning("function result passed to BYREF parameter '" + param.name + "' will not affect the caller", loc);
+        } else if (const auto *call = dynamic_cast<const CallExpr *>(arg)) {
+            const std::string_view kind = call->builtinId == BuiltinId::Iif ? "conditional expression" : "function result";
+            sink.Warning(std::string(kind) + " passed to BYREF parameter '" + param.name + "' will not affect the caller", loc);
         } else if (lvalue && arg->type && !TypesMatchForByRef(*param.type, *arg->type)) {
             sink.Warning("type mismatch for BYREF parameter '" + param.name + "'; a temporary copy will be used", loc);
         } else {
@@ -3139,18 +3139,8 @@ namespace QBC {
                     continue;
                 }
             }
-            // QBX64: BYREF parameters accept literals/expressions by creating temporaries,
-            // matching QB64-PE. Reject only values that cannot be turned into a temp.
             if (!param.byVal && arg) {
-                if (!IsByRefArgumentValid(*arg, param, true)) {
-                    if (auto *innerCall = dynamic_cast<const CallExpr *>(arg.get()); innerCall && innerCall->builtinId == BuiltinId::Iif) {
-                        sink.Error("BYREF argument must be assignable expression", arg->location);
-                    } else {
-                        sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);
-                    }
-                } else if (!param.isConst) {
-                    WarnByRefTemporary(arg.get(), param, arg->location);
-                }
+                ValidateByRefArgument(*arg, param);
             }
         }
 
@@ -3164,6 +3154,10 @@ namespace QBC {
             if (maxArgs >= 0 && static_cast<int32_t>(call.args.size()) > maxArgs) {
                 sink.Error("Built-in statement '" + call.name + "' accepts at most " + std::to_string(maxArgs) + " argument(s)", call.location);
                 return;
+            }
+
+            if (call.args.size() == 1) {
+                ValidateStorageAddressArgument(call.builtinId, call.name, call.args.front().get(), call.location);
             }
 
             if (call.builtinId == BuiltinId::Absolute) {
@@ -5475,20 +5469,20 @@ namespace QBC {
             }
             case BuiltinId::Iif: {
                 analyzeArgs();
-                if (call.args.size() != 3) {
-                    sink.Error("_IIF requires exactly 3 arguments", call.location);
+                if (call.args.size() != 3 || !call.args[0] || !call.args[1] || !call.args[2]) {
+                    sink.Error("'_IIF' requires a condition and two branch expressions", call.location);
                     call.type = BuiltinType::Single();
                     return;
                 }
-                if (call.args[1] && call.args[2] && call.args[1]->type && call.args[2]->type) {
-                    if (call.args[1]->type->kind == call.args[2]->type->kind) {
-                        call.type = call.args[1]->type;
-                    } else {
-                        call.type = types.BinaryResultType(*call.args[1]->type, TokenKind::Eq, *call.args[2]->type);
-                    }
-                }
+                const auto &trueType = call.args[1]->type;
+                const auto &falseType = call.args[2]->type;
+                call.type = types.ConditionalResultType(trueType, falseType);
                 if (!call.type) {
-                    sink.Error("Type mismatch in _IIF branches", call.location);
+                    if (trueType && falseType) {
+                        sink.Error("Type mismatch in '_IIF' branches: got " + trueType->TypeName() + " and " + falseType->TypeName(), call.location);
+                    } else {
+                        sink.Error("Cannot determine the branch types of '_IIF'", call.location);
+                    }
                     call.type = BuiltinType::Single();
                 }
                 return;
@@ -5524,14 +5518,6 @@ namespace QBC {
                     call.type = BuiltinType::Long();
                 }
                 return;
-            }
-            case BuiltinId::Offset: {
-                if (call.args.size() == 1 && call.args[0]) {
-                    AnalyzeExpr(*call.args[0]);
-                    call.type = BuiltinType::UnsignedInt64();
-                    return;
-                }
-                break;
             }
             case BuiltinId::Mem:
             case BuiltinId::MemElement: {
@@ -5754,6 +5740,9 @@ namespace QBC {
             default: {
                 // Simple builtins: analyze arguments and use the registry's return type.
                 analyzeArgs();
+                if (call.args.size() == 1) {
+                    ValidateStorageAddressArgument(builtin->id, call.name, call.args.front().get(), call.location);
+                }
                 if (auto mathType = ResolveMathReturnType(builtin->id, call.args)) {
                     call.type = mathType;
                     return;
@@ -5827,18 +5816,8 @@ namespace QBC {
                     continue;
                 }
             }
-            // QBX64: BYREF parameters accept literals/expressions by creating temporaries,
-            // matching QB64-PE. Reject only values that cannot be turned into a temp.
             if (!param.byVal && arg) {
-                if (!IsByRefArgumentValid(*arg, param, false)) {
-                    if (auto *innerCall = dynamic_cast<const CallExpr *>(arg.get()); innerCall && innerCall->builtinId == BuiltinId::Iif) {
-                        sink.Error("BYREF argument must be assignable expression", arg->location);
-                    } else {
-                        sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);
-                    }
-                } else if (!param.isConst) {
-                    WarnByRefTemporary(arg.get(), param, arg->location);
-                }
+                ValidateByRefArgument(*arg, param);
             }
         }
 
@@ -6167,14 +6146,9 @@ namespace QBC {
         // dotted FUNCTION or a multi-part dotted scalar variable) is not a UDT member access.
         // We must resolve this BEFORE calling AnalyzeExpr(*mem.object) to avoid implicitly
         // declaring the base name as a scalar variable, which breaks OPTION _EXPLICIT and ERASE.
-        std::string fullDottedName = "." + mem.member;
-        Expr *currentExpr = mem.object.get();
-        while (auto *m = dynamic_cast<MemberExpr *>(currentExpr)) {
-            fullDottedName = "." + m->member + fullDottedName;
-            currentExpr = m->object.get();
-        }
-        if (auto *baseVar = dynamic_cast<VariableExpr *>(currentExpr)) {
-            if (currentExpr == mem.object.get()) {
+        const auto [baseVar, possibleFullName] = DottedVariablePath(mem);
+        if (baseVar) {
+            if (baseVar == mem.object.get()) {
                 std::string baseUpper = QBX::String::ToUpper(baseVar->name);
                 if (const EnumInfo *enumInfo = types.FindEnum(baseUpper)) {
                     const EnumMemberInfo *mInfo = enumInfo->FindMember(mem.member);
@@ -6185,7 +6159,6 @@ namespace QBC {
                     return;
                 }
             }
-            std::string possibleFullName = baseVar->name + fullDottedName;
             std::string upper = QBX::String::ToUpper(possibleFullName);
             if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Variable)) {
                 mem.type = sym->type;

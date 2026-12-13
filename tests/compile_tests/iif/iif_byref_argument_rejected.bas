@@ -1,9 +1,0 @@
-FUNCTION Slot BYREF AS INTEGER
-END FUNCTION
-
-SUB Touch (BYREF x AS INTEGER)
-    x = x + 1
-END SUB
-
-CALL Touch(_IIF(-1, Slot(), 0))
-SYSTEM

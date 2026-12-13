@@ -32,6 +32,8 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
 
 ### Key Architectural Learnings & Pitfalls
 
+- The `_IIF` conditional binds to a `BYREF` parameter through a typed temporary, even when the selected branch returns a reference. Resolve its common branch type with numeric or string promotion and emit the value conversion in each arm of the C++ conditional. This keeps both lazy evaluation and the type of `AS ANY` temporaries accurate. Address operators check for backing storage during semantic analysis. If the receiving function returns `BYREF`, the generated lambda preserves that reference to its result slot. [Issue #16](https://github.com/QB64-Phoenix-Edition/qbx64/issues/16)
+
 - QuickBASIC 4.5, PDS 7.1, and VBDOS 1.0 accept spaces and tabs within both orders of the two-character comparisons. QBX64 shares this rule between the BASIC lexer, preprocessor, and formatter. Keep the full original token span for `DATA` source slices and preserve its payload during formatting. [Issue #15](https://github.com/QB64-Phoenix-Edition/qbx64/issues/15)
 
 - Matching reference suffixes select existing storage in QuickBASIC 4.5, PDS 7.1, and VBDOS 1.0. Semantic analysis records the declared name on the alias so code generation uses the same scalar, field, or array. Keeping the alias spelling after lookup could create a second array in a procedure, including when passing the whole array by reference. Exact array matches retain source spelling for diagnostics. A bare `$` matches fixed-length strings and a sized suffix requires the exact length. [Issue #13](https://github.com/QB64-Phoenix-Edition/qbx64/issues/13)

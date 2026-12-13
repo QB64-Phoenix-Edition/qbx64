@@ -1,0 +1,4 @@
+iif_byref_invalid_argument.bas:3:13: error: Type mismatch for BYREF parameter 'n': expected INTEGER, got STRING
+iif_byref_invalid_argument.bas:4:18: error: Type mismatch for BYREF parameter 'n': expected INTEGER, got STRING
+iif_byref_invalid_argument.bas:5:19: error: Type mismatch for BYREF parameter 's': expected STRING, got INTEGER
+iif_byref_invalid_argument.bas:6:1: error: '_IIF(...)' is not an assignable expression
