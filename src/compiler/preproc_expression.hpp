@@ -7,6 +7,7 @@
 // Supports integer arithmetic, string literals, boolean operators (AND/OR/NOT),
 // comparisons, and parentheses.
 
+#include "comparison_operator.hpp"
 #include "diagnostics.hpp"
 #include "keywords.hpp"
 #include "preproc_presets.hpp"
@@ -290,32 +291,30 @@ namespace QBC {
                     ++i;
                     continue;
                 }
+                if (const auto comparison = MatchCompoundComparison(expr, i)) {
+                    TokenKind kind = TokenKind::NotEq;
+                    if (comparison->kind == QBC::TokenKind::LtEq) {
+                        kind = TokenKind::Le;
+                    } else if (comparison->kind == QBC::TokenKind::GtEq) {
+                        kind = TokenKind::Ge;
+                    }
+                    tokens.push_back(MakeToken(kind));
+                    i = comparison->end;
+                    continue;
+                }
                 if (c == '=') {
                     tokens.push_back(MakeToken(TokenKind::Eq));
                     ++i;
                     continue;
                 }
                 if (c == '<') {
-                    if (i + 1 < n && expr[i + 1] == '>') {
-                        tokens.push_back(MakeToken(TokenKind::NotEq));
-                        i += 2;
-                    } else if (i + 1 < n && expr[i + 1] == '=') {
-                        tokens.push_back(MakeToken(TokenKind::Le));
-                        i += 2;
-                    } else {
-                        tokens.push_back(MakeToken(TokenKind::Lt));
-                        ++i;
-                    }
+                    tokens.push_back(MakeToken(TokenKind::Lt));
+                    ++i;
                     continue;
                 }
                 if (c == '>') {
-                    if (i + 1 < n && expr[i + 1] == '=') {
-                        tokens.push_back(MakeToken(TokenKind::Ge));
-                        i += 2;
-                    } else {
-                        tokens.push_back(MakeToken(TokenKind::Gt));
-                        ++i;
-                    }
+                    tokens.push_back(MakeToken(TokenKind::Gt));
+                    ++i;
                     continue;
                 }
 

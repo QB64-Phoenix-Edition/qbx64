@@ -32,6 +32,8 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
 
 ### Key Architectural Learnings & Pitfalls
 
+- QuickBASIC 4.5, PDS 7.1, and VBDOS 1.0 accept spaces and tabs within both orders of the two-character comparisons. QBX64 shares this rule between the BASIC lexer, preprocessor, and formatter. Keep the full original token span for `DATA` source slices and preserve its payload during formatting. [Issue #15](https://github.com/QB64-Phoenix-Edition/qbx64/issues/15)
+
 - Matching reference suffixes select existing storage in QuickBASIC 4.5, PDS 7.1, and VBDOS 1.0. Semantic analysis records the declared name on the alias so code generation uses the same scalar, field, or array. Keeping the alias spelling after lookup could create a second array in a procedure, including when passing the whole array by reference. Exact array matches retain source spelling for diagnostics. A bare `$` matches fixed-length strings and a sized suffix requires the exact length. [Issue #13](https://github.com/QB64-Phoenix-Edition/qbx64/issues/13)
 
 - `TRUE` and `FALSE` are read-only preprocessor symbols with values `-1` and `0`. Keeping them as identifiers lets both forms of `DEFINED` and `UNDEFINED` look up the names. QBX64 skips the guard `$IF FALSE = UNDEFINED AND TRUE = UNDEFINED THEN`, so BASIC code that needs these `CONST` declarations must place them outside the guard. [Issue #14](https://github.com/QB64-Phoenix-Edition/qbx64/issues/14)
