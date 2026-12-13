@@ -650,6 +650,72 @@ TEST_CASE("formatter/format_toggle_requires_comment", "[formatter]") {
     CHECK(formatted.find("PRINT 1 + 2\n") != std::string::npos);
 }
 
+TEST_CASE("formatter/spaced_relational_operators", "[formatter]") {
+    const auto &cfg = QBC::Test::GetConfig();
+    const auto fixtures = cfg.compileTestsDir / "preprocessor";
+    const auto dir = MakeCliWorkDir("spaced_relational_operators");
+    const auto source = fixtures / "spaced_relational_operators.bas";
+    const auto formatted = dir / "formatted.bas";
+    const auto formattedAgain = dir / "formatted_again.bas";
+    const auto exe = dir / (cfg.isWindows ? "formatted.exe" : "formatted");
+
+    SECTION("Canonicalize comparisons while preserving DATA, strings and comments") {
+        const auto result = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-y", source.string(), "-o", formatted.string()}, dir);
+        INFO(result.output);
+        REQUIRE(result.exitCode == 0);
+        const auto text = QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(formatted));
+        CHECK(text.find("$LET DISTINCT = 'a < = b' <> 'a <= b'") != std::string::npos);
+        CHECK(text.find("CASE IS >= 1") != std::string::npos);
+        CHECK(text.find("DATA < \t=, _\n    ><, \"a < = b\": IF a <= 3") != std::string::npos);
+        CHECK(text.find("DATA value _ ' underscore belongs to the DATA item\nIF a >= 1 THEN READ rawUnderscore$") != std::string::npos);
+        CHECK(text.find("' < = and = >") != std::string::npos);
+        CHECK(text.find("REM Keep < = and = > in this comment") != std::string::npos);
+
+        const auto again = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-y", formatted.string(), "-o", formattedAgain.string()}, dir);
+        INFO(again.output);
+        REQUIRE(again.exitCode == 0);
+        CHECK(QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(formattedAgain)) == text);
+
+        const auto compile = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-x", formatted.string(), "-o", exe.string()}, dir);
+        INFO(compile.output);
+        REQUIRE(compile.exitCode == 0);
+        const auto run = QBC::Test::RunProcessAndCapture({exe.string()}, dir);
+        CHECK(run.exitCode == 0);
+        CHECK(QBC::Test::NormalizeLineEndings(run.output) ==
+              QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(fixtures / "spaced_relational_operators.output")));
+    }
+
+    SECTION("AutoLayout=false preserves comparison spelling") {
+        const auto result =
+            QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-y", "-f:AutoLayout=false", source.string(), "-o", formatted.string()}, dir);
+        INFO(result.output);
+        REQUIRE(result.exitCode == 0);
+        const auto text = QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(formatted));
+        CHECK(text.find("$LET AT_LEAST = 2 >\t= 3") != std::string::npos);
+        CHECK(text.find("IF a =< 3") != std::string::npos);
+    }
+}
+
+TEST_CASE("cli/relational_operator_boundaries", "[cli]") {
+    const auto &cfg = QBC::Test::GetConfig();
+    const auto dir = MakeCliWorkDir("relational_operator_boundaries");
+    const auto source = dir / "invalid_comparison.bas";
+
+    for (const char *op : {"= =", "< <", "> >", "< = >", "<\f=", "<\v=", "<\n=", "< _\n=", "< ' comment\n=", "< : ="}) {
+        CAPTURE(op);
+        const std::string condition = std::string("1 ") + op + " 1 THEN\n_ECHO \"unexpected\"\n";
+        REQUIRE(QBC::Test::WriteAllText(source, "IF " + condition + "END IF\nSYSTEM\n"));
+        const auto basic = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-k", source.string()}, dir);
+        INFO(basic.output);
+        CHECK(basic.exitCode != 0);
+
+        REQUIRE(QBC::Test::WriteAllText(source, "$IF " + condition + "$END IF\nSYSTEM\n"));
+        const auto preprocessor = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-k", source.string()}, dir);
+        INFO(preprocessor.output);
+        CHECK(preprocessor.exitCode != 0);
+    }
+}
+
 TEST_CASE("cli/multifile_metadata_merge", "[cli]") {
     auto &cfg = QBC::Test::GetConfig();
     std::filesystem::path dir = MakeCliWorkDir("multifile_metadata_merge");

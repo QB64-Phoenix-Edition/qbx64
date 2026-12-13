@@ -17,6 +17,7 @@
 //    Newline tokens so the parser never sees raw comment text.
 
 #include "builtins.hpp"
+#include "comparison_operator.hpp"
 #include "diagnostics.hpp"
 #include "keywords.hpp"
 #include <charconv>
@@ -542,6 +543,13 @@ namespace QBC {
             return Token(kind, std::move(text), start);
         };
 
+        if (const auto comparison = MatchCompoundComparison(source, start.offset)) {
+            while (pos < comparison->end) {
+                AdvanceChar();
+            }
+            return makeToken(comparison->kind, std::string(source.substr(start.offset, pos - start.offset)));
+        }
+
         switch (c) {
         case ':':
             return makeToken(TokenKind::Colon, ":");
@@ -573,16 +581,6 @@ namespace QBC {
         case ';':
             return makeToken(TokenKind::Semicolon, ";");
         case '=':
-            if (!IsAtEnd() && PeekChar() == '<') {
-                AdvanceChar();
-                // Legacy '=<' (same as '<=')
-                return makeToken(TokenKind::LtEq, "=<");
-            }
-            if (!IsAtEnd() && PeekChar() == '>') {
-                AdvanceChar();
-                // Legacy '=>' (same as '>=')
-                return makeToken(TokenKind::GtEq, "=>");
-            }
             return makeToken(TokenKind::Eq, "=");
         case '\\':
             return makeToken(TokenKind::Backslash, "\\");
@@ -599,29 +597,12 @@ namespace QBC {
         case '%':
             return makeToken(TokenKind::Percent, "%");
         case '<':
-            if (!IsAtEnd() && PeekChar() == '=') {
-                AdvanceChar();
-                return makeToken(TokenKind::LtEq, "<=");
-            }
-            if (!IsAtEnd() && PeekChar() == '>') {
-                AdvanceChar();
-                return makeToken(TokenKind::NotEq, "<>");
-            }
             if (!IsAtEnd() && PeekChar() == '<') {
                 AdvanceChar();
                 return makeToken(TokenKind::Shl, "<<");
             }
             return makeToken(TokenKind::Lt, "<");
         case '>':
-            if (!IsAtEnd() && PeekChar() == '=') {
-                AdvanceChar();
-                return makeToken(TokenKind::GtEq, ">=");
-            }
-            if (!IsAtEnd() && PeekChar() == '<') {
-                AdvanceChar();
-                // Legacy '>< ' (same as '<>')
-                return makeToken(TokenKind::NotEq, "><");
-            }
             if (!IsAtEnd() && PeekChar() == '>') {
                 AdvanceChar();
                 return makeToken(TokenKind::Shr, ">>");

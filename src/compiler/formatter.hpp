@@ -13,6 +13,7 @@
 #include "ast.hpp"
 #include "builtin_constants.hpp"
 #include "builtins.hpp"
+#include "comparison_operator.hpp"
 #include "diagnostics.hpp"
 #include "keywords.hpp"
 #include "preproc_presets.hpp"
@@ -99,6 +100,7 @@ namespace QBC {
                 const LineIndentDelta delta = ApplyBlockTransitions(group.tokens, blockStack);
                 const int32_t effectiveIndent = std::max<int32_t>(0, indentBefore - delta.preDedent);
 
+                bool inData = false;
                 for (std::size_t k = 0; k < group.lineTokens.size(); ++k) {
                     const PhysicalLine &phys = lines[group.startLine + k];
                     const std::vector<FmtToken> &toks = group.lineTokens[k];
@@ -111,7 +113,7 @@ namespace QBC {
                     }
 
                     const int32_t lineLevel = (k == 0) ? effectiveIndent : (effectiveIndent + 1);
-                    FormatPhysicalLine(phys, toks, lineLevel, group.isColonPayloadMeta, lineEnding, firstSeenIdentifiers, output);
+                    FormatPhysicalLine(phys, toks, lineLevel, group.isColonPayloadMeta, lineEnding, firstSeenIdentifiers, inData, output);
                 }
             }
 
@@ -332,13 +334,13 @@ namespace QBC {
                    upper == Keyword::K__SHR;
         }
 
-        static void ClassifyWordToken(FmtToken &tok, bool isPreprocCondLine) {
+        static void ClassifyWordToken(FmtToken &tok, bool isPreprocExpressionLine) {
             if (tok.afterDot) {
                 tok.kind = FmtTokKind::Identifier;
                 return;
             }
 
-            if (isPreprocCondLine) {
+            if (isPreprocExpressionLine) {
                 const TokenKind kw = LookupKeyword(tok.upper);
                 if (kw != TokenKind::Identifier) {
                     tok.kind = (kw == TokenKind::KwExtBuiltin) ? FmtTokKind::Builtin : FmtTokKind::Keyword;
@@ -397,9 +399,20 @@ namespace QBC {
             std::vector<FmtToken> tokens;
             std::size_t i = 0;
 
-            auto isPreprocCondLine = [&]() -> bool {
-                return !tokens.empty() && tokens[0].kind == FmtTokKind::Metacommand &&
-                       (tokens[0].kwKind == TokenKind::MetaIf || tokens[0].kwKind == TokenKind::MetaElseIf);
+            auto isPreprocExpressionLine = [&]() {
+                if (tokens.empty() || tokens.front().kind != FmtTokKind::Metacommand) {
+                    return false;
+                }
+                switch (tokens.front().kwKind) {
+                case TokenKind::MetaIf:
+                case TokenKind::MetaElseIf:
+                case TokenKind::MetaLet:
+                case TokenKind::MetaPrint:
+                case TokenKind::MetaWarning:
+                    return true;
+                default:
+                    return false;
+                }
             };
 
             auto readWs = [&]() -> std::string {
@@ -419,8 +432,8 @@ namespace QBC {
                 const char c = lineText[i];
                 const bool afterDot = !tokens.empty() && tokens.back().kind == FmtTokKind::Dot;
 
-                // Line comment starting with '
-                if (c == '\'') {
+                const bool isString = c == '"' || (c == '\'' && isPreprocExpressionLine());
+                if (c == '\'' && !isString) {
                     FmtToken tok;
                     tok.kind = FmtTokKind::Comment;
                     tok.wsBefore = std::move(ws);
@@ -429,11 +442,10 @@ namespace QBC {
                     break;
                 }
 
-                // String literal "..."
-                if (c == '"') {
+                if (isString) {
                     const std::size_t start = i++;
                     while (i < lineText.size()) {
-                        if (lineText[i] == '"') {
+                        if (lineText[i] == c) {
                             ++i;
                             break;
                         }
@@ -537,8 +549,8 @@ namespace QBC {
                     }
                 }
 
-                // Preprocessor architecture defines beginning with digits (e.g. 32BIT, 64BIT in $IF/$ELSEIF)
-                if (isPreprocCondLine() && QBX::String::IsDecimalDigit(c)) {
+                // Preprocessor architecture defines beginning with digits (32BIT, 64BIT).
+                if (isPreprocExpressionLine() && QBX::String::IsDecimalDigit(c)) {
                     std::size_t scan = i;
                     while (scan < lineText.size() && (QBX::String::IsAlphanumeric(lineText[scan]) || lineText[scan] == '_')) {
                         ++scan;
@@ -572,8 +584,8 @@ namespace QBC {
                         while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
                             ++i;
                         }
-                        // Support semantic version literals (e.g. 4.7.0) inside $IF / $ELSEIF
-                        while (isPreprocCondLine() && i + 1 < lineText.size() && lineText[i] == '.' && QBX::String::IsDecimalDigit(lineText[i + 1])) {
+                        // Support semantic version literals (e.g. 4.7.0) in preprocessor expressions.
+                        while (isPreprocExpressionLine() && i + 1 < lineText.size() && lineText[i] == '.' && QBX::String::IsDecimalDigit(lineText[i + 1])) {
                             ++i;
                             while (i < lineText.size() && QBX::String::IsDecimalDigit(lineText[i])) {
                                 ++i;
@@ -607,13 +619,13 @@ namespace QBC {
                     continue;
                 }
 
-                // Standalone line continuation marker _ at end of code
-                if (c == '_' && (i + 1 >= lineText.size() || (!QBX::String::IsAlphanumeric(lineText[i + 1]) && lineText[i + 1] != '_'))) {
+                // The lexer recognizes a continuation only after code and before a physical line break.
+                if (c == '_' && !tokens.empty()) {
                     std::size_t look = i + 1;
                     while (look < lineText.size() && (lineText[look] == ' ' || lineText[look] == '\t')) {
                         ++look;
                     }
-                    if (look >= lineText.size() || lineText[look] == '\'') {
+                    if (look == lineText.size()) {
                         FmtToken tok;
                         tok.kind = FmtTokKind::Continuation;
                         tok.wsBefore = std::move(ws);
@@ -660,24 +672,24 @@ namespace QBC {
                     tok.raw = std::move(fullWord);
                     tok.upper = QBX::String::ToUpper(tok.raw);
                     tok.afterDot = afterDot;
-                    ClassifyWordToken(tok, isPreprocCondLine());
+                    ClassifyWordToken(tok, isPreprocExpressionLine());
                     tokens.push_back(std::move(tok));
                     continue;
                 }
 
-                // Multi-char operators: <=, >=, <>
-                if (i + 1 < lineText.size()) {
-                    std::string_view two = lineText.substr(i, 2);
-                    if (two == "<=" || two == ">=" || two == "<>") {
-                        FmtToken tok;
-                        tok.kind = FmtTokKind::Operator;
-                        tok.wsBefore = std::move(ws);
-                        tok.raw.assign(two);
-                        tok.upper = tok.raw;
-                        i += 2;
-                        tokens.push_back(std::move(tok));
-                        continue;
-                    }
+                const auto comparison = MatchCompoundComparison(lineText, i);
+                const bool compactShift = (c == '<' || c == '>') && i + 1 < lineText.size() && lineText[i + 1] == c;
+                if (comparison || compactShift) {
+                    const std::size_t end = comparison ? comparison->end : i + 2;
+                    const std::string_view spelling = lineText.substr(i, end - i);
+                    FmtToken tok;
+                    tok.kind = FmtTokKind::Operator;
+                    tok.wsBefore = std::move(ws);
+                    tok.raw.assign(spelling);
+                    tok.upper.assign(comparison ? comparison->spelling : spelling);
+                    i = end;
+                    tokens.push_back(std::move(tok));
+                    continue;
                 }
 
                 // Single-char punctuation & operators
@@ -1237,6 +1249,8 @@ namespace QBC {
                 return std::string(LookupGlCamelName(tok.upper));
             case FmtTokKind::BuiltinConstant:
                 return tok.upper;
+            case FmtTokKind::Operator:
+                return opts.autoLayout ? tok.upper : tok.raw;
             case FmtTokKind::Identifier: {
                 const auto [it, inserted] = firstSeenIdentifiers.emplace(tok.upper, tok.raw);
                 (void)inserted;
@@ -1258,8 +1272,9 @@ namespace QBC {
         }
 
         void FormatPhysicalLine(const PhysicalLine &phys, const std::vector<FmtToken> &toks, int32_t indentLevel, bool isColonPayloadMeta,
-                                const std::string &lineEnding, std::unordered_map<std::string, std::string> &firstSeenIdentifiers, std::string &out) const {
-            if (opts.autoIndent) {
+                                const std::string &lineEnding, std::unordered_map<std::string, std::string> &firstSeenIdentifiers, bool &inData,
+                                std::string &out) const {
+            if (opts.autoIndent && !inData) {
                 const int32_t width = std::max<int32_t>(0, opts.autoIndentSize);
                 const std::size_t totalSpaces = static_cast<std::size_t>(std::max<int32_t>(0, indentLevel) * width);
                 out.append(totalSpaces, ' ');
@@ -1267,18 +1282,28 @@ namespace QBC {
                 out.append(toks[0].wsBefore);
             }
 
+            const bool basicLine = toks.front().kind != FmtTokKind::Metacommand;
             for (std::size_t idx = 0; idx < toks.size(); ++idx) {
+                const FmtToken &tok = toks[idx];
                 if (idx > 0) {
-                    if (opts.autoLayout) {
-                        const bool isProcParen = (toks[idx].kind == FmtTokKind::LParen) && IsProcDeclHeaderStart(toks, idx);
+                    if (opts.autoLayout && !inData) {
+                        const bool isProcParen = tok.kind == FmtTokKind::LParen && IsProcDeclHeaderStart(toks, idx);
                         if (NeedsSpaceBetween(toks, idx - 1, idx, isProcParen, isColonPayloadMeta)) {
                             out.push_back(' ');
                         }
                     } else {
-                        out.append(toks[idx].wsBefore);
+                        out.append(tok.wsBefore);
                     }
                 }
-                out.append(RenderTokenText(toks[idx], toks, idx, firstSeenIdentifiers));
+                if (inData) {
+                    // READ uses the original characters of each DATA item, including whitespace.
+                    out.append(tok.raw);
+                    out.append(tok.remTail);
+                    inData = tok.kind != FmtTokKind::Colon;
+                } else {
+                    out.append(RenderTokenText(tok, toks, idx, firstSeenIdentifiers));
+                    inData = basicLine && tok.kind == FmtTokKind::Keyword && tok.kwKind == TokenKind::KwData;
+                }
             }
 
             if (phys.hasEol) {

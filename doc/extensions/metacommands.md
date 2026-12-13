@@ -112,6 +112,12 @@ A conditional expression treats zero and empty strings as false and any
 nonzero integer or nonempty string as true. Use `+` to concatenate strings.
 Comparisons between ordinary strings and numbers produce a diagnostic.
 
+Preprocessor expressions use the same comparison spellings as BASIC
+expressions. `<=`, `>=`, and `<>` also accept `=<`, `=>`, and `><`,
+respectively. Spaces and tabs can separate the two characters on the same
+physical line. For example, `$IF VERSION > = 4.7.0 THEN` is equivalent to
+`$IF VERSION >= 4.7.0 THEN`.
+
 ### Function-Style `DEFINED()` and `UNDEFINED()` (QBX64 Extension)
 
 In baseline QB64-PE, testing whether a preprocessor variable has been defined requires binary relational comparisons against the `DEFINED` and `UNDEFINED` keywords:
