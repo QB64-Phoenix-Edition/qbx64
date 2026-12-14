@@ -65,90 +65,105 @@ static inline bool QBC_HandleError(int64_t stmtId, int32_t line, const char *inc
     return false;
 }
 
-// Per-statement error check.  Must be used inside a function that declares
-// QBC_RESUME_VARS() and provides a __qbc_resume_dispatch label.
-// External declaration for the globally emitted error dispatcher
+// Resolve a pending error and return true when the caller must use its resume label.
+[[maybe_unused, gnu::noinline]] static bool QBC_ErrorCheckSlow(int64_t stmtId, int32_t line, const char *includedFile, const char *mainFile,
+                                                               int64_t &resumeStmt, int64_t &retryStmt, int64_t &nextStmt, int64_t (*globalDispatch)(int64_t)) {
+    if (QBC_HandleError(stmtId, line, includedFile, mainFile, resumeStmt, retryStmt, nextStmt)) {
+        return true;
+    }
 
-#define QBC_ERROR_CHECK(stmtId, line, file, mainFile)                                                                                                          \
-    do {                                                                                                                                                       \
-        if (QBX::Error::IsPending()) {                                                                                                                         \
-            if (QBC_HandleError(stmtId, line, file, mainFile, __qbc_resume_stmt, __qbc_resume_retry_stmt, __qbc_resume_next_stmt)) {                           \
-                goto __qbc_resume_dispatch;                                                                                                                    \
-            }                                                                                                                                                  \
-            int64_t __qbc_err_action = QBC_GlobalErrorDispatch(QBX::Error::GetGotoLine());                                                                     \
-            if (__qbc_err_action == 1) {                                                                                                                       \
-                QBX::Error::SetHandling(false);                                                                                                                \
-                QBX::Error::SetErr(QBX::Error::Code::NoError);                                                                                                 \
-                __qbc_resume_stmt = __qbc_resume_next_stmt;                                                                                                    \
-                if (__qbc_resume_stmt != 0) {                                                                                                                  \
-                    goto __qbc_resume_dispatch;                                                                                                                \
-                }                                                                                                                                              \
-                QBX::Error::Raise(QBX::Error::Code::NoResume);                                                                                                 \
-            } else if (__qbc_err_action == 2) {                                                                                                                \
-                QBX::Error::SetHandling(false);                                                                                                                \
-                QBX::Error::SetErr(QBX::Error::Code::NoError);                                                                                                 \
-                __qbc_resume_stmt = __qbc_resume_retry_stmt;                                                                                                   \
-                if (__qbc_resume_stmt != 0) {                                                                                                                  \
-                    goto __qbc_resume_dispatch;                                                                                                                \
-                }                                                                                                                                              \
-                QBX::Error::Raise(QBX::Error::Code::NoResume);                                                                                                 \
-            } else if (__qbc_err_action < 0) {                                                                                                                 \
-                throw QBX::ResumeException(-__qbc_err_action);                                                                                                 \
-            }                                                                                                                                                  \
-            throw QBX::ResumeException(QBX::Error::GetGotoLine());                                                                                             \
-        }                                                                                                                                                      \
-        if (++QBX::Timer::EventTick > 1024) {                                                                                                                  \
-            QBX::Timer::EventTick = 0;                                                                                                                         \
-            for (auto __qbc_sig_inv = QBX::Signal::TryFire(); __qbc_sig_inv.handler; __qbc_sig_inv = QBX::Signal::TryFire()) {                                 \
-                int64_t __qbc_sig_action = 0;                                                                                                                  \
-                {                                                                                                                                              \
-                    struct __QbcSigGuard {                                                                                                                     \
-                        int64_t s;                                                                                                                             \
-                        ~__QbcSigGuard() {                                                                                                                     \
-                            QBX::Signal::EndHandler(s);                                                                                                        \
-                        }                                                                                                                                      \
-                    } __guard{__qbc_sig_inv.sig};                                                                                                              \
-                    __qbc_sig_action = __qbc_sig_inv.handler();                                                                                                \
-                }                                                                                                                                              \
-                if (__qbc_sig_action < 0) {                                                                                                                    \
-                    throw QBX::ResumeException(-__qbc_sig_action);                                                                                             \
-                }                                                                                                                                              \
-            }                                                                                                                                                  \
-            for (auto __qbc_uev_inv = QBX::UEvent::TryFire(); __qbc_uev_inv.handler; __qbc_uev_inv = QBX::UEvent::TryFire()) {                                 \
-                int64_t __qbc_uev_action = 0;                                                                                                                  \
-                {                                                                                                                                              \
-                    struct __QbcUevGuard {                                                                                                                     \
-                        int64_t c;                                                                                                                             \
-                        ~__QbcUevGuard() {                                                                                                                     \
-                            QBX::UEvent::EndHandler(c);                                                                                                        \
-                        }                                                                                                                                      \
-                    } __guard{__qbc_uev_inv.channel};                                                                                                          \
-                    __qbc_uev_action = __qbc_uev_inv.handler();                                                                                                \
-                }                                                                                                                                              \
-                if (__qbc_uev_action < 0) {                                                                                                                    \
-                    throw QBX::ResumeException(-__qbc_uev_action);                                                                                             \
-                }                                                                                                                                              \
-            }                                                                                                                                                  \
-            if (auto __qbc_timer_handler = QBX::Timer::TryFire()) {                                                                                            \
-                int64_t __qbc_timer_action = __qbc_timer_handler();                                                                                            \
-                if (__qbc_timer_action < 0) {                                                                                                                  \
-                    throw QBX::ResumeException(-__qbc_timer_action);                                                                                           \
-                }                                                                                                                                              \
-            }                                                                                                                                                  \
-            for (auto __qbc_strig_inv = QBX::InputState::StrigTryFire(); __qbc_strig_inv.handler; __qbc_strig_inv = QBX::InputState::StrigTryFire()) {         \
-                int64_t __qbc_strig_action = 0;                                                                                                                \
-                {                                                                                                                                              \
-                    struct __QbcStrigGuard {                                                                                                                   \
-                        int64_t idx;                                                                                                                           \
-                        ~__QbcStrigGuard() {                                                                                                                   \
-                            QBX::InputState::StrigEndHandler(idx);                                                                                             \
-                        }                                                                                                                                      \
-                    } __guard{__qbc_strig_inv.index};                                                                                                          \
-                    __qbc_strig_action = __qbc_strig_inv.handler();                                                                                            \
-                }                                                                                                                                              \
-                if (__qbc_strig_action < 0) {                                                                                                                  \
-                    throw QBX::ResumeException(-__qbc_strig_action);                                                                                           \
-                }                                                                                                                                              \
-            }                                                                                                                                                  \
-        }                                                                                                                                                      \
+    // The generated error handlers return these actions for the two unlabelled RESUME forms.
+    constexpr int64_t resumeNextAction = 1;
+    constexpr int64_t retryAction = 2;
+    const int64_t action = globalDispatch(QBX::Error::GetGotoLine());
+    if (action == resumeNextAction || action == retryAction) {
+        QBX::Error::SetHandling(false);
+        QBX::Error::SetErr(QBX::Error::Code::NoError);
+        resumeStmt = action == resumeNextAction ? nextStmt : retryStmt;
+        if (resumeStmt != 0) {
+            return true;
+        }
+        QBX::Error::Raise(QBX::Error::Code::NoResume);
+    } else if (action < 0) {
+        throw QBX::ResumeException(-action);
+    }
+    throw QBX::ResumeException(QBX::Error::GetGotoLine());
+}
+
+inline constexpr uint32_t QBC_EventPollThreshold = 1024;
+
+[[maybe_unused, gnu::noinline]] static void QBC_PollEvents() {
+    QBX::Timer::EventTick = 0;
+    for (auto invocation = QBX::Signal::TryFire(); invocation.handler; invocation = QBX::Signal::TryFire()) {
+        int64_t action = 0;
+        {
+            struct SignalGuard {
+                int64_t signal;
+
+                ~SignalGuard() {
+                    QBX::Signal::EndHandler(signal);
+                }
+            } guard{invocation.sig};
+
+            action = invocation.handler();
+        }
+        if (action < 0) {
+            throw QBX::ResumeException(-action);
+        }
+    }
+    for (auto invocation = QBX::UEvent::TryFire(); invocation.handler; invocation = QBX::UEvent::TryFire()) {
+        int64_t action = 0;
+        {
+            struct UEventGuard {
+                int64_t channel;
+
+                ~UEventGuard() {
+                    QBX::UEvent::EndHandler(channel);
+                }
+            } guard{invocation.channel};
+
+            action = invocation.handler();
+        }
+        if (action < 0) {
+            throw QBX::ResumeException(-action);
+        }
+    }
+    if (auto handler = QBX::Timer::TryFire()) {
+        const int64_t action = handler();
+        if (action < 0) {
+            throw QBX::ResumeException(-action);
+        }
+    }
+    for (auto invocation = QBX::InputState::StrigTryFire(); invocation.handler; invocation = QBX::InputState::StrigTryFire()) {
+        int64_t action = 0;
+        {
+            struct StrigGuard {
+                int64_t index;
+
+                ~StrigGuard() {
+                    QBX::InputState::StrigEndHandler(index);
+                }
+            } guard{invocation.index};
+
+            action = invocation.handler();
+        }
+        if (action < 0) {
+            throw QBX::ResumeException(-action);
+        }
+    }
+}
+
+// Clang reserves source-location space for the full macro body at each expansion.
+// Keep the statement checks and local jump here, with the longer paths in helpers.
+// clang-format off
+#define QBC_ERROR_CHECK(stmtId, line, file, mainFile) \
+    do { \
+        if (QBX::Error::IsPending() && QBC_ErrorCheckSlow(stmtId, line, file, mainFile, __qbc_resume_stmt, __qbc_resume_retry_stmt, \
+                                                        __qbc_resume_next_stmt, QBC_GlobalErrorDispatch)) { \
+            goto __qbc_resume_dispatch; \
+        } \
+        if (++QBX::Timer::EventTick > QBC_EventPollThreshold) { \
+            QBC_PollEvents(); \
+        } \
     } while (false)
+// clang-format on
