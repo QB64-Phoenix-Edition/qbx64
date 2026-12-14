@@ -1697,6 +1697,9 @@ namespace QBC {
         EmitLine("default: throw;");
         EmitLine("}");
         if (isMainModule) {
+            EmitLine("} catch (const QBX::EventReturnException& __qbc_event_e) {");
+            EmitLine("__qbc_resume_stmt = -__qbc_event_e.labelId;");
+            EmitLine("continue;");
             EmitLine("} catch (const QBX::System::RunRestartException& __qbc_run_e) {");
             EmitLine("QBX::IO::CloseAll();");
             EmitLine("QBX::DataStore::Restore(0);");
@@ -5827,13 +5830,28 @@ namespace QBC {
         EmitLine("__qbc_gosub_ret_" + id + ": ;");
     }
 
-    inline void CodeGenerator::GenReturn(const ReturnStmt &) {
-        if (InEventHandlerThunk()) {
-            EmitLine("return 0;");
+    inline void CodeGenerator::GenReturn(const ReturnStmt &ret) {
+        const bool inEventHandler = InEventHandlerThunk();
+        if (inEventHandler && ret.label) {
+            const std::string target = MangleLabel(*ret.label);
+            const auto label = std::ranges::find_if(currentProcLabels, [&](std::string_view name) { return MangleLabel(name) == target; });
+            if (label == currentProcLabels.end()) {
+                sink.Error("Label '" + *ret.label + "' not defined", ret.location);
+                return;
+            }
+            const int64_t labelId = EnsureErrorHandlerId(*label);
+            EmitLine("if (__qbc_gosub_stack.empty()) {");
+            EmitLine("throw QBX::EventReturnException{" + std::to_string(labelId) + "};");
+            EmitLine("}");
+            EmitLine("__qbc_gosub_stack.pop_back();");
+            EmitLine("goto " + target + ";");
             return;
         }
+
         EmitLine("if (__qbc_gosub_stack.empty()) {");
-        {
+        if (inEventHandler) {
+            EmitLine("return 0;");
+        } else {
             EmitLine("QBX::Error::Raise(QBX::Error::Code::ReturnWithoutGoSub);");
             EmitLine("QBX::Error::AbortUnhandled();");
         }

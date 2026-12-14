@@ -1,6 +1,7 @@
 #include "catch2/catch_amalgamated.hpp"
 #include "test_utils.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -772,6 +773,30 @@ TEST_CASE("cli/multifile_metadata_merge", "[cli]") {
 
     std::string generatedMainCpp = QBC::Test::ReadAllText(dir / "mod_main.bas.cpp");
     CHECK(generatedMainCpp.find("QBC_MAIN_INIT(2,") != std::string::npos);
+}
+
+TEST_CASE("cli/large_translation_unit", "[.large_program]") {
+    const auto &cfg = QBC::Test::GetConfig();
+    const auto dir = MakeCliWorkDir("large_translation_unit");
+    const auto source = dir / "many_statements.bas";
+    const auto exe = dir / (cfg.isWindows ? "many_statements.exe" : "many_statements");
+    constexpr int assignmentCount = 190'000;
+    constexpr int stressCompileTimeoutSeconds = 300;
+    std::string sourceText = "$CONSOLE:ONLY\n";
+    for (int assignment = 0; assignment < assignmentCount; ++assignment) {
+        sourceText += "x = x + 1\n";
+    }
+    sourceText += "_ECHO STR$(x)\nSYSTEM\n";
+    REQUIRE(QBC::Test::WriteAllText(source, sourceText));
+
+    const auto compile = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", "-x", source.string(), "-o", exe.string()}, dir, {},
+                                                         std::max(cfg.defaultTimeoutSeconds, stressCompileTimeoutSeconds));
+    INFO(compile.output);
+    REQUIRE(compile.exitCode == 0);
+    const auto run = QBC::Test::RunProcessAndCapture({exe.string()}, dir, {}, cfg.defaultTimeoutSeconds);
+    INFO(run.output);
+    CHECK(run.exitCode == 0);
+    CHECK(QBC::Test::NormalizeLineEndings(run.output) == " " + std::to_string(assignmentCount));
 }
 
 TEST_CASE("cli/common_shared_object_link", "[cli]") {

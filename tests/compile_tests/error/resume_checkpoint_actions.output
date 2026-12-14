@@ -1,0 +1,6 @@
+handled: 11
+result: 5
+handled: 5
+after ERROR on the same line
+handled: 9
+after labelled resume

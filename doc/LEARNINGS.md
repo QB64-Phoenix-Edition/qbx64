@@ -38,6 +38,10 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
 
 - Prefixed `TYPE` packing modifiers previously reached generic call parsing, silently leaving the record on the `$ALIGN` default. Parse prefix and postfix modifiers into the same `TypeDefStmt::packing` field, diagnose extra modifiers, and recognize both headers when indenting a `TYPE` block.
 
+- Clang reserves source locations for the full text span of each macro expansion, including its spacing. Keep `QBC_ERROR_CHECK` compact and dispatch pending errors and events through non-inlined helpers. Run `./test_runner '[large_program]'` to check the native build and output of the generated 190,000-assignment program. [Issue #9](https://github.com/QB64-Phoenix-Edition/qbx64/issues/9)
+
+- Parse `RESUME 0` into the same retry form as bare `RESUME`. A labelled `RETURN` from an event uses the main module's resume dispatcher once the handler's own GOSUB frames are exhausted. The dedicated transfer bypasses procedure-level resume catches, where a label can have the same spelling as the module target.
+
 - QuickBASIC 4.5, PDS 7.1, and VBDOS 1.0 accept spaces and tabs within both orders of the two-character comparisons. QBX64 shares this rule between the BASIC lexer, preprocessor, and formatter. Keep the full original token span for `DATA` source slices and preserve its payload during formatting. [Issue #15](https://github.com/QB64-Phoenix-Edition/qbx64/issues/15)
 
 - Matching reference suffixes select existing storage in QuickBASIC 4.5, PDS 7.1, and VBDOS 1.0. Semantic analysis records the declared name on the alias so code generation uses the same scalar, field, or array. Keeping the alias spelling after lookup could create a second array in a procedure, including when passing the whole array by reference. Exact array matches retain source spelling for diagnostics. A bare `$` matches fixed-length strings and a sized suffix requires the exact length. [Issue #13](https://github.com/QB64-Phoenix-Edition/qbx64/issues/13)

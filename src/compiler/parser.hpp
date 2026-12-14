@@ -3058,6 +3058,11 @@ namespace QBC {
             return stmt;
         }
 
+        if (Check(TokenKind::IntegerLiteral) && Peek().text == "0") {
+            Advance();
+            return stmt;
+        }
+
         if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::FloatLiteral)) {
             stmt->label = Advance().text;
         } else if (IsNameToken(Peek())) {
