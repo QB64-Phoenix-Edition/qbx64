@@ -3160,6 +3160,19 @@ namespace QBC {
                 ValidateStorageAddressArgument(call.builtinId, call.name, call.args.front().get(), call.location);
             }
 
+            if (call.builtinId == BuiltinId::Cls) {
+                if (call.args.size() == 3 && !call.args[2]) {
+                    sink.Error("Expected an image handle in 'CLS'", call.location);
+                }
+                for (std::size_t i = 0; i < call.args.size(); ++i) {
+                    const auto &arg = call.args[i];
+                    if (arg && arg->type && !arg->type->IsNumeric()) {
+                        sink.Error("Type mismatch in 'CLS' argument " + std::to_string(i + 1) + ": expected a numeric value, got " + arg->type->TypeName(),
+                                   arg->location);
+                    }
+                }
+            }
+
             if (call.builtinId == BuiltinId::Absolute) {
                 if (!call.args.empty() && call.args.back() && call.args.back()->type) {
                     const TypeRef &lastType = *call.args.back()->type;

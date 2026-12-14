@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -204,7 +205,15 @@ namespace QBX {
         static void Locate(int64_t row, int64_t col, int32_t visible = -1);
         static int64_t CursorRow();
         static int64_t CursorCol();
+
+        struct ClearOptions {
+            std::optional<int32_t> method;
+            std::optional<uint32_t> backgroundColor;
+            std::optional<int64_t> image;
+        };
+
         static void Cls();
+        static void Cls(const ClearOptions &options);
         static void SetColor(int32_t fg, int32_t bg, int32_t border);
         static int64_t Width();
         static int64_t Height();
@@ -250,7 +259,7 @@ namespace QBX {
         static void TerminalWriteLine(std::string_view s);
         static void TerminalSetCursor(int64_t col, int64_t row);
         static void TerminalSetCursorVisible(bool visible);
-        static void TerminalClear();
+        static void TerminalClear(std::optional<uint8_t> backgroundColor);
         static void TerminalSetColor(uint8_t fg, uint8_t bg);
         static void TerminalFlush();
 

@@ -1,0 +1,10 @@
+active graphics viewport FF00C800 FF303030
+graphics viewport FF00C800 FF0000C8
+whole page FFC80000 FFC80000
+graphics text viewport FFC80000 FF00C800 FF00C800 FFC80000
+text viewport 1720 4720 1720
+text cursor 2
+text after CLS 1 4720 3
+active text viewport 1720 2720 2720
+whole text page 3720 3720
+home cursor 1

@@ -1,0 +1,1 @@
+err_cls_arity.bas:2:1: error: Built-in statement 'CLS' accepts at most 3 argument(s)

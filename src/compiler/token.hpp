@@ -819,6 +819,7 @@ namespace QBC {
         Base64Decode,
         Base64Encode,
         Beep,
+        Cls,
         Bin,
         Blend,
         Blink,

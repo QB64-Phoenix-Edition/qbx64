@@ -242,11 +242,18 @@ namespace QBX {
         std::fprintf(stdout, "\033[%d;%dH", static_cast<int>(row), static_cast<int>(col));
     }
 
-    void Console::TerminalClear() {
+    void Console::TerminalClear(std::optional<uint8_t> backgroundColor) {
         if (s_terminal == nullptr || !s_terminal->isTtyOut || !s_terminal->visible) {
             return;
         }
+        const uint8_t previousBackground = s_terminal->bg;
+        if (backgroundColor) {
+            TerminalSetColor(s_terminal->fg, *backgroundColor);
+        }
         std::fputs("\033[2J\033[H", stdout);
+        if (backgroundColor) {
+            TerminalSetColor(s_terminal->fg, previousBackground);
+        }
     }
 
     void Console::TerminalSetCursorVisible(bool visible) {

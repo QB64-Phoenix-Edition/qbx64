@@ -338,6 +338,7 @@ namespace QBC {
             Add(Keyword::K__DONTBLEND, BuiltinId::DontBlend, nullptr);
             AddLong(Keyword::K__BLINK, BuiltinId::Blink);
             Add(Keyword::K_BEEP, BuiltinId::Beep, nullptr);
+            Add(Keyword::K_CLS, BuiltinId::Cls, nullptr);
             Add(Keyword::K__NOTIFYPOPUP, BuiltinId::NotifyPopup, nullptr);
             AddLong(Keyword::K__MESSAGEBOX, BuiltinId::MessageBox);
             AddLong(Keyword::K__FONT, BuiltinId::Font);
@@ -605,6 +606,7 @@ namespace QBC {
                 BuiltinId::Fullscreen,
                 BuiltinId::AutoDisplay,
                 BuiltinId::Beep,
+                BuiltinId::Cls,
                 BuiltinId::Blend,
                 BuiltinId::Blink,
                 BuiltinId::Console,
@@ -958,6 +960,7 @@ namespace QBC {
 
             // Dialog/network functions
             SetArgRange(BuiltinId::Beep, 0, 0);
+            SetArgRange(BuiltinId::Cls, 0, 3);
             SetArgRange(BuiltinId::NotifyPopup, 0, 3);
             SetArgRange(BuiltinId::MessageBox, 0, 5);
             SetArgRange(BuiltinId::InputBox, 0, 3);

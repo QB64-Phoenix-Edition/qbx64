@@ -4732,6 +4732,24 @@ namespace QBC {
         case BuiltinId::Beep:
             EmitLine("QBX::Gui::Beep();");
             return;
+        case BuiltinId::Cls: {
+            auto operand = [&](std::size_t index, std::string_view type) -> std::string {
+                if (index >= call.args.size() || !call.args[index]) {
+                    return "std::nullopt";
+                }
+                const auto &arg = *call.args[index];
+                std::string value = GenExpr(arg);
+                if (arg.type && arg.type->IsFloatingPoint()) {
+                    value = "QBX::Math::Round(" + value + ")";
+                }
+                return "QBX::Math::Cast<" + std::string(type) + ">(" + value + ")";
+            };
+            const std::string method = operand(0, "int32_t");
+            const std::string color = operand(1, "uint32_t");
+            const std::string image = operand(2, "int64_t");
+            EmitLine("QBX::Console::Cls({" + method + ", " + color + ", " + image + "});");
+            return;
+        }
         case BuiltinId::Delay: {
             std::string seconds = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0.0";
             EmitLine("QBX::Timer::Delay(static_cast<double>(" + seconds + "));");
@@ -4956,10 +4974,6 @@ namespace QBC {
 
         if (call.kind == TokenKind::KwStop) {
             EmitLine("QBX::System::Stop();");
-            return;
-        }
-        if (call.kind == TokenKind::KwCls) {
-            EmitLine("QBX::Console::Cls();");
             return;
         }
         if (call.kind == TokenKind::KwLocate) {
