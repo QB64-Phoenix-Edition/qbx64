@@ -1,0 +1,5 @@
+handler: 1
+named target: 1
+handler: 2
+numbered target: 2
+caller GOSUB returned

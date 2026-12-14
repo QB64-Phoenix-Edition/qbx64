@@ -36,6 +36,8 @@ ON UEVENT[(channel%)] GOSUB {linelabel | 0}
 - `linelabel`: Target line label for the event handler routine.
 - `0`: Unregisters the handler and disables trapping for the channel.
 
+A bare `RETURN` from the handler continues where the event interrupted the program. `RETURN linelabel` or `RETURN linenumber` continues at the specified module-level destination, including when the event interrupted a procedure. A `GOSUB` called by the handler has its own return frame.
+
 ### `UEVENT` (Trapping Control)
 
 Controls event trapping state:

@@ -3,6 +3,15 @@
 #include "qbx.hpp"
 #include <cstdint>
 
+namespace QBX {
+
+    // A labelled event return transfers to the main module's live frame.
+    struct EventReturnException {
+        int64_t labelId;
+    };
+
+} // namespace QBX
+
 // Sentinel used by the generated error-dispatch machinery to mean
 // "no resume target chosen yet".  Statement IDs start at 1, so 0 is safe.
 #ifndef QBC_ERROR_RESUME_SENTINEL

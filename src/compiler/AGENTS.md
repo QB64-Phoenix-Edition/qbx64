@@ -74,6 +74,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 3. **AST Cloning for Global Thunks**:
    - `ON ERROR GOTO <label>` and `ON TIMER(n) GOSUB <label>` duplicate the main module AST in dispatch thunks (`QBC_GlobalErrorDispatch`) to prevent C++ stack corruption during unstructured jumps.
    - Procedure-scoped `ON LOCAL ERROR` uses local C++ `try...catch` unwinding.
+   - Use `EventReturnException` for a labelled event return after the handler's own GOSUB frames are exhausted. The main module catches the transfer and dispatches to its label.
 4. **Flush-Left Code Emission**:
    - Emitted `.cpp` files are intermediate native compiler artifacts. Emit flush-left (0 leading indentation) with `EmitLine()` dropping empty lines to minimize compilation overhead.
 5. **BYREF Temporaries**:
