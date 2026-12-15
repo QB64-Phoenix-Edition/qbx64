@@ -165,7 +165,7 @@ namespace QBC {
         StmtPtr ParseStrig();          // STRIG[(n)] ON / OFF / STOP
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
-        StmtPtr ParseColor();
+        StmtPtr ParseOptionalKeywordCallStmt(std::string_view name);
         StmtPtr ParseKeywordCallStmt(std::string_view name);
         StmtPtr ParseSound();
         StmtPtr ParseRandomize();
@@ -444,7 +444,7 @@ namespace QBC {
         case TokenKind::KwLine:
             return ParseLine();
         case TokenKind::KwCls:
-            return ParseKeywordCallStmt(KeywordName(TokenKind::KwCls));
+            return ParseOptionalKeywordCallStmt(KeywordName(TokenKind::KwCls));
         case TokenKind::KwGoto:
             return ParseGoto();
         case TokenKind::KwOn:
@@ -483,7 +483,7 @@ namespace QBC {
         case TokenKind::KwSound:
             return ParseSound();
         case TokenKind::KwColor:
-            return ParseColor();
+            return ParseOptionalKeywordCallStmt(KeywordName(TokenKind::KwColor));
         case TokenKind::KwExtDest:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtDest));
         case TokenKind::KwExtSource:
@@ -4936,24 +4936,22 @@ namespace QBC {
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseColor() {
+    inline StmtPtr Parser::ParseOptionalKeywordCallStmt(std::string_view name) {
         Token start = Advance();
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
-        stmt->name = KeywordName(TokenKind::KwColor);
+        stmt->name = name;
         stmt->kind = start.kind;
         stmt->builtinId = start.builtinId;
 
-        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
-            if (Check(TokenKind::Comma)) {
-                Advance();
-                stmt->args.push_back(nullptr);
-                continue;
-            }
-            stmt->args.push_back(ParseExpr());
-            if (!Match(TokenKind::Comma)) {
-                break;
-            }
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+            do {
+                if (Check(TokenKind::Comma) || Check(TokenKind::Eof) || IsStatementEnd(Peek().kind)) {
+                    stmt->args.push_back(nullptr);
+                } else {
+                    stmt->args.push_back(ParseExpr());
+                }
+            } while (Match(TokenKind::Comma));
         }
 
         return stmt;

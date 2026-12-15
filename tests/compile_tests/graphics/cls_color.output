@@ -1,0 +1,19 @@
+gray FF303030
+blue FF0000C8
+ARGB 80112233
+BGRA 33 22 11 80
+transparent blue 1
+explicit zero 0
+saved background FF123456
+omitted color FF123456
+transparent background 0
+operand order MCD
+active images retained
+explicit target 77445566
+target default FF000000
+palette index 250
+error 5
+error 5
+error 258
+indexed image after errors 250
+destination retained after errors

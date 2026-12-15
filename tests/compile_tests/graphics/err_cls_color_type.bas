@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+CLS , "blue"
+SYSTEM

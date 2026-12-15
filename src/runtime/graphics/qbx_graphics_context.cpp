@@ -1273,15 +1273,9 @@ namespace QBX {
 
     void GraphicsContext::ViewPrint(int64_t handle, int64_t topLine, int64_t bottomLine) {
         ImageState &state = GetImageState(handle);
-        if (state.mode != 0) {
-            return;
-        }
-        if (topLine < 1) {
-            topLine = 1;
-        }
-        if (bottomLine > state.textRows) {
-            bottomLine = state.textRows;
-        }
+        const int64_t rows = GetTextRowCount(state);
+        topLine = std::clamp(topLine, int64_t{1}, rows);
+        bottomLine = std::clamp(bottomLine, int64_t{1}, rows);
         if (topLine > bottomLine) {
             std::swap(topLine, bottomLine);
         }
@@ -1294,7 +1288,7 @@ namespace QBX {
         ImageState &state = GetImageState(handle);
         state.hasViewPrint = false;
         state.viewPrintTop = 1;
-        state.viewPrintBottom = state.textRows;
+        state.viewPrintBottom = GetTextRowCount(state);
     }
 
     [[nodiscard]] float GraphicsContext::PMap(int64_t handle, float coord, int32_t mode) const {
@@ -1390,10 +1384,10 @@ namespace QBX {
     }
 
     bool GraphicsContext::IsImageHandleValid(int64_t handle) const {
-        if (handle == -1 || handle >= 0) {
+        if (handle >= -1) {
             return false;
         }
-        const std::size_t index = ImageHandleToIndex(handle);
+        const auto index = static_cast<std::size_t>(-(handle + 2));
         if (index >= m_images.size()) {
             return false;
         }
@@ -2941,34 +2935,6 @@ namespace QBX {
                                  state.blendEnabled, fd->uFontHeight);
     }
 
-    void GraphicsContext::Cls(uint32_t color, int32_t method) {
-        (void)method;
-        if (Error::IsPending()) {
-            return;
-        }
-
-        ImageState &state = GetImageState(m_writeHandle);
-        if (state.mode == 0) {
-            std::lock_guard<std::mutex> lock(m_textMutex);
-            state.textBuffer.assign(static_cast<std::size_t>(state.textCols * state.textRows), TextCell{' ', state.textFg, state.textBg});
-            state.cursorCol = 1;
-            state.cursorRow = 1;
-            state.textDirty = true;
-        } else {
-            Image &img = GetImage(m_writeHandle);
-            if (img.data != nullptr) {
-                if (IsPalettedMode(state.mode)) {
-                    const uint8_t index = ResolveColorIndex(color, state.palette);
-                    std::memset(img.data, index, static_cast<std::size_t>(QBX::GetPixelDataSize(img.width, img.height, img.format)));
-                } else if (img.format == PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                    const std::size_t pixelCount = static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height);
-                    const uint32_t fillColor = BgraColorToValue(GetQbcColor(color));
-                    std::fill(static_cast<uint32_t *>(img.data), static_cast<uint32_t *>(img.data) + pixelCount, fillColor);
-                }
-            }
-        }
-    }
-
     uint32_t GraphicsContext::BackgroundColor(int64_t handle) const {
         if (Error::IsPending()) {
             return 0;
@@ -3214,6 +3180,9 @@ namespace QBX {
         state.width = w;
         state.height = h;
         state.palette = GraphicsContext::DefaultPalette(mode);
+        if (IsPalettedMode(mode)) {
+            state.backgroundColor = 0;
+        }
         state.blendEnabled = (mode == 32 || mode == 33);
 
         // _NEWIMAGE with a bpp of 33 creates a hardware-accelerated surface.

@@ -219,9 +219,17 @@ namespace QBX {
         SetConsoleCursorInfo(hOut, &info);
     }
 
-    void Console::TerminalClear() {
-        if (s_terminal != nullptr && s_terminal->isTtyOut && s_terminal->visible) {
-            std::fputs("\033[2J\033[H", stdout);
+    void Console::TerminalClear(std::optional<uint8_t> backgroundColor) {
+        if (s_terminal == nullptr || !s_terminal->isTtyOut || !s_terminal->visible) {
+            return;
+        }
+        const uint8_t previousBackground = s_terminal->bg;
+        if (backgroundColor) {
+            TerminalSetColor(s_terminal->fg, *backgroundColor);
+        }
+        std::fputs("\033[2J\033[H", stdout);
+        if (backgroundColor) {
+            TerminalSetColor(s_terminal->fg, previousBackground);
         }
     }
 

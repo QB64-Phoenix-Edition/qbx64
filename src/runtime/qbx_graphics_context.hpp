@@ -81,6 +81,13 @@ namespace QBX {
             Locked = 2,
         };
 
+        enum class ClearMethod : int32_t {
+            EntirePage = 0,
+            GraphicsViewport = 1,
+            TextViewport = 2,
+            ActiveViewport,
+        };
+
         struct DepthBufferInfo {
             float *data = nullptr;
             int32_t width = 0;
@@ -102,7 +109,7 @@ namespace QBX {
             int64_t printMode = 3;
             uint8_t textFg = 7;
             uint8_t textBg = 0;
-            uint32_t backgroundColor = 0;
+            uint32_t backgroundColor = ColorBlack;
             uint32_t foregroundColor = 0xFFFFFFFF;
             std::vector<uint32_t> palette;
             std::optional<uint32_t> clearColor;
@@ -292,6 +299,7 @@ namespace QBX {
         void PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle = -1);
         void UPrintStringAt(int64_t col, int64_t row, const char *text, int32_t utfEncoding = 0, int64_t fontHandle = -1, int64_t imageHandle = -1);
         void Cls(uint32_t color = 0, int32_t method = 0);
+        std::optional<int64_t> Cls(int64_t handle, ClearMethod method, std::optional<uint32_t> color);
         uint32_t BackgroundColor(int64_t handle = -1) const;
         uint32_t ForegroundColor(int64_t handle = -1) const;
 
@@ -329,6 +337,7 @@ namespace QBX {
         void EnsureImageSlot(std::size_t index);
         void CopyImagePixels(std::size_t srcIndex, std::size_t dstIndex);
         void CopyTextCells(std::size_t srcIndex, std::size_t dstIndex);
+        int64_t GetTextRowCount(const ImageState &state);
 
         void LoadBuiltinFonts();
         void UnloadBuiltinFonts();

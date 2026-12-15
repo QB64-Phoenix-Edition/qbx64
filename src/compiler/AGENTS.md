@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.12) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.13) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -102,3 +102,5 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 13. **Record sizes**
     - Emit one target-compiled logical size constant per user-defined type and reuse it through `BasicTypeSizeExpr`. Start from the target struct size and apply each field adjustment in a separate constant-evaluated statement. This preserves alignment padding and excludes compatibility slots from fixed array byte counts.
     - Parse the single explicit packing modifier in either position into `TypeDefStmt::packing`. Format both forms as `TYPE` blocks and preserve the modifier's placement.
+14. **Optional statement operands**
+    - Preserve empty positional slots for statements such as `CLS` when omission has its own runtime meaning. Use the builtin registry to check statement arity.
