@@ -40,7 +40,7 @@ namespace QBX {
             DrawPixel(img, ix, iy, index);
         } else {
             const bool blend = state.blendEnabled;
-            DrawPixel(img, ix, iy, GetQbcColor(c), blend);
+            DrawPixel(img, ix, iy, ColorToBgra(c), blend);
         }
     }
 

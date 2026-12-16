@@ -13,20 +13,9 @@ namespace QBX {
 
     Color GetTextColor(uint32_t attr);
 
-    inline Color GetQbcColor(uint32_t color) {
-        // QB64 32-bit colors are 0xAARRGGBB.  Store them as BGRA in memory so a
-        // little-endian uint32 read gives 0xAARRGGBB, matching _RED32/_GREEN32/
-        // _BLUE32/_ALPHA32.  Color attributes 0-15 are mapped to the default QB
-        // palette first, then packed into a Color the same way.
-        uint32_t argb = color;
-        if (color < 16) {
-            static constexpr uint32_t palette[16] = {
-                0xFF000000, 0xFF0000AA, 0xFF00AA00, 0xFF00AAAA, 0xFFAA0000, 0xFFAA00AA, 0xFFAA5500, 0xFFAAAAAA,
-                0xFF555555, 0xFF5555FF, 0xFF55FF55, 0xFF55FFFF, 0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF,
-            };
-            argb = palette[color];
-        }
-        return ColorToBgra(argb);
+    inline uint32_t VgaAttributeColor(uint32_t attribute) {
+        static const auto palette = GraphicsContext::DefaultPalette(0);
+        return attribute < palette.size() ? palette[attribute] : attribute;
     }
 
     namespace GraphicsInternal {

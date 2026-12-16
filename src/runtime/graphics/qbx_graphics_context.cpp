@@ -1245,7 +1245,7 @@ namespace QBX {
                         }
                     } else {
                         const bool blend = state.blendEnabled;
-                        const Color c = GetQbcColor(fill.value());
+                        const Color c = ColorToBgra(fill.value());
                         for (int32_t y = minY; y <= maxY; ++y) {
                             for (int32_t x = minX; x <= maxX; ++x) {
                                 DrawPixel(img, x, y, c, blend);
@@ -1258,7 +1258,7 @@ namespace QBX {
                         const uint8_t borderIndex = ResolveColorIndex(border.value(), state.palette);
                         DrawRectangleOutline(img, minX - 1, minY - 1, maxX - minX + 3, maxY - minY + 3, borderIndex);
                     } else {
-                        const Color c = GetQbcColor(border.value());
+                        const Color c = ColorToBgra(border.value());
                         DrawRectangleOutline(img, minX - 1, minY - 1, maxX - minX + 3, maxY - minY + 3, c, state.blendEnabled);
                     }
                 }
@@ -2853,8 +2853,9 @@ namespace QBX {
         if (fd == nullptr || !fd->loaded) {
             fd = &m_font16;
         }
-        const Color textColor = GetQbcColor(state.foregroundColor);
-        const Color bgColor = GetQbcColor(state.backgroundColor);
+        const bool indexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
+        const Color textColor = ColorToBgra(indexed ? VgaAttributeColor(state.foregroundColor) : state.foregroundColor);
+        const Color bgColor = ColorToBgra(indexed ? VgaAttributeColor(state.backgroundColor) : state.backgroundColor);
         DrawTextStringCpu(img, *fd, text, static_cast<int32_t>(col), static_cast<int32_t>(row), textColor, bgColor, state.printMode, state.blendEnabled,
                           fd->charHeight);
     }
@@ -2916,8 +2917,9 @@ namespace QBX {
             return;
         }
 
-        const Color textColor = GetQbcColor(state.foregroundColor);
-        const Color bgColor = GetQbcColor(state.backgroundColor);
+        const bool indexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
+        const Color textColor = ColorToBgra(indexed ? VgaAttributeColor(state.foregroundColor) : state.foregroundColor);
+        const Color bgColor = ColorToBgra(indexed ? VgaAttributeColor(state.backgroundColor) : state.backgroundColor);
 
         QBX::Unicode::UTF32Converter converter;
         size_t len = std::strlen(text);
@@ -3167,7 +3169,7 @@ namespace QBX {
             // Paletted modes store one byte per pixel (palette index).
             img = CreateImage(static_cast<int32_t>(w), static_cast<int32_t>(h), PIXELFORMAT_UNCOMPRESSED_GRAYSCALE, 0);
         } else {
-            img = CreateImage(static_cast<int32_t>(w), static_cast<int32_t>(h), ColorBlack);
+            img = CreateImage(static_cast<int32_t>(w), static_cast<int32_t>(h), mode == 32 ? ColorTransparent : ColorBlack);
         }
 
         m_images[index] = img;

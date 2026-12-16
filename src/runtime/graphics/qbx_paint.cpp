@@ -12,6 +12,10 @@
 namespace QBX {
 
     namespace {
+        uint32_t IndexedTileColor(uint32_t index, bool isIndexed) {
+            return isIndexed ? index : VgaAttributeColor(index);
+        }
+
         uint32_t TileColor(const DString &tile, int32_t mode, int32_t x, int32_t y, bool isIndexed) {
             int64_t len = tile.Length();
             if (len <= 0) {
@@ -48,7 +52,7 @@ namespace QBX {
                         }
                     }
                 }
-                return isIndexed ? index : BgraColorToValue(GetQbcColor(index));
+                return IndexedTileColor(index, isIndexed);
             }
             case 2: { // 1 bit per pixel
                 int32_t sx = 8;
@@ -60,7 +64,7 @@ namespace QBX {
                 }
                 uint8_t byte = static_cast<uint8_t>(tile.Data()[ty]);
                 index = (byte >> (7 - tx)) & 1;
-                return isIndexed ? index : BgraColorToValue(GetQbcColor(index));
+                return IndexedTileColor(index, isIndexed);
             }
             case 13: { // 8 bits per pixel
                 int32_t sy = static_cast<int32_t>(len);
@@ -69,16 +73,15 @@ namespace QBX {
                     ty += sy;
                 }
                 index = static_cast<uint8_t>(tile.Data()[ty]);
-                return isIndexed ? index : BgraColorToValue(GetQbcColor(index));
+                return IndexedTileColor(index, isIndexed);
             }
             default:
-                // 32-bit or unknown mode: use the first four bytes as a solid color.
-                if (len >= 4) {
+                // A full 32-bit tile color is stored as packed BGRA bytes.
+                if (len >= static_cast<int64_t>(sizeof(index))) {
                     std::memcpy(&index, tile.Data(), sizeof(index));
-                } else {
-                    index = static_cast<uint8_t>(tile.Data()[0]);
+                    return index;
                 }
-                return isIndexed ? index : BgraColorToValue(GetQbcColor(index));
+                return IndexedTileColor(static_cast<uint8_t>(tile.Data()[0]), isIndexed);
             }
         }
     } // namespace
@@ -116,16 +119,14 @@ namespace QBX {
             if (isIndexed) {
                 DrawPixel(img, px, py, static_cast<uint8_t>(value));
             } else {
-                DrawPixel(img, px, py, GetQbcColor(value), state.blendEnabled);
+                DrawPixel(img, px, py, ColorToBgra(value), state.blendEnabled);
             }
         };
 
         const uint32_t rawFill = fillColor.has_value() ? fillColor.value() : ForegroundColor();
-        const uint32_t fill = isIndexed ? ResolveColorIndex(rawFill, palette) : BgraColorToValue(GetQbcColor(rawFill));
+        const uint32_t fill = isIndexed ? ResolveColorIndex(rawFill, palette) : rawFill;
         const uint32_t target = PixelAt(img, ix, iy);
-        const uint32_t border = borderColor.has_value()
-                                    ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : BgraColorToValue(GetQbcColor(borderColor.value())))
-                                    : target;
+        const uint32_t border = borderColor ? (isIndexed ? ResolveColorIndex(*borderColor, palette) : *borderColor) : target;
 
         if (target == fill) {
             return;
@@ -198,14 +199,12 @@ namespace QBX {
             if (isIndexed) {
                 DrawPixel(img, px, py, static_cast<uint8_t>(value));
             } else {
-                DrawPixel(img, px, py, GetQbcColor(value), state.blendEnabled);
+                DrawPixel(img, px, py, ColorToBgra(value), state.blendEnabled);
             }
         };
 
         const uint32_t start = PixelAt(img, ix, iy);
-        const uint32_t border = borderColor.has_value()
-                                    ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : BgraColorToValue(GetQbcColor(borderColor.value())))
-                                    : start;
+        const uint32_t border = borderColor ? (isIndexed ? ResolveColorIndex(*borderColor, palette) : *borderColor) : start;
 
         if (borderColor.has_value() && start == border) {
             return;

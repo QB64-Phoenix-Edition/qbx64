@@ -138,36 +138,34 @@ namespace QBX {
         };
     }
 
-    // Blend two BGRA QBX Colors using the source alpha channel.
-    // This matches Renderer's COLORALPHABLEND_INTEGERS implementation with a
-    // white tint, so the returned alpha depends on both source and destination.
+    // Match the QB64-PE software RGB blend and its separate alpha calculation.
     inline constexpr Color AlphaBlend(Color dst, Color src) {
+        constexpr uint32_t maxAlpha = 255;
+        constexpr uint32_t halfAlpha = maxAlpha / 2;
         if (src.a == 0) {
             return dst;
         }
-        if (src.a == 255) {
+        if (src.a == maxAlpha) {
             return src;
         }
 
-        // Renderer uses alpha + 1 so that shifting by 8 (dividing by 256) covers
-        // the full 0..255 range. Result alpha is then used to re-normalize the
-        // premultiplied color channels.
-        const uint32_t alpha = static_cast<uint32_t>(src.a) + 1;
-        const uint32_t invAlpha = 256 - alpha;
-
-        const uint32_t resultA = ((alpha * 256) + (static_cast<uint32_t>(dst.a) * invAlpha)) >> 8;
-        if (resultA == 0) {
-            return Color{0, 0, 0, 0};
-        }
+        const uint32_t alpha = src.a;
+        const uint32_t inverseAlpha = maxAlpha - alpha;
+        const uint32_t resultAlpha = alpha + (dst.a * inverseAlpha + halfAlpha) / maxAlpha;
+        const bool halfOpacity = alpha == halfAlpha || alpha == halfAlpha + 1;
+        const auto blendChannel = [=](uint8_t destChannel, uint8_t sourceChannel) {
+            // The half-opacity paths truncate each input before adding them.
+            if (halfOpacity) {
+                return static_cast<uint8_t>(destChannel / 2 + sourceChannel / 2);
+            }
+            return static_cast<uint8_t>((sourceChannel * alpha + destChannel * inverseAlpha + halfAlpha) / maxAlpha);
+        };
 
         return Color{
-            static_cast<uint8_t>(
-                (((static_cast<uint32_t>(src.r) * alpha * 256) + (static_cast<uint32_t>(dst.r) * static_cast<uint32_t>(dst.a) * invAlpha)) / resultA) >> 8),
-            static_cast<uint8_t>(
-                (((static_cast<uint32_t>(src.g) * alpha * 256) + (static_cast<uint32_t>(dst.g) * static_cast<uint32_t>(dst.a) * invAlpha)) / resultA) >> 8),
-            static_cast<uint8_t>(
-                (((static_cast<uint32_t>(src.b) * alpha * 256) + (static_cast<uint32_t>(dst.b) * static_cast<uint32_t>(dst.a) * invAlpha)) / resultA) >> 8),
-            static_cast<uint8_t>(resultA),
+            blendChannel(dst.r, src.r),
+            blendChannel(dst.g, src.g),
+            blendChannel(dst.b, src.b),
+            static_cast<uint8_t>(resultAlpha),
         };
     }
 

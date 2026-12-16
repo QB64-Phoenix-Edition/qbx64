@@ -78,7 +78,7 @@ namespace QBX {
 
         const bool isIndexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
         const uint8_t index = isIndexed ? ResolveColorIndex(drawColor, state.palette) : 0;
-        const Color c = isIndexed ? Color{} : GetQbcColor(drawColor);
+        const Color c = isIndexed ? Color{} : ColorToBgra(drawColor);
         const bool blend = isIndexed ? false : state.blendEnabled;
 
         if (flags & 4) {

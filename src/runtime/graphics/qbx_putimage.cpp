@@ -368,7 +368,7 @@ namespace QBX {
 
         const std::vector<uint32_t> *srcPalette = src->format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE ? &srcState.palette : nullptr;
         const std::vector<uint32_t> *dstPalette = dst.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE ? &dstState.palette : nullptr;
-        const bool blend = dstState.blendEnabled;
+        const bool blend = dstState.blendEnabled && (srcMode == 0 || srcPalette || srcState.blendEnabled);
 
         const int32_t dw = dst.width;
         const int32_t dh = dst.height;
@@ -396,6 +396,12 @@ namespace QBX {
                 for (std::size_t i = 0; i < count; ++i) {
                     const Color c = ColorToBgra(*reinterpret_cast<const uint32_t *>(srcPixels + i * 4));
                     dstPixels[i] = dstPalette ? ResolveColorIndex(BgraColorToValue(c), *dstPalette) : static_cast<uint8_t>(BgraColorToValue(c) & 0xFFu);
+                }
+            } else if (blend && srcMode != 0) {
+                auto *dstPixels = static_cast<uint32_t *>(dst.data);
+                const auto *srcPixels = static_cast<const uint32_t *>(src->data);
+                for (std::size_t i = 0; i < count; ++i) {
+                    dstPixels[i] = BgraColorToValue(AlphaBlend(ColorToBgra(dstPixels[i]), ColorToBgra(srcPixels[i])));
                 }
             } else {
                 const std::size_t size = count * 4;

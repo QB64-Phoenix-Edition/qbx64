@@ -127,7 +127,7 @@ namespace QBX {
         const bool isIndexed = (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE);
         const uint8_t index = isIndexed ? ResolveColorIndex(c, state.palette) : 0;
         const bool blend = isIndexed ? false : state.blendEnabled;
-        const Color col = isIndexed ? Color{} : GetQbcColor(c);
+        const Color col = isIndexed ? Color{} : ColorToBgra(c);
 
         auto plotClipped = [&](int32_t px, int32_t py) {
             if (state.hasView && (px < state.viewMinX || px > state.viewMaxX || py < state.viewMinY || py > state.viewMaxY)) {
