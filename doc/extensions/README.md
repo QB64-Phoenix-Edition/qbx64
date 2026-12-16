@@ -27,7 +27,7 @@ This directory documents language features and deviations supported by **QBX64**
 | [metacommands.md](metacommands.md) | Preprocessor | Metacommand directives (`$DYNAMIC`, `$STATIC`, `$ALIGN`, `$PRINT`, `$WARNING`, `$USELIBRARY`, `$FORMAT`, `$ERRORLOCATION`, etc.), function-style `DEFINED()`/`UNDEFINED()`, and semantic versioning in `$IF`. |
 | [mouse-cursors.md](mouse-cursors.md) | Mouse Input | `_MOUSESHOW` style names, native cursor shapes, and hide/show behavior. |
 | [nesting.md](nesting.md) | Scoping & Grammar | Statement nesting restrictions and procedure-local `TYPE` definition scoping. |
-| [pointers.md](pointers.md) | Memory & Addresses | 64-bit flat virtual addresses for `VARPTR` and `SADD` (`_OFFSET`), and dynamic token protocol for `VARPTR$` with `DRAW` and `PLAY`. |
+| [pointers.md](pointers.md) | Memory & Addresses | 64-bit addresses for `VARPTR` and `SADD`, borrowed `_MEM(address, byteCount)` views, and `VARPTR$` tokens for `DRAW` and `PLAY`. |
 | [preprocessor-defines.md](preprocessor-defines.md) | Preprocessor | Read-only Boolean, OS, architecture, and compiler presets. Includes metacommand state, initial values, and `DEFINED()` testing. |
 | [procedures.md](procedures.md) | Procedures | Parameter modifiers (`BYVAL`/`BYREF`), defaults (`= expr`), `CONST` parameters, `FUNCTION ... AS <type>`, prefix `STATIC`, and return discarding (`CALL`). |
 | [run-chain.md](run-chain.md) | Program Control & Execution | In-process execution restart with variable/state reset (`RUN [line_number]`), external application handoff (`RUN filespec$`), and process launching (`CHAIN moduleName$`). |

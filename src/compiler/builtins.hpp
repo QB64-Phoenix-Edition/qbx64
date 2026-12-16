@@ -1104,7 +1104,7 @@ namespace QBC {
             SetArgRange(BuiltinId::MemFree, 0, -1);
             SetArgRange(BuiltinId::MemNew, 1, 1);
             SetArgRange(BuiltinId::MemGet, 3, 3);
-            SetArgRange(BuiltinId::Mem, 1, 1);
+            SetArgRange(BuiltinId::Mem, 1, 2);
             SetArgRange(BuiltinId::MemElement, 1, 1);
             SetArgRange(BuiltinId::MemExists, 1, 1);
             SetArgRange(BuiltinId::MemImage, 0, 2);

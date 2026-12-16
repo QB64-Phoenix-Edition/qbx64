@@ -39,7 +39,7 @@ namespace QBX {
         int64_t elementsize;
         int64_t image;
         int64_t sound;
-        uint32_t state;
+        uint64_t lifetime; // MemBlockState sentinel or a runtime lifetime ID
     } type_mem_block;
 
     // Signed bit-width integer: holds exactly N bits, sign-extended on assignment.

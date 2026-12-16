@@ -53,6 +53,24 @@ OutputDebugStringA SADD(msg$)
 
 ---
 
+## Borrowed memory views
+
+`_MEM(address, byteCount)` creates a byte view of existing storage. The address can be an `_OFFSET`, `_UNSIGNED _OFFSET`, `_INTEGER64`, or `_UNSIGNED _INTEGER64` expression. The count uses numeric conversion to a whole number with ties-to-even rounding.
+
+```basic
+DIM value AS LONG, viewBlock AS _MEM
+value = 7
+viewBlock = _MEM(_OFFSET(value), LEN(value))
+_ECHO STR$(_MEMGET(viewBlock, viewBlock.OFFSET, LONG))
+_MEMFREE viewBlock
+```
+
+The view has `.ELEMENTSIZE = 1`, `.TYPE = 16384`, `.IMAGE = -1`, and `.SOUND = 0`. `_MEMPUT` writes through to the backing storage, which must remain live while the view is used. `_MEMEXISTS` checks descriptor validity. Checked memory operations also enforce the view's byte bounds.
+
+A zero-byte view can use a null address. Negative sizes, counts outside the signed 64-bit range, null addresses with positive sizes, and ranges that wrap the address space produce an invalid descriptor. `$CHECKING:ON` reports the corresponding runtime error.
+
+Each `_MEM(address, byteCount)` call creates an independent lifetime. Assigning a descriptor to another variable shares that lifetime. `_MEMFREE` invalidates every copy of that descriptor and leaves the backing bytes intact. Copies of a descriptor created by `_MEMNEW` likewise share a lifetime, and freeing any copy releases the allocation once.
+
 ## 2. Dynamic Command Address Token: `VARPTR$`
 
 ### Baseline Comparison

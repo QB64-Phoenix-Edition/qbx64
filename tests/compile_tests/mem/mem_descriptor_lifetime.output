@@ -1,0 +1,7 @@
+Read through freed copy 308
+Write through freed copy 308
+Fill through freed copy 308
+Copy from freed copy 305
+Free through freed copy 307
+Free through released allocation copy 307
+Descriptor lifetimes OK

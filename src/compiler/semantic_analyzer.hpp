@@ -5541,6 +5541,24 @@ namespace QBC {
             }
             case BuiltinId::Mem:
             case BuiltinId::MemElement: {
+                if (call.args.size() == 2) {
+                    analyzeArgs();
+                    const auto &address = call.args[0];
+                    const auto &size = call.args[1];
+                    if (!address) {
+                        sink.Error("Expected an address in '_MEM'", call.location);
+                    } else if (const auto &type = address->type; type && type->kind != TypeRef::Kind::Offset && type->kind != TypeRef::Kind::UnsignedOffset &&
+                                                                 type->kind != TypeRef::Kind::Integer64 && type->kind != TypeRef::Kind::UnsignedInteger64) {
+                        sink.Error("Type mismatch in '_MEM' address: expected a pointer-width integer, got " + type->TypeName(), address->location);
+                    }
+                    if (!size) {
+                        sink.Error("Expected a byte count in '_MEM'", call.location);
+                    } else if (size->type && !size->type->IsNumeric()) {
+                        sink.Error("Type mismatch in '_MEM' byte count: expected numeric, got " + size->type->TypeName(), size->location);
+                    }
+                    call.type = builtin->returnType;
+                    return;
+                }
                 if (call.args.size() == 1 && call.args[0]) {
                     AnalyzeExpr(*call.args[0]);
                     call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Mem);

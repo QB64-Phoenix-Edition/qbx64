@@ -1700,7 +1700,7 @@ namespace QBX {
                 mb.elementsize = elementSize;
                 mb.image = 0;
                 mb.sound = handle;
-                mb.state = static_cast<uint32_t>(MemBlockState::Active);
+                mb.lifetime = static_cast<uint64_t>(MemBlockState::Active);
                 return mb;
             }
             if (it->second.kind == SoundKind::Music && it->second.music) {
@@ -1721,7 +1721,7 @@ namespace QBX {
                 mb.elementsize = elementSize;
                 mb.image = 0;
                 mb.sound = handle;
-                mb.state = static_cast<uint32_t>(MemBlockState::Active);
+                mb.lifetime = static_cast<uint64_t>(MemBlockState::Active);
                 return mb;
             }
             return mb;
@@ -2164,6 +2164,10 @@ namespace QBX {
             if (count < 2) {
                 return;
             }
+            const auto access = Memory::AcquireAccess(block, block.offset, count * block.elementsize);
+            if (!access) {
+                return;
+            }
 
             const uint8_t *base = reinterpret_cast<const uint8_t *>(block.offset);
             const int32_t bits = block.type & 255;
@@ -2258,7 +2262,7 @@ namespace QBX {
             mb.size = frames * static_cast<int64_t>(sizeof(float));
             mb.elementsize = static_cast<int64_t>(sizeof(float));
             mb.type = 32 | 1024;
-            mb.state = static_cast<uint32_t>(MemBlockState::Active);
+            mb.lifetime = static_cast<uint64_t>(MemBlockState::Active);
             WaveBlock(voice, mb, frames);
         }
 

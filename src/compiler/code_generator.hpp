@@ -9794,6 +9794,17 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenMemBlockExpr(const CallExpr &call, bool elementOnly) {
+        if (call.args.size() == 2) {
+            const auto &sizeType = *call.args[1]->type;
+            const char *sizeCppType = "int64_t";
+            if (sizeType.IsFloatingPoint()) {
+                sizeCppType = "long double";
+            } else if (sizeType.IsUnsigned()) {
+                sizeCppType = "uint64_t";
+            }
+            return "QBX::Memory::FromAddress(static_cast<uintptr_t>(" + GenExpr(*call.args[0]) + "), static_cast<" + sizeCppType + ">(" +
+                   GenExpr(*call.args[1]) + "), " + (IsCheckingAt(call.location) ? "true" : "false") + ")";
+        }
         return GenMemBlockForExpr(!call.args.empty() ? call.args[0].get() : nullptr, elementOnly);
     }
 
