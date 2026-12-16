@@ -32,6 +32,8 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
 
 ### Key Architectural Learnings & Pitfalls
 
+- A bare `_MOUSESHOW` reveals the selected standard or custom cursor. Store selection, visibility, and pointer lock independently so each native backend restores the same shape after a hide. Release owned cursor resources on replacement and window shutdown. Keep descriptive diagonals aligned with their compass aliases and select separate busy, help, cycle, and prohibited shapes where the host supplies them. [Issue #17](https://github.com/QB64-Phoenix-Edition/qbx64/issues/17)
+
 - The `_IIF` conditional binds to a `BYREF` parameter through a typed temporary, even when the selected branch returns a reference. Resolve its common branch type with numeric or string promotion and emit the value conversion in each arm of the C++ conditional. This keeps both lazy evaluation and the type of `AS ANY` temporaries accurate. Address operators check for backing storage during semantic analysis. If the receiving function returns `BYREF`, the generated lambda preserves that reference to its result slot. [Issue #16](https://github.com/QB64-Phoenix-Edition/qbx64/issues/16)
 
 - Wide records previously nested one C++ size expression per field. Emit a file-local `constexpr` size for each record using the target struct size and sequential field adjustments. `LEN`, `_MEM`, and `_MEMELEMENT` reuse that constant. The calculation preserves alignment padding, target-dependent descriptor widths, and the logical bounds of fixed arrays. [Issue #10](https://github.com/QB64-Phoenix-Edition/qbx64/issues/10)

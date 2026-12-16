@@ -25,6 +25,7 @@ This directory documents language features and deviations supported by **QBX64**
 | [len-sizeof.md](len-sizeof.md) | Introspection | Using `LEN` directly on data type names (e.g. `LEN(LONG)`, `LEN(MyUDT)`, `LEN(STRING * 10)`). |
 | [lock-unlock.md](lock-unlock.md) | File I/O & Concurrency | Full cross-platform 64-bit record/byte file locking (`LOCK` and `UNLOCK`) across Windows (`LockFile`) and POSIX (`fcntl`). |
 | [metacommands.md](metacommands.md) | Preprocessor | Metacommand directives (`$DYNAMIC`, `$STATIC`, `$ALIGN`, `$PRINT`, `$WARNING`, `$USELIBRARY`, `$FORMAT`, `$ERRORLOCATION`, etc.), function-style `DEFINED()`/`UNDEFINED()`, and semantic versioning in `$IF`. |
+| [mouse-cursors.md](mouse-cursors.md) | Mouse Input | `_MOUSESHOW` style names, native cursor shapes, and hide/show behavior. |
 | [nesting.md](nesting.md) | Scoping & Grammar | Statement nesting restrictions and procedure-local `TYPE` definition scoping. |
 | [pointers.md](pointers.md) | Memory & Addresses | 64-bit flat virtual addresses for `VARPTR` and `SADD` (`_OFFSET`), and dynamic token protocol for `VARPTR$` with `DRAW` and `PLAY`. |
 | [preprocessor-defines.md](preprocessor-defines.md) | Preprocessor | Read-only Boolean, OS, architecture, and compiler presets. Includes metacommand state, initial values, and `DEFINED()` testing. |

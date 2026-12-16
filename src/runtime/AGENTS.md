@@ -35,6 +35,7 @@ This file applies to the `src/runtime/` subsystem. It provides specific instruct
       // OpenGL / window calls here
   });
   ```
+- **Mouse cursors**: Track the selected cursor independently of visibility and pointer lock. Reapply it on bare `_MOUSESHOW` and window cursor events. Release owned cursors on replacement and window teardown.
 
 ---
 

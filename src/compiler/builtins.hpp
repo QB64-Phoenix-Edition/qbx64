@@ -948,7 +948,7 @@ namespace QBC {
             SetArgRange(BuiltinId::MouseMove, 2, 2);
             SetArgRange(BuiltinId::MouseMovementX, 0, 0);
             SetArgRange(BuiltinId::MouseMovementY, 0, 0);
-            SetArgRange(BuiltinId::MouseShow, 0, 0);
+            SetArgRange(BuiltinId::MouseShow, 0, 1);
             SetArgRange(BuiltinId::MouseWheel, 0, 1);
             SetArgRange(BuiltinId::MouseX, 0, 0);
             SetArgRange(BuiltinId::MouseY, 0, 0);

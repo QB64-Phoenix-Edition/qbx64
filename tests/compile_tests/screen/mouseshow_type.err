@@ -1,0 +1,1 @@
+mouseshow_type.bas:3:12: error: Type mismatch in '_MOUSESHOW' cursor style: expected STRING, got LONG

@@ -28,6 +28,7 @@
 #    include <fcntl.h>
 #    include <linux/joystick.h>
 #    include <mutex>
+#    include <optional>
 #    include <queue>
 #    include <string>
 #    include <unistd.h>
@@ -70,9 +71,11 @@ namespace QBX {
                 bool hidden = false;
                 bool resizable = true;
                 bool cursorHidden = false;
+                bool mouseLocked = false;
                 Cursor hiddenCursor = 0;
                 Cursor defaultCursor = 0;
-                Cursor customCursor = 0;
+                Cursor selectedCursor = 0;
+                std::optional<StandardCursor> selectedStyle = StandardCursor::Arrow;
 
                 std::bitset<KeyStateCount> keyDown{};
                 std::bitset<KeyStateCount> keyPressedEdges{};
@@ -110,6 +113,30 @@ namespace QBX {
             State &S() {
                 static State s;
                 return s;
+            }
+
+            void *XcursorLibrary() {
+                static void *library = dlopen("libXcursor.so.1", RTLD_LAZY);
+                return library;
+            }
+
+            void ApplyCursor(const State &s) {
+                if (s.display == nullptr || s.window == 0) {
+                    return;
+                }
+                const Cursor visible = s.selectedCursor != 0 ? s.selectedCursor : s.defaultCursor;
+                XDefineCursor(s.display, s.window, s.cursorHidden ? s.hiddenCursor : visible);
+                XFlush(s.display);
+            }
+
+            void SelectCursor(State &s, Cursor cursor, std::optional<StandardCursor> style) {
+                const Cursor previous = s.selectedCursor;
+                s.selectedCursor = cursor;
+                s.selectedStyle = style;
+                ApplyCursor(s);
+                if (previous != 0) {
+                    XFreeCursor(s.display, previous);
+                }
             }
 
             int MapKeysym(KeySym keysym) {
@@ -662,6 +689,7 @@ namespace QBX {
             XFreePixmap(s.display, pixmap);
 
             s.defaultCursor = XCreateFontCursor(s.display, XC_left_ptr);
+            ApplyCursor(s);
 
             ResetInput();
             return true;
@@ -676,6 +704,12 @@ namespace QBX {
             if (s.display == nullptr) {
                 return;
             }
+            SetMouseLock(false);
+            if (s.selectedCursor != 0) {
+                XFreeCursor(s.display, s.selectedCursor);
+                s.selectedCursor = 0;
+            }
+            s.selectedStyle = StandardCursor::Arrow;
 
             if (s.hiddenCursor != 0) {
                 XFreeCursor(s.display, s.hiddenCursor);
@@ -710,6 +744,7 @@ namespace QBX {
             s.focused = false;
             s.minimized = false;
             s.hidden = false;
+            s.cursorHidden = false;
             ResetInput();
         }
 
@@ -1312,53 +1347,124 @@ namespace QBX {
 
         void HideCursor() {
             State &s = S();
-            if (s.display != nullptr && s.window != 0 && s.hiddenCursor != 0) {
-                XDefineCursor(s.display, s.window, s.hiddenCursor);
-                s.cursorHidden = true;
-            }
+            s.cursorHidden = true;
+            ApplyCursor(s);
         }
 
         void ShowCursor() {
             State &s = S();
-            if (s.display != nullptr && s.window != 0) {
-                XUndefineCursor(s.display, s.window);
-                s.cursorHidden = false;
-            }
+            s.cursorHidden = false;
+            ApplyCursor(s);
         }
 
         bool IsCursorHidden() {
             return S().cursorHidden;
         }
 
-        static bool s_x11MouseLocked = false;
-
         void SetMouseLock(bool locked) {
-            s_x11MouseLocked = locked;
             State &s = S();
-            if (locked) {
-                HideCursor();
-                if (s.display != nullptr && s.window != 0) {
-                    XGrabPointer(s.display, s.window, True, PointerMotionMask | ButtonPressMask | ButtonReleaseMask, GrabModeAsync, GrabModeAsync, s.window,
-                                 s.hiddenCursor, CurrentTime);
-                }
-            } else {
-                if (s.display != nullptr) {
-                    XUngrabPointer(s.display, CurrentTime);
-                }
-                ShowCursor();
+            if (s.display == nullptr || s.window == 0 || (!locked && !s.mouseLocked)) {
+                return;
             }
+            s.mouseLocked = locked;
+            if (locked) {
+                XGrabPointer(s.display, s.window, True, PointerMotionMask | ButtonPressMask | ButtonReleaseMask, GrabModeAsync, GrabModeAsync, s.window,
+                             s.hiddenCursor, CurrentTime);
+            } else {
+                XUngrabPointer(s.display, CurrentTime);
+            }
+            XFlush(s.display);
         }
 
         bool IsMouseLocked() {
-            return s_x11MouseLocked;
+            return S().mouseLocked;
+        }
+
+        void SetStandardCursor(StandardCursor style) {
+            State &s = S();
+            if (s.display == nullptr || s.window == 0 || s.selectedStyle == style) {
+                return;
+            }
+
+            const char *name = nullptr;
+            std::optional<unsigned int> fontShape;
+            switch (style) {
+            case StandardCursor::PointingHand:
+                name = "pointer";
+                fontShape = XC_hand2;
+                break;
+            case StandardCursor::Text:
+                name = "text";
+                fontShape = XC_xterm;
+                break;
+            case StandardCursor::Crosshair:
+                name = "crosshair";
+                fontShape = XC_crosshair;
+                break;
+            case StandardCursor::ResizeVertical:
+                name = "ns-resize";
+                fontShape = XC_sb_v_double_arrow;
+                break;
+            case StandardCursor::ResizeHorizontal:
+                name = "ew-resize";
+                fontShape = XC_sb_h_double_arrow;
+                break;
+            case StandardCursor::ResizeNWSE:
+                name = "nwse-resize";
+                fontShape = XC_top_left_corner;
+                break;
+            case StandardCursor::ResizeNESW:
+                name = "nesw-resize";
+                fontShape = XC_top_right_corner;
+                break;
+            case StandardCursor::Move:
+                name = "move";
+                fontShape = XC_fleur;
+                break;
+            case StandardCursor::Wait:
+                name = "wait";
+                fontShape = XC_watch;
+                break;
+            case StandardCursor::Help:
+                name = "help";
+                fontShape = XC_question_arrow;
+                break;
+            case StandardCursor::Cycle:
+                name = "exchange";
+                fontShape = XC_exchange;
+                break;
+            case StandardCursor::NotAllowed:
+                name = "not-allowed";
+                break;
+            case StandardCursor::Arrow:
+                break;
+            }
+
+            Cursor cursor = 0;
+            if (name != nullptr) {
+                using LoadCursorFn = Cursor (*)(Display *, const char *);
+                static const auto loadCursor = XcursorLibrary() ? reinterpret_cast<LoadCursorFn>(dlsym(XcursorLibrary(), "XcursorLibraryLoadCursor")) : nullptr;
+                if (loadCursor != nullptr) {
+                    cursor = loadCursor(s.display, name);
+                }
+            }
+            if (cursor == 0 && fontShape) {
+                cursor = XCreateFontCursor(s.display, *fontShape);
+            }
+            SelectCursor(s, cursor, style);
         }
 
         void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX, int hotspotY) {
             State &s = S();
-            if (s.display == nullptr || s.window == 0 || pixels == nullptr || width <= 0 || height <= 0) {
-                ResetCustomCursor();
+            if (s.display == nullptr || s.window == 0) {
                 return;
             }
+            if (pixels == nullptr || width <= 0 || height <= 0) {
+                SetStandardCursor(StandardCursor::Arrow);
+                return;
+            }
+            hotspotX = std::clamp(hotspotX, 0, width - 1);
+            hotspotY = std::clamp(hotspotY, 0, height - 1);
 
             struct XcursorImageABI {
                 uint32_t version;
@@ -1371,29 +1477,24 @@ namespace QBX {
                 uint32_t *pixels;
             };
 
-            static void *s_xcursorLib = dlopen("libXcursor.so.1", RTLD_LAZY);
+            void *library = XcursorLibrary();
             using XcursorCreateFn = XcursorImageABI *(*)(int, int);
             using XcursorLoadFn = Cursor (*)(Display *, const XcursorImageABI *);
             using XcursorDestroyFn = void (*)(XcursorImageABI *);
-            auto xcCreate = s_xcursorLib ? reinterpret_cast<XcursorCreateFn>(dlsym(s_xcursorLib, "XcursorImageCreate")) : nullptr;
-            auto xcLoad = s_xcursorLib ? reinterpret_cast<XcursorLoadFn>(dlsym(s_xcursorLib, "XcursorImageLoadCursor")) : nullptr;
-            auto xcDestroy = s_xcursorLib ? reinterpret_cast<XcursorDestroyFn>(dlsym(s_xcursorLib, "XcursorImageDestroy")) : nullptr;
+            static const auto xcCreate = library ? reinterpret_cast<XcursorCreateFn>(dlsym(library, "XcursorImageCreate")) : nullptr;
+            static const auto xcLoad = library ? reinterpret_cast<XcursorLoadFn>(dlsym(library, "XcursorImageLoadCursor")) : nullptr;
+            static const auto xcDestroy = library ? reinterpret_cast<XcursorDestroyFn>(dlsym(library, "XcursorImageDestroy")) : nullptr;
 
             if (xcCreate && xcLoad && xcDestroy) {
                 if (XcursorImageABI *xcImg = xcCreate(width, height)) {
-                    xcImg->xhot = static_cast<uint32_t>(std::clamp(hotspotX, 0, width - 1));
-                    xcImg->yhot = static_cast<uint32_t>(std::clamp(hotspotY, 0, height - 1));
+                    xcImg->xhot = static_cast<uint32_t>(hotspotX);
+                    xcImg->yhot = static_cast<uint32_t>(hotspotY);
                     xcImg->delay = 0;
                     std::memcpy(xcImg->pixels, pixels, static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * sizeof(uint32_t));
                     Cursor argbCursor = xcLoad(s.display, xcImg);
                     xcDestroy(xcImg);
                     if (argbCursor != 0) {
-                        if (s.customCursor != 0) {
-                            XFreeCursor(s.display, s.customCursor);
-                        }
-                        s.customCursor = argbCursor;
-                        XDefineCursor(s.display, s.window, s.customCursor);
-                        XFlush(s.display);
+                        SelectCursor(s, argbCursor, std::nullopt);
                         return;
                     }
                 }
@@ -1438,21 +1539,8 @@ namespace QBX {
             XFreePixmap(s.display, srcPix);
             XFreePixmap(s.display, maskPix);
 
-            if (s.customCursor != 0) {
-                XFreeCursor(s.display, s.customCursor);
-            }
-            s.customCursor = cursor;
-            XDefineCursor(s.display, s.window, s.customCursor);
-        }
-
-        void ResetCustomCursor() {
-            State &s = S();
-            if (s.display != nullptr && s.window != 0) {
-                if (s.customCursor != 0) {
-                    XUndefineCursor(s.display, s.window);
-                    XFreeCursor(s.display, s.customCursor);
-                    s.customCursor = 0;
-                }
+            if (cursor != 0) {
+                SelectCursor(s, cursor, std::nullopt);
             }
         }
 
