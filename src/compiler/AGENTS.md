@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.15) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.16) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |

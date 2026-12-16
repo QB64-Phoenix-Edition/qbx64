@@ -1,0 +1,3 @@
+mem_offset_size_types.bas:3:10: error: Type mismatch in '_MEM' address: expected a pointer-width integer, got LONG
+mem_offset_size_types.bas:4:22: error: Type mismatch in '_MEM' byte count: expected numeric, got STRING
+mem_offset_size_types.bas:5:5: error: Built-in function '_MEM' accepts at most 2 argument(s)

@@ -32,6 +32,10 @@ This document preserves comprehensive architectural decisions, runtime quirks, a
 
 ### Key Architectural Learnings & Pitfalls
 
+- `_MEM(address, byteCount)` borrows storage and `_MEMNEW` owns its allocation. Copies of either descriptor share a runtime lifetime ID. Keep ownership in the lifetime registry so `.TYPE` stays descriptive. Checked operations hold the allocation through the access, and freeing a lifetime invalidates every copy. A variable, image, or sound still owns storage borrowed directly from it. [Issue #18](https://github.com/QB64-Phoenix-Edition/qbx64/issues/18)
+
+- Use a decimal point or exponent in regression literals that exercise floating-point conversion past the signed 64-bit boundary. Integer-shaped literals with a trailing `#` can still lower through a signed integer cast.
+
 - A bare `_MOUSESHOW` reveals the selected standard or custom cursor. Store selection, visibility, and pointer lock independently so each native backend restores the same shape after a hide. Release owned cursor resources on replacement and window shutdown. Keep descriptive diagonals aligned with their compass aliases and select separate busy, help, cycle, and prohibited shapes where the host supplies them. [Issue #17](https://github.com/QB64-Phoenix-Edition/qbx64/issues/17)
 
 - The `_IIF` conditional binds to a `BYREF` parameter through a typed temporary, even when the selected branch returns a reference. Resolve its common branch type with numeric or string promotion and emit the value conversion in each arm of the C++ conditional. This keeps both lazy evaluation and the type of `AS ANY` temporaries accurate. Address operators check for backing storage during semantic analysis. If the receiving function returns `BYREF`, the generated lambda preserves that reference to its result slot. [Issue #16](https://github.com/QB64-Phoenix-Edition/qbx64/issues/16)

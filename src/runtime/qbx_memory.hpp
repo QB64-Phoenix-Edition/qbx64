@@ -5,6 +5,8 @@
 
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <optional>
 #include <string_view>
 #include <type_traits>
 
@@ -13,13 +15,16 @@ namespace QBX {
 
         type_mem_block ImageBlock(int64_t handle, int32_t flags = 0);
         type_mem_block New(int64_t size, bool checking = false);
+        type_mem_block FromAddress(uintptr_t address, int64_t size, bool checking);
+        type_mem_block FromAddress(uintptr_t address, uint64_t size, bool checking);
+        type_mem_block FromAddress(uintptr_t address, long double size, bool checking);
         void Free(type_mem_block &m, bool checking = false);
 
-        [[nodiscard]] inline QBBool Exists(const type_mem_block &m) noexcept {
-            return ToQBBool(m.state == static_cast<uint32_t>(MemBlockState::Active) && m.offset != 0);
-        }
+        [[nodiscard]] QBBool Exists(const type_mem_block &m) noexcept;
 
         [[nodiscard]] bool ValidateAccess(const type_mem_block &m, intptr_t offset, int64_t byteSize);
+        // An engaged result validates the access and keeps any owned storage alive until the operation completes.
+        [[nodiscard]] std::optional<std::shared_ptr<void>> AcquireAccess(const type_mem_block &m, intptr_t offset, int64_t byteSize);
 
         inline type_mem_block MakeBlock(intptr_t offset, int64_t size, int64_t elementSize, int32_t type = 0) {
             type_mem_block m{};
@@ -27,7 +32,7 @@ namespace QBX {
             m.size = size;
             m.elementsize = elementSize;
             m.type = type;
-            m.state = (offset != 0 && size >= 0) ? static_cast<uint32_t>(MemBlockState::Active) : static_cast<uint32_t>(MemBlockState::Uninitialized);
+            m.lifetime = static_cast<uint64_t>((offset != 0 && size >= 0) ? MemBlockState::Active : MemBlockState::Uninitialized);
             return m;
         }
 
@@ -47,13 +52,13 @@ namespace QBX {
         }
 
         inline void FillChecked(const type_mem_block &m, intptr_t offset, int64_t totalSize, const void *pattern, int64_t patternSize) {
-            if (ValidateAccess(m, offset, totalSize)) {
+            if (const auto access = AcquireAccess(m, offset, totalSize)) {
                 Fill(offset, totalSize, pattern, patternSize);
             }
         }
 
         template <typename T> inline void FillChecked(const type_mem_block &m, intptr_t offset, int64_t totalSize, const T &val) {
-            if (ValidateAccess(m, offset, totalSize)) {
+            if (const auto access = AcquireAccess(m, offset, totalSize)) {
                 Fill(offset, totalSize, val);
             }
         }
@@ -68,7 +73,7 @@ namespace QBX {
 
         template <typename T> inline T GetChecked(const type_mem_block &m, intptr_t offset) {
             T val{};
-            if (ValidateAccess(m, offset, static_cast<int64_t>(sizeof(T)))) {
+            if (const auto access = AcquireAccess(m, offset, static_cast<int64_t>(sizeof(T)))) {
                 std::memcpy(&val, reinterpret_cast<const void *>(static_cast<uintptr_t>(offset)), sizeof(T));
             }
             return val;
@@ -81,20 +86,20 @@ namespace QBX {
         }
 
         inline void GetChecked(const type_mem_block &m, intptr_t offset, void *dest, int64_t size) {
-            if (ValidateAccess(m, offset, size)) {
+            if (const auto access = AcquireAccess(m, offset, size)) {
                 Get(offset, dest, size);
             }
         }
 
         template <std::size_t N> inline void GetChecked(const type_mem_block &m, intptr_t offset, FString<N> &dest) {
-            if (ValidateAccess(m, offset, static_cast<int64_t>(N))) {
+            if (const auto access = AcquireAccess(m, offset, static_cast<int64_t>(N))) {
                 dest = std::string_view(reinterpret_cast<const char *>(static_cast<uintptr_t>(offset)), N);
             }
         }
 
         inline void GetChecked(const type_mem_block &m, intptr_t offset, DString &dest) {
             const int64_t len = static_cast<int64_t>(dest.Length());
-            if (ValidateAccess(m, offset, len)) {
+            if (const auto access = AcquireAccess(m, offset, len); access && len > 0) {
                 dest = DString(reinterpret_cast<const char *>(static_cast<uintptr_t>(offset)), static_cast<std::size_t>(len));
             }
         }
@@ -112,13 +117,13 @@ namespace QBX {
         }
 
         inline void PutChecked(const type_mem_block &m, intptr_t offset, const void *src, int64_t size) {
-            if (ValidateAccess(m, offset, size)) {
+            if (const auto access = AcquireAccess(m, offset, size)) {
                 Put(offset, src, size);
             }
         }
 
         template <typename T> inline void PutChecked(const type_mem_block &m, intptr_t offset, const T &src) {
-            if (ValidateAccess(m, offset, static_cast<int64_t>(sizeof(T)))) {
+            if (const auto access = AcquireAccess(m, offset, static_cast<int64_t>(sizeof(T)))) {
                 Put(offset, src);
             }
         }

@@ -3,6 +3,7 @@
 
 #include "qbx_memory.hpp"
 #include "qbx_error.hpp"
+#include "qbx_math.hpp"
 
 #include <cinttypes>
 #include <cmath>
@@ -10,15 +11,86 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <mutex>
 #include <string_view>
+#include <unordered_map>
+#include <utility>
 
 namespace QBX {
     namespace Memory {
 
         namespace {
 
+            constexpr uint64_t lastStateValue = static_cast<uint64_t>(MemBlockState::Freed);
+            constexpr int32_t byteViewType = 1 << 14;
+            constexpr int32_t allocatedBlockType = 1;
+
+            struct LifetimeRegistry {
+                std::mutex mutex;
+                uint64_t lastId = lastStateValue;
+                std::unordered_map<uint64_t, std::shared_ptr<void>> live;
+            };
+
+            struct BlockLifetime {
+                MemBlockState state;
+                std::shared_ptr<void> allocation;
+            };
+
+            LifetimeRegistry &Registry() {
+                static LifetimeRegistry registry;
+                return registry;
+            }
+
+            [[nodiscard]] bool HasRegisteredLifetime(const type_mem_block &m) noexcept {
+                return m.lifetime > lastStateValue;
+            }
+
+            [[nodiscard]] bool HasAddress(const type_mem_block &m) noexcept {
+                return m.offset != 0 || (m.size == 0 && HasRegisteredLifetime(m));
+            }
+
+            [[nodiscard]] type_mem_block InvalidBlock(Error::Code error, bool checking) {
+                if (checking) {
+                    Error::Raise(error);
+                }
+                return {};
+            }
+
+            [[nodiscard]] type_mem_block RegisterBlock(type_mem_block m, void *ownedStorage, bool checking) {
+                try {
+                    std::shared_ptr<void> allocation;
+                    if (ownedStorage) {
+                        allocation.reset(ownedStorage, std::free);
+                    }
+                    auto &registry = Registry();
+                    std::lock_guard lock(registry.mutex);
+                    // Reusing an ID would revive copies of a released descriptor.
+                    if (registry.lastId < std::numeric_limits<uint64_t>::max()) {
+                        m.lifetime = ++registry.lastId;
+                        registry.live.emplace(m.lifetime, std::move(allocation));
+                        return m;
+                    }
+                } catch (const std::bad_alloc &) {
+                    // The allocation's owner releases the bytes if registration fails.
+                }
+                return InvalidBlock(Error::Code::OutOfMemory, checking);
+            }
+
+            [[nodiscard]] BlockLifetime GetLifetime(const type_mem_block &m) {
+                if (!HasRegisteredLifetime(m)) {
+                    return {static_cast<MemBlockState>(m.lifetime), {}};
+                }
+                auto &registry = Registry();
+                std::lock_guard lock(registry.mutex);
+                const auto found = registry.live.find(m.lifetime);
+                if (found == registry.live.end()) {
+                    return {MemBlockState::Freed, {}};
+                }
+                return {MemBlockState::Active, found->second};
+            }
+
             [[nodiscard]] bool IsRangeWithinBlock(const type_mem_block &m, intptr_t offset, int64_t byteSize) noexcept {
-                if (m.state != static_cast<uint32_t>(MemBlockState::Active) || m.offset == 0 || m.size < 0 || byteSize < 0) {
+                if (!HasAddress(m) || m.size < 0 || byteSize < 0) {
                     return false;
                 }
                 const uintptr_t base = static_cast<uintptr_t>(m.offset);
@@ -41,72 +113,99 @@ namespace QBX {
         } // namespace
 
         type_mem_block New(int64_t size, bool checking) {
-            type_mem_block m{};
             if (size < 0) {
-                if (checking) {
-                    Error::Raise(Error::Code::InvalidSize);
-                }
-                return m;
+                return InvalidBlock(Error::Code::InvalidSize, checking);
             }
             const std::size_t allocSize = size > 0 ? static_cast<std::size_t>(size) : 1;
             void *p = std::malloc(allocSize);
             if (!p) {
-                return m;
+                return {};
             }
             std::memset(p, 0, allocSize);
-            m.offset = reinterpret_cast<intptr_t>(p);
-            m.size = size;
-            m.elementsize = 1;
-            m.type = 1; // private marker: heap-allocated by _MEMNEW
-            m.state = static_cast<uint32_t>(MemBlockState::Active);
-            return m;
+            return RegisterBlock(MakeBlock(reinterpret_cast<intptr_t>(p), size, 1, allocatedBlockType), p, checking);
+        }
+
+        type_mem_block FromAddress(uintptr_t address, int64_t size, bool checking) {
+            if (size < 0) {
+                return InvalidBlock(Error::Code::InvalidSize, checking);
+            }
+            if (size > 0 && (address == 0 || static_cast<uint64_t>(size - 1) > std::numeric_limits<uintptr_t>::max() - address)) {
+                return InvalidBlock(Error::Code::MemoryRegionOutOfRange, checking);
+            }
+            auto m = MakeBlock(static_cast<intptr_t>(address), size, 1, byteViewType);
+            m.image = -1;
+            return RegisterBlock(m, nullptr, checking);
+        }
+
+        type_mem_block FromAddress(uintptr_t address, uint64_t size, bool checking) {
+            if (size > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
+                return InvalidBlock(Error::Code::Overflow, checking);
+            }
+            return FromAddress(address, static_cast<int64_t>(size), checking);
+        }
+
+        type_mem_block FromAddress(uintptr_t address, long double size, bool checking) {
+            constexpr auto limit = static_cast<long double>(uint64_t{1} << std::numeric_limits<int64_t>::digits);
+            const auto rounded = Math::Round(size);
+            if (!(rounded >= -limit && rounded < limit)) {
+                return InvalidBlock(Error::Code::Overflow, checking);
+            }
+            return FromAddress(address, static_cast<int64_t>(rounded), checking);
+        }
+
+        QBBool Exists(const type_mem_block &m) noexcept {
+            return ToQBBool(HasAddress(m) && GetLifetime(m).state == MemBlockState::Active);
         }
 
         void Free(type_mem_block &m, bool checking) {
-            if (m.state == static_cast<uint32_t>(MemBlockState::Uninitialized)) {
+            MemBlockState state;
+            if (HasRegisteredLifetime(m)) {
+                auto &registry = Registry();
+                std::lock_guard lock(registry.mutex);
+                state = registry.live.erase(m.lifetime) ? MemBlockState::Active : MemBlockState::Freed;
+            } else {
+                state = static_cast<MemBlockState>(m.lifetime);
+            }
+
+            if (state == MemBlockState::Uninitialized) {
                 if (checking) {
                     Error::Raise(Error::Code::MemoryNotInitialized);
                 }
                 return;
             }
-            if (m.state == static_cast<uint32_t>(MemBlockState::Freed)) {
+            if (state == MemBlockState::Freed) {
                 if (checking) {
                     Error::Raise(Error::Code::MemoryAlreadyFreed);
                 }
                 return;
             }
-            // Only free blocks allocated by _MEMNEW. Image/variable descriptors
-            // are references and must not release their backing storage.
-            if (m.type == 1 && m.offset != 0) {
-                std::free(reinterpret_cast<void *>(m.offset));
-            }
-            m.offset = 0;
-            m.size = 0;
-            m.type = 0;
-            m.elementsize = 0;
-            m.image = 0;
-            m.sound = 0;
-            m.state = static_cast<uint32_t>(MemBlockState::Freed);
+            m = {};
+            m.lifetime = static_cast<uint64_t>(MemBlockState::Freed);
         }
 
         bool ValidateAccess(const type_mem_block &m, intptr_t offset, int64_t byteSize) {
-            if (m.state == static_cast<uint32_t>(MemBlockState::Uninitialized)) {
+            return AcquireAccess(m, offset, byteSize).has_value();
+        }
+
+        std::optional<std::shared_ptr<void>> AcquireAccess(const type_mem_block &m, intptr_t offset, int64_t byteSize) {
+            auto lifetime = GetLifetime(m);
+            if (lifetime.state == MemBlockState::Uninitialized) {
                 Error::Raise(Error::Code::MemoryNotInitialized);
-                return false;
+                return std::nullopt;
             }
-            if (m.state == static_cast<uint32_t>(MemBlockState::Freed)) {
+            if (lifetime.state == MemBlockState::Freed) {
                 Error::Raise(Error::Code::MemoryHasBeenFreed);
-                return false;
+                return std::nullopt;
             }
             if (byteSize < 0) {
                 Error::Raise(Error::Code::InvalidSize);
-                return false;
+                return std::nullopt;
             }
             if (!IsRangeWithinBlock(m, offset, byteSize)) {
                 Error::Raise(Error::Code::MemoryRegionOutOfRange);
-                return false;
+                return std::nullopt;
             }
-            return true;
+            return std::move(lifetime.allocation);
         }
 
         void Copy(intptr_t srcOffset, int64_t size, intptr_t dstOffset) {
@@ -117,8 +216,10 @@ namespace QBX {
         }
 
         void CopyChecked(const type_mem_block &srcBlock, intptr_t srcOffset, int64_t size, const type_mem_block &dstBlock, intptr_t dstOffset) {
-            const bool srcUninit = (srcBlock.state == static_cast<uint32_t>(MemBlockState::Uninitialized));
-            const bool dstUninit = (dstBlock.state == static_cast<uint32_t>(MemBlockState::Uninitialized));
+            const auto srcLifetime = GetLifetime(srcBlock);
+            const auto dstLifetime = GetLifetime(dstBlock);
+            const bool srcUninit = srcLifetime.state == MemBlockState::Uninitialized;
+            const bool dstUninit = dstLifetime.state == MemBlockState::Uninitialized;
             if (srcUninit && dstUninit) {
                 Error::Raise(Error::Code::SourceAndDestinationMemoryNotInitialized);
                 return;
@@ -132,8 +233,8 @@ namespace QBX {
                 return;
             }
 
-            const bool srcFreed = (srcBlock.state == static_cast<uint32_t>(MemBlockState::Freed));
-            const bool dstFreed = (dstBlock.state == static_cast<uint32_t>(MemBlockState::Freed));
+            const bool srcFreed = srcLifetime.state == MemBlockState::Freed;
+            const bool dstFreed = dstLifetime.state == MemBlockState::Freed;
             if (srcFreed && dstFreed) {
                 Error::Raise(Error::Code::SourceAndDestinationMemoryHaveBeenFreed);
                 return;

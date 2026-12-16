@@ -65,4 +65,5 @@ This file applies to the `src/runtime/` subsystem. It provides specific instruct
 
 - **Process Spawning**: Restricted to `QBX::Process`. Do not call `system()`, `popen()`, `fork()`/`exec*()`, or `CreateProcess` directly.
 - **Runtime Errors**: Raise errors via `QBX::Error::Raise(Error::Code::..., line, file)`.
+- **Memory descriptors**: Keep `_MEM` descriptors trivially copyable. Use the shared lifetime ID for raw views and allocations, and hold `Memory::AcquireAccess` through checked reads or writes.
 - **Statement checks** preserve the error check before event polling and keep the resume jump in the generated function. Put the longer dispatch paths in helpers so `QBC_ERROR_CHECK` stays compact.
