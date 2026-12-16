@@ -3160,6 +3160,13 @@ namespace QBC {
                 ValidateStorageAddressArgument(call.builtinId, call.name, call.args.front().get(), call.location);
             }
 
+            if (call.builtinId == BuiltinId::MouseShow && !call.args.empty()) {
+                const auto &style = call.args.front();
+                if (style && style->type && !style->type->IsString()) {
+                    sink.Error("Type mismatch in '_MOUSESHOW' cursor style: expected STRING, got " + style->type->TypeName(), style->location);
+                }
+            }
+
             if (call.builtinId == BuiltinId::Cls) {
                 if (call.args.size() == 3 && !call.args[2]) {
                     sink.Error("Expected an image handle in 'CLS'", call.location);

@@ -8,6 +8,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace QBX {
@@ -136,6 +137,7 @@ namespace QBX {
         static void SetTitle(const DString &title);
         static void MouseHide(bool disable = false);
         static void MouseShow();
+        static void MouseShow(std::optional<std::string_view> style);
         static void MouseCursor(int64_t imageHandle, int32_t hotspotX = 0, int32_t hotspotY = 0);
         static void WindowSizeLimit(bool hasMin, int32_t minW, int32_t minH, bool hasMax, int32_t maxW, int32_t maxH);
         static void SetFullscreen(int32_t mode = 0, int32_t smooth = 0);

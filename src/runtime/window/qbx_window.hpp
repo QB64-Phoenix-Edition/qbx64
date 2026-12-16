@@ -63,13 +63,28 @@ namespace QBX {
         std::vector<std::string> TakeDroppedFiles();
 
         // Cursor and mouse lock.
+        enum class StandardCursor {
+            Arrow,
+            PointingHand,
+            Text,
+            Crosshair,
+            ResizeVertical,
+            ResizeHorizontal,
+            ResizeNWSE,
+            ResizeNESW,
+            Move,
+            Wait,
+            Help,
+            Cycle,
+            NotAllowed,
+        };
         void HideCursor();
         void ShowCursor();
         bool IsCursorHidden();
         void SetMouseLock(bool locked);
         bool IsMouseLocked();
+        void SetStandardCursor(StandardCursor style);
         void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX, int hotspotY);
-        void ResetCustomCursor();
 
         // Window size limits.
         void SetSizeLimits(bool hasMin, int minWidth, int minHeight, bool hasMax, int maxWidth, int maxHeight);

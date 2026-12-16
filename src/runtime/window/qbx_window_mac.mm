@@ -36,6 +36,7 @@ struct State {
   bool hidden = false;
   bool resizable = true;
   bool cursorHidden = false;
+  bool mouseLocked = false;
 
   std::bitset<QBX::Window::KeyStateCount> keyDown{};
   std::bitset<QBX::Window::KeyStateCount> keyPressedEdges{};
@@ -48,7 +49,7 @@ struct State {
   float mouseDeltaY = 0.0f;
   float mouseWheel = 0.0f;
   float mouseHWheel = 0.0f;
-  NSCursor *customCursor = nil;
+  NSCursor *cursor = nil;
   std::array<bool, MouseButtonCount> mouseDown{};
   std::deque<int> mousePressed;
   std::deque<int> mouseReleased;
@@ -83,6 +84,31 @@ State &S() {
   return s;
 }
 
+NSCursor *SelectedCursor() {
+  NSCursor *cursor = S().cursor;
+  return cursor != nil ? cursor : [NSCursor arrowCursor];
+}
+
+void UpdateClientCursor(const State &s) {
+  if (!s.cursorHidden && [s.window isKeyWindow]) {
+    const NSPoint point =
+        [s.view convertPoint:[s.window mouseLocationOutsideOfEventStream]
+                    fromView:nil];
+    if (NSMouseInRect(point, [s.view visibleRect], [s.view isFlipped])) {
+      [SelectedCursor() set];
+    }
+  }
+}
+
+void SelectCursor(NSCursor *cursor) {
+  State &s = S();
+  [cursor retain];
+  [s.cursor release];
+  s.cursor = cursor;
+  [s.window invalidateCursorRectsForView:s.view];
+  UpdateClientCursor(s);
+}
+
 } // namespace
 
 // Forward declarations for the Objective-C event callbacks.
@@ -103,6 +129,11 @@ void ProcessDroppedFiles(NSArray<NSURL *> *urls);
 
 - (BOOL)acceptsFirstResponder {
   return YES;
+}
+
+- (void)resetCursorRects {
+  [super resetCursorRects];
+  [self addCursorRect:[self visibleRect] cursor:QBX::Window::SelectedCursor()];
 }
 
 - (void)keyDown:(NSEvent *)event {
@@ -882,6 +913,8 @@ void Shutdown() {
     }
 
     [s.window orderOut:nil];
+    SetMouseLock(false);
+    ShowCursor();
     [s.context clearDrawable];
     [s.context release];
     s.context = nil;
@@ -889,6 +922,8 @@ void Shutdown() {
     [s.window release];
     s.window = nil;
     s.view = nil;
+    [s.cursor release];
+    s.cursor = nil;
 
     if (s.hidManager != nullptr) {
       IOHIDManagerClose(s.hidManager, kIOHIDOptionsTypeNone);
@@ -1201,32 +1236,92 @@ void ShowCursor() {
       s.cursorHidden = false;
       [NSCursor unhide];
     }
+    UpdateClientCursor(s);
   });
 }
 
 bool IsCursorHidden() { return S().cursorHidden; }
 
-static bool s_macMouseLocked = false;
-
 void SetMouseLock(bool locked) {
   QBX::MainLoop::RunOnMainThread([locked]() {
-    s_macMouseLocked = locked;
-    CGAssociateMouseAndMouseCursorPosition(locked ? FALSE : TRUE);
-    if (locked) {
-      HideCursor();
-    } else {
-      ShowCursor();
+    State &s = S();
+    if (s.mouseLocked == locked) {
+      return;
     }
+    s.mouseLocked = locked;
+    CGAssociateMouseAndMouseCursorPosition(locked ? FALSE : TRUE);
   });
 }
 
-bool IsMouseLocked() { return s_macMouseLocked; }
+bool IsMouseLocked() { return S().mouseLocked; }
+
+void SetStandardCursor(StandardCursor style) {
+  QBX::MainLoop::RunOnMainThread([style]() {
+    @autoreleasepool {
+      NSCursor *cursor = [NSCursor arrowCursor];
+      switch (style) {
+      case StandardCursor::PointingHand:
+        cursor = [NSCursor pointingHandCursor];
+        break;
+      case StandardCursor::Text:
+        cursor = [NSCursor IBeamCursor];
+        break;
+      case StandardCursor::Crosshair:
+        cursor = [NSCursor crosshairCursor];
+        break;
+      case StandardCursor::ResizeVertical:
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 150000
+        if (@available(macOS 15.0, *)) {
+          cursor = [NSCursor rowResizeCursor];
+          break;
+        }
+#endif
+        cursor = [NSCursor resizeUpDownCursor];
+        break;
+      case StandardCursor::ResizeHorizontal:
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 150000
+        if (@available(macOS 15.0, *)) {
+          cursor = [NSCursor columnResizeCursor];
+          break;
+        }
+#endif
+        cursor = [NSCursor resizeLeftRightCursor];
+        break;
+      case StandardCursor::ResizeNWSE:
+      case StandardCursor::ResizeNESW:
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 150000
+        if (@available(macOS 15.0, *)) {
+          const auto corner = style == StandardCursor::ResizeNWSE
+                                  ? NSCursorFrameResizePositionTopLeft
+                                  : NSCursorFrameResizePositionTopRight;
+          cursor = [NSCursor
+              frameResizeCursorFromPosition:corner
+                               inDirections:NSCursorFrameResizeDirectionsAll];
+        }
+#endif
+        break;
+      case StandardCursor::Move:
+        cursor = [NSCursor openHandCursor];
+        break;
+      case StandardCursor::NotAllowed:
+        cursor = [NSCursor operationNotAllowedCursor];
+        break;
+      case StandardCursor::Arrow:
+      case StandardCursor::Wait:
+      case StandardCursor::Help:
+      case StandardCursor::Cycle:
+        break;
+      }
+      SelectCursor(cursor);
+    }
+  });
+}
 
 void SetCustomCursor(const uint32_t *pixels, int width, int height,
                      int hotspotX, int hotspotY) {
   QBX::MainLoop::RunOnMainThread([&]() {
     if (pixels == nullptr || width <= 0 || height <= 0) {
-      ResetCustomCursor();
+      SetStandardCursor(StandardCursor::Arrow);
       return;
     }
     @autoreleasepool {
@@ -1234,25 +1329,15 @@ void SetCustomCursor(const uint32_t *pixels, int width, int height,
       if (image == nil) {
         return;
       }
-      NSCursor *cursor =
-          [[NSCursor alloc] initWithImage:image
-                                  hotSpot:NSMakePoint(hotspotX, hotspotY)];
+      NSCursor *cursor = [[NSCursor alloc]
+          initWithImage:image
+                hotSpot:NSMakePoint(std::clamp(hotspotX, 0, width - 1),
+                                    std::clamp(hotspotY, 0, height - 1))];
       [image release];
-      [cursor set];
-      if (S().customCursor != nil) {
-        [S().customCursor release];
+      if (cursor != nil) {
+        SelectCursor(cursor);
+        [cursor release];
       }
-      S().customCursor = cursor;
-    }
-  });
-}
-
-void ResetCustomCursor() {
-  QBX::MainLoop::RunOnMainThread([]() {
-    [[NSCursor arrowCursor] set];
-    if (S().customCursor != nil) {
-      [S().customCursor release];
-      S().customCursor = nil;
     }
   });
 }

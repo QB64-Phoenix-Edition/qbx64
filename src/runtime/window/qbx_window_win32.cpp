@@ -118,7 +118,8 @@ namespace QBX {
                 float mouseWheel = 0.0f;
                 float mouseHWheel = 0.0f;
                 bool mouseLocked = false;
-                HCURSOR customCursor = nullptr;
+                HCURSOR cursor = nullptr;
+                bool ownsCursor = false;
                 HICON bigIcon = nullptr;
                 HICON smallIcon = nullptr;
                 bool isFullscreen = false;
@@ -157,6 +158,32 @@ namespace QBX {
             State &S() {
                 static State s;
                 return s;
+            }
+
+            void ApplyCursor(const State &s) {
+                SetCursor(s.cursorHidden ? nullptr : (s.cursor != nullptr ? s.cursor : LoadCursorA(nullptr, IDC_ARROW)));
+            }
+
+            void UpdateClientCursor(const State &s) {
+                POINT point{};
+                RECT client{};
+                if (s.hwnd != nullptr && GetCursorPos(&point) && WindowFromPoint(point) == s.hwnd && ScreenToClient(s.hwnd, &point) &&
+                    GetClientRect(s.hwnd, &client) && PtInRect(&client, point)) {
+                    ApplyCursor(s);
+                }
+            }
+
+            void SelectCursor(State &s, HCURSOR cursor, bool owned) {
+                const HCURSOR previous = s.ownsCursor ? s.cursor : nullptr;
+                s.cursor = cursor;
+                s.ownsCursor = owned;
+                UpdateClientCursor(s);
+                if (previous != nullptr) {
+                    if (GetCursor() == previous) {
+                        SetCursor(LoadCursorA(nullptr, IDC_ARROW));
+                    }
+                    DestroyCursor(previous);
+                }
             }
 
             std::wstring WidenUtf8(const std::string &str) {
@@ -938,13 +965,7 @@ namespace QBX {
                 }
                 case WM_SETCURSOR: {
                     if (LOWORD(lParam) == HTCLIENT) {
-                        if (s.cursorHidden) {
-                            SetCursor(nullptr);
-                        } else if (s.customCursor != nullptr) {
-                            SetCursor(s.customCursor);
-                        } else {
-                            SetCursor(LoadCursorA(nullptr, IDC_ARROW));
-                        }
+                        ApplyCursor(s);
                         return TRUE;
                     }
                     break;
@@ -1068,6 +1089,7 @@ namespace QBX {
             if (s.hwnd == nullptr) {
                 return;
             }
+            SetMouseLock(false);
 
             if (s.rawKeyboardRegistered) {
                 RAWINPUTDEVICE rid{};
@@ -1111,6 +1133,7 @@ namespace QBX {
             s.minimized = false;
             s.hidden = false;
             s.cursorHidden = false;
+            SelectCursor(s, nullptr, false);
             ResetInput();
         }
 
@@ -1704,17 +1727,13 @@ namespace QBX {
         void HideCursor() {
             State &s = S();
             s.cursorHidden = true;
-            if (s.hwnd != nullptr) {
-                SetCursor(nullptr);
-            }
+            UpdateClientCursor(s);
         }
 
         void ShowCursor() {
             State &s = S();
             s.cursorHidden = false;
-            if (s.hwnd != nullptr) {
-                SetCursor(LoadCursorA(nullptr, IDC_ARROW));
-            }
+            UpdateClientCursor(s);
         }
 
         bool IsCursorHidden() {
@@ -1723,23 +1742,25 @@ namespace QBX {
 
         void SetMouseLock(bool locked) {
             State &s = S();
+            if (s.mouseLocked == locked) {
+                return;
+            }
             s.mouseLocked = locked;
+            if (!s.focused || s.hwnd == nullptr) {
+                return;
+            }
             if (locked) {
-                if (s.hwnd != nullptr) {
-                    RECT rect;
-                    if (GetClientRect(s.hwnd, &rect)) {
-                        POINT ul{rect.left, rect.top};
-                        POINT lr{rect.right, rect.bottom};
-                        ClientToScreen(s.hwnd, &ul);
-                        ClientToScreen(s.hwnd, &lr);
-                        RECT clipRect{ul.x, ul.y, lr.x, lr.y};
-                        ClipCursor(&clipRect);
-                    }
+                RECT rect{};
+                if (GetClientRect(s.hwnd, &rect)) {
+                    POINT ul{rect.left, rect.top};
+                    POINT lr{rect.right, rect.bottom};
+                    ClientToScreen(s.hwnd, &ul);
+                    ClientToScreen(s.hwnd, &lr);
+                    RECT clipRect{ul.x, ul.y, lr.x, lr.y};
+                    ClipCursor(&clipRect);
                 }
-                HideCursor();
             } else {
                 ClipCursor(nullptr);
-                ShowCursor();
             }
         }
 
@@ -1747,16 +1768,52 @@ namespace QBX {
             return S().mouseLocked;
         }
 
-        void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX, int hotspotY) {
-            State &s = S();
-            if (s.customCursor != nullptr) {
-                DestroyCursor(s.customCursor);
-                s.customCursor = nullptr;
+        void SetStandardCursor(StandardCursor style) {
+            LPCSTR resource = IDC_ARROW;
+            switch (style) {
+            case StandardCursor::PointingHand:
+                resource = IDC_HAND;
+                break;
+            case StandardCursor::Text:
+                resource = IDC_IBEAM;
+                break;
+            case StandardCursor::Crosshair:
+                resource = IDC_CROSS;
+                break;
+            case StandardCursor::ResizeVertical:
+                resource = IDC_SIZENS;
+                break;
+            case StandardCursor::ResizeHorizontal:
+                resource = IDC_SIZEWE;
+                break;
+            case StandardCursor::ResizeNWSE:
+                resource = IDC_SIZENWSE;
+                break;
+            case StandardCursor::ResizeNESW:
+                resource = IDC_SIZENESW;
+                break;
+            case StandardCursor::Move:
+            case StandardCursor::Cycle:
+                resource = IDC_SIZEALL;
+                break;
+            case StandardCursor::Wait:
+                resource = IDC_WAIT;
+                break;
+            case StandardCursor::Help:
+                resource = IDC_HELP;
+                break;
+            case StandardCursor::NotAllowed:
+                resource = IDC_NO;
+                break;
+            case StandardCursor::Arrow:
+                break;
             }
+            SelectCursor(S(), LoadCursorA(nullptr, resource), false);
+        }
+
+        void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX, int hotspotY) {
             if (pixels == nullptr || width <= 0 || height <= 0) {
-                if (s.hwnd != nullptr && !s.cursorHidden) {
-                    SetCursor(LoadCursorA(nullptr, IDC_ARROW));
-                }
+                SetStandardCursor(StandardCursor::Arrow);
                 return;
             }
 
@@ -1778,6 +1835,7 @@ namespace QBX {
             ReleaseDC(nullptr, hdc);
 
             if (hbmColor == nullptr || bits == nullptr) {
+                DeleteObject(hbmColor);
                 return;
             }
 
@@ -1790,23 +1848,12 @@ namespace QBX {
             ii.yHotspot = static_cast<DWORD>(hotspotY < 0 ? 0 : (hotspotY >= height ? height - 1 : hotspotY));
             ii.hbmMask = hbmMask;
             ii.hbmColor = hbmColor;
-            s.customCursor = CreateIconIndirect(&ii);
+            const HCURSOR cursor = CreateIconIndirect(&ii);
             DeleteObject(hbmMask);
             DeleteObject(hbmColor);
 
-            if (s.hwnd != nullptr && !s.cursorHidden) {
-                SetCursor(s.customCursor);
-            }
-        }
-
-        void ResetCustomCursor() {
-            State &s = S();
-            if (s.customCursor != nullptr) {
-                DestroyCursor(s.customCursor);
-                s.customCursor = nullptr;
-            }
-            if (s.hwnd != nullptr && !s.cursorHidden) {
-                SetCursor(LoadCursorA(nullptr, IDC_ARROW));
+            if (cursor != nullptr) {
+                SelectCursor(S(), cursor, true);
             }
         }
 

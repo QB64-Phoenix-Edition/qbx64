@@ -5093,7 +5093,8 @@ namespace QBC {
             return;
         }
         if (call.builtinId == BuiltinId::MouseShow) {
-            EmitLine("QBX::Graphics::MouseShow();");
+            const std::string style = call.args.empty() || !call.args.front() ? "" : "static_cast<std::string_view>(" + GenExpr(*call.args.front()) + ")";
+            EmitLine("QBX::Graphics::MouseShow(" + style + ");");
             return;
         }
         if (call.builtinId == BuiltinId::MouseMove && call.args.size() >= 2) {

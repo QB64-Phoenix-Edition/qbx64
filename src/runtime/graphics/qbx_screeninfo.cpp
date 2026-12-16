@@ -9,6 +9,7 @@
 #include "qbx_graphics_internal.hpp"
 #include "qbx_input_state.hpp"
 #include "qbx_mainloop.hpp"
+#include "qbx_string_util.hpp"
 #include "window/qbx_window.hpp"
 
 #include <cstdint>
@@ -20,6 +21,37 @@ namespace QBX {
 }
 
 namespace QBX {
+
+    namespace {
+        using Window::StandardCursor;
+
+        constexpr struct {
+            std::string_view name;
+            StandardCursor style;
+        } kStandardCursors[] = {
+            {"DEFAULT", StandardCursor::Arrow},
+            {"ARROW", StandardCursor::Arrow},
+            {"LINK", StandardCursor::PointingHand},
+            {"POINTINGHAND", StandardCursor::PointingHand},
+            {"TEXT", StandardCursor::Text},
+            {"IBEAM", StandardCursor::Text},
+            {"CROSSHAIR", StandardCursor::Crosshair},
+            {"VERTICAL", StandardCursor::ResizeVertical},
+            {"RESIZENS", StandardCursor::ResizeVertical},
+            {"HORIZONTAL", StandardCursor::ResizeHorizontal},
+            {"RESIZEEW", StandardCursor::ResizeHorizontal},
+            {"TOPLEFT_BOTTOMRIGHT", StandardCursor::ResizeNWSE},
+            {"RESIZENWSE", StandardCursor::ResizeNWSE},
+            {"TOPRIGHT_BOTTOMLEFT", StandardCursor::ResizeNESW},
+            {"RESIZENESW", StandardCursor::ResizeNESW},
+            {"MOVE", StandardCursor::Move},
+            {"RESIZEALL", StandardCursor::Move},
+            {"WAIT", StandardCursor::Wait},
+            {"HELP", StandardCursor::Help},
+            {"CYCLE", StandardCursor::Cycle},
+            {"NOTALLOWED", StandardCursor::NotAllowed},
+        };
+    } // namespace
 
     QBBool Graphics::ScreenExists() {
         EnsureInit();
@@ -135,37 +167,44 @@ namespace QBX {
         if (!Graphics::IsActive()) {
             return;
         }
-        if (MainLoop::IsMainThread()) {
-            if (disable) {
-                Window::SetMouseLock(true);
-            } else {
-                Window::HideCursor();
-            }
-        } else {
-            MainLoop::RunOnMainThread([disable]() {
-                if (disable) {
-                    Window::SetMouseLock(true);
-                } else {
-                    Window::HideCursor();
-                }
-            });
-        }
+        MainLoop::RunOnMainThread([disable]() {
+            Window::HideCursor();
+            Window::SetMouseLock(disable);
+        });
     }
 
     void Graphics::MouseShow() {
-        Input::SetMouseDisabled(false);
+        MouseShow(std::nullopt);
+    }
+
+    void Graphics::MouseShow(std::optional<std::string_view> style) {
         if (!Graphics::IsActive()) {
+            Input::SetMouseDisabled(false);
             return;
         }
-        if (MainLoop::IsMainThread()) {
+        std::optional<StandardCursor> selected;
+        if (style) {
+            const std::string name = String::ToUpper(*style);
+            for (const auto &entry : kStandardCursors) {
+                if (name == entry.name) {
+                    selected = entry.style;
+                    break;
+                }
+            }
+            if (!selected) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return;
+            }
+        }
+
+        Input::SetMouseDisabled(false);
+        MainLoop::RunOnMainThread([selected]() {
+            if (selected) {
+                Window::SetStandardCursor(*selected);
+            }
             Window::SetMouseLock(false);
             Window::ShowCursor();
-        } else {
-            MainLoop::RunOnMainThread([]() {
-                Window::SetMouseLock(false);
-                Window::ShowCursor();
-            });
-        }
+        });
     }
 
     void Graphics::MouseCursor(int64_t imageHandle, int32_t hotspotX, int32_t hotspotY) {
@@ -173,11 +212,7 @@ namespace QBX {
             return;
         }
         if (imageHandle == 0 || !GraphicsContext::Instance().IsImageHandleValid(imageHandle)) {
-            if (MainLoop::IsMainThread()) {
-                Window::ResetCustomCursor();
-            } else {
-                MainLoop::RunOnMainThread([]() { Window::ResetCustomCursor(); });
-            }
+            MainLoop::RunOnMainThread([]() { Window::SetStandardCursor(StandardCursor::Arrow); });
             return;
         }
 
@@ -194,11 +229,7 @@ namespace QBX {
             if (freeTemporary) {
                 GraphicsContext::Instance().FreeImage(h32);
             }
-            if (MainLoop::IsMainThread()) {
-                Window::ResetCustomCursor();
-            } else {
-                MainLoop::RunOnMainThread([]() { Window::ResetCustomCursor(); });
-            }
+            MainLoop::RunOnMainThread([]() { Window::SetStandardCursor(StandardCursor::Arrow); });
             return;
         }
 
