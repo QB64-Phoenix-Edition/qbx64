@@ -1,0 +1,13 @@
+fresh 0
+line 8000007F
+line then whole image FF7F003F
+alpha 127 7F00007F
+partial over partial 8868546A
+alpha zero FFFF0000
+raw alpha zero 1
+whole image FFFF0000 FF7F007F FF00C800
+positioned image FF7F007F
+scaled image FF7F007F
+source disables blend 1 800000FF
+destination disables blend 1 800000FF
+single pixel image FF7F007F
