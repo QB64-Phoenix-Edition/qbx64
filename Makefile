@@ -131,9 +131,13 @@ $(RTL_OBJ_DIR)/%.o: $(RTL_SRC_DIR)/%.cpp
 
 COMPILER_BIN := qbc$(EXE)
 BASIC_FORMATTER ?= ./$(COMPILER_BIN)
-COMPILER_DEP := $(basename $(COMPILER_BIN)).d
+COMPILER_BUILD_DIR := build/compiler
+COMPILER_DEP := $(COMPILER_BUILD_DIR)/$(basename $(notdir $(COMPILER_BIN))).d
 COMPILER_SRCS := src/compiler/qbc.cpp
 COMPILER_HDRS := $(wildcard src/compiler/*.hpp)
+
+$(COMPILER_BUILD_DIR):
+	@$(call MKDIR_P,$@)
 
 ifeq ($(OS_NAME),Windows)
     WINDRES ?= windres
@@ -141,9 +145,9 @@ ifeq ($(OS_NAME),Windows)
     ifneq ($(RELEASE),0)
         WINDRESFLAGS += -DNDEBUG
     endif
-    COMPILER_RES := src/compiler/qbc.res.o
+    COMPILER_RES := $(COMPILER_BUILD_DIR)/qbc.res.o
 
-$(COMPILER_RES): src/compiler/qbc.rc src/compiler/version.hpp src/qbx64.ico
+$(COMPILER_RES): src/compiler/qbc.rc src/compiler/version.hpp src/qbx64.ico | $(COMPILER_BUILD_DIR)
 	$(WINDRES) $(WINDRESFLAGS) -O coff -i $< -o $@
 else
     COMPILER_RES :=
@@ -151,8 +155,14 @@ endif
 
 compiler: $(COMPILER_BIN)
 
-$(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS) $(COMPILER_RES)
-	$(CXX) $(CXXFLAGS) -o $@ $(COMPILER_SRCS) $(COMPILER_RES) $(CXXLIBS)
+ifeq ($(wildcard $(COMPILER_DEP)),)
+    # Rebuild an existing compiler if its dependency file is missing.
+    .PHONY: compiler-deps-missing
+    $(COMPILER_BIN): compiler-deps-missing
+endif
+
+$(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS) $(COMPILER_RES) | $(COMPILER_BUILD_DIR)
+	$(CXX) -MMD $(filter-out -MMD,$(CXXFLAGS)) -MF $(COMPILER_DEP) -MT $@ -o $@ $(COMPILER_SRCS) $(COMPILER_RES) $(CXXLIBS)
 
 TEST_BIN := test_runner$(EXE)
 TEST_SRCS := tests/catch2/catch_amalgamated.cpp \

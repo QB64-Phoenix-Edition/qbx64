@@ -6,7 +6,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 ## Architecture Overview
 
-`src/compiler/` contains the **header-only C++20 compiler pipeline** (`*.hpp`) and standalone CLI driver (`src/compiler/qbc.cpp`, compiled to `qbc[.exe]` at the repo root).
+`src/compiler/` contains the **header-only C++20 compiler pipeline** (`*.hpp`) and standalone CLI driver (`src/compiler/qbc.cpp`, compiled to `qbc[.exe]` at the repo root). Write compiler build intermediates to `build/compiler/`.
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |

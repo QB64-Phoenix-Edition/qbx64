@@ -37,6 +37,7 @@
 .vscode/
 .windsurf/
 /bin/
+/build/
 /dist/
 /scratch/
 /temp/
