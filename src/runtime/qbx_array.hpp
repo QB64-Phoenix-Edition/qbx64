@@ -11,6 +11,8 @@
 
 namespace QBX {
 
+    enum class ArrayOrder { RowMajor, ColumnMajor };
+
     inline int64_t ArrayDimensionSize(int64_t lower, int64_t upper) {
         int64_t s = upper - lower + 1;
         if (s < 0) {
@@ -26,6 +28,9 @@ namespace QBX {
     // bounds for each dimension.
     template <typename T> class DArray {
       public:
+        [[nodiscard]] static constexpr ArrayOrder Order() {
+            return ArrayOrder::RowMajor;
+        }
         using value_type = T;
         using pointer = T *;
         using const_pointer = const T *;
@@ -263,8 +268,8 @@ namespace QBX {
         template <typename U = T, std::enable_if_t<std::is_const_v<U>, int> = 0> ArrayView(const darray_type &owner) : owner_(&owner) {}
 
         // Construct from a fixed, contiguous array block with explicit bounds.
-        ArrayView(pointer data, std::initializer_list<int64_t> lowerBounds, std::initializer_list<int64_t> sizes)
-            : viewData_(data), lb_(lowerBounds), sz_(sizes) {
+        ArrayView(pointer data, std::initializer_list<int64_t> lowerBounds, std::initializer_list<int64_t> sizes, ArrayOrder order = ArrayOrder::RowMajor)
+            : viewData_(data), lb_(lowerBounds), sz_(sizes), order_(order) {
             std::size_t total = 1;
             for (int64_t s : sizes) {
                 total *= static_cast<std::size_t>(std::max<int64_t>(s, 0));
@@ -277,9 +282,14 @@ namespace QBX {
 
         // Conversion from a non-const view to a const view.
         template <typename U, std::enable_if_t<std::is_same_v<T, const U> && std::is_same_v<element_type, U>, int> = 0>
-        ArrayView(const ArrayView<U> &other) : owner_(other.owner_), viewData_(other.viewData_), lb_(other.lb_), sz_(other.sz_), viewSize_(other.viewSize_) {}
+        ArrayView(const ArrayView<U> &other)
+            : owner_(other.owner_), viewData_(other.viewData_), lb_(other.lb_), sz_(other.sz_), viewSize_(other.viewSize_), order_(other.order_) {}
 
         template <typename U> friend class ArrayView;
+
+        [[nodiscard]] ArrayOrder Order() const {
+            return order_;
+        }
 
         [[nodiscard]] std::size_t Dimensions() const noexcept {
             return owner_ ? owner_->Dimensions() : lb_.size();
@@ -364,11 +374,26 @@ namespace QBX {
         std::vector<int64_t> lb_;
         std::vector<int64_t> sz_;
         std::size_t viewSize_ = 0;
+        ArrayOrder order_ = ArrayOrder::RowMajor;
     };
 
     namespace Array {
 
         int64_t BoundsCheck(int64_t index, int64_t size);
+
+        template <typename A> decltype(auto) Element(A &array, std::initializer_list<int64_t> indices) {
+            std::size_t offset = 0;
+            std::size_t stride = 1;
+            const bool columnMajor = array.Order() == ArrayOrder::ColumnMajor;
+            for (std::size_t axis = 0; axis < indices.size(); ++axis) {
+                const std::size_t dim = columnMajor ? axis : indices.size() - 1 - axis;
+                const int64_t size = array.Size(dim);
+                const int64_t position = BoundsCheck(indices.begin()[dim] - array.LowerBound(dim), size);
+                offset += static_cast<std::size_t>(position) * stride;
+                stride *= static_cast<std::size_t>(size);
+            }
+            return array[offset];
+        }
 
     } // namespace Array
 } // namespace QBX

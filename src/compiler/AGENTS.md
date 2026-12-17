@@ -10,7 +10,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 
 | Stage | File | Responsibility |
 | ----- | ---- | -------------- |
-| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.16) shared across C++ and `qbc.rc`. |
+| Version | `version.hpp` | Single source of truth for version macros/constants (4.7.17) shared across C++ and `qbc.rc`. |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading; tokenized/binary QB format decoding. |
 | Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
@@ -44,7 +44,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 | `_UNSIGNED ...` | `uintN_t` | Applies to byte, integer, long, integer64, offset. |
 | `_OFFSET` | `intptr_t` | Pointers/handles use `_UNSIGNED _OFFSET` (`uintptr_t`). |
 | `_BIT` | `QBX::SBit<N>` / `QBX::UBit<N>` | |
-| `TYPE ... END TYPE` | `struct` | Members prefixed with `mbr_`. |
+| `TYPE ... END TYPE` | Record layout and local type alias | Members use `mbr_<ordinal>`. |
 | Arrays | `std::array` / `QBX::DArray<T>` | Fixed use `std::array`; dynamic use `QBX::DArray<T>`. |
 
 ---
@@ -54,7 +54,7 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
 - **Functions**: `FUNC_Name`
 - **Subroutines**: `SUB_Name`
 - **Types**: `TYPE_Name`
-- **TYPE fields**: `mbr_FieldName` (prevents C++ keyword/header collisions)
+- **TYPE fields**: `mbr_<ordinal>` in a canonical record layout. Resolve BASIC member names through the type system.
 - **ENUM members**: `val_MemberName`
 - **Labels**: `LABEL_Name`
 - **Variables**: `VAR_<CPPTYPE>_name` (e.g. `VAR_INT32_i`, `VAR_STRING_s`)
@@ -97,6 +97,8 @@ This file applies to the `src/compiler/` subsystem. It provides specific instruc
    - Resolve `FOR` counters, named `NEXT` entries, and loop-body references with the same scalar lookup, including module storage visible to `DEF FN`. Assign grouped `NEXT` entries in nesting order and validate the symbols during semantic analysis. Emit the increment with the counter's value type so `BYREF` parameters update the caller's storage.
 11. **COMMON scope**
     - Set the module symbol's visibility from `COMMON SHARED`, including declarations that reuse a preceding `DIM`. Re-enter the analyzed procedure scope during code generation so local storage and procedure `SHARED` aliases keep their resolved bindings.
+    - Assign slot positions during semantic analysis in active declaration order. Generate each access through the resolved symbol's storage binding. Validate the same layout for source and precompiled modules.
+    - Validate explicit block names with the standard user identifier rules and reject type suffixes. Omitted names use the empty block key.
 12. **Compound comparisons**
     - Share comparison spelling rules through `MatchCompoundComparison`. Match spaces and tabs on one physical line and preserve the full source span for `DATA`. Apply canonical spellings only when formatting expressions with `AutoLayout`.
 13. **Record sizes**

@@ -1,0 +1,41 @@
+OPTION _EXPLICIT
+
+DECLARE SUB WriteElement (items() AS INTEGER)
+
+TYPE HelperItem
+    quantity AS LONG
+    caption AS STRING
+END TYPE
+
+DIM reshaped(-1 TO 1, 4 TO 5) AS INTEGER
+COMMON SHARED / pAiR / secondValue AS LONG, firstValue AS LONG
+COMMON SHARED firstSlot AS LONG
+COMMON SHARED / Payload / reshaped() AS INTEGER, workArray() AS INTEGER, item AS HelperItem
+COMMON SHARED / __blank / separateSlot AS LONG
+COMMON SHARED / ___blank / thirdSlot AS LONG
+COMMON SHARED / HelperOnly / helperValue AS LONG
+
+SUB UpdateSlots
+    _ECHO "Reader ["; firstValue; secondValue; firstSlot; separateSlot; thirdSlot; reshaped(0, 4); reshaped(1, 4); workArray(1, 1); item.quantity; "]"
+    firstValue = 99
+    firstSlot = 70
+    separateSlot = 80
+    thirdSlot = 90
+    WriteElement reshaped()
+    REDIM workArray(1 TO 2, 1 TO 4)
+    workArray(1, 4) = 44
+    item.quantity = 130
+    item.caption = item.caption + "!"
+END SUB
+
+SUB WriteElement (items() AS INTEGER)
+    items(1, 4) = 33
+END SUB
+
+SUB SetHelperState (BYVAL value AS LONG)
+    helperValue = value
+END SUB
+
+FUNCTION HelperState&
+    HelperState& = helperValue
+END FUNCTION

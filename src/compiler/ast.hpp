@@ -22,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace QBC {
@@ -72,6 +73,7 @@ namespace QBC {
         std::string userTypeName;             // For UserType
         std::shared_ptr<TypeRef> elementType; // For Array
         bool dynamicArray = false;            // For Array: std::vector storage even when bounds are currently known
+        bool commonFixedArray = false;        // Local view of a shared fixed array
 
         struct Dimension {
             int64_t lower = 0;
@@ -119,7 +121,7 @@ namespace QBC {
         [[nodiscard]] bool IsUnsigned() const;
 
         // C++ type name emitted by the code generator for this type.
-        [[nodiscard]] std::string CppTypeName() const;
+        [[nodiscard]] std::string CppTypeName(std::string_view arrayElementType = {}) const;
 
         // BASIC type name (e.g. "INTEGER", "LONG", "STRING") for formatting.
         [[nodiscard]] std::string TypeName() const;
@@ -1102,6 +1104,7 @@ namespace QBC {
 
     struct CommonStmt final : Stmt {
         std::string blockName; // Optional COMMON block name
+        SourceLocation blockNameLocation;
         std::vector<DimDecl> vars;
 
         [[nodiscard]] std::string_view NodeKind() const override {

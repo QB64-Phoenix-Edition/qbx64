@@ -1,6 +1,7 @@
 // QBX64 Runtime - Legacy MS-DOS Compatibility Routines
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
+#include "qbx_common.hpp"
 #include "qbx_error.hpp"
 #include "qbx_system.hpp"
 #include <cstdint>
@@ -19,32 +20,9 @@
 #    include <unistd.h>
 #endif
 
-// Forward / local definitions of QuickBASIC register structures
-// matching TYPE RegType and TYPE RegTypeX from qb.bi.
-// These types match the layout and mangled struct names emitted by the compiler.
-struct TYPE_REGTYPE {
-    int16_t mbr_AX{};
-    int16_t mbr_BX{};
-    int16_t mbr_CX{};
-    int16_t mbr_DX{};
-    int16_t mbr_BP{};
-    int16_t mbr_SI{};
-    int16_t mbr_DI{};
-    int16_t mbr_FLAGS{};
-};
-
-struct TYPE_REGTYPEX {
-    int16_t mbr_AX{};
-    int16_t mbr_BX{};
-    int16_t mbr_CX{};
-    int16_t mbr_DX{};
-    int16_t mbr_BP{};
-    int16_t mbr_SI{};
-    int16_t mbr_DI{};
-    int16_t mbr_FLAGS{};
-    int16_t mbr_DS{};
-    int16_t mbr_ES{};
-};
+// Match the packed register layouts declared in qb.bi. The stubs only take references.
+using TYPE_REGTYPE = QBX::Common::Record<"_PACKED TYPE(INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;)">;
+using TYPE_REGTYPEX = QBX::Common::Record<"_PACKED TYPE(INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;INTEGER;)">;
 
 void SUB_INTERRUPT(int16_t &intnum, TYPE_REGTYPE &inreg, TYPE_REGTYPE &outreg) {
     (void)intnum;

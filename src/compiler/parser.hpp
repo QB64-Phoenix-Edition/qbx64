@@ -3115,16 +3115,17 @@ namespace QBC {
         bool isShared = Match(TokenKind::KwShared);
 
         if (Match(TokenKind::Slash)) {
-            if (Check(TokenKind::Identifier)) {
-                stmt->blockName = Advance().text;
+            const Token &name = Peek();
+            if (IsNameToken(name) || name.IsKeyword() || name.IsExt()) {
+                stmt->blockName = name.text;
+                stmt->blockNameLocation = name.location;
+                Advance();
             } else {
-                sink.Error("Expected block name in COMMON", Peek().location);
+                sink.Error("Expected block name in COMMON", name.location);
             }
             if (!Match(TokenKind::Slash)) {
                 sink.Error("Expected '/' after block name in COMMON", Peek().location);
             }
-        } else {
-            stmt->blockName = "_BLANK";
         }
 
         bool stmtExtDynamic = false;

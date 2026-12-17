@@ -6,6 +6,7 @@
 #include "ast.hpp"
 #include "ast_dumper.hpp"
 #include "code_generator.hpp"
+#include "common_layout.hpp"
 #include "formatter.hpp"
 #include "parser.hpp"
 #include "preprocessor.hpp"
@@ -39,6 +40,7 @@ namespace QBC {
         std::string cppPath;    // Path to the generated .cpp (if kept)
         PreprocessMetadata metadata;
         std::vector<std::string> extraLinkerFlags; // Collected from DECLARE STATIC LIBRARY
+        std::vector<CommonDeclaration> commonDeclarations;
     };
 
     struct FormatResult {
@@ -309,6 +311,17 @@ namespace QBC {
                 return res;
             }
             res.metadata = ppRes.metadata;
+            for (const Symbol *symbol : CollectCommonSymbols(symbols)) {
+                if (symbol->type->commonFixedArray && !CommonArraySize(*symbol->type)) {
+                    sink.Error("COMMON array '" + symbol->name + "' exceeds the supported native array size", symbol->commonSlot->location);
+                } else {
+                    res.commonDeclarations.push_back(DescribeCommon(*symbol, types));
+                }
+            }
+            if (sink.HasErrors()) {
+                res.errorCount = sink.ErrorCount();
+                return res;
+            }
             res.warningCount = sink.WarningCount();
 
             if (opts.syntaxCheckOnly) {

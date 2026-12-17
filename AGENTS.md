@@ -82,7 +82,7 @@ Detailed guide: [src/compiler/AGENTS.md](src/compiler/AGENTS.md)
 - **Strict Procedure Dichotomy**: Procedures returning values are strictly `FUNCTION`s; statement calls without receiving the return value are rejected unless invoked via `CALL[S]` to discard.
 - **Reserved Keywords**: All keywords and built-in names are strictly reserved (no exemptions for variables, types, or members).
 - **AST Cloning for Global Thunks**: `ON ERROR GOTO` and `ON TIMER GOSUB` duplicate the main module AST in dispatch thunks (`QBC_GlobalErrorDispatch`) to prevent stack corruption during unstructured jumps.
-- **Emitted C++**: Functions use `FUNC_Name`, subroutines use `SUB_Name`, types use `TYPE_Name` with fields `mbr_FieldName`, variables use `VAR_<CPPTYPE>_name`. Emitted flush-left (0 leading indentation) for maximum compilation throughput.
+- **Emitted C++**: Functions use `FUNC_Name`, subroutines use `SUB_Name`, records use `TYPE_Name` aliases with fields `mbr_<ordinal>`, and local storage uses `VAR_<CPPTYPE>_name`. Emitted flush-left (0 leading indentation) for maximum compilation throughput.
 
 ### Runtime Foundation (`src/runtime/`)
 

@@ -265,6 +265,64 @@ namespace QBX {
                 }
             }
 
+            // Keep the nested fixed-array encoding for CHAIN, traversing each module's
+            // logical dimensions over its column-major COMMON storage.
+            template <typename T>
+            inline void WriteFixedView(std::vector<uint8_t> &out, const QBX::ArrayView<T> &view, std::size_t dim, std::size_t base, std::size_t stride) {
+                const auto size = static_cast<std::size_t>(view.Size(dim));
+                const bool last = dim + 1 == view.Dimensions();
+                const bool padding = last && dim == 0 && view.LowerBound(0) > 0;
+                out.push_back(5);
+                AppendU64(out, size + padding);
+                if (padding) {
+                    WriteAny(out, T{});
+                }
+                for (std::size_t i = 0; i < size; ++i) {
+                    const std::size_t index = base + i * stride;
+                    if (last) {
+                        WriteAny(out, view[index]);
+                    } else {
+                        WriteFixedView(out, view, dim + 1, index, stride * size);
+                    }
+                }
+            }
+
+            template <typename T> inline void WriteAny(std::vector<uint8_t> &out, const QBX::ArrayView<T> &view) {
+                WriteFixedView(out, view, 0, 0, 1);
+            }
+
+            template <typename T>
+            inline bool ReadFixedView(const uint8_t *in, std::size_t sz, std::size_t &pos, QBX::ArrayView<T> &view, std::size_t dim, std::size_t base,
+                                      std::size_t stride, bool inBounds) {
+                uint64_t count = 0;
+                if (pos >= sz || in[pos++] != 5 || !ReadU64(in, sz, pos, count)) {
+                    return false;
+                }
+                const auto size = static_cast<std::size_t>(view.Size(dim));
+                const bool last = dim + 1 == view.Dimensions();
+                const bool padding = last && dim == 0 && view.LowerBound(0) > 0;
+                for (uint64_t i = 0; i < count; ++i) {
+                    const bool fits = inBounds && i >= padding && i - padding < size;
+                    const std::size_t index = fits ? base + static_cast<std::size_t>(i - padding) * stride : 0;
+                    if (last) {
+                        T elem{};
+                        if (!ReadAny(in, sz, pos, elem)) {
+                            return false;
+                        }
+                        if (fits) {
+                            view[index] = std::move(elem);
+                        }
+                    } else if (!ReadFixedView(in, sz, pos, view, dim + 1, index, stride * size, fits)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            template <typename T> inline bool ReadAny(const uint8_t *in, std::size_t sz, std::size_t &pos, QBX::ArrayView<T> &view) {
+                return ReadFixedView(in, sz, pos, view, 0, 0, 1, true);
+            }
+
             inline void SerializeBlocks(std::vector<uint8_t> &out, const std::vector<std::pair<std::string, std::vector<std::vector<uint8_t>>>> &blocks) {
                 out.clear();
                 out.insert(out.end(), {'Q', 'B', 'X', 'C'});

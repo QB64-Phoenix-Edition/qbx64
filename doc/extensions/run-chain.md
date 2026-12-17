@@ -17,9 +17,9 @@ CHAIN moduleName$[, command_parameters$]
 | :--- | :--- |
 | `RUN` | In-process program restart: resets all variables, closes all files, restores DATA, resets error/PRNG state, and restarts execution from the first statement of the main module. |
 | `RUN line_number` | In-process restart to label: performs complete state reset and restarts execution at the designated numeric line number label in the main module. |
-| `RUN filespec$` | Launches an external executable or script asynchronously and immediately terminates the current program without keypress prompt. |
+| `RUN filespec$` | Launches an external executable, waits for it to finish, and exits with its status. |
 | `RUN filespec$, command_parameters$` | Launches an external executable passing parsed command line arguments. |
-| `CHAIN moduleName$` | Out-of-process handoff: resolves executable, closes open files, launches the module asynchronously, and terminates the caller. |
+| `CHAIN moduleName$` | Transfers `COMMON` values to another executable. The caller waits for the child to finish and exits with its status. |
 | `CHAIN moduleName$, command_parameters$` | Out-of-process handoff with command line arguments passed to the launched module. |
 
 ---
@@ -66,8 +66,16 @@ When a string expression is supplied as the first argument, `RUN` and `CHAIN` pe
 
 4. **Process Launch & Caller Exit:**
    - All open files and devices are closed (`QBX::IO::CloseAll()`).
-   - The child process is spawned asynchronously via `QBX::Process::Run(..., wait=false)`.
-   - The parent process terminates immediately with exit code 0 via `EndException(0)`, bypassing the interactive `"Press any key to continue"` prompt.
+   - The parent waits for the child process to finish.
+   - The parent exits with the child's exit status via `EndException`.
+
+### COMMON transfer
+
+`CHAIN` writes the main module's `COMMON` values to a temporary binary file and passes its path in the child's `QBX_COMMON_FILE` environment variable. The child reads and removes the file at startup and restores each block by declaration position. Blank `COMMON` uses an empty block name. The optional `command_parameters$` argument supplies the child's command-line arguments.
+
+The runtime uses the system temporary directory and falls back to the current directory if it cannot resolve that directory. A `CHAIN` with no `COMMON` data to transfer can launch without a writable temporary directory.
+
+If creating, writing, or closing the snapshot fails, the caller can trap the error with `ON ERROR GOTO`. The caller's files and variables remain available to the handler, and `RESUME` retries the `CHAIN` statement. The runtime raises error 61 for a full disk, 70 for denied access or write protection, and 75 for other snapshot file access failures.
 
 ---
 

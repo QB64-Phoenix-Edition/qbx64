@@ -1,0 +1,1 @@
+common_duplicate_slot.bas:2:1: error: Duplicate COMMON declaration for 'total%'

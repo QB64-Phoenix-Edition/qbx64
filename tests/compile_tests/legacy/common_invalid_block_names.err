@@ -1,0 +1,4 @@
+common_invalid_block_names.bas:1:9: error: Identifier '_BLANK' is reserved for internal use; user identifiers may not begin with a single underscore
+common_invalid_block_names.bas:2:9: error: Identifier 'PRINT' is a reserved keyword
+common_invalid_block_names.bas:3:9: error: Identifier 'ABS' is a reserved keyword
+common_invalid_block_names.bas:4:9: error: COMMON block name 'State&' cannot have a type suffix

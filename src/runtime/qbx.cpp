@@ -2,6 +2,7 @@
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "qbx.hpp"
+#include "qbx_common.hpp"
 #include "qbx_error.hpp"
 #include "qbx_log.hpp"
 #include "qbx_mainloop.hpp"
@@ -39,6 +40,9 @@ namespace QBX {
 void qbx_main();
 
 int main(int argc, char *argv[]) {
+    if (!QBX::Common::BindModules()) {
+        return 1;
+    }
     QBX::System::g_argc = argc;
     QBX::System::g_argv = argv;
     QBX::System::InitializeStartDirectory();
