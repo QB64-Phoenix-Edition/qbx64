@@ -152,17 +152,17 @@ namespace QBC {
         StmtPtr ParseExit();
         StmtPtr ParseGetPut(bool isGet);
         StmtPtr ParseCall();
-        StmtPtr ParseGoto();           // GOTO label|number
-        StmtPtr ParseLabel();          // label: statement
+        StmtPtr ParseGoto();                                                // GOTO label|number
+        StmtPtr ParseLabel();                                               // label: statement
         StmtPtr ParseLineNumberStmt(std::vector<Token> *enclosingNextVars); // [lineNumber] [statement]
-        StmtPtr ParseAssignOrCall();   // Ambiguous: could be assignment or sub call
-        StmtPtr ParseTimer();          // TIMER ON / OFF / STOP
-        StmtPtr ParseDepthBuffer();    // _DEPTHBUFFER ON / OFF / LOCK / _CLEAR [, handle]
-        StmtPtr ParseSignal();         // SIGNAL[(n)] [ON / OFF / STOP] or SIGNAL n [, pid]
-        StmtPtr ParseUEvent();         // UEVENT[(n)] [ON / OFF / STOP]
-        StmtPtr ParseSetUEvent();      // SETUEVENT [channel]
-        StmtPtr ParsePen();            // PEN ON / OFF / STOP
-        StmtPtr ParseStrig();          // STRIG[(n)] ON / OFF / STOP
+        StmtPtr ParseAssignOrCall();                                        // Ambiguous: could be assignment or sub call
+        StmtPtr ParseTimer();                                               // TIMER ON / OFF / STOP
+        StmtPtr ParseDepthBuffer();                                         // _DEPTHBUFFER ON / OFF / LOCK / _CLEAR [, handle]
+        StmtPtr ParseSignal();                                              // SIGNAL[(n)] [ON / OFF / STOP] or SIGNAL n [, pid]
+        StmtPtr ParseUEvent();                                              // UEVENT[(n)] [ON / OFF / STOP]
+        StmtPtr ParseSetUEvent();                                           // SETUEVENT [channel]
+        StmtPtr ParsePen();                                                 // PEN ON / OFF / STOP
+        StmtPtr ParseStrig();                                               // STRIG[(n)] ON / OFF / STOP
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
         StmtPtr ParseOptionalKeywordCallStmt(std::string_view name);

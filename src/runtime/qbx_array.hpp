@@ -31,6 +31,7 @@ namespace QBX {
         [[nodiscard]] static constexpr ArrayOrder Order() {
             return ArrayOrder::RowMajor;
         }
+
         using value_type = T;
         using pointer = T *;
         using const_pointer = const T *;
