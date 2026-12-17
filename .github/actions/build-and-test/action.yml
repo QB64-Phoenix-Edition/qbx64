@@ -1,0 +1,33 @@
+name: Build and Test QBX64
+description: Build the release configuration, check the build layout, and run the tests
+
+runs:
+  using: composite
+  steps:
+    - name: Build All (Release)
+      shell: pwsh
+      run: |
+        $makeCmd = if ($IsWindows) { "mingw32-make" } else { "make" }
+        & $makeCmd release
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        $compiler = if ($IsWindows) { "qbc.exe" } else { "qbc" }
+        $expectedFiles = @($compiler, "lib/libqbx64.a", "build/compiler/qbc.d", "build/runtime/qbx.o", "build/runtime/qbx.d")
+        if ($IsWindows) { $expectedFiles += "build/compiler/qbc.res.o" }
+        foreach ($path in $expectedFiles) {
+          if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "Missing build output '$path'"
+          }
+        }
+
+        $runtimeFiles = @(Get-ChildItem -LiteralPath "src/runtime" -File -Force | Sort-Object Name | Select-Object -ExpandProperty Name)
+        if (($runtimeFiles -join ',') -cne 'qbx.cpp,qbx.hpp') {
+          throw "Unexpected files in src/runtime: $($runtimeFiles -join ', ')"
+        }
+
+    - name: Run Tests (Release)
+      shell: pwsh
+      run: |
+        $makeCmd = if ($IsWindows) { "mingw32-make" } else { "make" }
+        & $makeCmd RELEASE=1 test
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

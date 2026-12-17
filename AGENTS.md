@@ -17,7 +17,7 @@ make test ARGS="[arrays]"         # Run a single test category
 make test ARGS="[strings],[math]" # Run multiple test categories
 make format       # Format C++ (clang-format) and BASIC (qbc -y)
 make release      # Clean and build with RELEASE=1 optimizations
-make clean        # Remove all intermediate objects and build outputs
+make clean        # Remove build/ and generated compiler, runtime, and test outputs
 ```
 
 ### Native Catch2 Test Runner

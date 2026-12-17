@@ -44,16 +44,13 @@ jobs:
       - name: Setup Toolchain
         uses: ./.github/actions/setup-toolchain
 
-      - name: Build All (Release)
-        shell: pwsh
-        run: |
-          $makeCmd = if ($IsWindows) { "mingw32-make" } else { "make" }
-          & $makeCmd release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and Test
+        uses: ./.github/actions/build-and-test
 
-      - name: Run Tests
+      - name: Verify Clean
         shell: pwsh
         run: |
           $makeCmd = if ($IsWindows) { "mingw32-make" } else { "make" }
-          & $makeCmd test
+          & $makeCmd clean
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path -LiteralPath "build") { throw "make clean left build/ behind" }

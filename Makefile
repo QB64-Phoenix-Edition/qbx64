@@ -7,6 +7,7 @@ AR := llvm-ar
 CLANG_FORMAT ?= clang-format
 RELEASE ?= 0
 DEBUG ?= 0
+CLEAN_BUILD = rm -rf ./build
 
 .DEFAULT_GOAL := all
 
@@ -30,6 +31,14 @@ ifneq ($(filter Windows_NT MINGW% MSYS% CYGWIN%,$(HOST_OS_RAW)),)
     OS_NAME := Windows
     EXE := .exe
     RM := del /q
+    CLEAN_BUILD = powershell -NoProfile -Command "if (Test-Path -LiteralPath 'build') { \
+        $$directory = Get-Item -LiteralPath 'build' -Force -ErrorAction Stop; \
+        if (!$$directory.PSIsContainer -or $$directory.Parent.FullName -ne (Get-Location).ProviderPath \
+            -or ($$directory.Attributes -band [IO.FileAttributes]::ReparsePoint)) { \
+            throw 'Expected build to be a directory in the checkout' \
+        }; \
+        Remove-Item -LiteralPath $$directory.FullName -Recurse -Force -ErrorAction Stop \
+    }"
     FIXPATH = $(subst /,\,$1)
     MKDIR_P = if not exist "$(call FIXPATH,$1)" mkdir "$(call FIXPATH,$1)"
     CXXLIBS := -static-libgcc -static-libstdc++ -mconsole
@@ -209,18 +218,15 @@ all: runtime compiler
 release: clean
 	$(MAKE) RELEASE=1 all
 
+CLEAN_FILES := $(COMPILER_BIN) $(COMPILER_DEP) $(COMPILER_RES) $(RTL_TARGET) $(RTL_OBJS) $(RTL_OBJS:.o=.d) \
+    $(TEST_BIN) $(TEST_OBJS) $(TEST_OBJS:.o=.d)
+CLEAN_FILES := $(wildcard $(filter-out build/% ./build/% $(abspath build)/%,$(CLEAN_FILES)))
+
 clean:
-	-$(RM) $(call FIXPATH,$(COMPILER_BIN))
-	-$(RM) $(call FIXPATH,$(COMPILER_DEP))
-ifeq ($(OS_NAME),Windows)
-	-$(RM) $(call FIXPATH,$(COMPILER_RES))
+	@$(CLEAN_BUILD)
+ifneq ($(CLEAN_FILES),)
+	$(RM) $(call FIXPATH,$(CLEAN_FILES))
 endif
-	-$(RM) $(call FIXPATH,$(TEST_BIN))
-	-$(RM) $(call FIXPATH,$(RTL_TARGET))
-	-$(RM) $(call FIXPATH,$(RTL_OBJS))
-	-$(RM) $(call FIXPATH,$(RTL_OBJS:.o=.d))
-	-$(RM) $(call FIXPATH,$(TEST_OBJS))
-	-$(RM) $(call FIXPATH,$(TEST_OBJS:.o=.d))
 
 -include $(COMPILER_DEP)
 -include $(RTL_OBJS:.o=.d)
