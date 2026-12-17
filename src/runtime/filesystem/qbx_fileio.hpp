@@ -2,8 +2,8 @@
 #include <vector>
 #pragma once
 
-#include "qbx_boolean.hpp"
-#include "qbx_string.hpp"
+#include "math/qbx_boolean.hpp"
+#include "string/qbx_string.hpp"
 
 #include <cstdint>
 #include <string>

@@ -79,7 +79,9 @@ CXXLIBS += $(CXXLIBS_EXTRA)
 
 # libcurl is used for HTTP/HTTPS on Linux and macOS. pkg-config provides the
 # include path for compiling qbx_network.cpp; qbc links the libs at runtime.
-NETWORK_CFLAGS ?= $(shell pkg-config --cflags libcurl 2>/dev/null)
+ifneq ($(OS_NAME),Windows)
+    NETWORK_CFLAGS ?= $(shell pkg-config --cflags libcurl 2>/dev/null)
+endif
 ifeq ($(OS_NAME),Darwin)
     NETWORK_CFLAGS += -I/usr/local/opt/curl/include -I/opt/homebrew/opt/curl/include
 endif
@@ -95,13 +97,17 @@ ifeq ($(OS_NAME),Linux)
 endif
 
 RTL_TARGET := lib/libqbx64.a
-RTL_SRCS := $(wildcard src/runtime/*.cpp src/runtime/*/*.cpp src/runtime/*/*/*.cpp)
+RTL_SRC_DIR := src/runtime
+RTL_OBJ_DIR := build/runtime
+RTL_CPP_SRCS := $(RTL_SRC_DIR)/qbx.cpp $(wildcard $(RTL_SRC_DIR)/*/*.cpp $(RTL_SRC_DIR)/*/*/*.cpp)
+RTL_OBJS := $(patsubst $(RTL_SRC_DIR)/%.cpp,$(RTL_OBJ_DIR)/%.o,$(RTL_CPP_SRCS))
 ifeq ($(OS_NAME),Darwin)
-    RTL_SRCS += src/runtime/clipboard/qbx_clipboard_image_osx.mm
-    RTL_SRCS += src/runtime/gui/qbx_gui_mac.mm
-    RTL_SRCS += src/runtime/window/qbx_window_mac.mm
+    RTL_MM_SRCS := $(RTL_SRC_DIR)/clipboard/qbx_clipboard_image_osx.mm \
+                   $(RTL_SRC_DIR)/gui/qbx_gui_mac.mm \
+                   $(RTL_SRC_DIR)/window/qbx_window_mac.mm
+    RTL_OBJS += $(patsubst $(RTL_SRC_DIR)/%.mm,$(RTL_OBJ_DIR)/%.o,$(RTL_MM_SRCS))
 endif
-RTL_OBJS := $(patsubst %.cpp,%.o,$(patsubst %.mm,%.o,$(RTL_SRCS)))
+RTL_OBJ_DIRS := $(sort $(patsubst %/,%,$(dir $(RTL_OBJS))))
 
 runtime: $(RTL_TARGET)
 
@@ -109,15 +115,18 @@ $(RTL_TARGET): $(RTL_OBJS)
 	@$(call MKDIR_P,$(dir $@))
 	$(AR) rcs $@ $^
 
-src/runtime/network/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)
-src/runtime/gui/qbx_gui.o: CXXFLAGS += $(GTK3_CFLAGS)
+$(RTL_OBJ_DIR)/network/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)
+$(RTL_OBJ_DIR)/gui/qbx_gui.o: CXXFLAGS += $(GTK3_CFLAGS)
 
-src/runtime/%.o: src/runtime/%.mm
-	@$(call MKDIR_P,$(dir $@))
+$(RTL_OBJS): | $(RTL_OBJ_DIRS)
+
+$(RTL_OBJ_DIRS):
+	@$(call MKDIR_P,$@)
+
+$(RTL_OBJ_DIR)/%.o: $(RTL_SRC_DIR)/%.mm
 	$(CXX) -x objective-c++ $(CXXFLAGS) -c -o $@ $<
 
-src/runtime/%.o: src/runtime/%.cpp
-	@$(call MKDIR_P,$(dir $@))
+$(RTL_OBJ_DIR)/%.o: $(RTL_SRC_DIR)/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 COMPILER_BIN := qbc$(EXE)

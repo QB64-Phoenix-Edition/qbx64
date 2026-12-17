@@ -180,7 +180,7 @@ PRINT Result   ' 60
 
 ## Related Files / Tests
 
-- `src/runtime/qbx_array.hpp` / `src/runtime/qbx_array_check.cpp` (`QBX::ArrayView`, `QBX::DArray`)
+- `src/runtime/array/qbx_array.hpp` / `src/runtime/array/qbx_array_check.cpp` (`QBX::ArrayView`, `QBX::DArray`)
 - `src/compiler/semantic_analyzer.hpp` (`AnalyzeDim`, array-mode handling)
 - `src/compiler/code_generator.hpp` (`GenArrayViewExpr`, `DArrayInitExpr`, array parameter emission)
 - `tests/compile_tests/arrays/`

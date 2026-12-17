@@ -3,13 +3,13 @@
 
 #include "graphics/stb/stb_image.h"
 #include "qbx_color.hpp"
-#include "qbx_error.hpp"
+#include "diagnostics/qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
 #include "qbx_graphics_internal.hpp"
-#include "qbx_input_state.hpp"
-#include "qbx_mainloop.hpp"
-#include "qbx_string_util.hpp"
+#include "input/qbx_input_state.hpp"
+#include "system/qbx_mainloop.hpp"
+#include "string/qbx_string_util.hpp"
 #include "window/qbx_window.hpp"
 
 #include <cstdint>

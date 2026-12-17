@@ -4,9 +4,9 @@
 #include "qbx_mainloop.hpp"
 
 #include "audio/qbx_audio.hpp"
-#include "qbx_console.hpp"
-#include "qbx_graphics.hpp"
-#include "qbx_input_state.hpp"
+#include "console/qbx_console.hpp"
+#include "graphics/qbx_graphics.hpp"
+#include "input/qbx_input_state.hpp"
 #include "qbx_system.hpp"
 #include "window/qbx_window.hpp"
 

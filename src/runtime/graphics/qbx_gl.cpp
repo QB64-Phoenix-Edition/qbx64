@@ -2,7 +2,7 @@
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "qbx_gl.hpp"
-#include "qbx_error.hpp"
+#include "diagnostics/qbx_error.hpp"
 
 #include "gl.h"
 

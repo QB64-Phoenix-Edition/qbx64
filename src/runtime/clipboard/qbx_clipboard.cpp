@@ -7,15 +7,15 @@
 // qbx_clipboard_image.hpp. If no OS backend is reachable, a process-local
 // fallback is kept so set/get pairs in the same program still work.
 
-#include "qbx_system.hpp"
+#include "system/qbx_system.hpp"
 
 #include "qbx_clipboard_image.hpp"
-#include "qbx_color.hpp"
-#include "qbx_error.hpp"
-#include "qbx_graphics.hpp"
-#include "qbx_graphics_context.hpp"
-#include "qbx_mainloop.hpp"
-#include "qbx_string.hpp"
+#include "graphics/qbx_color.hpp"
+#include "diagnostics/qbx_error.hpp"
+#include "graphics/qbx_graphics.hpp"
+#include "graphics/qbx_graphics_context.hpp"
+#include "system/qbx_mainloop.hpp"
+#include "string/qbx_string.hpp"
 
 #include <cstdint>
 #include <cstring>

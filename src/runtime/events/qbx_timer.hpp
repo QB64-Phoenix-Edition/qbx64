@@ -1,7 +1,7 @@
 #pragma once
 
-#include "qbx_clock.hpp"
-#include "qbx_error.hpp"
+#include "clock/qbx_clock.hpp"
+#include "diagnostics/qbx_error.hpp"
 #include "qbx_signal.hpp"
 #include "qbx_uevent.hpp"
 

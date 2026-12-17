@@ -58,12 +58,12 @@ Tests are orchestrated by a native C++20 Catch2 v3.16.0 test runner (`test_runne
 
 ## 3. Repository Layout & Location Scoping
 
-Specific subsystem instructions are maintained in directory-scoped `AGENTS.md` files:
+The compiler has a directory-scoped guide. The runtime instructions are in this file.
 
 | Subsystem | Path | Scoped Instructions | Responsibilities |
 | --------- | ---- | ------------------- | ---------------- |
 | **Compiler** | `src/compiler/` | [src/compiler/AGENTS.md](src/compiler/AGENTS.md) | Header-only C++20 pipeline (`lexer`, `parser`, `semantic analyzer`, `codegen`) and CLI driver (`qbc.cpp`). |
-| **Runtime** | `src/runtime/` | [src/runtime/AGENTS.md](src/runtime/AGENTS.md) | Self-contained C++20 runtime library (`lib/libqbx64.a`): graphics, audio, console, OS. |
+| **Runtime** | `src/runtime/` | [Runtime Foundation](#runtime-foundation) | Self-contained C++20 runtime library (`lib/libqbx64.a`): graphics, audio, console, OS. |
 | **Driver** | `src/compiler/qbc.cpp` | [src/compiler/AGENTS.md](src/compiler/AGENTS.md) | Standalone CLI driver compiling to `qbc[.exe]` in repo root and orchestrating multi-TU compilation and linking. |
 | **Headers** | `inc/` | — | BASIC standard header files (`.bi`). |
 | **Tests** | `tests/` | — | Catch2 runner (`tests/catch2/`), compile tests, legacy smoke tests. |
@@ -84,14 +84,19 @@ Detailed guide: [src/compiler/AGENTS.md](src/compiler/AGENTS.md)
 - **AST Cloning for Global Thunks**: `ON ERROR GOTO` and `ON TIMER GOSUB` duplicate the main module AST in dispatch thunks (`QBC_GlobalErrorDispatch`) to prevent stack corruption during unstructured jumps.
 - **Emitted C++**: Functions use `FUNC_Name`, subroutines use `SUB_Name`, records use `TYPE_Name` aliases with fields `mbr_<ordinal>`, and local storage uses `VAR_<CPPTYPE>_name`. Emitted flush-left (0 leading indentation) for maximum compilation throughput.
 
-### Runtime Foundation (`src/runtime/`)
+### Runtime Foundation
 
-Detailed guide: [src/runtime/AGENTS.md](src/runtime/AGENTS.md)
-
+- Keep `qbx.cpp` and `qbx.hpp` at the root of `src/runtime/`. Put runtime headers and implementations in the directory that owns their functionality. Use filenames for includes within a directory and paths relative to `src/runtime/` for cross-directory includes. Place runtime objects and dependency files under `build/runtime/`.
 - **Dependency Hierarchy**: C++20 stdlib -> C stdlib -> POSIX -> Clang intrinsics -> OS APIs as last resort. No external frameworks (no SDL, raylib, or GLFW). No assembly language.
 - **Threading Model**: Compiled BASIC user code runs on a secondary thread (`qbx_main`). Process main thread runs window event loop and OpenGL context. Window and OpenGL calls dispatch via `QBX::MainLoop::RunOnMainThread()`.
+- Use OpenGL hardware acceleration with a software rasterizer fallback. Use Win32, Cocoa, and X11 for windowing and WASAPI, AudioQueue, and ALSA for audio.
+- Dispatch display mutations from BASIC builtins through `QBX::MainLoop::RunOnMainThread()`. Track the selected mouse cursor independently of visibility and pointer lock. Reapply it on bare `_MOUSESHOW` and window cursor events. Release owned cursors on replacement and window teardown.
 - **Process Lifecycle**: `SYSTEM [code]` immediately exits without prompting. `END [code]` prompts for keypress. Tests must use `SYSTEM`.
 - **Output**: Test cases must use `_ECHO` to write deterministically to `stdout`.
+- Raise runtime errors through `QBX::Error::Raise(Error::Code::..., line, file)`. Check errors before polling events and keep the resume jump in the generated function. Put longer dispatch paths in helpers to keep `QBC_ERROR_CHECK` compact.
+- Keep `_MEM` descriptors trivially copyable. Use the shared lifetime ID for raw views and allocations, and hold `Memory::AcquireAccess` through checked reads or writes.
+- Pass `-D_CRT_SECURE_NO_WARNINGS` on Windows. The UCRT omits POSIX `ssize_t` and `recv` returns `int`. Use `__mingw_snprintf` for string conversions that require 80-bit x87 `long double` precision.
+- On macOS, use `_NSGetEnviron()` from `<crt_externs.h>` for environment traversal and silence GLU deprecation warnings on Clang.
 
 ---
 
@@ -141,5 +146,5 @@ Workflows are codified as executable Agent Skills in `.agents/skills/`:
 - **Historical Learnings Archive**: Deep architectural notes, historical bug postmortems, platform quirks, and lessons learned are preserved in [doc/LEARNINGS.md](doc/LEARNINGS.md).
 - **Capturing New Learnings**:
   - When encountering subtle bugs, platform quirks (e.g. MinGW precision, macOS OpenGL flags, Windows socket differences), or core design decisions, **always document them in [doc/LEARNINGS.md](doc/LEARNINGS.md)**.
-  - If a rule directly affects day-to-day subsystem editing, add a concise rule to the relevant scoped `AGENTS.md` (`src/compiler/AGENTS.md` or `src/runtime/AGENTS.md`).
+  - Record day-to-day compiler rules in `src/compiler/AGENTS.md` and runtime rules under [Runtime Foundation](#runtime-foundation).
 - **Keeping Root `AGENTS.md` Lean**: The root `AGENTS.md` must stay concise, actionable, and strictly under **16 KiB (16,384 bytes)** to prevent instruction truncation in AI agent contexts.

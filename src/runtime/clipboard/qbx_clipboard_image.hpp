@@ -1,6 +1,6 @@
 #pragma once
 
-#include "qbx_color.hpp"
+#include "graphics/qbx_color.hpp"
 
 #include <string>
 

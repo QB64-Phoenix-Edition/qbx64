@@ -1,6 +1,6 @@
 #pragma once
 
-#include "qbx_string.hpp"
+#include "string/qbx_string.hpp"
 
 #include <array>
 #include <cstdint>

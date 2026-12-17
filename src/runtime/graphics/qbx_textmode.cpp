@@ -2,12 +2,12 @@
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "graphics/qbx_renderer.hpp"
-#include "qbx_console.hpp"
-#include "qbx_error.hpp"
+#include "console/qbx_console.hpp"
+#include "diagnostics/qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
-#include "qbx_mainloop.hpp"
-#include "qbx_string.hpp"
+#include "system/qbx_mainloop.hpp"
+#include "string/qbx_string.hpp"
 #include "window/qbx_window.hpp"
 
 #include <algorithm>

@@ -633,9 +633,9 @@ namespace QBC {
 
     inline void CodeGenerator::EmitPreamble(const TranslationUnit &tu) {
         EmitLine("#include \"qbx.hpp\"");
-        EmitLine("#include \"qbx_common.hpp\"");
-        EmitLine("#include \"qbx_memory.hpp\"");
-        EmitLine("#include \"qbx_codegen_macros.hpp\"");
+        EmitLine("#include \"common/qbx_common.hpp\"");
+        EmitLine("#include \"memory/qbx_memory.hpp\"");
+        EmitLine("#include \"codegen/qbx_codegen_macros.hpp\"");
         EmitLine("#include <array>");
         EmitLine("#include <cstddef>");
         EmitLine("#include <memory>");

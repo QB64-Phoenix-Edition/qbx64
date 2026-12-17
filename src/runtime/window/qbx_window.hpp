@@ -1,7 +1,7 @@
-#include "../qbx_string.hpp"
+#include "string/qbx_string.hpp"
 #pragma once
 
-#include "qbx_color.hpp"
+#include "graphics/qbx_color.hpp"
 #include <bitset>
 #include <cstdint>
 #include <string>

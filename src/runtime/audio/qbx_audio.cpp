@@ -2,7 +2,7 @@
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "qbx_audio.hpp"
-#include "qbx_memory.hpp"
+#include "memory/qbx_memory.hpp"
 
 #include "audio_backend.hpp"
 #include "sample.hpp"

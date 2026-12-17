@@ -1,6 +1,6 @@
 #pragma once
 
-#include "qbx_error.hpp"
+#include "diagnostics/qbx_error.hpp"
 
 #include <algorithm>
 #include <cstddef>

@@ -3,8 +3,8 @@
 
 #ifdef _WIN32
 
-#    include "../qbx_console.hpp"
-#    include "../qbx_graphics.hpp"
+#    include "qbx_console.hpp"
+#    include "graphics/qbx_graphics.hpp"
 
 #    ifndef _WIN32_WINNT
 #        define _WIN32_WINNT 0x0600

@@ -45,7 +45,7 @@ PRINT _SHA256$("QB64 Phoenix Edition")
 
 ## Related Files / Tests
 
-- `src/runtime/qbx_codec.hpp` (`Adler32`)
+- `src/runtime/codec/qbx_codec.hpp` (`Adler32`)
 - `src/runtime/codec/qbx_crc32.cpp`
 - `src/runtime/codec/qbx_md5.cpp`
 - `src/runtime/codec/qbx_sha1.cpp`

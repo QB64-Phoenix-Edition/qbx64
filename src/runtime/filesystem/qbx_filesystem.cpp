@@ -1,11 +1,11 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "../qbx_filesystem.hpp"
-#include "../qbx_console.hpp"
-#include "../qbx_error.hpp"
+#include "qbx_filesystem.hpp"
+#include "console/qbx_console.hpp"
+#include "diagnostics/qbx_error.hpp"
 
-#include "../qbx_boolean.hpp"
+#include "math/qbx_boolean.hpp"
 
 #include <algorithm>
 #include <cctype>

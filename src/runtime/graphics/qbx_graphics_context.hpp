@@ -1,7 +1,7 @@
 #pragma once
 
 #include "qbx_color.hpp"
-#include "qbx_string.hpp"
+#include "string/qbx_string.hpp"
 
 #include <atomic>
 #include <cstdint>

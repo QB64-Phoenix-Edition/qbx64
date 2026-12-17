@@ -1,6 +1,6 @@
 #pragma once
 
-#include "qbx_string.hpp"
+#include "string/qbx_string.hpp"
 #include <condition_variable>
 #include <deque>
 #include <iomanip>

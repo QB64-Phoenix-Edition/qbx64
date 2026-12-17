@@ -1,7 +1,7 @@
 // QBX64 - COMMON storage shared by linked BASIC modules
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "../qbx_common.hpp"
+#include "qbx_common.hpp"
 #include <cstdio>
 #include <vector>
 

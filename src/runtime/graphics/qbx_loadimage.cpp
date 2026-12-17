@@ -4,7 +4,7 @@
 #include "qbx_color.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
-#include "qbx_string.hpp"
+#include "string/qbx_string.hpp"
 
 #include "graphics/nanosvg/nanosvg.h"
 #include "graphics/nanosvg/nanosvgrast.h"

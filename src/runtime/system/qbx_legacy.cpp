@@ -1,8 +1,8 @@
 // QBX64 Runtime - Legacy MS-DOS Compatibility Routines
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "qbx_common.hpp"
-#include "qbx_error.hpp"
+#include "common/qbx_common.hpp"
+#include "diagnostics/qbx_error.hpp"
 #include "qbx_system.hpp"
 #include <cstdint>
 

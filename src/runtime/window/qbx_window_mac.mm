@@ -1,5 +1,5 @@
 #include "qbx_window.hpp"
-#include "qbx_mainloop.hpp"
+#include "system/qbx_mainloop.hpp"
 #include "qbx_window_common.hpp"
 
 #if defined(__APPLE__)

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "qbx_boolean.hpp"
-#include "qbx_error.hpp"
-#include "qbx_string_util.hpp"
+#include "diagnostics/qbx_error.hpp"
+#include "string/qbx_string_util.hpp"
 
 #include <algorithm>
 #include <cmath>

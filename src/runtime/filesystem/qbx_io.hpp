@@ -1,11 +1,11 @@
 #pragma once
 
-#include "qbx_boolean.hpp"
-#include "qbx_console.hpp"
-#include "qbx_error.hpp"
+#include "math/qbx_boolean.hpp"
+#include "console/qbx_console.hpp"
+#include "diagnostics/qbx_error.hpp"
 #include "qbx_fileio.hpp"
-#include "qbx_network.hpp"
-#include "qbx_string.hpp"
+#include "network/qbx_network.hpp"
+#include "string/qbx_string.hpp"
 
 #include <cstdint>
 

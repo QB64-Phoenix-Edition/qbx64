@@ -73,7 +73,7 @@ CALLS SETUEVENT[(channel%)]
 External C/C++ libraries, background worker threads, or native GUI dialogs can notify the BASIC program thread directly via the runtime API:
 
 ```cpp
-#include "qbx_uevent.hpp"
+#include "events/qbx_uevent.hpp"
 
 // Trigger channel 1 (default)
 SetUEvent();

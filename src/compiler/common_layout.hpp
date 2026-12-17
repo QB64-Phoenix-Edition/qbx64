@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "../runtime/qbx_common.hpp"
+#include "../runtime/common/qbx_common.hpp"
 #include "symbol_table.hpp"
 #include <algorithm>
 #include <limits>

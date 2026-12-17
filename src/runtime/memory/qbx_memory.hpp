@@ -1,7 +1,7 @@
 #pragma once
 
 #include "qbx.hpp"
-#include "qbx_boolean.hpp"
+#include "math/qbx_boolean.hpp"
 
 #include <cstdint>
 #include <cstring>

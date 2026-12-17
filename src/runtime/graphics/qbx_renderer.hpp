@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../qbx_color.hpp"
+#include "qbx_color.hpp"
 
 #include <cstdint>
 

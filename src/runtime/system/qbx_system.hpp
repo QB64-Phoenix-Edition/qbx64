@@ -1,7 +1,7 @@
 #pragma once
 
-#include "qbx_array.hpp"
-#include "qbx_string.hpp"
+#include "array/qbx_array.hpp"
+#include "string/qbx_string.hpp"
 
 #include <algorithm>
 #include <array>

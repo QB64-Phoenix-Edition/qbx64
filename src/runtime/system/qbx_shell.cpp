@@ -1,9 +1,9 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "../qbx_shell.hpp"
+#include "qbx_shell.hpp"
 
-#include "../qbx_process.hpp"
+#include "qbx_process.hpp"
 
 namespace QBX {
     namespace Shell {

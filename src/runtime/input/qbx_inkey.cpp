@@ -1,9 +1,9 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "qbx_console.hpp"
+#include "console/qbx_console.hpp"
 #include "qbx_input_state.hpp"
-#include "qbx_string.hpp"
+#include "string/qbx_string.hpp"
 
 #include <string>
 

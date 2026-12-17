@@ -3,7 +3,7 @@
 
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
-#include "qbx_mainloop.hpp"
+#include "system/qbx_mainloop.hpp"
 
 namespace QBX {
 

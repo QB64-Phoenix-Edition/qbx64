@@ -3,8 +3,8 @@
 
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
-#include "qbx_mainloop.hpp"
-#include "qbx_string.hpp"
+#include "system/qbx_mainloop.hpp"
+#include "string/qbx_string.hpp"
 #include "window/qbx_window.hpp"
 
 #include <string>
