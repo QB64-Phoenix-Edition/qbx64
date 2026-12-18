@@ -6,7 +6,7 @@ $IF WIN THEN
         FUNCTION GetCurrentProcessId~& ()
     END DECLARE
 $ELSE
-    DECLARE LIBRARY
+    DECLARE LIBRARY "./chain_common_write_error_posix"
         FUNCTION getpid& ()
     END DECLARE
 $END IF
