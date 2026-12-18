@@ -3,7 +3,7 @@
 
 #include "qbx_string.hpp"
 
-#include "qbx_error.hpp"
+#include "diagnostics/qbx_error.hpp"
 
 #include <cmath>
 #include <cstdint>

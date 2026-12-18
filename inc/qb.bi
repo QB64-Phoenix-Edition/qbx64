@@ -1,6 +1,6 @@
 $INCLUDEONCE
 
-TYPE RegType
+TYPE RegType _PACKED
     ax AS INTEGER
     bx AS INTEGER
     cx AS INTEGER
@@ -11,7 +11,7 @@ TYPE RegType
     flags AS INTEGER
 END TYPE
 
-TYPE RegTypeX
+TYPE RegTypeX _PACKED
     ax AS INTEGER
     bx AS INTEGER
     cx AS INTEGER

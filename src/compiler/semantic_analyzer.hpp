@@ -16,10 +16,10 @@
 //  - The DefaultTypeTable is updated in-place when DEFINT / DEFSNG / etc.
 //    statements are encountered.
 
-#include "../runtime/qbx_clock.hpp"
-#include "../runtime/qbx_graphics.hpp"
-#include "../runtime/qbx_math.hpp"
-#include "../runtime/qbx_string.hpp"
+#include "../runtime/clock/qbx_clock.hpp"
+#include "../runtime/graphics/qbx_graphics.hpp"
+#include "../runtime/math/qbx_math.hpp"
+#include "../runtime/string/qbx_string.hpp"
 
 #include "qbx_const.hpp"
 
@@ -135,6 +135,8 @@ namespace QBC {
         int32_t routineDepth = 0;      // inside a SUB/FUNCTION/DEF FN body
         int32_t controlBlockDepth = 0; // inside IF/SELECT/FOR/WHILE/DO (not routine body)
         std::string currentRoutineKey; // empty at module level; "SUB_s" / "FUNC_LONG_f" inside routines
+        std::unordered_map<std::string, std::size_t> commonBlockSizes;
+        std::size_t commonSlotCount = 0;
 
         // Open-array parameter tracking.  When an array parameter is declared without
         // explicit commas (a() as opposed to a(,)) we collect the dimension counts from
@@ -307,7 +309,7 @@ namespace QBC {
         };
 
         [[nodiscard]] ReferenceMatch LookupNamedReference(std::string_view name, std::optional<SymbolKind> kind = std::nullopt);
-        [[nodiscard]] Symbol *LookupReferenceAlias(Scope &scope, std::string_view name, std::optional<SymbolKind> kind);
+        [[nodiscard]] Symbol *LookupReferenceAlias(Scope &scope, std::string_view name, std::optional<SymbolKind> kind, const TypeRef *declaredType = nullptr);
 
         // Math builtins are overloaded based on their argument type (like std::cos).
         // Returns the result type for a math builtin call, or nullptr if `name` is not
@@ -481,6 +483,8 @@ namespace QBC {
     }
 
     inline bool SemanticAnalyzer::Analyze(TranslationUnit &tu) {
+        commonBlockSizes.clear();
+        commonSlotCount = 0;
         openArrayParamObservations.clear();
         openArrayParamDeclMap.clear();
         activeRoutineArrayParams.clear();
@@ -1643,7 +1647,24 @@ namespace QBC {
                 type = types.Intern(decl.type);
             }
 
+            Symbol *commonArray = nullptr;
             if (!decl.dimensions.empty()) {
+                Symbol *array =
+                    dim.isRedim ? LookupArray(decl.name, /*forDeclaration=*/true) : symbols.CurrentScope()->LookupLocal(decl.name, SymbolKind::Array);
+                if (array && array->commonSlot) {
+                    commonArray = array;
+                    const auto &element = array->type->elementType;
+                    if (decl.type.kind == TypeRef::Kind::Unknown && !TypeRefFromSuffix(decl.name)) {
+                        type = element;
+                    } else if (!TypesMatchForByRef(*element, *type)) {
+                        sink.Error("Cannot change the element type of COMMON array '" + decl.name + "'", dim.location);
+                        continue;
+                    }
+                    if (array->isDynamic && decl.forceFixedArray) {
+                        sink.Error("Cannot change the storage class of COMMON array '" + decl.name + "'", dim.location);
+                        continue;
+                    }
+                }
                 std::vector<TypeRef::Dimension> dims;
                 dims.reserve(decl.dimensions.size());
                 bool allBoundsKnown = true;
@@ -1708,8 +1729,8 @@ namespace QBC {
                 const bool wantsStatic =
                     decl.isStatic || decl.forceFixedArray || (!decl.forceDynamicArray && !hasUnspecifiedBounds && allBoundsKnown && !defaultDynamic);
                 const bool forceDynamic = !wantsStatic && redimTargets.find(QBX::String::ToUpper(decl.name)) != redimTargets.end();
-                const bool arrayDynamic =
-                    decl.forceDynamicArray || forceDynamic || dim.isRedim || hasUnspecifiedBounds || !allBoundsKnown || (!wantsStatic && defaultDynamic);
+                const bool arrayDynamic = decl.forceDynamicArray || forceDynamic || dim.isRedim || hasUnspecifiedBounds || !allBoundsKnown ||
+                                          (!wantsStatic && defaultDynamic) || (commonArray && commonArray->isDynamic);
                 type = types.MakeArray(type, std::move(dims), arrayDynamic);
             }
             decl.resolvedType = type;
@@ -1777,6 +1798,10 @@ namespace QBC {
                     }
                     existing->type = type;
                     existing->isDynamic = true;
+                }
+            } else if (commonArray) {
+                if (commonArray->isDynamic) {
+                    commonArray->type = type;
                 }
             } else {
                 Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, dim.location);
@@ -4753,18 +4778,36 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeCommon(CommonStmt &common) {
+        if (!common.blockName.empty()) {
+            if (!ValidateUserIdentifier(common.blockName, common.blockNameLocation)) {
+                return;
+            }
+            if (HasTypeSuffix(common.blockName)) {
+                sink.Error("COMMON block name '" + common.blockName + "' cannot have a type suffix", common.blockNameLocation);
+                return;
+            }
+        }
         const bool moduleLevel = symbols.CurrentScope() == symbols.RootScope();
+        const std::string block = CanonicalSymbolName(common.blockName);
         for (DimDecl &decl : common.vars) {
-            ValidateUserIdentifier(decl.name, common.location);
+            if (!ValidateUserIdentifier(decl.name, common.location)) {
+                continue;
+            }
             if (decl.memberObject) {
-                // Member-array syntax is not meaningful in SHARED.
-                AnalyzeExpr(*decl.memberObject);
+                sink.Error("Invalid COMMON declaration for '" + decl.name + "'", common.location);
                 continue;
             }
 
             ResolveTypeRef(decl.type);
+            if (!decl.type.fixedLengthName.empty()) {
+                int64_t resolvedLength = 0;
+                if (ResolveFixedLength(decl.type, common.location, resolvedLength)) {
+                    decl.type.fixedLength = static_cast<uint32_t>(resolvedLength);
+                    decl.type.fixedLengthName.clear();
+                }
+            }
 
-            // Resolve the SHARED variable's type from suffix, AS, or DEF* table.
+            // Resolve the COMMON variable's type from suffix, AS, or DEF* table.
             std::shared_ptr<TypeRef> type;
             if (decl.type.kind != TypeRef::Kind::Unknown) {
                 if (decl.type.kind == TypeRef::Kind::UserType) {
@@ -4786,7 +4829,36 @@ namespace QBC {
                 type = ResolveDefaultType(decl.name);
             }
 
-            if (!decl.dimensions.empty()) {
+            const SymbolKind kind = decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array;
+            Symbol *existing = symbols.RootScope()->LookupLocal(decl.name, kind);
+            if (!existing) {
+                existing = LookupReferenceAlias(*symbols.RootScope(), decl.name, kind, type.get());
+            }
+            if (existing && existing->commonSlot) {
+                sink.Error("Duplicate COMMON declaration for '" + decl.name + "'", common.location);
+                sink.Note("Previous COMMON declaration", existing->commonSlot->location);
+                continue;
+            }
+            if (existing && existing->type) {
+                const TypeRef &existingType = existing->type->IsArray() ? *existing->type->elementType : *existing->type;
+                if ((decl.type.kind != TypeRef::Kind::Unknown || TypeRefFromSuffix(decl.name)) && !TypesMatchForByRef(existingType, *type)) {
+                    sink.Error("Type mismatch in COMMON declaration for '" + decl.name + "'", common.location);
+                    continue;
+                }
+            }
+
+            const bool legacyRank = decl.dimensions.size() == 1 && decl.dimensions.front().upper && !decl.dimensions.front().lower && !decl.forceFixedArray &&
+                                    !decl.forceDynamicArray && (!existing || !existing->type || !existing->type->IsFixedArray());
+            if (legacyRank) {
+                Expr &rankExpr = *decl.dimensions.front().upper;
+                AnalyzeExpr(rankExpr);
+                ConstValue rank;
+                if (!EvalConstExpr(rankExpr, rank) || rank.isString || rank.isFloat || (rank.isUnsigned ? rank.uintValue == 0 : rank.intValue <= 0)) {
+                    sink.Error("Expected a positive array rank for COMMON array '" + decl.name + "'", rankExpr.location);
+                    continue;
+                }
+                type = types.MakeArray(type, {{optionBase, static_cast<int64_t>(optionBase) - 1}}, true);
+            } else if (!decl.dimensions.empty()) {
                 std::vector<TypeRef::Dimension> dims;
                 dims.reserve(decl.dimensions.size());
                 bool hasUnspecified = false;
@@ -4819,7 +4891,7 @@ namespace QBC {
                         }
                     }
                     if (lowerKnown && upperKnown && upper < lower) {
-                        sink.Error("Invalid array bounds in SHARED", decl.name.empty() ? common.location : spec.upper->location);
+                        sink.Error("Invalid array bounds in COMMON for '" + decl.name + "'", common.location);
                     }
                     dims.push_back(TypeRef::Dimension{lower, upper});
                 }
@@ -4834,35 +4906,26 @@ namespace QBC {
                 const bool arrayDynamic = decl.forceDynamicArray || hasUnspecified || (!wantsStatic && defaultDynamic);
                 type = types.MakeArray(type, std::move(dims), arrayDynamic);
             }
-            decl.resolvedType = type;
-
-            Symbol *existing = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name) : nullptr;
-            if (existing) {
-                if (!decl.dimensions.empty() && existing->kind != SymbolKind::Array) {
-                    sink.Error("Variable '" + decl.name + "' is already defined as a non-array", common.location);
-                    continue;
-                }
-                if (existing->commonBlock.empty()) {
-                    existing->commonBlock = common.blockName;
-                }
-                decl.resolvedType = existing->type;
-                if (moduleLevel) {
-                    existing->isShared = existing->isShared || decl.isShared;
-                } else if (decl.isShared) {
-                    Symbol alias = *existing;
-                    alias.isShared = true;
-                    symbols.CurrentScope()->Declare(std::move(alias));
-                }
-            } else {
-                Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, common.location);
-                symbol.commonBlock = common.blockName;
-                symbol.isShared = moduleLevel && decl.isShared;
-                symbols.RootScope()->Declare(symbol);
-
-                if (!moduleLevel && decl.isShared) {
-                    symbol.isShared = true;
-                    symbols.CurrentScope()->Declare(std::move(symbol));
-                }
+            if (!existing) {
+                symbols.RootScope()->Declare(Symbol(kind, decl.name, type, common.location));
+                existing = symbols.RootScope()->LookupLocal(decl.name, kind);
+            }
+            if (existing->type->IsFixedArray()) {
+                existing->type = std::make_shared<TypeRef>(*existing->type);
+                existing->type->commonFixedArray = true;
+            }
+            if (existing->type->IsArray()) {
+                existing->isStatic = existing->type->IsFixedArray();
+                existing->isDynamic = !existing->isStatic;
+            }
+            existing->commonSlot = CommonSlot{block, commonBlockSizes[block]++, commonSlotCount++, common.location};
+            decl.resolvedType = existing->type;
+            if (moduleLevel) {
+                existing->isShared = existing->isShared || decl.isShared;
+            } else if (decl.isShared) {
+                Symbol alias = *existing;
+                alias.isShared = true;
+                symbols.CurrentScope()->Declare(std::move(alias));
             }
         }
     }
@@ -5139,7 +5202,7 @@ namespace QBC {
         return symbol;
     }
 
-    inline Symbol *SemanticAnalyzer::LookupReferenceAlias(Scope &scope, std::string_view name, std::optional<SymbolKind> kind) {
+    inline Symbol *SemanticAnalyzer::LookupReferenceAlias(Scope &scope, std::string_view name, std::optional<SymbolKind> kind, const TypeRef *declaredType) {
         const auto lookup = [&](std::string_view candidate) { return kind ? scope.Lookup(candidate, *kind) : scope.Lookup(candidate); };
         const std::string baseName(StripTypeSuffix(name));
         if (baseName != name) {
@@ -5152,7 +5215,8 @@ namespace QBC {
             }
         }
 
-        const auto referenceType = ResolveDefaultType(name);
+        const auto defaultType = declaredType ? nullptr : ResolveDefaultType(name);
+        const TypeRef &referenceType = declaredType ? *declaredType : *defaultType;
         for (std::string_view suffix : kQbLookupSuffixes) {
             const std::string candidate = baseName + std::string(suffix);
             Symbol *symbol = lookup(candidate);
@@ -5163,9 +5227,16 @@ namespace QBC {
             if (symbol->kind == SymbolKind::Function || symbol->kind == SymbolKind::Sub || symbol->kind == SymbolKind::Constant) {
                 return symbol;
             }
+            if (declaredType && symbol->type) {
+                const TypeRef &valueType = symbol->type->IsArray() ? *symbol->type->elementType : *symbol->type;
+                if (TypesMatchForByRef(valueType, referenceType)) {
+                    return symbol;
+                }
+                continue;
+            }
             const bool matches = symbol->kind == SymbolKind::Variable && symbol->type
-                                     ? MatchesReferenceSuffix(*symbol->type, *referenceType)
-                                     : MatchesReferenceSuffix(TypeRefValueFromSuffix(candidate), *referenceType);
+                                     ? MatchesReferenceSuffix(*symbol->type, referenceType)
+                                     : MatchesReferenceSuffix(TypeRefValueFromSuffix(candidate), referenceType);
             if (matches) {
                 return symbol;
             }

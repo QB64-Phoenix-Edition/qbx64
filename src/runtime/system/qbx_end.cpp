@@ -1,11 +1,11 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "qbx_console.hpp"
-#include "qbx_error.hpp"
-#include "qbx_gl.hpp"
-#include "qbx_graphics.hpp"
-#include "qbx_input_state.hpp"
+#include "console/qbx_console.hpp"
+#include "diagnostics/qbx_error.hpp"
+#include "graphics/qbx_gl.hpp"
+#include "graphics/qbx_graphics.hpp"
+#include "input/qbx_input_state.hpp"
 #include "qbx_mainloop.hpp"
 #include "qbx_system.hpp"
 

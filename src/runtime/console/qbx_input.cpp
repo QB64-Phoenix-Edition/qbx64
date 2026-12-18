@@ -2,10 +2,10 @@
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "qbx_console.hpp"
-#include "qbx_error.hpp"
-#include "qbx_graphics.hpp"
-#include "qbx_input_state.hpp"
-#include "qbx_io.hpp"
+#include "diagnostics/qbx_error.hpp"
+#include "graphics/qbx_graphics.hpp"
+#include "input/qbx_input_state.hpp"
+#include "filesystem/qbx_io.hpp"
 
 #include <chrono>
 #include <iostream>

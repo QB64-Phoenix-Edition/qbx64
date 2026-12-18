@@ -1,5 +1,5 @@
-#include "../qbx_gui.hpp"
-#include "../qbx_process.hpp"
+#include "qbx_gui.hpp"
+#include "system/qbx_process.hpp"
 
 #if defined(__APPLE__)
 

@@ -31,7 +31,8 @@ Use this skill for QBX64 BASIC language features and compatibility fixes.
    - Follow emitted identifier conventions (`VAR_<CPPTYPE>_name`, `FUNC_Name`, `SUB_Name`).
 
 5. **Runtime Support** (if needed):
-   - Declare in `src/runtime/qbx_*.hpp` and implement in `src/runtime/*.cpp` or `src/runtime/<subsystem>/*.cpp`.
+   - Put runtime headers and implementations together in the owning subsystem under `src/runtime/`. Reserve the root for `qbx.cpp` and the aggregate header `qbx.hpp`.
+   - Include siblings by filename and other runtime headers by their path relative to `src/runtime/`. Add subsystem headers to `qbx.hpp` when generated BASIC programs need them.
    - Maintain the dependency hierarchy: C++20 standard library -> C standard library -> POSIX APIs -> compiler intrinsics -> OS APIs as last resort.
    - Ensure thread safety: GUI/OpenGL operations must route via `MainLoop::RunOnMainThread()`.
 

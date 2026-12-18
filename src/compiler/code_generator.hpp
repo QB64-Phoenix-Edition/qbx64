@@ -17,6 +17,7 @@
 
 #include "ast.hpp"
 #include "builtins.hpp"
+#include "common_layout.hpp"
 #include "diagnostics.hpp"
 #include "preprocessor.hpp"
 #include "symbol_table.hpp"
@@ -155,7 +156,8 @@ namespace QBC {
         void EmitPreamble(const TranslationUnit &tu);
         void EmitUserTypeSize(const UserTypeInfo &type);
         void IndexProcedures(const TranslationUnit &tu);
-        void EmitCommonSerializationHelpers(const TranslationUnit &tu);
+        void EmitCommonStorage();
+        void EmitCommonSerializationHelpers();
         void EmitMainWrapper();
         void EmitEpilogue();
         void EmitClearVariables();
@@ -309,7 +311,7 @@ namespace QBC {
         [[nodiscard]] static std::string DefaultValueExpr(const TypeRef &type);
         // For a dynamic-array TypeRef with dimensions, returns a C++ expression
         // that constructs a QBX::DArray with the declared lower bounds and sizes.
-        [[nodiscard]] std::string DArrayInitExpr(const TypeRef &type) const;
+        [[nodiscard]] std::string DArrayInitExpr(const TypeRef &type, std::string_view cppType = {}) const;
 
         // For a fixed-size array, returns a C++ expression pointing to the first
         // data element.
@@ -327,7 +329,9 @@ namespace QBC {
         // Converts a BASIC identifier to a safe C++ identifier following the
         // VAR_<CPPTYPE>_name scheme.
         [[nodiscard]] std::string VarTypePrefix(const TypeRef &type) const;
-        [[nodiscard]] std::string MangleVar(std::string_view name, const TypeRef &type, const std::string &commonBlock = "") const;
+        [[nodiscard]] std::string MangleVar(std::string_view name, const TypeRef &type) const;
+        [[nodiscard]] std::string StorageRef(const Symbol &symbol) const;
+        [[nodiscard]] static std::string CommonPointerName(const Symbol &symbol);
         [[nodiscard]] std::string MangleSub(std::string_view name) const;
         [[nodiscard]] std::string MangleFunction(std::string_view name, const TypeRef &returnType) const;
         [[nodiscard]] std::string MangleType(std::string_view name) const;
@@ -335,7 +339,8 @@ namespace QBC {
         [[nodiscard]] std::string MangleLabel(std::string_view name) const;
         // Mangles a TYPE field name so it cannot collide with C++ reserved words or
         // names introduced by runtime/system headers (e.g. 'class', 'type', 'min').
-        [[nodiscard]] static std::string MangleField(std::string_view name);
+        [[nodiscard]] std::string RecordTypeName(const TypeRef &type) const;
+        [[nodiscard]] std::string RecordFieldName(const TypeRef *type, std::string_view name) const;
         // Mangles an ENUM member name for the same reason.
         [[nodiscard]] static std::string MangleEnumMember(std::string_view name);
         [[nodiscard]] std::string ResolveConstInlineValue(std::string_view name) const;
@@ -628,8 +633,9 @@ namespace QBC {
 
     inline void CodeGenerator::EmitPreamble(const TranslationUnit &tu) {
         EmitLine("#include \"qbx.hpp\"");
-        EmitLine("#include \"qbx_memory.hpp\"");
-        EmitLine("#include \"qbx_codegen_macros.hpp\"");
+        EmitLine("#include \"common/qbx_common.hpp\"");
+        EmitLine("#include \"memory/qbx_memory.hpp\"");
+        EmitLine("#include \"codegen/qbx_codegen_macros.hpp\"");
         EmitLine("#include <array>");
         EmitLine("#include <cstddef>");
         EmitLine("#include <memory>");
@@ -666,6 +672,7 @@ namespace QBC {
         // Emit UDT declarations before globals/prototypes so TYPE_ names resolve.
         // TYPE definitions may be wrapped in BlockStmt by leading line numbers,
         // so recurse into blocks while preserving source order.
+        std::unordered_set<std::string> emittedRecordLayouts;
         std::function<void(const Stmt *)> emitTypes = [&](const Stmt *stmt) {
             if (!stmt) {
                 return;
@@ -705,64 +712,52 @@ namespace QBC {
             if (auto *typeDef = dynamic_cast<const TypeDefStmt *>(stmt)) {
                 std::string typeKey = typeDef->resolvedTypeName.empty() ? QBX::String::ToUpper(typeDef->name) : typeDef->resolvedTypeName;
                 const UserTypeInfo *registeredType = types.FindUserType(typeKey);
-                const TypePacking resolvedPacking = registeredType ? registeredType->packing : typeDef->packing;
-                const bool isPacked = (resolvedPacking != TypePacking::Aligned);
-                if (isPacked) {
-                    EmitLine("#pragma pack(push, 1)");
-                }
-                EmitLine("struct " + MangleType(typeKey) + " {");
-                {
-                    for (const TypeField &field : typeDef->fields) {
-                        const TypeRef *fieldType = nullptr;
-                        if (registeredType) {
-                            if (const UserTypeField *registeredField = registeredType->FindField(field.name)) {
-                                fieldType = registeredField->type.get();
-                            }
-                        }
-                        const TypeRef &resolvedType = fieldType ? *fieldType : field.type;
-                        if (resolvedType.IsArray() && resolvedType.dynamicArray && !resolvedType.dimensions.empty()) {
-                            EmitLine(resolvedType.CppTypeName() + " " + MangleField(field.name) + " = " + DArrayInitExpr(resolvedType) + ";");
-                        } else {
-                            EmitLine(resolvedType.CppTypeName() + " " + MangleField(field.name) + "{};");
-                        }
+                TypeRef recordType;
+                recordType.kind = TypeRef::Kind::UserType;
+                recordType.userTypeName = typeKey;
+                const std::string cppType = RecordTypeName(recordType);
+                if (emittedRecordLayouts.insert(cppType).second) {
+                    const bool isPacked = registeredType->packing != TypePacking::Aligned;
+                    if (isPacked) {
+                        EmitLine("#pragma pack(push, 1)");
                     }
-                }
-                EmitLine("};");
-                if (isPacked) {
-                    EmitLine("#pragma pack(pop)");
-                }
-                if (registeredType && !registeredType->fields.empty()) {
-                    EmitUserTypeSize(*registeredType);
-                }
-                const std::string mangledStruct = MangleType(typeKey);
-                EmitLine("inline void QbcCommonWrite(std::vector<uint8_t> &__out, const " + mangledStruct + " &__v) {");
-                if (typeDef->fields.empty()) {
+                    EmitLine("template <> struct " + cppType + " {");
+                    for (std::size_t i = 0; i < registeredType->fields.size(); ++i) {
+                        const TypeRef &field = *registeredType->fields[i].type;
+                        const std::string fieldType = RecordTypeName(field);
+                        const std::string member = fieldType + " mbr_" + std::to_string(i);
+                        EmitLine(member +
+                                 (field.IsArray() && field.dynamicArray && !field.dimensions.empty() ? " = " + DArrayInitExpr(field, fieldType) + ";" : "{};"));
+                    }
+                    EmitLine("};");
+                    if (isPacked) {
+                        EmitLine("#pragma pack(pop)");
+                    }
+                    EmitLine("namespace QBX::Common {");
+                    EmitLine("inline void QbcCommonWrite(std::vector<uint8_t> &__out, const " + cppType + " &__v) {");
                     EmitLine("(void)__out;");
                     EmitLine("(void)__v;");
-                } else {
-                    for (const TypeField &field : typeDef->fields) {
-                        EmitLine("QBX::System::CommonIO::WriteAny(__out, __v." + MangleField(field.name) + ");");
+                    for (std::size_t i = 0; i < registeredType->fields.size(); ++i) {
+                        EmitLine("QBX::System::CommonIO::WriteAny(__out, __v.mbr_" + std::to_string(i) + ");");
                     }
-                }
-                EmitLine("}");
-                EmitLine("inline bool QbcCommonRead(const uint8_t *__in, std::size_t __sz, std::size_t &__pos, " + mangledStruct + " &__v) {");
-                if (typeDef->fields.empty()) {
+                    EmitLine("}");
+                    EmitLine("inline bool QbcCommonRead(const uint8_t *__in, std::size_t __sz, std::size_t &__pos, " + cppType + " &__v) {");
                     EmitLine("(void)__in;");
                     EmitLine("(void)__sz;");
                     EmitLine("(void)__pos;");
                     EmitLine("(void)__v;");
-                    EmitLine("return true;");
-                } else {
-                    std::string expr;
-                    for (size_t i = 0; i < typeDef->fields.size(); ++i) {
-                        if (i > 0) {
-                            expr += " && ";
-                        }
-                        expr += "QBX::System::CommonIO::ReadAny(__in, __sz, __pos, __v." + MangleField(typeDef->fields[i].name) + ")";
+                    std::string success = "true";
+                    for (std::size_t i = 0; i < registeredType->fields.size(); ++i) {
+                        success += " && QBX::System::CommonIO::ReadAny(__in, __sz, __pos, __v.mbr_" + std::to_string(i) + ")";
                     }
-                    EmitLine("return " + expr + ";");
+                    EmitLine("return " + success + ";");
+                    EmitLine("}");
+                    EmitLine("}");
                 }
-                EmitLine("}");
+                EmitLine("using " + MangleType(typeKey) + " = " + cppType + ";");
+                if (!registeredType->fields.empty()) {
+                    EmitUserTypeSize(*registeredType);
+                }
                 return;
             }
             if (auto *block = dynamic_cast<const BlockStmt *>(stmt)) {
@@ -859,18 +854,15 @@ namespace QBC {
             }
         }
 
+        EmitCommonStorage();
         for (const Symbol *symbol : symbols.RootScope()->AllSymbols()) {
-            if (!symbol || (symbol->kind != SymbolKind::Variable && symbol->kind != SymbolKind::Array)) {
+            if (!symbol || symbol->commonSlot || (symbol->kind != SymbolKind::Variable && symbol->kind != SymbolKind::Array)) {
                 continue;
             }
             std::string typeName = symbol->type ? symbol->type->CppTypeName() : std::string("int32_t");
             std::string varName = MangleVar(symbol->name, symbol->type ? *symbol->type : *BuiltinType::Long());
 
-            std::string linkage = "static ";
-            if (!symbol->commonBlock.empty()) {
-                linkage = "inline ";
-                EmitLine("namespace COMMON_" + QBX::String::ToUpperIdentifier(symbol->commonBlock) + " {");
-            }
+            const std::string linkage = "static ";
 
             if (symbol->type && symbol->type->IsArray()) {
                 const bool isFixed = symbol->type->IsFixedArray();
@@ -906,14 +898,10 @@ namespace QBC {
             } else {
                 EmitLine(linkage + typeName + " " + varName + "{};");
             }
-
-            if (!symbol->commonBlock.empty()) {
-                EmitLine("}");
-            }
         }
 
         if (opts.isMainModule) {
-            EmitCommonSerializationHelpers(tu);
+            EmitCommonSerializationHelpers();
         }
 
         // Emit forward declarations for SUBs and FUNCTIONs to allow mutual recursion.
@@ -1488,6 +1476,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::EmitClearVariables() {
+        EmitLine("QBX::Common::Clear();");
         for (const auto &info : functionLocalVariables) {
             if (info.isParam || info.isStatic) {
                 continue;
@@ -1501,11 +1490,8 @@ namespace QBC {
         if (symbols.RootScope()) {
             for (const Symbol *sym : symbols.RootScope()->AllSymbols()) {
                 if (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Array) {
-                    if (sym->type) {
-                        std::string varName = MangleVar(sym->name, *sym->type);
-                        if (!sym->commonBlock.empty()) {
-                            varName = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + varName;
-                        }
+                    if (sym->type && !sym->commonSlot) {
+                        const std::string varName = StorageRef(*sym);
                         if (sym->type->kind == TypeRef::Kind::FixedString) {
                             EmitLine(varName + " = " + sym->type->CppTypeName() + "{};");
                         } else {
@@ -1517,123 +1503,97 @@ namespace QBC {
         }
     }
 
-    inline void CodeGenerator::EmitCommonSerializationHelpers(const TranslationUnit &tu) {
-        struct OrderedCommonBlock {
-            std::string blockName;
-            std::vector<const Symbol *> symbols;
-        };
-
-        std::vector<OrderedCommonBlock> orderedBlocks;
-        std::unordered_map<std::string, std::size_t> blockIndex;
-        std::unordered_set<std::string> seenEntries;
-
-        auto lookupCommonSymbol = [&](const DimDecl &decl) -> const Symbol * {
-            if (!symbols.RootScope()) {
-                return nullptr;
+    inline void CodeGenerator::EmitCommonStorage() {
+        const auto commonSymbols = CollectCommonSymbols(symbols);
+        if (commonSymbols.empty()) {
+            return;
+        }
+        for (const Symbol *symbol : commonSymbols) {
+            const TypeRef &type = *symbol->type;
+            const std::string pointer = CommonPointerName(*symbol);
+            std::string storageType = type.CppTypeName();
+            if (type.commonFixedArray) {
+                storageType = "std::array<" + type.elementType->CppTypeName() + ", " + std::to_string(CommonArraySize(type).value()) + ">";
+                EmitLine("static " + type.CppTypeName() + " " + pointer + "_view;");
             }
-            const SymbolKind prefKind = decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array;
-            if (const Symbol *s = symbols.RootScope()->LookupLocal(decl.name, prefKind)) {
-                return s;
-            }
-            return symbols.RootScope()->LookupLocal(decl.name);
-        };
+            EmitLine("using " + pointer + "_type = " + storageType + ";");
+            EmitLine("static " + pointer + "_type *" + pointer + ";");
+        }
 
-        std::function<void(const Stmt *)> walkStmt = [&](const Stmt *stmt) {
-            if (!stmt) {
-                return;
-            }
-            if (auto *common = dynamic_cast<const CommonStmt *>(stmt)) {
-                const std::string rawBlock = common->blockName.empty() ? std::string("_BLANK") : common->blockName;
-                const std::string blockKey = QBX::String::ToUpperIdentifier(rawBlock);
-                auto [it, inserted] = blockIndex.emplace(blockKey, orderedBlocks.size());
-                if (inserted) {
-                    orderedBlocks.push_back(OrderedCommonBlock{blockKey, {}});
-                }
-                OrderedCommonBlock &target = orderedBlocks[it->second];
-                for (const DimDecl &decl : common->vars) {
-                    const Symbol *sym = lookupCommonSymbol(decl);
-                    if (!sym || sym->commonBlock.empty() || !sym->type) {
-                        continue;
+        auto quote = [&](std::string_view value) { return "\"" + EscapeCppStringLiteral(value) + "\""; };
+        EmitLine("static constexpr QBX::Common::LinkedSlot QBC_CommonSlots[] = {");
+        for (const Symbol *symbol : commonSymbols) {
+            const auto declaration = DescribeCommon(*symbol, types);
+            const auto layout = declaration.Layout();
+            const TypeRef &type = *symbol->type;
+            const std::string pointer = CommonPointerName(*symbol);
+            const std::string storageType = pointer + "_type";
+            EmitLine("{{" + quote(layout.block) + ", " + std::to_string(layout.position) + ", " + quote(layout.signature) + ", " + quote(layout.type) + ", " +
+                     quote(layout.variable) + ", " + quote(layout.file) + ", " + std::to_string(layout.line) + ", " + std::to_string(layout.column) + "},");
+            EmitLine("&QBX::Common::MakeStorage<" + storageType + ", &" + pointer + ">,");
+            EmitLine("[](void *storage) {");
+            EmitLine(pointer + " = static_cast<" + storageType + " *>(storage);");
+            if (type.commonFixedArray) {
+                std::string lowerBounds;
+                std::string sizes;
+                for (const TypeRef::Dimension &dim : type.dimensions) {
+                    if (!lowerBounds.empty()) {
+                        lowerBounds += ", ";
+                        sizes += ", ";
                     }
-                    const std::string dedupKey = blockKey + "::" + CanonicalSymbolName(sym->name);
-                    if (seenEntries.insert(dedupKey).second) {
-                        target.symbols.push_back(sym);
-                    }
+                    lowerBounds += std::to_string(dim.lower) + "LL";
+                    sizes += std::to_string(dim.upper - dim.lower + 1) + "LL";
                 }
-                return;
+                EmitLine(pointer + "_view = " + type.CppTypeName() + "(" + pointer + "->data(), {" + lowerBounds + "}, {" + sizes +
+                         "}, QBX::ArrayOrder::ColumnMajor);");
             }
-            if (auto *block = dynamic_cast<const BlockStmt *>(stmt)) {
-                for (const StmtPtr &s : block->body) {
-                    walkStmt(s.get());
-                }
-            } else if (auto *sub = dynamic_cast<const SubDefStmt *>(stmt)) {
-                walkStmt(sub->body.get());
-            } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(stmt)) {
-                walkStmt(fn->body.get());
-            } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(stmt)) {
-                for (const auto &branch : ifStmt->branches) {
-                    walkStmt(branch.body.get());
-                }
-            } else if (auto *select = dynamic_cast<const SelectStmt *>(stmt)) {
-                for (const auto &c : select->cases) {
-                    walkStmt(c.body.get());
-                }
-            } else if (auto *forStmt = dynamic_cast<const ForStmt *>(stmt)) {
-                walkStmt(forStmt->body.get());
-            } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(stmt)) {
-                walkStmt(whileStmt->body.get());
-            } else if (auto *doStmt = dynamic_cast<const DoLoopStmt *>(stmt)) {
-                walkStmt(doStmt->body.get());
-            }
-        };
-        for (const StmtPtr &stmt : tu.statements) {
-            walkStmt(stmt.get());
+            EmitLine("}, &QBX::Common::ResetStorage<" + storageType + ">},");
+        }
+        EmitLine("};");
+        EmitLine("static QBX::Common::Module QBC_CommonModule(" + std::to_string(QBX::Common::LayoutVersion) + ", QBC_CommonSlots);");
+    }
+
+    inline void CodeGenerator::EmitCommonSerializationHelpers() {
+        std::map<std::string, std::vector<const Symbol *>> blocks;
+        for (const Symbol *symbol : CollectCommonSymbols(symbols)) {
+            blocks[symbol->commonSlot->block].push_back(symbol);
         }
 
         EmitLine("static void QBC_SerializeCommonBlocks(std::vector<uint8_t> &__out) {");
-        if (orderedBlocks.empty()) {
+        if (blocks.empty()) {
             EmitLine("(void)__out;");
-            EmitLine("}");
         } else {
             EmitLine("std::vector<std::pair<std::string, std::vector<std::vector<uint8_t>>>> __blocks;");
-            for (const OrderedCommonBlock &blk : orderedBlocks) {
-                if (blk.symbols.empty()) {
-                    continue;
-                }
+            for (const auto &[name, slots] : blocks) {
                 EmitLine("{");
                 EmitLine("std::vector<std::vector<uint8_t>> __entries;");
-                for (const Symbol *sym : blk.symbols) {
-                    const std::string qualifiedVar = MangleVar(sym->name, *sym->type, sym->commonBlock);
-                    EmitLine("{ std::vector<uint8_t> __e; QBX::System::CommonIO::WriteAny(__e, " + qualifiedVar + "); __entries.push_back(std::move(__e)); }");
+                for (const Symbol *symbol : slots) {
+                    EmitLine("{ std::vector<uint8_t> __e; QBX::System::CommonIO::WriteAny(__e, " + StorageRef(*symbol) +
+                             "); __entries.push_back(std::move(__e)); }");
                 }
-                EmitLine("__blocks.emplace_back(\"" + EscapeCppStringLiteral(blk.blockName) + "\", std::move(__entries));");
+                EmitLine("__blocks.emplace_back(\"" + EscapeCppStringLiteral(name) + "\", std::move(__entries));");
                 EmitLine("}");
             }
             EmitLine("QBX::System::CommonIO::SerializeBlocks(__out, __blocks);");
-            EmitLine("}");
         }
+        EmitLine("}");
 
         EmitLine("static void QBC_DeserializeCommonBlocks(const uint8_t *__data, std::size_t __size) {");
-        if (orderedBlocks.empty()) {
+        if (blocks.empty()) {
             EmitLine("(void)__data;");
             EmitLine("(void)__size;");
-            EmitLine("}");
         } else {
             EmitLine("auto __blocks = QBX::System::CommonIO::DeserializeBlocks(__data, __size);");
-            for (const OrderedCommonBlock &blk : orderedBlocks) {
-                if (blk.symbols.empty()) {
-                    continue;
-                }
-                EmitLine("if (auto __it = __blocks.find(\"" + EscapeCppStringLiteral(blk.blockName) + "\"); __it != __blocks.end()) {");
-                for (std::size_t idx = 0; idx < blk.symbols.size(); ++idx) {
-                    const Symbol *sym = blk.symbols[idx];
-                    const std::string qualifiedVar = MangleVar(sym->name, *sym->type, sym->commonBlock);
-                    EmitLine("QBX::System::CommonIO::ReadEntry(__it->second, " + std::to_string(idx) + "u, " + qualifiedVar + ");");
+            for (const auto &[name, slots] : blocks) {
+                EmitLine("if (auto __it = __blocks.find(\"" + EscapeCppStringLiteral(name) + "\"); __it != __blocks.end()) {");
+                for (const Symbol *symbol : slots) {
+                    EmitLine("QBX::System::CommonIO::ReadEntry(__it->second, " + std::to_string(symbol->commonSlot->position) + "u, " + StorageRef(*symbol) +
+                             ");");
                 }
                 EmitLine("}");
             }
-            EmitLine("}");
         }
+        EmitLine("}");
     }
 
     inline void CodeGenerator::EmitMainWrapper() {
@@ -2656,7 +2616,7 @@ namespace QBC {
                         if (udti) {
                             if (const UserTypeField *fld = udti->FindField(decl.name)) {
                                 memberType = fld->type.get();
-                                resolvedMember = fld->name;
+                                resolvedMember = RecordFieldName(parentType, fld->name);
                             }
                         }
                     }
@@ -2669,15 +2629,15 @@ namespace QBC {
                     auto [lbArgs, szArgs] = buildBoundsArgs(ndim);
                     std::string init = DefaultValueExpr(elementType);
                     if (dim.isRedim && dim.isPreserve) {
-                        EmitLine(objExpr + "." + MangleField(resolvedMember) + ".PreserveResize(" + lbArgs + ", " + szArgs + ", " + init + ", " +
+                        EmitLine(objExpr + "." + resolvedMember + ".PreserveResize(" + lbArgs + ", " + szArgs + ", " + init + ", " +
                                  (dim.isRetain ? std::string("true") : "false") + ");");
                     } else {
-                        EmitLine(objExpr + "." + MangleField(resolvedMember) + ".Resize(" + lbArgs + ", " + szArgs + ", " + init + ");");
+                        EmitLine(objExpr + "." + resolvedMember + ".Resize(" + lbArgs + ", " + szArgs + ", " + init + ");");
                     }
                 } else {
                     // Fixed-size member array: zero-fill on non-preserve REDIM.
                     if (!dim.isPreserve) {
-                        EmitLine(objExpr + "." + MangleField(resolvedMember) + " = " + (effectiveType ? effectiveType->CppTypeName() : "int32_t") + "{};");
+                        EmitLine(objExpr + "." + resolvedMember + " = " + (effectiveType ? effectiveType->CppTypeName() : "int32_t") + "{};");
                     }
                 }
                 continue;
@@ -2693,10 +2653,7 @@ namespace QBC {
             TypeRef storageType = (declSymbol && declSymbol->type) ? *declSymbol->type : (decl.resolvedType ? *decl.resolvedType : declaredType);
             effectiveType = &storageType;
             TypeRef elementType = (effectiveType->IsArray() && effectiveType->elementType) ? *effectiveType->elementType : declaredType;
-            std::string tempName = MangleVar(decl.name, storageType);
-            if (declSymbol && !declSymbol->commonBlock.empty()) {
-                tempName = "COMMON_" + QBX::String::ToUpperIdentifier(declSymbol->commonBlock) + "::" + tempName;
-            }
+            const std::string tempName = declSymbol && declSymbol->commonSlot ? StorageRef(*declSymbol) : MangleVar(decl.name, storageType);
             auto localIt =
                 std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == tempName; });
             bool isCollectedLocalVar = localIt != functionLocalVariables.end();
@@ -4037,9 +3994,9 @@ namespace QBC {
         const Scope *root = symbols.RootScope();
         const Scope *scope = symbols.CurrentScope();
         const Symbol *module = root->LookupLocal(canonicalName, kind);
-        const bool hasCommon = module && !module->commonBlock.empty();
+        const bool hasCommon = module && module->commonSlot.has_value();
         const Symbol *local = hasCommon && scope != root ? scope->LookupLocal(canonicalName, kind) : nullptr;
-        if (hasCommon && (!local || !local->commonBlock.empty())) {
+        if (hasCommon && (!local || local->commonSlot)) {
             return;
         }
         std::shared_ptr<TypeRef> varType = local ? local->type : typeRef;
@@ -5546,7 +5503,10 @@ namespace QBC {
         for (std::size_t i = 0; i < stmt.fields.size(); ++i) {
             if (i > 0)
                 fieldsStr += ", ";
-            fieldsStr += "{static_cast<int64_t>(" + GenExpr(*stmt.fields[i].width) + "), &" + MangleVar(stmt.fields[i].varName, *BuiltinType::String()) + "}";
+            VariableExpr field;
+            field.name = stmt.fields[i].varName;
+            field.type = BuiltinType::String();
+            fieldsStr += "{static_cast<int64_t>(" + GenExpr(*stmt.fields[i].width) + "), &" + GenVariable(field) + "}";
         }
         fieldsStr += "}";
         EmitLine("QBX::FileIO::Field(" + fileExpr + ", " + fieldsStr + ");");
@@ -5975,23 +5935,11 @@ namespace QBC {
                     }
                 }
 
-                // Normalize member name via the type system (case-insensitive),
-                // then mangle it to match the mangled struct field name.
-                std::string resolvedMember = MangleField(item.member);
-                if (item.memberObject->type) {
-                    const TypeRef *parentType = item.memberObject->type.get();
-                    if (parentType->IsArray() && parentType->elementType) {
-                        parentType = parentType->elementType.get();
-                    }
-                    if (parentType->IsUserType()) {
-                        const UserTypeInfo *udti = types.FindUserType(parentType->userTypeName);
-                        if (udti) {
-                            if (const UserTypeField *fld = udti->FindField(item.member)) {
-                                resolvedMember = MangleField(fld->name);
-                            }
-                        }
-                    }
+                const TypeRef *parentType = item.memberObject->type.get();
+                if (parentType && parentType->IsArray() && parentType->elementType) {
+                    parentType = parentType->elementType.get();
                 }
+                const std::string resolvedMember = RecordFieldName(parentType, item.member);
 
                 if (memberTypeName.empty()) {
                     memberTypeName = "std::decay_t<decltype(" + parentExpr + "." + resolvedMember + ")>";
@@ -6007,16 +5955,13 @@ namespace QBC {
                     continue;
                 }
                 const TypeRef &arrType = symbol->type ? *symbol->type : *BuiltinType::Single();
-                std::string varName = MangleVar(symbol->name, arrType);
-                if (!symbol->commonBlock.empty()) {
-                    varName = "COMMON_" + QBX::String::ToUpperIdentifier(symbol->commonBlock) + "::" + varName;
-                }
+                const std::string varName = StorageRef(*symbol);
 
                 // Look up the field type to determine the correct zero initializer.
                 // Mangle the field name to match the emitted struct member name.
                 std::string memberTypeName;
-                std::string mangledMember = MangleField(item.member);
                 const TypeRef *elemType = arrType.IsArray() && arrType.elementType ? arrType.elementType.get() : &arrType;
+                const std::string mangledMember = RecordFieldName(elemType, item.member);
                 if (elemType->IsUserType()) {
                     const UserTypeInfo *udti = types.FindUserType(elemType->userTypeName);
                     if (udti) {
@@ -6025,7 +5970,6 @@ namespace QBC {
                             if (fldType) {
                                 memberTypeName = fldType->CppTypeName();
                             }
-                            mangledMember = MangleField(fld->name);
                         }
                     }
                 }
@@ -6063,11 +6007,10 @@ namespace QBC {
             }
 
             const TypeRef &arrayType = symbol->type ? *symbol->type : *BuiltinType::Single();
-            std::string varName = MangleVar(symbol->name, arrayType);
-            if (!symbol->commonBlock.empty()) {
-                varName = "COMMON_" + QBX::String::ToUpperIdentifier(symbol->commonBlock) + "::" + varName;
-            }
-            if (symbol->isDynamic || (arrayType.IsArray() && arrayType.dynamicArray)) {
+            const std::string varName = StorageRef(*symbol);
+            if (arrayType.commonFixedArray) {
+                EmitLine(varName + ".Clear();");
+            } else if (symbol->isDynamic || (arrayType.IsArray() && arrayType.dynamicArray)) {
                 // Dynamic (REDIM) array or open-array parameter: ERASE deallocates/zeroes it.
                 EmitLine(varName + ".Clear();");
             } else {
@@ -6823,11 +6766,7 @@ namespace QBC {
         }
 
         if (symbol) {
-            std::string mangled = MangleVar(symbol->name, symbol->type ? *symbol->type : *BuiltinType::Single());
-            if (!symbol->commonBlock.empty()) {
-                mangled = "COMMON_" + QBX::String::ToUpperIdentifier(symbol->commonBlock) + "::" + mangled;
-            }
-            return mangled;
+            return StorageRef(*symbol);
         }
 
         if (var.builtinId == BuiltinId::Command) {
@@ -7484,11 +7423,7 @@ namespace QBC {
             }
 
             if (directSymbol->kind != SymbolKind::Function && directSymbol->kind != SymbolKind::Sub) {
-                const TypeRef &valueType = directSymbol->type ? *directSymbol->type : *BuiltinType::Single();
-                std::string base = MangleVar(directSymbol->name, valueType);
-                if (!directSymbol->commonBlock.empty()) {
-                    base = "COMMON_" + QBX::String::ToUpperIdentifier(directSymbol->commonBlock) + "::" + base;
-                }
+                const std::string base = StorageRef(*directSymbol);
                 if (call.args.empty()) {
                     return base;
                 }
@@ -7567,10 +7502,7 @@ namespace QBC {
             if (auto *varArg = dynamic_cast<const VariableExpr *>(call.args[0].get())) {
                 Symbol *sym = symbols.Lookup(varArg->name);
                 if (sym && sym->kind == SymbolKind::Array && sym->type && sym->type->IsArray() && sym->type->dynamicArray && sym->type->elementType) {
-                    std::string arrayVarName = MangleVar(sym->name, *sym->type);
-                    if (!sym->commonBlock.empty()) {
-                        arrayVarName = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + arrayVarName;
-                    }
+                    const std::string arrayVarName = StorageRef(*sym);
                     return "static_cast<int64_t>(" + arrayVarName + ".size())";
                 }
                 if (!sym) {
@@ -7585,10 +7517,7 @@ namespace QBC {
                 if (argCall->args.empty()) {
                     Symbol *sym = symbols.Lookup(argCall->name, SymbolKind::Array);
                     if (sym && sym->type && sym->type->IsArray() && sym->type->elementType) {
-                        std::string arrayVarName = MangleVar(sym->name, *sym->type);
-                        if (!sym->commonBlock.empty()) {
-                            arrayVarName = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + arrayVarName;
-                        }
+                        const std::string arrayVarName = StorageRef(*sym);
                         if (sym->type->dynamicArray) {
                             return "static_cast<int64_t>(" + arrayVarName + ".size() * sizeof(" + sym->type->elementType->CppTypeName() + "))";
                         }
@@ -8614,37 +8543,18 @@ namespace QBC {
 
     inline std::string CodeGenerator::GenArrayIndexExpr(const std::string &arrExpr, const TypeRef &arrayType, const std::vector<ExprPtr> &indices) {
         (void)arrayType;
-        const std::size_t ndim = indices.size();
-        if (ndim == 0) {
+        if (indices.empty()) {
             return arrExpr;
         }
 
-        auto lowerExpr = [&](std::size_t d) -> std::string {
-            const std::string dd = std::to_string(d);
-            return arrExpr + ".LowerBound(static_cast<std::size_t>(" + dd + "LL))";
-        };
-        auto sizeExpr = [&](std::size_t d) -> std::string {
-            const std::string dd = std::to_string(d);
-            return arrExpr + ".Size(static_cast<std::size_t>(" + dd + "LL))";
-        };
-
-        if (ndim == 1) {
-            std::string idxStr = "static_cast<int64_t>(" + GenExpr(*indices[0]) + ") - " + lowerExpr(0);
-            return arrExpr + "[static_cast<std::size_t>(QBX::Array::BoundsCheck(" + idxStr + ", " + sizeExpr(0) + "))]";
-        }
-
-        std::string flat;
-        for (std::size_t k = 0; k < ndim; ++k) {
-            std::string dimExpr = "QBX::Array::BoundsCheck(static_cast<int64_t>(" + GenExpr(*indices[k]) + ") - " + lowerExpr(k) + ", " + sizeExpr(k) + ")";
-            std::string stride;
-            for (std::size_t j = k + 1; j < ndim; ++j) {
-                std::string s = sizeExpr(j);
-                stride = stride.empty() ? s : ("(" + stride + " * " + s + ")");
+        std::string args;
+        for (const auto &index : indices) {
+            if (!args.empty()) {
+                args += ", ";
             }
-            std::string term = stride.empty() ? ("(" + dimExpr + ")") : ("(" + dimExpr + ") * " + stride);
-            flat = flat.empty() ? term : ("(" + flat + " + " + term + ")");
+            args += "static_cast<int64_t>(" + GenExpr(*index) + ")";
         }
-        return arrExpr + "[static_cast<std::size_t>(" + flat + ")]";
+        return "QBX::Array::Element(" + arrExpr + ", {" + args + "})";
     }
 
     inline std::string CodeGenerator::GenArrayIndex(const std::string &name, const std::vector<ExprPtr> &indices, const TypeRef *knownType) {
@@ -8660,10 +8570,7 @@ namespace QBC {
             symbol = symbols.RootScope()->LookupLocal(name, SymbolKind::Array);
         }
         const TypeRef &arrayType = knownType ? *knownType : ((symbol && symbol->type) ? *symbol->type : *BuiltinType::Single());
-        std::string arrVar = MangleVar(name, arrayType);
-        if (symbol && !symbol->commonBlock.empty()) {
-            arrVar = "COMMON_" + QBX::String::ToUpperIdentifier(symbol->commonBlock) + "::" + arrVar;
-        }
+        const std::string arrVar = symbol ? StorageRef(*symbol) : MangleVar(name, arrayType);
 
         if (indices.empty()) {
             return arrVar;
@@ -8714,8 +8621,7 @@ namespace QBC {
         // Only mangle the field name when the object is a user-defined BASIC TYPE.
         // Runtime-internal structs (e.g. QBX::type_mem_block for _MEM) have exact C++
         // member names defined in runtime headers and must not be prefixed.
-        const bool isUserTypeMember = mem.object && mem.object->type && mem.object->type->IsUserType();
-        return GenExpr(*mem.object) + "." + (isUserTypeMember ? MangleField(mem.member) : mem.member);
+        return GenExpr(*mem.object) + "." + RecordFieldName(mem.object->type.get(), mem.member);
     }
 
     inline std::string CodeGenerator::GenCast(const CastExpr &cast) {
@@ -9035,13 +8941,20 @@ namespace QBC {
         }
     }
 
-    inline std::string CodeGenerator::MangleVar(std::string_view name, const TypeRef &type, const std::string &commonBlock) const {
-        std::string prefix = VarTypePrefix(type);
-        std::string mangled = "VAR_" + prefix + "_" + QBX::String::ToUpperIdentifier(name);
-        if (!commonBlock.empty()) {
-            return "COMMON_" + QBX::String::ToUpperIdentifier(commonBlock) + "::" + mangled;
+    inline std::string CodeGenerator::MangleVar(std::string_view name, const TypeRef &type) const {
+        return "VAR_" + VarTypePrefix(type) + "_" + QBX::String::ToUpperIdentifier(name);
+    }
+
+    inline std::string CodeGenerator::CommonPointerName(const Symbol &symbol) {
+        return "QBC_CommonPtr_" + std::to_string(symbol.commonSlot->localIndex);
+    }
+
+    inline std::string CodeGenerator::StorageRef(const Symbol &symbol) const {
+        if (symbol.commonSlot) {
+            const std::string name = CommonPointerName(symbol);
+            return symbol.type->commonFixedArray ? name + "_view" : "(*" + name + ")";
         }
-        return mangled;
+        return MangleVar(symbol.name, symbol.type ? *symbol.type : *BuiltinType::Single());
     }
 
     inline std::string CodeGenerator::MangleSub(std::string_view name) const {
@@ -9089,8 +9002,25 @@ namespace QBC {
         return "QBC_Size_" + MangleType(name);
     }
 
-    inline std::string CodeGenerator::MangleField(std::string_view name) {
-        return "mbr_" + QBX::String::ToUpperIdentifier(name);
+    inline std::string CodeGenerator::RecordTypeName(const TypeRef &type) const {
+        if (type.IsUserType()) {
+            return "QBX::Common::Record<\"" + EscapeCppStringLiteral(DescribeStorageType(type, types)) + "\">";
+        }
+        if (type.IsArray() && type.elementType) {
+            return type.CppTypeName(RecordTypeName(*type.elementType));
+        }
+        return type.CppTypeName();
+    }
+
+    inline std::string CodeGenerator::RecordFieldName(const TypeRef *type, std::string_view name) const {
+        if (type && type->IsUserType()) {
+            if (const UserTypeInfo *record = types.FindUserType(type->userTypeName)) {
+                if (const UserTypeField *field = record->FindField(name)) {
+                    return "mbr_" + std::to_string(field - record->fields.data());
+                }
+            }
+        }
+        return std::string(name);
     }
 
     inline std::string CodeGenerator::MangleEnumMember(std::string_view name) {
@@ -9294,19 +9224,13 @@ namespace QBC {
             Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array);
             if (sym && sym->type && sym->type->IsArray()) {
                 arrayType = sym->type.get();
-                base = MangleVar(var->name, *arrayType);
-                if (!sym->commonBlock.empty()) {
-                    base = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + base;
-                }
+                base = StorageRef(*sym);
             }
         } else if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
             Symbol *sym = symbols.Lookup(call->name, SymbolKind::Array);
             if (sym && sym->type && sym->type->IsArray()) {
                 arrayType = sym->type.get();
-                base = MangleVar(call->name, *arrayType);
-                if (!sym->commonBlock.empty()) {
-                    base = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + base;
-                }
+                base = StorageRef(*sym);
             }
         }
 
@@ -9314,7 +9238,7 @@ namespace QBC {
             return viewType + "(" + base + ")";
         }
 
-        if (arrayType->IsFixedArray()) {
+        if (arrayType->IsFixedArray() && !arrayType->commonFixedArray) {
             std::string ptr = FixedArrayDataPtrExpr(*arrayType, base);
             std::string lbInit;
             std::string szInit;
@@ -9344,19 +9268,13 @@ namespace QBC {
             Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array);
             if (sym && sym->type && sym->type->IsArray()) {
                 arrayType = sym->type.get();
-                base = MangleVar(var->name, *arrayType);
-                if (!sym->commonBlock.empty()) {
-                    base = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + base;
-                }
+                base = StorageRef(*sym);
             }
         } else if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
             Symbol *sym = symbols.Lookup(call->name, SymbolKind::Array);
             if (sym && sym->type && sym->type->IsArray()) {
                 arrayType = sym->type.get();
-                base = MangleVar(call->name, *arrayType);
-                if (!sym->commonBlock.empty()) {
-                    base = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + base;
-                }
+                base = StorageRef(*sym);
             }
         }
 
@@ -9395,10 +9313,7 @@ namespace QBC {
             const Symbol *sym = symbols.Lookup(name, SymbolKind::Array);
             if (sym && sym->type && sym->type->IsArray()) {
                 arrayType = sym->type.get();
-                baseExpr = MangleVar(name, *arrayType);
-                if (!sym->commonBlock.empty()) {
-                    baseExpr = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + baseExpr;
-                }
+                baseExpr = StorageRef(*sym);
                 return true;
             }
             return false;
@@ -9529,7 +9444,7 @@ namespace QBC {
         return true;
     }
 
-    inline std::string CodeGenerator::DArrayInitExpr(const TypeRef &type) const {
+    inline std::string CodeGenerator::DArrayInitExpr(const TypeRef &type, std::string_view cppType) const {
         std::string lowerList;
         std::string sizeList;
         for (const TypeRef::Dimension &dim : type.dimensions) {
@@ -9541,7 +9456,7 @@ namespace QBC {
             int64_t size = dim.upper - dim.lower + 1;
             sizeList += std::to_string(size < 0 ? 0 : size) + "LL";
         }
-        return type.CppTypeName() + "({" + lowerList + "}, {" + sizeList + "})";
+        return (cppType.empty() ? type.CppTypeName() : std::string(cppType)) + "({" + lowerList + "}, {" + sizeList + "})";
     }
 
     inline std::string CodeGenerator::LenTypeSizeExpr(const TypeRef &type) const {
@@ -9693,7 +9608,7 @@ namespace QBC {
 
     inline std::string CodeGenerator::GenFixedArrayIndex(std::string_view arrExpr, const TypeRef &type, const std::vector<ExprPtr> &indices) {
         std::string result(arrExpr);
-        const bool hasOffsetSlot = (type.dimensions.size() == 1 && type.dimensions[0].lower > 0);
+        const bool hasOffsetSlot = !type.commonFixedArray && type.dimensions.size() == 1 && type.dimensions[0].lower > 0;
         for (std::size_t k = 0; k < indices.size() && k < type.dimensions.size(); ++k) {
             const int64_t lower = type.dimensions[k].lower;
             const int64_t upper = type.dimensions[k].upper;
@@ -9706,6 +9621,9 @@ namespace QBC {
                                    std::to_string(lower) + " to " + std::to_string(upper) + ")",
                                lit->location);
                 }
+                if (type.commonFixedArray) {
+                    continue;
+                }
                 std::string idxStr;
                 if (hasOffsetSlot && idxVal == 0) {
                     idxStr = "0LL";
@@ -9715,7 +9633,7 @@ namespace QBC {
                     idxStr = std::to_string(idxVal - lower) + "LL";
                 }
                 result += "[static_cast<std::size_t>(" + idxStr + ")]";
-            } else {
+            } else if (!type.commonFixedArray) {
                 std::string idxStr = GenExpr(*indices[k]);
                 if (lower != 0) {
                     idxStr = "(" + idxStr + " - " + std::to_string(lower) + (hasOffsetSlot ? "LL + 1LL)" : "LL)");
@@ -9724,10 +9642,13 @@ namespace QBC {
                 result += "[static_cast<std::size_t>(QBX::Array::BoundsCheck(" + idxStr + ", " + std::to_string(arraySize) + "LL))]";
             }
         }
-        return result;
+        return type.commonFixedArray ? GenArrayIndexExpr(result, type, indices) : result;
     }
 
     inline std::string CodeGenerator::FixedArrayDataPtrExpr(const TypeRef &type, const std::string &arrExpr) const {
+        if (type.commonFixedArray) {
+            return arrExpr + ".data()";
+        }
         if (type.dimensions.size() == 1 && type.dimensions[0].lower > 0) {
             return "&" + arrExpr + "[1]";
         }
@@ -9859,10 +9780,7 @@ namespace QBC {
                     sym = symbols.RootScope()->LookupLocal(callArg->name, SymbolKind::Array);
                 }
                 if (sym && sym->type && sym->type->IsArray() && sym->type->elementType) {
-                    std::string arrName = MangleVar(sym->name, *sym->type);
-                    if (!sym->commonBlock.empty()) {
-                        arrName = "COMMON_" + QBX::String::ToUpperIdentifier(sym->commonBlock) + "::" + arrName;
-                    }
+                    const std::string arrName = StorageRef(*sym);
                     return makeWholeArrayBlock(arrName, *sym->type);
                 }
             } else if (!elementOnly) {
@@ -9873,7 +9791,7 @@ namespace QBC {
                     arrName = MangleVar(callArg->name, *arrType);
                 } else if (Symbol *sym = symbols.Lookup(callArg->name, SymbolKind::Array); sym && sym->type && sym->type->IsArray() && sym->type->elementType) {
                     arrType = sym->type.get();
-                    arrName = MangleVar(sym->name, *sym->type, sym->commonBlock);
+                    arrName = StorageRef(*sym);
                 }
                 if (arrType && arrType->IsArray() && arrType->elementType && (arrType->dynamicArray || IsFixedArrayDataContiguous(*arrType))) {
                     return makeIndexedRemainderBlock(arrName, *arrType, GenExpr(*arg));

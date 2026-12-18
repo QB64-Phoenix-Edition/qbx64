@@ -42,46 +42,35 @@ jobs:
       - name: Setup Toolchain
         uses: ./.github/actions/setup-toolchain
 
-      - name: Build All (Release)
-        shell: pwsh
-        run: |
-          $makeCmd = if ($IsWindows) { "mingw32-make" } else { "make" }
-          & $makeCmd release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Run Tests
-        shell: pwsh
-        run: |
-          $makeCmd = if ($IsWindows) { "mingw32-make" } else { "make" }
-          & $makeCmd test
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and Test
+        uses: ./.github/actions/build-and-test
 
       - name: Create Package
         shell: pwsh
+        env:
+          QBX64_PACKAGE_NAME: qbx64-${{ github.ref_name }}-${{ matrix.name }}
         run: |
-          $archiveName = "qbx64-${{ github.ref_name }}-${{ matrix.name }}"
-          $dist = "dist/$archiveName"
-          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          $archiveName = $env:QBX64_PACKAGE_NAME
+          $stagingRoot = Join-Path $env:RUNNER_TEMP ("qbx64-package-" + [guid]::NewGuid())
+          $dist = Join-Path $stagingRoot $archiveName
+          $sources = Join-Path $stagingRoot "sources.tar"
+          New-Item -ItemType Directory -Force -Path "$dist/lib" | Out-Null
 
-          # Copy essential files
-          Copy-Item "lib" -Destination "$dist/lib" -Recurse
-          Copy-Item "inc" -Destination "$dist/inc" -Recurse
-          Copy-Item "src" -Destination "$dist/src" -Recurse
-          Copy-Item "tests" -Destination "$dist/tests" -Recurse
-          Copy-Item "doc/extensions" -Destination "$dist/doc/extensions" -Recurse
-          Copy-Item "README.md", "LICENSE.txt", "Makefile" -Destination $dist
+          git archive --format=tar --output="$sources" HEAD -- inc src tests doc/extensions README.md LICENSE.txt Makefile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar -xf $sources -C $dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item -LiteralPath $sources
 
-          # Clean intermediate build and test artifacts from distribution package
-          Get-ChildItem -Path "$dist" -Include "*.o", "*.d", "*test_results*" -Recurse | Remove-Item -Force -Recurse
-          if (Test-Path "$dist/tests/results") { Remove-Item -Recurse -Force "$dist/tests/results" }
-          if (Test-Path "$dist/test_results") { Remove-Item -Recurse -Force "$dist/test_results" }
+          $compiler = if ($IsWindows) { "qbc.exe" } else { "qbc" }
+          Copy-Item -LiteralPath $compiler -Destination $dist
+          Copy-Item -LiteralPath "lib/libqbx64.a" -Destination "$dist/lib"
 
           if ($IsWindows) {
-              Copy-Item "qbc.exe" -Destination $dist
               Compress-Archive -Path "$dist" -DestinationPath "$archiveName.zip"
           } else {
-              Copy-Item "qbc" -Destination $dist
-              tar -czf "$archiveName.tar.gz" -C dist $archiveName
+              tar -czf "$archiveName.tar.gz" -C $stagingRoot $archiveName
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
       - name: Upload Artifact

@@ -1,7 +1,7 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "qbx_input_state.hpp"
+#include "input/qbx_input_state.hpp"
 #include "qbx_system.hpp"
 #include "window/qbx_window.hpp"
 

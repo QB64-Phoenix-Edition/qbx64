@@ -2,7 +2,7 @@
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "qbx_random.hpp"
-#include "qbx_console.hpp"
+#include "console/qbx_console.hpp"
 
 #include <bit>
 #include <cstdint>

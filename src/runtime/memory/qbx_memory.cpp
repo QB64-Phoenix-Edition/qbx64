@@ -2,8 +2,8 @@
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "qbx_memory.hpp"
-#include "qbx_error.hpp"
-#include "qbx_math.hpp"
+#include "diagnostics/qbx_error.hpp"
+#include "math/qbx_math.hpp"
 
 #include <cinttypes>
 #include <cmath>

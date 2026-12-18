@@ -566,6 +566,7 @@ int main(int argc, char *argv[]) {
     std::vector<std::string> tempObjectFiles;
     QBC::PreprocessMetadata mainMetadata;
     std::vector<std::string> extraLinkerFlags;
+    std::vector<QBC::CommonDeclaration> commonDeclarations;
     int totalErrorCount = 0;
     bool allOk = true;
 
@@ -631,6 +632,24 @@ int main(int argc, char *argv[]) {
             }
             for (const auto &flag : result.extraLinkerFlags) {
                 extraLinkerFlags.push_back(flag);
+            }
+            for (auto &slot : result.commonDeclarations) {
+                commonDeclarations.push_back(std::move(slot));
+            }
+        }
+    }
+
+    {
+        std::vector<QBX::Common::SlotLayout> layouts;
+        layouts.reserve(commonDeclarations.size());
+        QBX::Common::LayoutValidator validator;
+        for (const auto &declaration : commonDeclarations) {
+            layouts.push_back(declaration.Layout());
+            if (const auto *other = validator.Add(layouts.back())) {
+                cliSink.Error(QBX::Common::DescribeMismatch(layouts.back(), *other), declaration.slot.location);
+                cliSink.Note("Other COMMON declaration", QBC::SourceLocation(std::string(other->file), other->line, other->column));
+                allOk = false;
+                ++totalErrorCount;
             }
         }
     }

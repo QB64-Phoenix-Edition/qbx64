@@ -6,9 +6,11 @@ TYPE ItemInfo
     count AS LONG
 END TYPE
 
+DIM fixedGrid(1 TO 2, -1 TO 1) AS INTEGER
+DIM fixedRow(2 TO 3) AS LONG
 COMMON aNum AS INTEGER
 COMMON aText AS STRING
-COMMON /MyBlock/ blkVal AS LONG, dynArr() AS LONG, item AS ItemInfo
+COMMON / MyBlock / blkVal AS LONG, dynArr() AS LONG, item AS ItemInfo, fixedGrid() AS INTEGER, fixedRow() AS LONG
 
 aNum = 42
 aText = "HelloChain"
@@ -19,6 +21,10 @@ dynArr(2) = 20
 dynArr(3) = 30
 item.title = "Sword"
 item.count = 7
+fixedGrid(2, -1) = 11
+fixedGrid(1, 0) = 22
+fixedRow(2) = 33
+fixedRow(3) = 44
 
 DIM tmpDir AS STRING, childBas AS STRING, childExe AS STRING, exeExt AS STRING, sep AS STRING
 tmpDir = _DIR$("TEMP")
@@ -40,14 +46,17 @@ PRINT #1, "TYPE ItemInfo"
 PRINT #1, "    title AS STRING"
 PRINT #1, "    count AS LONG"
 PRINT #1, "END TYPE"
+PRINT #1, "DIM childGrid(1 TO 2, -1 TO 1) AS INTEGER"
+PRINT #1, "DIM childRow(2 TO 3) AS LONG"
 PRINT #1, "COMMON rNum AS INTEGER"
 PRINT #1, "COMMON rText AS STRING"
-PRINT #1, "COMMON /MyBlock/ rBlk AS LONG, rArr() AS LONG, rItem AS ItemInfo"
+PRINT #1, "COMMON /MyBlock/ rBlk AS LONG, rArr() AS LONG, rItem AS ItemInfo, childGrid() AS INTEGER, childRow() AS LONG"
 PRINT #1, "_ECHO " + CHR$(34) + "CHILD_NUM:" + CHR$(34) + "; rNum"
 PRINT #1, "_ECHO " + CHR$(34) + "CHILD_TEXT:" + CHR$(34) + "; rText"
 PRINT #1, "_ECHO " + CHR$(34) + "CHILD_BLK:" + CHR$(34) + "; rBlk"
 PRINT #1, "_ECHO " + CHR$(34) + "CHILD_ARR:" + CHR$(34) + "; LBOUND(rArr); UBOUND(rArr); rArr(1); rArr(2); rArr(3)"
 PRINT #1, "_ECHO " + CHR$(34) + "CHILD_UDT:" + CHR$(34) + "; rItem.title; rItem.count"
+PRINT #1, "_ECHO " + CHR$(34) + "CHILD_FIXED:[" + CHR$(34) + "; childGrid(2, -1); childGrid(1, 0); childRow(2); childRow(3); " + CHR$(34) + "]" + CHR$(34)
 PRINT #1, "_ECHO " + CHR$(34) + "CHILD_ARG:" + CHR$(34) + "; COMMAND$(1)"
 PRINT #1, "SYSTEM"
 CLOSE #1

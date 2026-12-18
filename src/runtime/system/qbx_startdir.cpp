@@ -1,7 +1,7 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "../qbx_system.hpp"
+#include "qbx_system.hpp"
 
 #include <filesystem>
 #include <mutex>

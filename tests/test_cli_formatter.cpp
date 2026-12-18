@@ -812,15 +812,82 @@ TEST_CASE("cli/common_shared_object_link", "[cli]") {
         INFO(result.output);
         REQUIRE(result.exitCode == 0);
     };
-    compileObject(fixtures / "common_shared_linked.bas", mainObj);
-    compileObject(fixtures / "common_shared_secondary.bm", helperObj);
+    std::string fixture = "common_shared_linked";
+    std::string helper = "common_shared_secondary.bm";
+    bool useArchive = false;
+    SECTION("Existing procedure scope") {}
+    SECTION("Positional layout") {
+        fixture = "common_positional_linked";
+        helper = "common_positional_secondary.bm";
+    }
+    SECTION("Positional layout in an archive") {
+        fixture = "common_positional_linked";
+        helper = "common_positional_secondary.bm";
+        useArchive = true;
+    }
 
-    const auto link = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", mainObj.string(), helperObj.string(), "-o", exe.string()}, dir);
+    compileObject(fixtures / (fixture + ".bas"), mainObj);
+    compileObject(fixtures / helper, helperObj);
+
+    std::filesystem::path helperInput = helperObj;
+    if (useArchive) {
+        helperInput = dir / "libcommon.a";
+#if defined(__APPLE__)
+        const char *archiver = "ar";
+#else
+        const char *archiver = "llvm-ar";
+#endif
+        const auto archive = QBC::Test::RunProcessAndCapture({archiver, "rcs", helperInput.string(), helperObj.string()}, dir);
+        INFO(archive.output);
+        REQUIRE(archive.exitCode == 0);
+    }
+
+    const auto link = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", mainObj.string(), helperInput.string(), "-o", exe.string()}, dir);
     INFO(link.output);
     REQUIRE(link.exitCode == 0);
 
     const auto run = QBC::Test::RunProcessAndCapture({exe.string()}, dir);
     INFO(run.output);
     CHECK(run.exitCode == 0);
-    CHECK(QBC::Test::NormalizeLineEndings(run.output) == QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(fixtures / "common_shared_linked.output")));
+    CHECK(QBC::Test::NormalizeLineEndings(run.output) == QBC::Test::NormalizeLineEndings(QBC::Test::ReadAllText(fixtures / (fixture + ".output"))));
+}
+
+TEST_CASE("cli/common_layout_mismatch", "[cli]") {
+    auto &cfg = QBC::Test::GetConfig();
+    const auto dir = MakeCliWorkDir("common_layout_mismatch");
+    const auto main = dir / "common_main.bas";
+    const auto helper = dir / "common_helper.bm";
+    const auto mainObj = dir / "common_main.o";
+    const auto helperObj = dir / "common_helper.o";
+    const auto exe = dir / (cfg.isWindows ? "common_mismatch.exe" : "common_mismatch");
+    REQUIRE(QBC::Test::WriteAllText(main, "$CONSOLE:ONLY\nCOMMON /State/ counter AS LONG\n_ECHO \"UNREACHABLE\"\nSYSTEM\n"));
+    REQUIRE(QBC::Test::WriteAllText(helper, "COMMON /state/ amount AS SINGLE\n"));
+
+    auto checkMismatch = [](const auto &result) {
+        INFO(result.output);
+        CHECK(result.exitCode != 0);
+        CHECK(result.output.find("COMMON /STATE/ slot 1") != std::string::npos);
+        CHECK(result.output.find("'LONG'") != std::string::npos);
+        CHECK(result.output.find("'SINGLE'") != std::string::npos);
+        CHECK(result.output.find("common_main.bas:2:") != std::string::npos);
+        CHECK(result.output.find("common_helper.bm:1:") != std::string::npos);
+        CHECK(result.output.find("UNREACHABLE") == std::string::npos);
+    };
+
+    SECTION("Source link") {
+        checkMismatch(QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", main.string(), helper.string(), "-o", exe.string()}, dir));
+    }
+    SECTION("Separate object link") {
+        auto compileObject = [&](const std::filesystem::path &source, const std::filesystem::path &object) {
+            const auto result = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-c", "-q", "-m", source.string(), "-o", object.string()}, dir);
+            INFO(result.output);
+            REQUIRE(result.exitCode == 0);
+        };
+        compileObject(main, mainObj);
+        compileObject(helper, helperObj);
+        const auto link = QBC::Test::RunProcessAndCapture({cfg.qbcPath.string(), "-q", "-m", mainObj.string(), helperObj.string(), "-o", exe.string()}, dir);
+        INFO(link.output);
+        REQUIRE(link.exitCode == 0);
+        checkMismatch(QBC::Test::RunProcessAndCapture({exe.string()}, dir));
+    }
 }

@@ -1,7 +1,7 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "../qbx_gui.hpp"
+#include "qbx_gui.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -35,7 +35,7 @@
 #    undef MessageBox
 #    undef Rectangle
 #elif !defined(__APPLE__)
-#    include "../qbx_process.hpp"
+#    include "system/qbx_process.hpp"
 #    include <sstream>
 #    include <unistd.h>
 #endif

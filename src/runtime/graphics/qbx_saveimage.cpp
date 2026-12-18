@@ -1,10 +1,10 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "qbx_error.hpp"
+#include "diagnostics/qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
-#include "qbx_mainloop.hpp"
+#include "system/qbx_mainloop.hpp"
 #include "stb/stb_image_write.h"
 #include <algorithm>
 #include <cctype>

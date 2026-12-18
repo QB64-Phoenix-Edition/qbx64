@@ -2,7 +2,7 @@
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "qbx_gl.hpp"
-#include "qbx_string.hpp"
+#include "string/qbx_string.hpp"
 
 #ifdef _WIN32
 #    ifndef NOMINMAX

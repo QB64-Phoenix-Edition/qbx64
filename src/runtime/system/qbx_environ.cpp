@@ -1,8 +1,8 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "../qbx_error.hpp"
-#include "../qbx_system.hpp"
+#include "diagnostics/qbx_error.hpp"
+#include "qbx_system.hpp"
 
 #include <cstdlib>
 #include <cstring>

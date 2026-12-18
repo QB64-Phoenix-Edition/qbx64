@@ -1,11 +1,11 @@
 // QBX64 Runtime
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
-#include "qbx_error.hpp"
+#include "diagnostics/qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
-#include "qbx_memory.hpp"
-#include "qbx_string.hpp"
+#include "memory/qbx_memory.hpp"
+#include "string/qbx_string.hpp"
 
 #include <cctype>
 #include <cmath>

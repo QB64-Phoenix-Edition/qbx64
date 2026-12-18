@@ -20,4 +20,3 @@ CONST LightMagenta~%% = 13
 CONST Yellow~%% = 14
 CONST BrightWhite~%% = 15
 CONST Blink~%% = 16
-

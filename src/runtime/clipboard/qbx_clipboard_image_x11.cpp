@@ -9,7 +9,7 @@
 // TARGETS, SAVE_TARGETS, and MULTIPLE requests in a background thread.
 
 #include "qbx_clipboard_image.hpp"
-#include "qbx_color.hpp"
+#include "graphics/qbx_color.hpp"
 
 #include "graphics/stb/stb_image.h"
 #include "graphics/stb/stb_image_write.h"

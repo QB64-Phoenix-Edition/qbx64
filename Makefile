@@ -7,6 +7,7 @@ AR := llvm-ar
 CLANG_FORMAT ?= clang-format
 RELEASE ?= 0
 DEBUG ?= 0
+CLEAN_BUILD = rm -rf ./build
 
 .DEFAULT_GOAL := all
 
@@ -30,6 +31,14 @@ ifneq ($(filter Windows_NT MINGW% MSYS% CYGWIN%,$(HOST_OS_RAW)),)
     OS_NAME := Windows
     EXE := .exe
     RM := del /q
+    CLEAN_BUILD = powershell -NoProfile -Command "if (Test-Path -LiteralPath 'build') { \
+        $$directory = Get-Item -LiteralPath 'build' -Force -ErrorAction Stop; \
+        if (!$$directory.PSIsContainer -or $$directory.Parent.FullName -ne (Get-Location).ProviderPath \
+            -or ($$directory.Attributes -band [IO.FileAttributes]::ReparsePoint)) { \
+            throw 'Expected build to be a directory in the checkout' \
+        }; \
+        Remove-Item -LiteralPath $$directory.FullName -Recurse -Force -ErrorAction Stop \
+    }"
     FIXPATH = $(subst /,\,$1)
     MKDIR_P = if not exist "$(call FIXPATH,$1)" mkdir "$(call FIXPATH,$1)"
     CXXLIBS := -static-libgcc -static-libstdc++ -mconsole
@@ -79,7 +88,9 @@ CXXLIBS += $(CXXLIBS_EXTRA)
 
 # libcurl is used for HTTP/HTTPS on Linux and macOS. pkg-config provides the
 # include path for compiling qbx_network.cpp; qbc links the libs at runtime.
-NETWORK_CFLAGS ?= $(shell pkg-config --cflags libcurl 2>/dev/null)
+ifneq ($(OS_NAME),Windows)
+    NETWORK_CFLAGS ?= $(shell pkg-config --cflags libcurl 2>/dev/null)
+endif
 ifeq ($(OS_NAME),Darwin)
     NETWORK_CFLAGS += -I/usr/local/opt/curl/include -I/opt/homebrew/opt/curl/include
 endif
@@ -95,13 +106,17 @@ ifeq ($(OS_NAME),Linux)
 endif
 
 RTL_TARGET := lib/libqbx64.a
-RTL_SRCS := $(wildcard src/runtime/*.cpp src/runtime/*/*.cpp src/runtime/*/*/*.cpp)
+RTL_SRC_DIR := src/runtime
+RTL_OBJ_DIR := build/runtime
+RTL_CPP_SRCS := $(RTL_SRC_DIR)/qbx.cpp $(wildcard $(RTL_SRC_DIR)/*/*.cpp $(RTL_SRC_DIR)/*/*/*.cpp)
+RTL_OBJS := $(patsubst $(RTL_SRC_DIR)/%.cpp,$(RTL_OBJ_DIR)/%.o,$(RTL_CPP_SRCS))
 ifeq ($(OS_NAME),Darwin)
-    RTL_SRCS += src/runtime/clipboard/qbx_clipboard_image_osx.mm
-    RTL_SRCS += src/runtime/gui/qbx_gui_mac.mm
-    RTL_SRCS += src/runtime/window/qbx_window_mac.mm
+    RTL_MM_SRCS := $(RTL_SRC_DIR)/clipboard/qbx_clipboard_image_osx.mm \
+                   $(RTL_SRC_DIR)/gui/qbx_gui_mac.mm \
+                   $(RTL_SRC_DIR)/window/qbx_window_mac.mm
+    RTL_OBJS += $(patsubst $(RTL_SRC_DIR)/%.mm,$(RTL_OBJ_DIR)/%.o,$(RTL_MM_SRCS))
 endif
-RTL_OBJS := $(patsubst %.cpp,%.o,$(patsubst %.mm,%.o,$(RTL_SRCS)))
+RTL_OBJ_DIRS := $(sort $(patsubst %/,%,$(dir $(RTL_OBJS))))
 
 runtime: $(RTL_TARGET)
 
@@ -109,22 +124,29 @@ $(RTL_TARGET): $(RTL_OBJS)
 	@$(call MKDIR_P,$(dir $@))
 	$(AR) rcs $@ $^
 
-src/runtime/network/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)
-src/runtime/gui/qbx_gui.o: CXXFLAGS += $(GTK3_CFLAGS)
+$(RTL_OBJ_DIR)/network/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)
+$(RTL_OBJ_DIR)/gui/qbx_gui.o: CXXFLAGS += $(GTK3_CFLAGS)
 
-src/runtime/%.o: src/runtime/%.mm
-	@$(call MKDIR_P,$(dir $@))
+$(RTL_OBJS): | $(RTL_OBJ_DIRS)
+
+$(RTL_OBJ_DIRS):
+	@$(call MKDIR_P,$@)
+
+$(RTL_OBJ_DIR)/%.o: $(RTL_SRC_DIR)/%.mm
 	$(CXX) -x objective-c++ $(CXXFLAGS) -c -o $@ $<
 
-src/runtime/%.o: src/runtime/%.cpp
-	@$(call MKDIR_P,$(dir $@))
+$(RTL_OBJ_DIR)/%.o: $(RTL_SRC_DIR)/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 COMPILER_BIN := qbc$(EXE)
 BASIC_FORMATTER ?= ./$(COMPILER_BIN)
-COMPILER_DEP := $(basename $(COMPILER_BIN)).d
+COMPILER_BUILD_DIR := build/compiler
+COMPILER_DEP := $(COMPILER_BUILD_DIR)/$(basename $(notdir $(COMPILER_BIN))).d
 COMPILER_SRCS := src/compiler/qbc.cpp
 COMPILER_HDRS := $(wildcard src/compiler/*.hpp)
+
+$(COMPILER_BUILD_DIR):
+	@$(call MKDIR_P,$@)
 
 ifeq ($(OS_NAME),Windows)
     WINDRES ?= windres
@@ -132,9 +154,9 @@ ifeq ($(OS_NAME),Windows)
     ifneq ($(RELEASE),0)
         WINDRESFLAGS += -DNDEBUG
     endif
-    COMPILER_RES := src/compiler/qbc.res.o
+    COMPILER_RES := $(COMPILER_BUILD_DIR)/qbc.res.o
 
-$(COMPILER_RES): src/compiler/qbc.rc src/compiler/version.hpp src/qbx64.ico
+$(COMPILER_RES): src/compiler/qbc.rc src/compiler/version.hpp src/qbx64.ico | $(COMPILER_BUILD_DIR)
 	$(WINDRES) $(WINDRESFLAGS) -O coff -i $< -o $@
 else
     COMPILER_RES :=
@@ -142,8 +164,14 @@ endif
 
 compiler: $(COMPILER_BIN)
 
-$(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS) $(COMPILER_RES)
-	$(CXX) $(CXXFLAGS) -o $@ $(COMPILER_SRCS) $(COMPILER_RES) $(CXXLIBS)
+ifeq ($(wildcard $(COMPILER_DEP)),)
+    # Rebuild an existing compiler if its dependency file is missing.
+    .PHONY: compiler-deps-missing
+    $(COMPILER_BIN): compiler-deps-missing
+endif
+
+$(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS) $(COMPILER_RES) | $(COMPILER_BUILD_DIR)
+	$(CXX) -MMD $(filter-out -MMD,$(CXXFLAGS)) -MF $(COMPILER_DEP) -MT $@ -o $@ $(COMPILER_SRCS) $(COMPILER_RES) $(CXXLIBS)
 
 TEST_BIN := test_runner$(EXE)
 TEST_SRCS := tests/catch2/catch_amalgamated.cpp \
@@ -190,18 +218,15 @@ all: runtime compiler
 release: clean
 	$(MAKE) RELEASE=1 all
 
+CLEAN_FILES := $(COMPILER_BIN) $(COMPILER_DEP) $(COMPILER_RES) $(RTL_TARGET) $(RTL_OBJS) $(RTL_OBJS:.o=.d) \
+    $(TEST_BIN) $(TEST_OBJS) $(TEST_OBJS:.o=.d)
+CLEAN_FILES := $(wildcard $(filter-out build/% ./build/% $(abspath build)/%,$(CLEAN_FILES)))
+
 clean:
-	-$(RM) $(call FIXPATH,$(COMPILER_BIN))
-	-$(RM) $(call FIXPATH,$(COMPILER_DEP))
-ifeq ($(OS_NAME),Windows)
-	-$(RM) $(call FIXPATH,$(COMPILER_RES))
+	@$(CLEAN_BUILD)
+ifneq ($(CLEAN_FILES),)
+	$(RM) $(call FIXPATH,$(CLEAN_FILES))
 endif
-	-$(RM) $(call FIXPATH,$(TEST_BIN))
-	-$(RM) $(call FIXPATH,$(RTL_TARGET))
-	-$(RM) $(call FIXPATH,$(RTL_OBJS))
-	-$(RM) $(call FIXPATH,$(RTL_OBJS:.o=.d))
-	-$(RM) $(call FIXPATH,$(TEST_OBJS))
-	-$(RM) $(call FIXPATH,$(TEST_OBJS:.o=.d))
 
 -include $(COMPILER_DEP)
 -include $(RTL_OBJS:.o=.d)

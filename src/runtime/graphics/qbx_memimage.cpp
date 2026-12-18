@@ -4,7 +4,7 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
 #include "qbx_graphics_internal.hpp"
-#include "qbx_memory.hpp"
+#include "memory/qbx_memory.hpp"
 
 #include <cstdint>
 

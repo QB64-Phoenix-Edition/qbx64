@@ -17,6 +17,7 @@
 #include "type_system.hpp"
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -72,13 +73,20 @@ namespace QBC {
 
     // ── Symbol record ─────────────────────────────────────────────────────────────
 
+    struct CommonSlot {
+        std::string block;
+        std::size_t position;
+        std::size_t localIndex;
+        SourceLocation location;
+    };
+
     struct Symbol {
         SymbolKind kind;
         std::string name;              // canonical upper-cased name
         std::string originalName;      // original-case identifier as written in source (for external C symbol lookup)
         std::shared_ptr<TypeRef> type; // nullptr for Subs
         SourceLocation declaredAt;
-        std::string commonBlock;
+        std::optional<CommonSlot> commonSlot;
 
         // For Sub/Function
         std::vector<ParamSpec> params;

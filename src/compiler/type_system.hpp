@@ -243,7 +243,7 @@ namespace QBC {
         }
     }
 
-    inline std::string TypeRef::CppTypeName() const {
+    inline std::string TypeRef::CppTypeName(std::string_view arrayElementType) const {
         switch (kind) {
         case Kind::Integer:
             return "int16_t";
@@ -294,16 +294,21 @@ namespace QBC {
             if (!elementType) {
                 return "QBX::DArray<int32_t>";
             }
+            const std::string cppElement = arrayElementType.empty() ? elementType->CppTypeName() : std::string(arrayElementType);
+
+            if (commonFixedArray) {
+                return "QBX::ArrayView<" + cppElement + ">";
+            }
 
             if (!IsFixedArray()) {
                 // Dynamic array: owned container with per-dimension bounds.
-                return "QBX::DArray<" + elementType->CppTypeName() + ">";
+                return "QBX::DArray<" + cppElement + ">";
             }
 
             // Fixed-size array: build nested std::array.
             // 1D fixed arrays with lower > 0 retain an extra [0] slot for QB64 compatibility,
             // while multi-dimensional fixed arrays remain tightly packed to exact logical bounds.
-            std::string result = elementType->CppTypeName();
+            std::string result = cppElement;
             for (int i = static_cast<int>(dimensions.size()) - 1; i >= 0; --i) {
                 int64_t size = dimensions[i].upper - dimensions[i].lower + 1;
                 if (dimensions.size() == 1 && dimensions[0].lower > 0) {

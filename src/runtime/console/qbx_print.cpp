@@ -2,8 +2,8 @@
 // Copyright (c) 2026, QB64 Phoenix Edition Team
 
 #include "qbx_console.hpp"
-#include "qbx_error.hpp"
-#include "qbx_graphics.hpp"
+#include "diagnostics/qbx_error.hpp"
+#include "graphics/qbx_graphics.hpp"
 
 #include <cstdio>
 #include <iostream>
